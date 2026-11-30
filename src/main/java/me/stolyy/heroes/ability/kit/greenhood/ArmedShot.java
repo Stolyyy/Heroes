@@ -10,9 +10,14 @@ interface ArmedShot extends Ability {
 
     void disarm();
 
+    /** Higher-priority shots (e.g. smash NetArrow) are never disarmed by others and fire first. */
+    default boolean hasPriority() {
+        return false;
+    }
+
     static void disarmOthers(Hero hero, ArmedShot arming) {
         for (Ability ability : hero.getAbilities()) {
-            if (ability instanceof ArmedShot other && other != arming) {
+            if (ability instanceof ArmedShot other && other != arming && !other.hasPriority()) {
                 other.disarm();
             }
         }

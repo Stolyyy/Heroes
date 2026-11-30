@@ -92,13 +92,21 @@ public class GreenHoodBow extends BaseAbility {
     public void handleShoot(Hero hero, EntityShootBowEvent event, Vector aim, Vector carried,
                             double charge, int overchargeTicks, double force) {
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
+        ArmedShot chosen = null;
         for (Ability ability : hero.getAbilities()) {
             if (ability instanceof ArmedShot armed && armed.isArmed()) {
-                if (!armed.fireFromBow(hero, this, arrow, aim, carried, charge, overchargeTicks, force)) {
-                    event.setCancelled(true);
+                if (armed.hasPriority()) {
+                    chosen = armed;
+                    break;
                 }
-                return;
+                if (chosen == null) chosen = armed;
             }
+        }
+        if (chosen != null) {
+            if (!chosen.fireFromBow(hero, this, arrow, aim, carried, charge, overchargeTicks, force)) {
+                event.setCancelled(true);
+            }
+            return;
         }
 
         double dmg = overchargeDamage(minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);

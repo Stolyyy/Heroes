@@ -141,44 +141,49 @@ abilities:
             count: 1
   
   smash:
-    type: skyfall
-    name: Skyfall # FILL — placeholder name; renaming later orphans this ability's stats rows
-    description: Rise untouchable — each full draw unleashes a piercing volley.
+    type: netarrow
+    name: Net Arrow
+    description: Arm a net arrow — your next shot explodes on impact, netting nearby enemies.
     cooldown: 100.0 # FILL
-    shots: 3 # FILL — charges per cast
-    draw_time_ticks: 20 # FILL — a shot's OWN draw clock (auto-fires when the bar fills)
-    shot_window_ticks: 80 # FILL — time to BEGIN the next draw; expiring forfeits a charge
-    lift_ticks: 15 # FILL — upward glide length at cast
-    lift_speed: 0.35 # FILL — blocks/tick during the glide
-    range: 75 # FILL — beam + burst length, through walls
-    beam_radius: 0.6 # FILL — aim-beam thickness while drawing
-    draw_damage: 1.0 # FILL — chip damage per beam tick-hit while drawing
-    draw_hit_interval_ticks: 10 # FILL — per-victim re-hit gate on the draw beam
-    burst_damage: 9.0 # FILL — "shoop 5-charge" territory
-    burst_knockback: 3.5 # FILL
-    burst_radius: 1.2 # FILL — burst thickness (wider than the aim beam)
+    net_radius: 4.0 # FILL
+    damage: 3.0 # FILL
+    knockback: 0 # FILL
+    min_force: 0.5 # FILL
+    force_multiplier: 1.0 # FILL
+    status:
+      preset: net # root + slow + gravity + knockback multiplier + hit_reduction_ms, from templates.yml
+      duration: 4.0 # FILL
+      loop_interval_ticks: 5
+      loop_visual: # the net shown on the victim while it lasts - FILL
+        type: PARTICLE
+        shape: SPHERE
+        radius: 0.9
+        points: 16
+        particles:
+          - particle: DUST
+            color: "#E8E8E8"
+            size: 0.6
     visuals:
-      beam_spacing: 2.0 # FILL — blocks between beam particles
-      beam_visual_start_offset: 3.5 # blocks in front of the shooter's eyes the beam particles start; hit detection unaffected
       activation_sound:
         sound: greenhood.crystal
         scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
         volume: 5.0
-      burst_sound:
-        sound: entity.generic.explode
-        pitch: 1.4
-      charge_lost_sound:
-        sound: block.fire.extinguish
+      explosion_sound:
+        sound: block.cobweb.break # FILL
+        volume: 1.5 # FILL
+        pitch: 0.8 # FILL
+      hit_sound:
+        sound: entity.arrow.hit_player # FILL
         scope: PLAYER
-      draw_visual:
-        type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 1
-      burst_visual:
-        type: PARTICLE
-        particle: FIREWORK
-        count: 3
-        spread: 0.2
+      explosion_visual:
+        type: PARTICLE # FILL
+        shape: SPHERE
+        radius: 4.0
+        points: 48
+        particles:
+          - particle: DUST
+            color: "#E8E8E8"
+            size: 1.0
 
   passives:
   - type: deathsgrasp
@@ -206,25 +211,6 @@ abilities:
         particle: CRIT
         count: 2
         spread: 0.2
-  - type: pearlarrow
-    name: Pearl Arrow
-    description: F — your next shot teleports you to wherever it lands.
-    activation: SWAP
-    cooldown: 14.0 # FILL
-    speed_min: 1.2 # FILL — arrow launch speed floor (blocks/tick)
-    speed_scale: 0.9 # FILL — speed added at full draw force: speed = speed_min + force * speed_scale
-    pearl_damage: 3.0 # FILL — on a direct victim hit, before the teleport
-    pearl_knockback: 5.0 # FILL
-    visuals:
-      arm_sound:
-        sound: entity.ender_pearl.throw
-      teleport_sound:
-        sound: entity.enderman.teleport
-      teleport_visual:
-        type: PARTICLE
-        particle: PORTAL
-        count: 30
-        spread: 0.5
   - type: tripminearrow
     name: Tripmine Arrow
     description: Sneak — your next shot plants a tripmine.

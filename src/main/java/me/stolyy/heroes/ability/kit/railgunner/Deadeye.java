@@ -58,8 +58,10 @@ public class Deadeye extends Hitscan {
 
     @Override
     public void perform(Hero hero) {
-        // Cooldown starts only when the shot actually fires; cancelling leaves no cooldown.
-        cooldown.reset();
+        // execute() already started the cooldown at the sneak press. Clear it: the cooldown is
+        // started again only when the shot fires, so a cancelled charge costs nothing.
+        // (reset() would restart the full cooldown from now, not clear it.)
+        cooldown.forceReady();
         charging = true;
         ticksElapsed = 0;
         equipScope(hero);

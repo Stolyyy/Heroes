@@ -107,7 +107,7 @@ public class AbilityListener implements Listener {
     private static void onUsePacket(Player p) {
         if (p.getInventory().getHeldItemSlot() != 0) return;
         ItemStack held = p.getInventory().getItemInMainHand();
-        if (held.getType() == Material.BOW) return; // Green Hood draws; GreenHoodListener owns the shot
+        if (held.getType() == Material.BOW || held.getType() == Material.SPYGLASS) return; // vanilla item use (bow draw / spyglass scope)
         UUID uuid = p.getUniqueId();
         long now = System.currentTimeMillis();
         Long prev = lastUseMs.put(uuid, now);

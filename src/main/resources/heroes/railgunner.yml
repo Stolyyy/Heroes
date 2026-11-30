@@ -167,6 +167,35 @@ abilities:
         shape: POINT
         particle: CLOUD
 
+  passives:
+  - type: deadeye
+    name: Deadeye
+    description: "Hold sneak to raise the scope: three clicks, then a hitscan shot fires on its own. Hold right click to look through it."
+    activation: SNEAK
+    cooldown: 6.0 # FILL
+    click_count: 3
+    click_interval_ticks: 3
+    post_shot_lockout_ticks: 5 # FILL
+    damage: 9.0 # FILL
+    knockback: 3.0 # FILL
+    range: 100 # FILL
+    radius: 0.5 # FILL
+    scope_item_texture: spyglass # FILL — pack case railgunner_spyglass_default
+    scope_item_skin: default # FILL
+    visuals:
+      click_sound:
+        sound: block.lever.click # FILL
+        pitch: 1.6 # FILL
+      fire_sound:
+        sound: generalcluck.bazookafire # FILL
+        pitch: 1.6 # FILL
+      hit_sound:
+        sound: entity.experience_orb.pickup # FILL
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE # FILL
+        particle: END_ROD # FILL
+
 skins:
   default:
     armor:

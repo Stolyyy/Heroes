@@ -13,6 +13,7 @@ import me.stolyy.heroes.hero.mechanics.Energy;
 import me.stolyy.heroes.hero.mechanics.Jab;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.hero.minion.MinionHero;
+import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.SpawnProtection;
@@ -41,6 +42,8 @@ public class Hero {
     private final Energy energy;
     private final CooldownManager cooldowns;
     private final StatusEffects status = new StatusEffects();
+    private Location prevPosition;
+    private final Vector measuredVelocity = new Vector();
 
     private final Ability primaryAbility;
     private final Ability secondaryAbility;
@@ -183,10 +186,48 @@ public class Hero {
             mobility.tickDormant(this);
             return;
         }
+        sampleMeasuredVelocity();
         energy.tick(controller);
         cooldowns.tick(this, controller);
         eventBus.triggerTick(this);
         status.tick(this);
+    }
+
+    private void sampleMeasuredVelocity() {
+        if (isRespawning()) {
+            resetMeasuredVelocity();
+            return;
+        }
+        Location current = controller.getLocation();
+        if (current == null) {
+            resetMeasuredVelocity();
+            return;
+        }
+        if (prevPosition == null || !current.getWorld().equals(prevPosition.getWorld())) {
+            measuredVelocity.zero();
+            prevPosition = current.clone();
+            return;
+        }
+        double dx = current.getX() - prevPosition.getX();
+        double dy = current.getY() - prevPosition.getY();
+        double dz = current.getZ() - prevPosition.getZ();
+        double cap = Interactions.MAX_VELOCITY_COMPONENT;
+        if (dx * dx + dz * dz > cap * cap || Math.abs(dy) > cap) {
+            measuredVelocity.zero();
+        } else {
+            measuredVelocity.setX(dx).setY(dy).setZ(dz);
+        }
+        prevPosition = current.clone();
+    }
+
+    /** Per-tick movement measured from position deltas (blocks/tick), reset on teleport/respawn. */
+    public Vector getMeasuredVelocity() {
+        return measuredVelocity.clone();
+    }
+
+    public void resetMeasuredVelocity() {
+        measuredVelocity.zero();
+        prevPosition = null;
     }
 
     private List<Ability> allAbilities() {
@@ -222,6 +263,7 @@ public class Hero {
     public void triggerLand() { if (!isRespawning()) eventBus.triggerLand(); }
     public void triggerDoubleJump() { if (!isRespawning()) eventBus.triggerDoubleJump(); }
     public void triggerDeath(Location deathLocation) {
+        resetMeasuredVelocity();
         status.clear(this);
         mobility.onDeath(this);
         eventBus.triggerDeath(deathLocation);
@@ -279,7 +321,10 @@ public class Hero {
     public SoundEffect getWinSound() { return winSound; }
     public void setWinSound(SoundEffect winSound) { this.winSound = winSound; }
     public Controller getController() { return controller; }
-    public void setController(Controller controller) { this.controller = controller; }
+    public void setController(Controller controller) {
+        this.controller = controller;
+        resetMeasuredVelocity();
+    }
 
     public Ability getPrimaryAbility() { return primaryAbility; }
     public Ability getSecondaryAbility() { return secondaryAbility; }
@@ -314,6 +359,7 @@ public class Hero {
      * (not triggerDeath) so bus-level death listeners (e.g. the death jingle) don't fire.
      */
     public void cleanup() {
+        resetMeasuredVelocity();
         status.clear(this);
         for (Ability a : allAbilities()) {
             a.onDeath(this);      // stop character-bound actives (dashes, vehicles, duration ults)

@@ -1,6 +1,8 @@
 package me.stolyy.heroes.control;
 
 import me.stolyy.heroes.hero.AbilityListener;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.HeroManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.GameMode;
@@ -155,6 +157,8 @@ public class PlayerController implements Controller {
     @Override
     public void teleport(Location location) {
         player.teleport(location);
+        Hero hero = HeroManager.getHero(getUniqueId());
+        if (hero != null) hero.resetMeasuredVelocity();
     }
 
     @Override

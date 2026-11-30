@@ -64,7 +64,7 @@ public class DoubleJump {
         double hLen = horizontal.length();
         if (hLen > 1e-6 && forwardMomentumKeep > 0) {
             Vector heading = horizontal.clone().multiply(1.0 / hLen);
-            double along = controller.getVelocity().clone().setY(0).dot(heading);
+            double along = hero.getMeasuredVelocity().setY(0).dot(heading);
             double speed = Math.max(hLen, along * forwardMomentumKeep);
             horizontal = heading.multiply(speed);
         }

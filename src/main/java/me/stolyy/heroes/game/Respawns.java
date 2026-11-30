@@ -89,6 +89,7 @@ final class Respawns {
         game.onHealthChanged(player);
 
         Hero hero = HeroManager.getHero(player);
+        hero.resetMeasuredVelocity();
         hero.status().clear(hero);
         CosmeticManager.reapply(hero.getController(), hero);
 

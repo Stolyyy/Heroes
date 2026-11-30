@@ -41,7 +41,7 @@ public class Interactions {
     private static final double HEALTH_FACTOR_MAX = 0.04;
     private static final double HEALTH_FACTOR_BASE = 0.06;
     private static final double HEALTH_FACTOR_KB_COEFF = 0.02;
-    private static final double MAX_VELOCITY_COMPONENT = 3.9;
+    public static final double MAX_VELOCITY_COMPONENT = 3.9;
     // Actual Bukkit health representing the "0 HP" alive buffer state. Bukkit kills at
     // setHealth(0), so displayed-0 must map to a small positive value; 0.5 renders as 0
     // everywhere the display casts to int. See the one-hit-buffer rule in applyDamage.

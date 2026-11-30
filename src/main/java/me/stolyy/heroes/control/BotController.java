@@ -3,6 +3,7 @@ package me.stolyy.heroes.control;
 import me.stolyy.heroes.control.ai.BotAI;
 import me.stolyy.heroes.game.PlayerVisibility;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcService;
@@ -196,6 +197,8 @@ public class BotController implements Controller {
     public void teleport(Location location) {
         // Route through Citizens so Navigator origin and stored NPC location stay synchronized.
         npcService.teleport(npcHandle, location);
+        Hero hero = HeroManager.getHero(getUniqueId());
+        if (hero != null) hero.resetMeasuredVelocity();
     }
 
     @Override

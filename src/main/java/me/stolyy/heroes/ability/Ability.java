@@ -109,6 +109,9 @@ public interface Ability {
     /** Extra lore lines appended to this passive's hotbar reference card. */
     default List<Component> passiveCardExtras(Controller controller) { return List.of(); }
 
+    /** Return true while this ability prevents manual Q-reloading the hero's primary clip. */
+    default boolean blocksManualReload(Hero hero) { return false; }
+
     /** Side-effect hook invoked when cosmetics are applied to a hero wearing this ability. */
     default void onCosmeticsApplied(Controller controller) {}
 

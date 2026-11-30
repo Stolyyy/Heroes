@@ -62,6 +62,11 @@ public class SkullfireBlazingDeagle extends ActiveAbility {
     }
 
     @Override
+    public boolean blocksManualReload(Hero hero) {
+        return isActive();
+    }
+
+    @Override
     protected void onActivate(Hero hero) {
         CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero), ultItemSkin);
 

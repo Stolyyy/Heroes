@@ -155,6 +155,7 @@ abilities:
       status:
         preset: root
         duration: 1.2
+        speed_multiplier: 0.6 # FILL
       disorient_ms: 500
       disorient_effect: NAUSEA   # NAUSEA or BLINDNESS
       area_ring_spacing: 0.5

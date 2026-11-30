@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +31,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Per-hero status effect registry driven by generic toggle/feedback specs with optional presets
@@ -94,6 +98,10 @@ public final class StatusEffects {
             boolean blockJab,
             boolean hold,
             boolean breakOnKnockback,
+            double speedMultiplier,
+            double gravityMultiplier,
+            double knockbackTakenMultiplier,
+            long hitReductionMs,
             Feedback feedback
     ) {
         /** Reads a timed {@code status:} section ({@code duration} required, plus {@code preset} and/or {@code id}). */
@@ -169,6 +177,10 @@ public final class StatusEffects {
                     body.blockJab,
                     body.hold,
                     body.breakOnKnockback,
+                    body.speedMultiplier,
+                    body.gravityMultiplier,
+                    body.knockbackTakenMultiplier,
+                    body.hitReductionMs,
                     body.feedback
             );
         }
@@ -180,6 +192,10 @@ public final class StatusEffects {
                 boolean blockJab,
                 boolean hold,
                 boolean breakOnKnockback,
+                double speedMultiplier,
+                double gravityMultiplier,
+                double knockbackTakenMultiplier,
+                long hitReductionMs,
                 Feedback feedback
         ) {}
 
@@ -193,6 +209,15 @@ public final class StatusEffects {
             boolean blockJab = resolveBoolean(ability, preset, defaults, "block_jab");
             boolean hold = resolveBoolean(ability, preset, defaults, "hold");
             boolean breakOnKnockback = resolveBoolean(ability, preset, defaults, "break_on_knockback");
+
+            double speedMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "speed_multiplier", label);
+            double gravityMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "gravity_multiplier", label);
+            double knockbackTakenMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "knockback_taken_multiplier", label);
+            long hitReductionMs = resolveLong(ability, preset, defaults, "hit_reduction_ms");
+            if (hitReductionMs < 0) {
+                throw new IllegalStateException("Status '" + label
+                        + "' hit_reduction_ms must be >= 0, got " + hitReductionMs);
+            }
 
             int loopIntervalTicks = resolveInt(ability, preset, defaults, "loop_interval_ticks");
             if (loopIntervalTicks <= 0) {
@@ -209,7 +234,35 @@ public final class StatusEffects {
                     resolveOptionalVisual(ability, preset, defaults, "loop_visual"),
                     loopIntervalTicks
             );
-            return new ResolvedBody(blockMove, blockJump, blockAbilities, blockJab, hold, breakOnKnockback, feedback);
+            return new ResolvedBody(
+                    blockMove, blockJump, blockAbilities, blockJab, hold, breakOnKnockback,
+                    speedMultiplier, gravityMultiplier, knockbackTakenMultiplier, hitReductionMs,
+                    feedback);
+        }
+
+        private static double resolveNonNegativeDouble(@Nullable ConfigurationSection ability,
+                                                       @Nullable ConfigurationSection preset,
+                                                       ConfigurationSection defaults,
+                                                       String key,
+                                                       String label) {
+            double value;
+            if (ability != null && ability.contains(key)) value = Configs.requireDouble(ability, key);
+            else if (preset != null && preset.contains(key)) value = Configs.requireDouble(preset, key);
+            else value = Configs.requireDouble(defaults, key);
+            if (!Double.isFinite(value) || value < 0) {
+                throw new IllegalStateException("Status '" + label
+                        + "' " + key + " must be finite and >= 0, got " + value);
+            }
+            return value;
+        }
+
+        private static long resolveLong(@Nullable ConfigurationSection ability,
+                                        @Nullable ConfigurationSection preset,
+                                        ConfigurationSection defaults,
+                                        String key) {
+            if (ability != null && ability.contains(key)) return Configs.requireLong(ability, key);
+            if (preset != null && preset.contains(key)) return Configs.requireLong(preset, key);
+            return Configs.requireLong(defaults, key);
         }
 
         private static boolean resolveBoolean(@Nullable ConfigurationSection ability,
@@ -283,17 +336,19 @@ public final class StatusEffects {
         private final Spec spec;
         private final Object source;
         private final @Nullable Hero applier;
-        private final long expiresAtMs;
+        private long expiresAtMs;
+        private final int appliedTick;
         private final @Nullable Location holdAnchor;
         private final @Nullable Runnable onExpire;
         private int ticksElapsed;
 
         private ActiveEffect(Spec spec, Object source, @Nullable Hero applier, long expiresAtMs,
-                             @Nullable Location holdAnchor, @Nullable Runnable onExpire) {
+                             int appliedTick, @Nullable Location holdAnchor, @Nullable Runnable onExpire) {
             this.spec = spec;
             this.source = source;
             this.applier = applier;
             this.expiresAtMs = expiresAtMs;
+            this.appliedTick = appliedTick;
             this.holdAnchor = holdAnchor;
             this.onExpire = onExpire;
         }
@@ -315,6 +370,9 @@ public final class StatusEffects {
     private final List<ActiveEffect> effects = new ArrayList<>();
     private boolean moveLocked;
     private boolean holdLocked;
+    private final Set<ActiveEffect> appliedSpeedEffects = new HashSet<>();
+    private final Set<ActiveEffect> appliedGravityEffects = new HashSet<>();
+    private final Set<ActiveEffect> appliedKnockbackEffects = new HashSet<>();
 
     // --- Static entry points (Hero + non-Hero victims) ---
 
@@ -331,7 +389,7 @@ public final class StatusEffects {
 
         long expiresAt = spec.durationMs() >= 0 ? System.currentTimeMillis() + spec.durationMs() : -1L;
         Location anchor = spec.hold() ? victim.getLocation().clone() : null;
-        ActiveEffect effect = new ActiveEffect(spec, source, applier, expiresAt, anchor, onExpire);
+        ActiveEffect effect = new ActiveEffect(spec, source, applier, expiresAt, Bukkit.getCurrentTick(), anchor, onExpire);
 
         Hero victimHero = HeroManager.getHero(victim);
         if (victimHero != null) {
@@ -408,6 +466,29 @@ public final class StatusEffects {
                     playEndFeedback(loc, null, e);
                 }
             }
+        }
+    }
+
+    /** Shortens timed effects with {@code hit_reduction_ms > 0} on {@code victim} (ignoring same-tick applies). */
+    public static void onDamageTaken(LivingEntity victim) {
+        Hero hero = HeroManager.getHero(victim);
+        if (hero != null) {
+            reduceOnDamage(hero.status().effects);
+            return;
+        }
+        List<ActiveEffect> list = NON_HERO_EFFECTS.get(victim.getUniqueId());
+        if (list != null) {
+            reduceOnDamage(list);
+        }
+    }
+
+    private static void reduceOnDamage(List<ActiveEffect> list) {
+        int currentTick = Bukkit.getCurrentTick();
+        for (ActiveEffect e : list) {
+            if (e.expiresAtMs < 0) continue;
+            long reduction = e.spec.hitReductionMs();
+            if (reduction <= 0 || e.appliedTick == currentTick) continue;
+            e.expiresAtMs = Math.max(0L, e.expiresAtMs - reduction);
         }
     }
 
@@ -575,7 +656,10 @@ public final class StatusEffects {
     /** Clears all active effects on {@code hero} without invoking {@code onExpire} callbacks or end feedback. */
     public void clear(Hero hero) {
         ACTIVE_HEROES.remove(hero);
-        if (effects.isEmpty() && !moveLocked && !holdLocked) return;
+        if (effects.isEmpty() && !moveLocked && !holdLocked
+                && appliedSpeedEffects.isEmpty()
+                && appliedGravityEffects.isEmpty()
+                && appliedKnockbackEffects.isEmpty()) return;
         effects.clear();
         syncModifiers(hero);
     }
@@ -714,6 +798,41 @@ public final class StatusEffects {
                 hero.getAttributes().addGravityMultiplier(controller, HOLD_MODIFIER_KEY, 0.0);
             } else {
                 hero.getAttributes().removeGravityModifier(controller, HOLD_MODIFIER_KEY);
+            }
+        }
+
+        Attributes attrs = hero.getAttributes();
+        syncEffectMultipliers(appliedSpeedEffects, effects,
+                e -> e.spec.speedMultiplier(),
+                (key, mult) -> attrs.addSpeedMultiplier(controller, key, mult),
+                key -> attrs.removeSpeedModifier(controller, key));
+        syncEffectMultipliers(appliedGravityEffects, effects,
+                e -> e.spec.gravityMultiplier(),
+                (key, mult) -> attrs.addGravityMultiplier(controller, key, mult),
+                key -> attrs.removeGravityModifier(controller, key));
+        syncEffectMultipliers(appliedKnockbackEffects, effects,
+                e -> e.spec.knockbackTakenMultiplier(),
+                attrs::addKnockbackTakenMultiplier,
+                attrs::removeKnockbackTakenModifier);
+    }
+
+    private static void syncEffectMultipliers(Set<ActiveEffect> applied,
+                                              List<ActiveEffect> active,
+                                              ToDoubleFunction<ActiveEffect> extractor,
+                                              BiConsumer<Object, Double> add,
+                                              Consumer<Object> remove) {
+        Iterator<ActiveEffect> it = applied.iterator();
+        while (it.hasNext()) {
+            ActiveEffect old = it.next();
+            if (!active.contains(old)) {
+                it.remove();
+                remove.accept(old);
+            }
+        }
+        for (ActiveEffect e : active) {
+            double mult = extractor.applyAsDouble(e);
+            if (mult != 1.0 && applied.add(e)) {
+                add.accept(e, mult);
             }
         }
     }

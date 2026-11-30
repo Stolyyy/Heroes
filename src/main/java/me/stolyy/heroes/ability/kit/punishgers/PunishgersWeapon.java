@@ -17,6 +17,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 public class PunishgersWeapon extends CompositeAbility {
     public enum WeaponMode { MINIGUN, SHOTGUN }
@@ -34,6 +35,7 @@ public class PunishgersWeapon extends CompositeAbility {
 
     private boolean unlimitedAmmo;
     private boolean penaltyDisabled;
+    private @Nullable String heldModelSkinOverride;
 
     public PunishgersWeapon(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -99,8 +101,21 @@ public class PunishgersWeapon extends CompositeAbility {
         int drawTicks = incoming.getCurrent() < incoming.getMax() ? swapReloadTicks : pulloutTicks;
         incoming.refill();
         cooldown.start(drawTicks * Heroes.MS_PER_TICK);
-        CosmeticManager.setHeldModel(hero, isShotgun()
-                ? "shotgun" : CosmeticManager.defaultHeldTexture(hero));
+        syncHeldModel(hero);
+    }
+
+    void setHeldModelSkinOverride(Hero hero, @Nullable String skinOverride) {
+        this.heldModelSkinOverride = skinOverride;
+        syncHeldModel(hero);
+    }
+
+    private void syncHeldModel(Hero hero) {
+        String texture = isShotgun() ? "shotgun" : CosmeticManager.defaultHeldTexture(hero);
+        if (heldModelSkinOverride != null) {
+            CosmeticManager.setHeldModel(hero, texture, heldModelSkinOverride);
+        } else {
+            CosmeticManager.setHeldModel(hero, texture);
+        }
     }
 
     void drainClips(Hero hero) {

@@ -43,8 +43,8 @@ public class PunishgersSecondary extends CompositeAbility {
     private final double stunRadius;
     private final double stunLaunchKnockback;
     private final StatusEffects.Spec stunStatus;
-    private final long disorientMs;
-    private final PotionEffectType disorientEffect;
+    private final long blindnessMs;
+    private final long nauseaMs;
     private final AreaDisc stunArea;
     private final SoundEffect stunHitSound;
 
@@ -67,12 +67,8 @@ public class PunishgersSecondary extends CompositeAbility {
         this.stunRadius = Configs.requireDouble(stunConfig, "effect_radius");
         this.stunLaunchKnockback = Configs.requireDouble(stunConfig, "launch_knockback");
         this.stunStatus = StatusEffects.Spec.fromConfig(stunConfig);
-        this.disorientMs = Configs.requireLong(stunConfig, "disorient_ms");
-        this.disorientEffect = switch (Configs.requireString(stunConfig, "disorient_effect").toUpperCase()) {
-            case "NAUSEA" -> PotionEffectType.NAUSEA;
-            case "BLINDNESS" -> PotionEffectType.BLINDNESS;
-            default -> throw new IllegalStateException("disorient_effect must be NAUSEA or BLINDNESS");
-        };
+        this.blindnessMs = Configs.requireLong(stunConfig, "blindness_ms");
+        this.nauseaMs = Configs.requireLong(stunConfig, "nausea_ms");
         this.stunArea = new AreaDisc(stunConfig);
         this.stunHitSound = new SoundEffect(Configs.requireSection(stunConfig, "visuals.effect_hit_sound"));
 
@@ -135,8 +131,14 @@ public class PunishgersSecondary extends CompositeAbility {
                             .verticalKnockback(stunLaunchKnockback)
                             .staticKnockback()
                             .execute();
-                    victim.addPotionEffect(new PotionEffect(disorientEffect,
-                            (int) (disorientMs / 50), 0, false, false, false));
+                    if (blindnessMs > 0) {
+                        victim.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS,
+                                Math.max(1, (int) (blindnessMs / 50)), 0, false, false, false));
+                    }
+                    if (nauseaMs > 0) {
+                        victim.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA,
+                                Math.max(1, (int) (nauseaMs / 50)), 0, false, false, false));
+                    }
                     StatusEffects.applyTo(victim, stunStatus, this, owner, null);
                 })
                 .check();

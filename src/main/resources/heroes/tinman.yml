@@ -101,6 +101,7 @@ abilities:
     # add to the salvo, or a summoner's minions would triple it.
     missiles_per_enemy: 3
     max_missiles: 12 # hard cap on missiles launched per activation, regardless of enemy count
+    salvo_order: SEQUENTIAL # SEQUENTIAL (all missiles per enemy in turn) or ALTERNATING
     launch_height: 40
     speed: 1.2
     radius: 0.5

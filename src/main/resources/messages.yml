@@ -944,6 +944,7 @@ status:
     pin: "&c&l✖ PINNED &f{seconds}s"
     root: "&6&l⬇ ROOTED &f{seconds}s"
     disable: "&d&l✦ DISABLED &f{seconds}s"
+    net: "&a&l# NETTED &f{seconds}s"
     grabbed: "&c&l✊ GRABBED"
 
 # /skin Command Messages

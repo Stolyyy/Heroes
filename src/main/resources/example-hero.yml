@@ -82,9 +82,10 @@ abilities:
     # Optional status block (read with StatusEffects.Spec.fromConfig / fromConfigIndefinite).
     # Layers: ability block > templates.yml status.presets.<preset> > status.defaults.
     # status:
-    #   preset: stun             # optional preset (stun | pin | root | disable); id defaults to preset
+    #   preset: stun             # optional preset (stun | pin | root | disable | net); id defaults to preset
     #   duration: 0.6            # seconds (required by fromConfig; omit for fromConfigIndefinite)
     #   break_on_knockback: false  # override any toggle: block_move, block_jump, block_abilities, block_jab, hold, break_on_knockback
+    #   speed_multiplier: 1.0    # optional multipliers (>= 0): speed_multiplier, gravity_multiplier, knockback_taken_multiplier; plus hit_reduction_ms (>= 0)
     #   apply_sound:             # SoundEffect block (defaults to preset / status.defaults.apply_sound)
     #     sound: block.anvil.land
     #     pitch: 2.0

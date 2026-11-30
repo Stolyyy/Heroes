@@ -78,7 +78,7 @@ Everything a hero does to its body goes through `Controller` (`PlayerController`
 
 4. **Vanilla knockback is cancelled during `Interactions` damage.**
    `KnockbackListener` cancels Paper's `EntityKnockbackEvent` while `Interactions.isProcessingDamage(victim)` is true, because the cosmetic `victim.damage(0.4)` hurt flash would otherwise overwrite our computed Smash velocity.
-   Before writing the velocity, `Interactions` calls `StatusEffects.onKnockbackTaken(victim)`, which ends `break_on_knockback` effects; if the victim is still held (`hold`), the knockback is skipped but damage still applies.
+   Before writing the velocity, `Interactions` calls `StatusEffects.onKnockbackTaken(victim)`, which ends `break_on_knockback` effects; if the victim is still held (`hold`), the knockback is skipped but damage still applies. After applying damage `> 0`, `Interactions` calls `StatusEffects.onDamageTaken(victim)`, shortening timed effects with `hit_reduction_ms > 0` (excluding effects applied on the same server tick).
 
 5. **Primary fire uses a plain `STICK` held-use window (not consumables).**
    Vanilla client packets arrive roughly every 4 ticks while right-click is held. `AbilityListener` fires once on a fresh click, engages a lazy 1-tick sampler when consecutive packets arrive within `210ms`, and stops the task when nobody is holding fire.

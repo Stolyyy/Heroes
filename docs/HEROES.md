@@ -58,7 +58,7 @@ Every toggle and feedback key resolves in three layers — highest wins:
 
 1. **Ability block** (e.g. `abilities.secondary.status.*` in `heroes/<hero>.yml`)
 2. **Named preset** (`templates.yml` `status.presets.<preset>.*`, if `preset:` is set)
-3. **Defaults** (`templates.yml` `status.defaults.*` — all six toggles `false`, `loop_interval_ticks: 10`, default `apply_sound`)
+3. **Defaults** (`templates.yml` `status.defaults.*` — all six toggles `false`, multipliers `1.0`, `hit_reduction_ms: 0`, `loop_interval_ticks: 10`, default `apply_sound`)
 
 - `preset:` is optional. `id:` names the effect — it selects the action bar label (`messages.yml` `status.indicator.<id>`) and is matched by `hero.status().has(id)`.
 - `id:` defaults to the `preset:` name. A block with neither `preset:` nor `id:`, an unknown `preset:`, or an `id:` without a `messages.yml` `status.indicator.<id>` entry fails loudly during `HeroBuilder.validateAll()`.
@@ -73,6 +73,13 @@ Every toggle and feedback key resolves in three layers — highest wins:
 - `block_jab` — blocks left-click jabs.
 - `hold` — pins the victim in place (zero gravity, ignores knockback, undoes displacement); implies `block_move` and `block_jump`.
 - `break_on_knockback` — ends the effect early when the victim takes knockback.
+
+### Modifiers & Hit Reduction
+
+- `speed_multiplier` (`>= 0`, default `1.0`) — multiplies victim movement speed via `Attributes` (hero victims only; stacks multiplicatively across effects).
+- `gravity_multiplier` (`>= 0`, default `1.0`) — multiplies victim gravity via `Attributes` (hero victims only; stacks multiplicatively).
+- `knockback_taken_multiplier` (`>= 0`, default `1.0`) — multiplies knockback taken via `Attributes` (hero victims only; stacks multiplicatively).
+- `hit_reduction_ms` (`>= 0`, default `0`) — milliseconds subtracted from remaining time on each damaging (`> 0`) `Interactions` hit after the tick the effect was applied (timed effects only; ends via normal expiry on the next tick).
 
 ### Feedback Keys
 

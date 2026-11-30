@@ -23,6 +23,7 @@ import me.stolyy.heroes.ability.kit.skullfire.*;
 import me.stolyy.heroes.ability.kit.spooderman.*;
 import me.stolyy.heroes.ability.kit.tinman.*;
 import me.stolyy.heroes.ability.kit.voidcrawler.*;
+import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.ability.template.Tether;
 
 public final class AbilityRegistry {
@@ -125,7 +126,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("executioner", Executioner::new);
 
         // --- Railgunner ---
-        HeroBuilder.registerAbility("railgun", Railgun::new);
+        HeroBuilder.registerAbility("railgun", Projectile::new);
         HeroBuilder.registerAbility("satchel", Satchel::new);
         HeroBuilder.registerAbility("clusterbuck", Clusterbuck::new);
 

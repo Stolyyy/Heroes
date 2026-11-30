@@ -23,7 +23,7 @@ abilities:
   primary:
     type: railgun
     name: Railgun
-    description: Fire a fast piercing shot that deals bonus damage on headshots.
+    description: Fire a fast piercing shot.
     cooldown: 1.5
     damage: 8
     knockback: 2.5
@@ -33,20 +33,11 @@ abilities:
     pierces_players: true
     min_damage: 5
     dropoff_distance: 25
-    # Vertical distance from the victim's eye location that still counts as a headshot.
-    # hit_loc comes off the victim's AABB grown by `radius`, so this is looser than it reads.
-    headshot_tolerance: 0.25 # FILL — tune once the headshot sound makes false positives audible
-    headshot_damage_multiplier: 1.5
     visuals:
       fire_sound:
         sound: generalcluck.bazookafire
       hit_sound:
         sound: entity.experience_orb.pickup
-        scope: PLAYER
-      headshot_sound:
-        sound: entity.experience_orb.pickup
-        volume: 1.5
-        pitch: 2.0
         scope: PLAYER
       projectile_visual:
         type: ITEM_DISPLAY
@@ -59,7 +50,8 @@ abilities:
     name: Satchel
     description: Toss a sticky explosive charge — reactivate to detonate (or sneak-throw for an instant pop), blasting enemies or launching yourself.
     cooldown: 0.0 # throws are gated by STOCK charges only
-    sneak_pop_delay_ticks: 2 # FILL — sneak-thrown satchels auto-detonate after this many ticks
+    spawn_offset: 1.5 # FILL — blocks ahead of eye location where the satchel spawns (clamped at walls)
+    sneak_pop_delay_ticks: 0 # FILL — sneak-thrown satchels auto-detonate after this many ticks (0 = instant at spawn_offset)
     ammo:
       mode: STOCK
       max: 2

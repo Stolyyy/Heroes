@@ -273,7 +273,7 @@ public abstract class RangedAbility extends BaseAbility {
 
     /**
      * The sound for a direct hit. Subclasses override to SUBSTITUTE a different sound per hit
-     * (e.g. Railgunner's headshot) rather than layering a second one on top.
+     * (e.g. an empowered or critical hit) rather than layering a second one on top.
      */
     protected SoundEffect hitSoundFor(Hero attacker, LivingEntity victim, Location hitLoc) {
         return hitSound;

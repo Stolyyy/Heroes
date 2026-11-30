@@ -129,6 +129,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("railgun", Projectile::new);
         HeroBuilder.registerAbility("satchel", Satchel::new);
         HeroBuilder.registerAbility("clusterbuck", Clusterbuck::new);
+        HeroBuilder.registerAbility("deadeye", Deadeye::new);
 
         // --- Sgt Shield ---
         HeroBuilder.registerAbility("parry", Parry::new);

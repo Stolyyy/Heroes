@@ -27,12 +27,14 @@ public class ChainHook extends Projectile {
     private final int energyCostPerTick;
     private final double driftStrength;
     private final double verticalDriftStrength;
+    private final double driftAccelPerTick;
     private final Component touchGroundMessage;
 
     private PullMode mode = PullMode.NONE;
     private Location pullLocation;
     private LivingEntity pullTarget;
     private int pullTicksElapsed;
+    private final Vector currentDrift = new Vector();
 
     private boolean needsGroundContact;
 
@@ -47,6 +49,11 @@ public class ChainHook extends Projectile {
         this.energyCostPerTick = Configs.requireInt(this.config, "energy_cost_per_tick");
         this.driftStrength = Configs.requireDouble(this.config, "drift_strength");
         this.verticalDriftStrength = Configs.requireDouble(this.config, "vertical_drift_strength");
+        this.driftAccelPerTick = Configs.requireDouble(this.config, "drift_accel_per_tick");
+        if (!Double.isFinite(driftAccelPerTick) || driftAccelPerTick < 0) {
+            throw new IllegalStateException("ChainHook drift_accel_per_tick must be finite and >= 0, got "
+                    + driftAccelPerTick);
+        }
         this.touchGroundMessage = LegacyComponentSerializer.legacyAmpersand()
                 .deserialize(Configs.requireString(this.config, "messages.touch_ground"));
     }
@@ -74,6 +81,7 @@ public class ChainHook extends Projectile {
         pullTarget = victim;
         mode = PullMode.PLAYER;
         pullTicksElapsed = 0;
+        currentDrift.zero();
         needsGroundContact = true;
     }
 
@@ -85,6 +93,7 @@ public class ChainHook extends Projectile {
         pullLocation = location.clone();
         mode = PullMode.LOCATION;
         pullTicksElapsed = 0;
+        currentDrift.zero();
         needsGroundContact = true;
     }
 
@@ -115,7 +124,7 @@ public class ChainHook extends Projectile {
         Location anchor = mode == PullMode.PLAYER ? pullTarget.getLocation() : pullLocation;
         double arrivalDist = mode == PullMode.PLAYER ? 2.0 : 1.5;
         double pullSpeedSelf = Math.min(pullMax, pullStart + pullAccelPerTick * pullTicksElapsed);
-        if (Pull.toward(hero.getController(), anchor, pullSpeedSelf, arrivalDist, driftVector(hero))) {
+        if (Pull.toward(hero.getController(), anchor, pullSpeedSelf, arrivalDist, stepDrift(hero))) {
             cancelPull();
             return;
         }
@@ -129,6 +138,18 @@ public class ChainHook extends Projectile {
                     .processDirection(false)
                     .execute();
         }
+    }
+
+    private Vector stepDrift(Hero hero) {
+        Vector target = driftVector(hero);
+        Vector delta = target.subtract(currentDrift);
+        double distSq = delta.lengthSquared();
+        if (distSq <= driftAccelPerTick * driftAccelPerTick) {
+            currentDrift.add(delta);
+        } else {
+            currentDrift.add(delta.multiply(driftAccelPerTick / Math.sqrt(distSq)));
+        }
+        return currentDrift.clone();
     }
 
     private Vector driftVector(Hero hero) {
@@ -147,6 +168,7 @@ public class ChainHook extends Projectile {
         pullLocation = null;
         pullTarget = null;
         pullTicksElapsed = 0;
+        currentDrift.zero();
     }
 
     @Override

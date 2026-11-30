@@ -117,6 +117,7 @@ abilities:
     max_pull_ticks_target: 50       # FILL - shorter cap on dragging players (displacement is scary)
     drift_strength: 0.35        # FILL - A/D lateral steering strength during the pull
     vertical_drift_strength: 0.25   # FILL - W/S up/down steering strength during the pull
+    drift_accel_per_tick: 0.05      # FILL - max steering velocity change per tick toward WASD target (>= drift_strength = instant)
     energy_cost_per_tick: 1
     messages:
       touch_ground: "&7Touch the ground to use Chain Hook again."

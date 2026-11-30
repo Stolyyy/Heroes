@@ -24,6 +24,7 @@ public record HeroStats(
         int maxDoubleJumps,
         double xStrength,
         double yStrength,
+        double forwardMomentumKeep,
         SoundEffect jumpSound,
         VisualEffect jumpEffect
     ) {}

@@ -16,6 +16,7 @@ public class DoubleJump {
     protected int jumpsUsed;
     protected double xStrength;
     protected double yStrength;
+    protected double forwardMomentumKeep;
 
     // Effects
     protected SoundEffect sound;
@@ -32,6 +33,7 @@ public class DoubleJump {
         this.jumpsUsed = 0;
         this.xStrength = stats.xStrength();
         this.yStrength = stats.yStrength();
+        this.forwardMomentumKeep = stats.forwardMomentumKeep();
 
         this.sound = stats.jumpSound();
         this.effect = stats.jumpEffect();
@@ -58,9 +60,16 @@ public class DoubleJump {
 
     protected void applyVelocity(Hero hero) {
         Controller controller = hero.getController();
-        Vector direction = controller.getLocation().getDirection().multiply(xStrength);
-        direction.setY(yStrength);
-        controller.setVelocity(direction);
+        Vector horizontal = controller.getLocation().getDirection().multiply(xStrength).setY(0);
+        double hLen = horizontal.length();
+        if (hLen > 1e-6 && forwardMomentumKeep > 0) {
+            Vector heading = horizontal.clone().multiply(1.0 / hLen);
+            double along = controller.getVelocity().clone().setY(0).dot(heading);
+            double speed = Math.max(hLen, along * forwardMomentumKeep);
+            horizontal = heading.multiply(speed);
+        }
+        horizontal.setY(yStrength);
+        controller.setVelocity(horizontal);
     }
 
     protected void playEffects(Hero hero) {

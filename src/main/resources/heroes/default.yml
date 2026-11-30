@@ -32,6 +32,7 @@ mobility:
   max_jumps: 2
   x_strength: 0.9
   y_strength: 0.85
+  forward_momentum_keep: 1.0 # FILL - fraction of forward horizontal speed preserved when jumping along it (0 = old overwrite)
   sound:
     sound: entity.bat.takeoff
     volume: 1.0

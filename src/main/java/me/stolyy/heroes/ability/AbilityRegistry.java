@@ -85,9 +85,8 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("arrow", GreenHoodBow::new);
         HeroBuilder.registerAbility("ballista", Ballista::new);
         HeroBuilder.registerAbility("tripminearrow", TripmineArrow::new);
-        HeroBuilder.registerAbility("pearlarrow", PearlArrow::new);
         HeroBuilder.registerAbility("deathsgrasp", DeathsGrasp::new);
-        HeroBuilder.registerAbility("skyfall", SkyfallVolley::new);
+        HeroBuilder.registerAbility("netarrow", NetArrow::new);
 
         // Mr. Monster
         HeroBuilder.registerAbility("monsterdash", MonsterDash::new);

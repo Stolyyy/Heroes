@@ -40,6 +40,7 @@ abilities:
     name: Sonic Bork
     description: Unleash a wall-piercing cone of sonic waves in front of you.
     cooldown: 5.0
+    windup: 0.25 # FILL
     active_duration: 0.20   # 5-tick linger; second visual pulse timed by visuals.replay_delay_ticks
     damage: 8
     knockback: 5.0
@@ -49,6 +50,9 @@ abilities:
     min_knockback: 1.5
     pierces_walls: true
     visuals:
+      windup_sound:
+        sound: entity.wolf.growl
+        volume: 2.0 # FILL
       activation_sound:
         sound: entity.wolf.ambient
         volume: 3.0

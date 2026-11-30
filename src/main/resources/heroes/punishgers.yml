@@ -30,8 +30,8 @@ abilities:
       dropoff_distance: 25
       knockback: 0.5
       kb_falloff_start: 10      # blocks of full knockback, then linear falloff
-      kb_falloff_end: 40
-      kb_falloff_min_mult: 0.3  # knockback multiplier at and beyond kb_falloff_end
+      kb_falloff_end: 55
+      kb_falloff_min_mult: 0.4  # knockback multiplier at and beyond kb_falloff_end (0.5 * 0.4 = 0.2)
       ult_charge_ms: 800        # SMASH cooldown removed per hit
       range: 55
       radius: 1
@@ -156,8 +156,8 @@ abilities:
         preset: root
         duration: 1.2
         speed_multiplier: 0.6 # FILL
-      disorient_ms: 500
-      disorient_effect: NAUSEA   # NAUSEA or BLINDNESS
+      blindness_ms: 250
+      nausea_ms: 500
       area_ring_spacing: 0.5
       area_points_per_block: 1.5
       area_jitter: 0.3
@@ -202,8 +202,11 @@ abilities:
     name: Executioner
     description: Unlimited ammo. No mercy.
     cooldown: 130.0
-    windup: 0.6            # seconds the player cannot shoot before the ult takes effect
+    windup: 0.5            # seconds the player cannot shoot before the ult takes effect
     active_duration: 4.0
+    # Optional skin half for the held gun during Executioner. Uncomment once the resource pack
+    # adds both cases: punishgers_item_ult and punishgers_shotgun_ult.
+    # ult_item_skin: ult
     fire_rate_multiplier: 0.75
     grenade_cooldown_multiplier: 0.5
     visuals:

@@ -10,6 +10,7 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.ModifierStack;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
@@ -50,6 +51,8 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
+    private final SoundEffect windupSound;
+    private final VisualEffect windupVisual;
 
     public BaseAbility(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -110,6 +113,8 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
+        this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
+        this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
         if (this.config.contains("ammo")) {
             ConfigurationSection ammoSec = Configs.requireSection(this.config, "ammo");
@@ -172,7 +177,11 @@ public abstract class BaseAbility implements Ability {
 
     protected long activeDurationFor(Hero hero) { return activeDuration; }
 
-    protected void onWindupStart(Hero hero) {}
+    protected void onWindupStart(Hero hero) {
+        Location loc = hero.getController().getLocation();
+        windupSound.play(loc, hero.getController());
+        windupVisual.play(loc);
+    }
 
     /** Starts the full cooldown (for {@code cooldown_starts: RESOLVE} abilities). */
     protected void resolveCooldown(Hero hero) {

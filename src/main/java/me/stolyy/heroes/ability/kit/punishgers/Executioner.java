@@ -5,10 +5,12 @@ import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import org.bukkit.configuration.ConfigurationSection;
+import org.jetbrains.annotations.Nullable;
 
 public class Executioner extends ActiveAbility {
     private final double fireRateMultiplier;
     private final double grenadeCooldownMultiplier;
+    private final @Nullable String ultItemSkin;
 
     private PunishgersWeapon weapon;
 
@@ -16,6 +18,9 @@ public class Executioner extends ActiveAbility {
         super(config, skin);
         this.fireRateMultiplier = Configs.requireDouble(this.config, "fire_rate_multiplier");
         this.grenadeCooldownMultiplier = Configs.requireDouble(this.config, "grenade_cooldown_multiplier");
+        this.ultItemSkin = this.config.contains("ult_item_skin")
+                ? Configs.requireString(this.config, "ult_item_skin")
+                : null;
     }
 
     @Override
@@ -29,6 +34,9 @@ public class Executioner extends ActiveAbility {
             weapon.setUnlimitedAmmo(true);
             weapon.setPenaltyDisabled(hero, true);
             weapon.addFireRateModifier(this, fireRateMultiplier);
+            if (ultItemSkin != null) {
+                weapon.setHeldModelSkinOverride(hero, ultItemSkin);
+            }
         }
         if (hero.getSecondaryAbility() != null) {
             hero.getSecondaryAbility().getCooldownObject().addDurationMultiplier(this, grenadeCooldownMultiplier);
@@ -46,6 +54,9 @@ public class Executioner extends ActiveAbility {
             weapon.setUnlimitedAmmo(false);
             weapon.setPenaltyDisabled(hero, false);
             weapon.removeFireRateModifier(this);
+            if (ultItemSkin != null) {
+                weapon.setHeldModelSkinOverride(hero, null);
+            }
         }
         if (hero.getSecondaryAbility() != null) {
             hero.getSecondaryAbility().getCooldownObject().removeDurationModifier(this);

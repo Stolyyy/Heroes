@@ -374,7 +374,14 @@ public class Hero {
         // Q-reload: a partially spent CLIP primary dumps its rounds and starts the timed
         // reload (startReload no-ops for full clips, in-progress reloads, and non-CLIP
         // modes). PASSIVE_DROP still fires after.
-        if (primaryAbility instanceof BaseAbility base && base.getAmmo() != null) {
+        boolean reloadBlocked = false;
+        for (Ability ability : allAbilities()) {
+            if (ability.blocksManualReload(this)) {
+                reloadBlocked = true;
+                break;
+            }
+        }
+        if (!reloadBlocked && primaryAbility instanceof BaseAbility base && base.getAmmo() != null) {
             // Same audio cue as the natural empty-clip reload (BaseAbility.handleAmmo).
             if (base.getAmmo().startReload() && base.getAmmo().getReloadSound() != null) {
                 base.getAmmo().getReloadSound().play(controller);

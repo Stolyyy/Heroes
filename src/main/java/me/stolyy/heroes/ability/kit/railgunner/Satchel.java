@@ -10,10 +10,12 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +25,7 @@ public class Satchel extends Projectile {
     private final long stickyDuration;
     private final double explosionRadius;
     private final int sneakPopDelayTicks;
+    private final double spawnOffset;
 
     private Planted planted;
     private long plantedAtMs;
@@ -40,6 +43,20 @@ public class Satchel extends Projectile {
         this.stickyDuration = (long) (Configs.requireDouble(this.config, "satchel.duration") * 1000);
         this.explosionRadius = Configs.requireDouble(this.config, "satchel.radius");
         this.sneakPopDelayTicks = Configs.requireInt(this.config, "sneak_pop_delay_ticks");
+        this.spawnOffset = Configs.requireDouble(this.config, "spawn_offset");
+    }
+
+    @Override
+    protected Location getStartLocation(Hero hero) {
+        Location eye = hero.getController().getEyeLocation();
+        if (spawnOffset <= 0) return eye;
+        Vector dir = eye.getDirection().normalize();
+        RayTraceResult wall = eye.getWorld().rayTraceBlocks(eye, dir, spawnOffset, FluidCollisionMode.NEVER, true);
+        if (wall != null) {
+            double dist = Math.max(0.0, wall.getHitPosition().distance(eye.toVector()) - 0.1);
+            return eye.add(dir.multiply(dist));
+        }
+        return eye.add(dir.multiply(spawnOffset));
     }
 
     private boolean hasLive() {
@@ -77,6 +94,10 @@ public class Satchel extends Projectile {
         sneakThrown = hero.getController().isSneaking();
         ticksSinceThrow = 0;
         super.perform(hero);
+        if (sneakThrown && sneakPopDelayTicks <= 0) {
+            sneakThrown = false;
+            popLive(hero);
+        }
     }
 
     @Override

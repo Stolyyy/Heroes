@@ -51,12 +51,26 @@ public class BlockDisplayBuilder extends AbstractDisplayBuilder<BlockDisplay, Bl
         if (block.getType().isAir()) {
             block = groundProbe.clone().add(0, -1, 0).getBlock();
         }
-        if (block.getType().isAir() || !block.getType().isSolid()) {
+        if (block.getType().isAir() || !block.getType().isSolid() || block.getType() == Material.BARRIER) {
+            return null;
+        }
+        return riseAndFallBlock(block, peakHeight, durationTicks);
+    }
+
+    /**
+     * Spawns a non-persistent BlockDisplay copying {@code block}'s real {@link BlockData} that
+     * rises by {@code peakHeight} and falls back over {@code durationTicks}.
+     */
+    public static @Nullable BlockDisplay riseAndFallBlock(Block block, float peakHeight, int durationTicks) {
+        if (durationTicks <= 0) {
+            throw new IllegalArgumentException("durationTicks must be > 0, got " + durationTicks);
+        }
+        if (block.getType().isAir() || !block.getType().isSolid() || block.getType() == Material.BARRIER) {
             return null;
         }
 
         BlockDisplay display = create(block.getLocation().add(0.5, 0, 0.5))
-                .block(block.getType())
+                .block(block.getBlockData())
                 .lifetime(durationTicks + 2L)
                 .brightness(15, 15)
                 .spawn();

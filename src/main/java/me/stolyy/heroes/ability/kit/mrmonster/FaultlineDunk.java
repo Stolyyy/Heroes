@@ -1,0 +1,120 @@
+package me.stolyy.heroes.ability.kit.mrmonster;
+
+import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.game.PracticeManager;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.physics.Hitbox;
+import me.stolyy.heroes.physics.WallDetection;
+import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
+import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.Vector;
+
+/**
+ * Airborne form of Mr. Monster's Faultline ({@code type: faultlinedunk}): a Donkey Kong
+ * Forward-Air-style meteor dunk. Uses {@link BaseAbility}'s windup (form choice locked at press),
+ * applies a brief aerial stall without restoring double jump, and launches airborne victims steeply
+ * downward ({@code kb_angle}) while launching grounded victims outward ({@code ground_kb_angle})
+ * so standing targets are not driven straight into the floor.
+ */
+public class FaultlineDunk extends BaseAbility {
+    private final double forwardOffset;
+    private final double verticalOffset;
+    private final double kbAngle;
+    private final double groundKbAngle;
+    private final int stallTicks;
+    private final double stallMinY;
+
+    private final SoundEffect dunkSound;
+    private final SoundEffect hitSound;
+    private final VisualEffect dunkVisual;
+
+    private int stallTicksLeft = 0;
+
+    public FaultlineDunk(ConfigurationSection config, HeroSkin skin) {
+        super(config, skin);
+        this.forwardOffset = Configs.requireDouble(this.config, "forward_offset");
+        this.verticalOffset = Configs.requireDouble(this.config, "vertical_offset");
+        this.kbAngle = Configs.requireDouble(this.config, "kb_angle");
+        this.groundKbAngle = Configs.requireDouble(this.config, "ground_kb_angle");
+        this.stallTicks = Configs.requireInt(this.config, "stall_ticks");
+        this.stallMinY = Configs.requireDouble(this.config, "stall_min_y");
+        this.dunkSound = new SoundEffect(Configs.requireSection(this.config, "visuals.dunk_sound"));
+        this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
+        this.dunkVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.dunk_visual"));
+    }
+
+    @Override
+    protected void onCast(Hero hero) {
+        stallTicksLeft = stallTicks;
+    }
+
+    @Override
+    protected void onTick(Hero hero) {
+        if (stallTicksLeft <= 0) return;
+        if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null) {
+            stallTicksLeft = 0;
+            return;
+        }
+        stallTicksLeft--;
+        Vector vel = hero.getController().getVelocity();
+        if (vel.getY() < stallMinY) {
+            vel.setY(stallMinY);
+            hero.getController().setVelocity(vel);
+        }
+    }
+
+    @Override
+    public void perform(Hero hero) {
+        LivingEntity self = hero.getController().getEntity();
+        Location eye = hero.getController().getEyeLocation();
+        Vector horizontal = eye.getDirection().setY(0);
+        if (horizontal.lengthSquared() < 1.0E-6) {
+            horizontal = new Vector(1, 0, 0);
+        } else {
+            horizontal.normalize();
+        }
+
+        Location impactCenter = eye.clone()
+                .add(horizontal.clone().multiply(forwardOffset))
+                .add(0, verticalOffset, 0);
+
+        dunkSound.play(impactCenter, hero.getController());
+        dunkVisual.play(impactCenter, horizontal, hero.getSkin().getId());
+
+        if (!PracticeManager.isWithinPracticeBounds(hero, impactCenter)) return;
+
+        Vector launchDir = horizontal.clone();
+        Hitbox.sphere(impactCenter, radius)
+                .exclude(self)
+                .excludeTeammates(self)
+                .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
+                .onHit(victim -> {
+                    hitSound.play(victim.getEyeLocation(), hero.getController());
+                    double angle = WallDetection.isGrounded(victim) ? groundKbAngle : kbAngle;
+                    hit(hero, victim)
+                            .damage(damage)
+                            .knockback(knockback)
+                            .direction(launchDir)
+                            .pitch(angle)
+                            .execute();
+                })
+                .check();
+    }
+
+    @Override
+    public void onDeath(Hero hero) {
+        super.onDeath(hero);
+        stallTicksLeft = 0;
+    }
+
+    @Override
+    public void onOwnerLost(Hero hero) {
+        super.onOwnerLost(hero);
+        stallTicksLeft = 0;
+    }
+}

@@ -93,6 +93,7 @@ public class Interactions {
         private boolean useWeight = true;
         private boolean useHealthScaling = true;
         private boolean useMitigation = true;
+        private boolean useDealtMultiplier = true;
 
         // Velocity processing
         private boolean processDirection = true;
@@ -128,6 +129,11 @@ public class Interactions {
         public InteractionBuilder useWeight(boolean b) { this.useWeight = b; return this; }
         public InteractionBuilder useHealthScaling(boolean b) { this.useHealthScaling = b; return this; }
         public InteractionBuilder useMitigation(boolean b) { this.useMitigation = b; return this; }
+        /**
+         * Controls whether the attacker's knockback-dealt multiplier scales this hit (default true).
+         * The victim's knockback-taken multiplier still applies, preserving defensive mechanics like Parry.
+         */
+        public InteractionBuilder useDealtMultiplier(boolean b) { this.useDealtMultiplier = b; return this; }
 
         // Velocity processing
         public InteractionBuilder processDirection(boolean b) { this.processDirection = b; return this; }
@@ -203,11 +209,13 @@ public class Interactions {
 
             // Attacker-side knockback-dealt multiplier — the symmetric counterpart to the
             // victim's knockbackMultiplier (kb taken), layered after all other modifiers.
-            Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
-            if (attackerHero != null) {
-                double dealtMult = attackerHero.getAttributes().getKnockbackDealtMultiplier();
-                finalKb *= dealtMult;
-                finalYKb *= dealtMult;
+            if (useDealtMultiplier) {
+                Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
+                if (attackerHero != null) {
+                    double dealtMult = attackerHero.getAttributes().getKnockbackDealtMultiplier();
+                    finalKb *= dealtMult;
+                    finalYKb *= dealtMult;
+                }
             }
 
             // Per-component post-multiplier skip: when the victim's multipliers zero

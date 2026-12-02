@@ -1,14 +1,17 @@
 package me.stolyy.heroes.ability.kit.mrmonster;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
@@ -16,16 +19,25 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Mr. Monster's ultimate ({@code type: monstergrab}, "Snatch"): arms indefinitely until his next
+ * landed jab or death ({@code cooldown_starts: RESOLVE}, so dying while armed burns the cooldown).
+ * Marks the hotbar item with glint + armed text while armed, grants carried victims third-party
+ * targeting immunity (via {@code GameManager.canTarget}), and releases before applying throw damage
+ * and health-scaled knockback.
+ */
 public class MonsterGrab extends BaseAbility {
     private static final Set<UUID> GRABBED = ConcurrentHashMap.newKeySet();
 
-    private final int armWindowTicks;
     private final int throwWindowTicks;
     private final int throwPrimaryLockoutTicks;
     private final double throwDamage;
@@ -37,7 +49,7 @@ public class MonsterGrab extends BaseAbility {
     private final StatusEffects.Spec victimStatus;
     private final StatusEffects.Spec selfStatus;
 
-    private int armTicksLeft = -1;
+    private boolean armed;
     private boolean grabbing;
     private LivingEntity victim;
     private int throwTicksLeft;
@@ -66,7 +78,6 @@ public class MonsterGrab extends BaseAbility {
 
     public MonsterGrab(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.armWindowTicks = Configs.requireInt(this.config, "arm_window_ticks");
         this.throwWindowTicks = Configs.requireInt(this.config, "throw_window_ticks");
         this.throwPrimaryLockoutTicks = Configs.requireInt(this.config, "throw_primary_lockout_ticks");
         this.throwDamage = Configs.requireDouble(this.config, "throw_damage");
@@ -81,22 +92,33 @@ public class MonsterGrab extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !grabbing && armTicksLeft < 0 && super.canUse(hero);
+        // Claude #2: pressing 3 while armed or grabbing does nothing.
+        return !grabbing && !armed && super.canUse(hero);
     }
 
     @Override
     public void perform(Hero hero) {
-        armTicksLeft = armWindowTicks;
+        armed = true;
+        setArmedHotbarMarker(hero, true);
         activationSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(
-                Component.text("Snatch armed — next jab grabs", NamedTextColor.GOLD));
+        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.monster-grab.armed"));
+    }
+
+    @Override
+    public void onCosmeticsApplied(Controller controller) {
+        Hero hero = HeroManager.getHero(controller.getUniqueId());
+        if (hero != null && armed) {
+            setArmedHotbarMarker(hero, true);
+        }
     }
 
     @Override
     public void onJabHit(Hero hero, LivingEntity jabVictim) {
-        if (armTicksLeft < 0 || grabbing) return;
-        armTicksLeft = -1;
+        if (!armed || grabbing) return;
+        armed = false;
+        setArmedHotbarMarker(hero, false);
         startGrab(hero, jabVictim);
+        resolveCooldown(hero);
     }
 
     private void startGrab(Hero hero, LivingEntity grabbed) {
@@ -116,11 +138,6 @@ public class MonsterGrab extends BaseAbility {
 
     @Override
     protected void onTick(Hero hero) {
-        if (armTicksLeft > 0) {
-            armTicksLeft--;
-            if (armTicksLeft == 0) armTicksLeft = -1;
-        }
-
         if (!grabbing) return;
 
         if (hero.getController() == null || hero.getController().getEntity() == null
@@ -131,9 +148,9 @@ public class MonsterGrab extends BaseAbility {
         }
 
         throwTicksLeft--;
-        hero.getController().sendActionBar(Component.text(
-                String.format("Throw! %.1fs", Math.max(0, throwTicksLeft) / 20.0),
-                NamedTextColor.GOLD));
+        String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, throwTicksLeft) / 20.0);
+        hero.getController().sendActionBar(GameConfigManager.getMessage(
+                "ability.monster-grab.throw-timer", Map.of("seconds", seconds)));
         if (throwTicksLeft <= 0) {
             release(hero);
         }
@@ -143,6 +160,7 @@ public class MonsterGrab extends BaseAbility {
         if (!grabbing) return;
         LivingEntity thrown = victim;
         Vector direction = hero.getController().getEyeLocation().getDirection();
+        // Claude #3: release BEFORE applying the throw hit so GameManager.canTarget accepts it.
         release(hero);
 
         hero.suppressPrimary(throwPrimaryLockoutTicks);
@@ -168,17 +186,36 @@ public class MonsterGrab extends BaseAbility {
         hero.clearPrimaryOverride();
     }
 
+    private void setArmedHotbarMarker(Hero hero, boolean showArmed) {
+        Controller controller = hero.getController();
+        if (controller == null || !controller.isPlayer()) return;
+        ItemStack item = controller.getInventoryItem(CosmeticManager.SLOT_SMASH);
+        if (item == null || item.getType().isAir()) return;
+        var meta = item.getItemMeta();
+        if (meta == null) return;
+        meta.setEnchantmentGlintOverride(showArmed ? true : null);
+        meta.displayName(showArmed
+                ? GameConfigManager.getMessage("ability.monster-grab.armed-item-name", Map.of("name", getName()))
+                : Component.text(getName()));
+        item.setItemMeta(meta);
+    }
+
     @Override
     public void onDeath(Hero hero) {
-        super.onDeath(hero);
-        armTicksLeft = -1;
+        // Will's Comment 4 decision: dying while Snatch is armed burns the full cooldown (handled
+        // automatically by BaseAbility.onDeath when cooldown_starts: RESOLVE is awaiting resolve).
+        if (armed) {
+            armed = false;
+            setArmedHotbarMarker(hero, false);
+        }
         release(hero);
+        super.onDeath(hero);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
-        super.onOwnerLost(hero);
-        armTicksLeft = -1;
+        armed = false;
         release(hero);
+        super.onOwnerLost(hero);
     }
 }

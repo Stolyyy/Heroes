@@ -64,8 +64,11 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("formswap", FormSwap::new);
 
         // --- Blud ---
-        HeroBuilder.registerAbility("bludprimary", BludPrimary::new);
-        HeroBuilder.registerAbility("bludswap", BludSwap::new);
+        HeroBuilder.registerAbility("bludstream", BludStream::new);
+        HeroBuilder.registerAbility("bludsplash", BludSplash::new);
+        HeroBuilder.registerAbility("evilkitchen", EvilKitchen::new);
+        HeroBuilder.registerAbility("bluddoping", BludDoping::new);
+        HeroBuilder.registerAbility("bluddopingdrop", BludDopingDrop::new);
 
         // --- Botmon ---
         HeroBuilder.registerAbility("botclaw", Botclaw::new);

@@ -267,21 +267,47 @@ public class CosmeticManager {
         for (Map.Entry<Integer, Ability> entry : resolvePassiveSlots(hero).entrySet()) {
             int passiveSlot = entry.getKey();
             Ability passive = entry.getValue();
-
-            List<Component> lore = new ArrayList<>();
-            if (passive.getDescription() != null && !passive.getDescription().isEmpty()) {
-                lore.add(Component.text(passive.getDescription(), NamedTextColor.GRAY));
-            }
-            lore.add(Component.text(activationHint(passive.getType()), NamedTextColor.DARK_GRAY));
-            lore.addAll(passive.passiveCardExtras(controller));
             passive.onCosmeticsApplied(controller);
+            controller.setInventoryItem(passiveSlot, buildPassiveCard(controller, passive));
+        }
+    }
 
-            controller.setInventoryItem(passiveSlot, ItemBuilder.from(Material.PAPER)
-                    .name(Component.text(passive.getName(), NamedTextColor.GOLD))
-                    .lore(lore)
-                    .maxDamage(100)
-                    .modelData("gui", "passive", passive.getType().name().toLowerCase().replace('_', '-'))
-                    .build());
+    private static ItemStack buildPassiveCard(Controller controller, Ability passive) {
+        List<Component> lore = new ArrayList<>();
+        if (passive.getDescription() != null && !passive.getDescription().isEmpty()) {
+            lore.add(Component.text(passive.getDescription(), NamedTextColor.GRAY));
+        }
+        lore.add(Component.text(activationHint(passive.getType()), NamedTextColor.DARK_GRAY));
+        lore.addAll(passive.passiveCardExtras(controller));
+
+        return ItemBuilder.from(Material.PAPER)
+                .name(Component.text(passive.getName(), NamedTextColor.GOLD))
+                .lore(lore)
+                .maxDamage(100)
+                .modelData("gui", "passive", passive.getType().name().toLowerCase().replace('_', '-'))
+                .build();
+    }
+
+    /** Rebuilds a single passive reference card's lore in place (e.g. live stack counters). */
+    public static void refreshPassiveCard(Hero hero, Ability passive) {
+        Controller controller = hero.getController();
+        if (controller == null || !controller.isPlayer()) return;
+        for (Map.Entry<Integer, Ability> entry : resolvePassiveSlots(hero).entrySet()) {
+            if (entry.getValue() == passive) {
+                ItemStack existing = controller.getInventoryItem(entry.getKey());
+                ItemStack updated = buildPassiveCard(controller, passive);
+                if (existing != null && existing.getType() == Material.PAPER) {
+                    var existingMeta = existing.getItemMeta();
+                    var updatedMeta = updated.getItemMeta();
+                    if (existingMeta != null && updatedMeta != null) {
+                        existingMeta.lore(updatedMeta.lore());
+                        existing.setItemMeta(existingMeta);
+                        return;
+                    }
+                }
+                controller.setInventoryItem(entry.getKey(), updated);
+                return;
+            }
         }
     }
 

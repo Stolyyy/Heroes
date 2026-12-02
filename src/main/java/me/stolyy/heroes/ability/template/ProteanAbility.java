@@ -265,6 +265,9 @@ public class ProteanAbility extends CompositeAbility {
 
     protected BaseAbility selectFormIndex(Hero hero, int nextIndex) {
         BaseAbility previous = forms.get(formKeys.get(selectedIndex));
+        if (nextIndex != selectedIndex) {
+            previous.onFormDeselected(hero);
+        }
         selectedIndex = nextIndex;
         BaseAbility next = forms.get(formKeys.get(selectedIndex));
         if (swapTicks > 0) {

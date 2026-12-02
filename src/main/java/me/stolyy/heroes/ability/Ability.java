@@ -85,6 +85,7 @@ public interface Ability {
 
     // Global Hooks
     default void onJabHit(Hero hero, LivingEntity victim) {}
+    default void onJabSwing(Hero hero) {}
     default void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {}
     default void onAbilityUse(Hero hero, Ability ability) {}
     default void onDamageTaken(Hero hero, Entity source, double amount) {}

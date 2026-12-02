@@ -160,6 +160,9 @@ public abstract class BaseAbility implements Ability {
 
     protected boolean tryRecast(Hero hero) { return false; }
 
+    /** Called by {@link ProteanAbility} when a player swaps away from this form. */
+    public void onFormDeselected(Hero hero) {}
+
     /** Called immediately on cast acceptance before windup or cooldown begins. */
     protected void onCast(Hero hero) {}
 

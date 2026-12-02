@@ -36,6 +36,8 @@ public class HeroBuilder {
     private static final Map<String, MobilityFactory> mobilityRegistry = new HashMap<>();
     private static final Map<String, String> REMOVED_ABILITY_KEYS = Map.ofEntries(
             Map.entry("bash", "dash"),
+            Map.entry("bludprimary", "protean"),
+            Map.entry("bludswap", "formswap"),
             Map.entry("botrang", "projectile"),
             Map.entry("bugdash", "dash"),
             Map.entry("bulkdash", "dash"),

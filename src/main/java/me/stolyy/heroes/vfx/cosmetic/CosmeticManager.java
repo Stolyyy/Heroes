@@ -467,6 +467,8 @@ public class CosmeticManager {
 
         if (material == Material.BOW) {
             builder.enchant(Enchantment.INFINITY, 1).enchantGlint(false).unbreakable(true);
+        } else if (material == Material.CROSSBOW) {
+            builder.enchantGlint(false).unbreakable(true);
         }
 
         if (ability.getDescription() != null && !ability.getDescription().isEmpty()) {

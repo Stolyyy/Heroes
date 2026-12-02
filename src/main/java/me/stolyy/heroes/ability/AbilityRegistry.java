@@ -90,6 +90,9 @@ public final class AbilityRegistry {
 
         // --- Crossbone ---
         HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);
+        HeroBuilder.registerAbility("fireworkshot", FireworkShot::new);
+        HeroBuilder.registerAbility("thundershot", Thundershot::new);
+        HeroBuilder.registerAbility("ropedarrow", RopedArrow::new);
         HeroBuilder.registerAbility("quiver", Quiver::new);
 
         // --- Cryomancer ---

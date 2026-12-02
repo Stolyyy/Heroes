@@ -196,4 +196,8 @@ status:
       knockback_taken_multiplier: 0.7  # FILL
       hit_reduction_ms: 400            # FILL
       apply_sound: { sound: "block.cobweb.place", volume: 0.8, pitch: 0.9, scope: PLAYER }  # FILL
+    slow:
+      block_jump: false
+      speed_multiplier: 0.25           # FILL
+      apply_sound: { sound: "entity.elder_guardian.curse", volume: 0.5, pitch: 1.6, scope: PLAYER }  # FILL
 

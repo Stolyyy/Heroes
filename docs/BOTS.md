@@ -30,7 +30,7 @@ Bots reuse the exact same `Hero`, `Ability`, and `Interactions` pipeline as huma
 ## Configuration
 
 ### Global Bot Settings (`src/main/resources/bots.yml` -> `util/BotConfig`)
-- `disabled_heroes`: hero IDs bots will not roll (e.g. heroes whose mechanics require player-only packets like bow draws). `BotConfig.eligibleHeroes()` also excludes `admin-only` heroes, and bot Evolution ladders swap disabled rungs for eligible heroes.
+- `disabled_heroes`: hero IDs bots will not roll (e.g. heroes whose mechanics require player-only packets like Green Hood's vanilla bow draw or Crossbone's vanilla crossbow load/fire; those stay disabled until a dedicated bot path is written). `BotConfig.eligibleHeroes()` also excludes `admin-only` heroes, and bot Evolution ladders swap disabled rungs for eligible heroes.
 - `recovery` / `movement` / `prevention`: recovery anchor offset, recheck cadence, jump veto toggle, gap-jump reach margin, and `headroom_max_check` (blocks above the bot checked for a ceiling before a chase jump).
 - `navigation` / `evade`: ring/backpedal slacks, path reissue cadence/thresholds, quiet velocity threshold, jump cooldown, step-out probe radii (`stepout_min_radius`, `stepout_max_radius`), and evade flee sampling/aiming parameters.
 - `difficulty`: tiers `1`–`5`, mapping to tick input delay in `BotSettingsGUI`.

@@ -5,6 +5,7 @@
 disabled_heroes:
 - greenhood # bow flow is player-packet-driven; bots cannot draw
 - blud # new hero (admin-only playtest)
+- crossbone # vanilla crossbow flow is player-packet-driven; bots cannot load/fire
 
 recovery:
   # Blocks above the nearest sampled stage point the bot aims for so it lands cleanly on stage.

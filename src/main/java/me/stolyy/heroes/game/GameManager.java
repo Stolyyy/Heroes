@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.queue.AutoQueue;
@@ -196,6 +197,7 @@ public class GameManager {
 
     public static boolean canTarget(LivingEntity attacker, LivingEntity victim, Boolean overrideFriendlyFire) {
         if (attacker == null || victim == null) return false;
+        if (MonsterGrab.isGrabbedVictim(victim.getUniqueId())) return false;
         if (PracticeManager.isPracticeHit(attacker, victim)) return true;
         Game attackerGame = getEntityGame(attacker);
         Game victimGame = getEntityGame(victim);

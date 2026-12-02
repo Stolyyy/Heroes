@@ -57,6 +57,7 @@ public class Bloo extends SatoOrbAbility {
 
     @Override
     protected void onOrbSpawned(Hero hero, OrbInstance orb) {
+        super.onOrbSpawned(hero, orb);
         pullTickCounter = 0;
     }
 

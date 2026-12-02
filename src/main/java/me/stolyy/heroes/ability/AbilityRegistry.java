@@ -16,6 +16,7 @@ import me.stolyy.heroes.ability.kit.pochita.*;
 import me.stolyy.heroes.ability.kit.pug.*;
 import me.stolyy.heroes.ability.kit.punishgers.*;
 import me.stolyy.heroes.ability.kit.railgunner.*;
+import me.stolyy.heroes.ability.kit.sato.*;
 import me.stolyy.heroes.ability.kit.sgt.*;
 import me.stolyy.heroes.ability.kit.shoop.*;
 import me.stolyy.heroes.ability.kit.skullfire.*;
@@ -143,6 +144,12 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("clusterbuck", Clusterbuck::new);
         HeroBuilder.registerAbility("deadeye", Deadeye::new);
 
+        // --- Sato ---
+        HeroBuilder.registerAbility("bloo", Bloo::new);
+        HeroBuilder.registerAbility("radd", Radd::new);
+        HeroBuilder.registerAbility("combinatorics", Combinatorics::new);
+        HeroBuilder.registerAbility("foureyes", FourEyes::new);
+
         // --- Sgt Shield ---
         HeroBuilder.registerAbility("parry", Parry::new);
         HeroBuilder.registerAbility("shieldbash", ShieldBash::new);
@@ -182,6 +189,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("botglide", (stats, config, skin) -> new Botglide(stats, config));
         HeroBuilder.registerMobility("defecake", Defecake::new);
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
+        HeroBuilder.registerMobility("satoflight", (stats, config, skin) -> new SatoFlight(stats, config));
 
         GreenHoodListener.initialize();
         CrossboneListener.initialize();

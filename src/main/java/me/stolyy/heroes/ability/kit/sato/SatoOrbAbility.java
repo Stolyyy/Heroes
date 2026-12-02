@@ -87,22 +87,28 @@ public abstract class SatoOrbAbility extends Projectile {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return activeOrb() == null && super.canUse(hero);
+        if (activeOrb() != null) return false;
+        boolean blurpleActive = hero.findAbility(Combinatorics.class)
+                .map(Combinatorics::isBlurpleActive)
+                .orElse(false);
+        return !blurpleActive && super.canUse(hero);
     }
 
-    /** Snapshots whether an orb spawned right now is empowered by Four Eyes. Overridden by subclasses. */
+    /** Snapshots whether an orb spawned right now is empowered by Four Eyes. */
     protected boolean snapshotEmpowered(Hero hero) {
-        return false;
+        return hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);
     }
 
     /** Snapshots effective radius at orb spawn. */
     protected double snapshotRadius(Hero hero, boolean empowered) {
-        return radius;
+        if (!empowered) return radius;
+        return hero.findAbility(FourEyes.class).map(FourEyes::getOrbRadius).orElse(radius);
     }
 
     /** Snapshots whether the orb ignores walls completely at spawn. */
     protected boolean snapshotPiercesWalls(Hero hero, boolean empowered) {
-        return piercesWalls;
+        if (!empowered) return piercesWalls;
+        return hero.findAbility(FourEyes.class).map(FourEyes::orbsPierceWalls).orElse(piercesWalls);
     }
 
     /** Multiplier applied to both forward and lateral movement this tick (Bloo right-click speedup). */
@@ -111,10 +117,14 @@ public abstract class SatoOrbAbility extends Projectile {
     }
 
     /** Hook fired right after an orb spawns so the kit coordinator can transfer guiding. */
-    protected void onOrbSpawned(Hero hero, OrbInstance orb) {}
+    protected void onOrbSpawned(Hero hero, OrbInstance orb) {
+        hero.findAbility(Combinatorics.class).ifPresent(c -> c.onOrbGuided(orb));
+    }
 
     /** Hook fired when an orb terminates (natural expiry, practice bounds, merge, or owner lost). */
-    protected void onOrbEnded(Hero hero, OrbInstance orb) {}
+    protected void onOrbEnded(Hero hero, OrbInstance orb) {
+        hero.findAbility(Combinatorics.class).ifPresent(c -> c.onOrbEnded(orb));
+    }
 
     /** Per-tick hook on a live orb after movement and before hit resolution (used by Bloo's pull). */
     protected void onOrbPostMove(Hero hero, OrbInstance orb) {}

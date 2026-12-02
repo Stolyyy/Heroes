@@ -3,6 +3,7 @@ package me.stolyy.heroes.ability.template;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -74,6 +75,7 @@ public abstract class RangedAbility extends BaseAbility {
     protected SoundEffect activationSound, fireSound, hitSound, wallSound;
     protected VisualEffect trailVisual, hitVisual, wallVisual;
     protected @Nullable Aoe aoe;
+    protected final @Nullable StatusEffects.Spec hitStatus;
 
     /**
      * Set by subclasses before invoking {@link #onHit(Hero, LivingEntity, Location)}
@@ -119,6 +121,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.wallVisual = VisualEffect.optional(this.config, "visuals.wall_visual");
 
         this.aoe = this.config.contains("aoe") ? new Aoe(Configs.requireSection(this.config, "aoe"), this) : null;
+        this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
     }
 
     /** Plays {@code visuals.activation_sound} on cast. Override to suppress when played elsewhere (e.g. windup or arming). */
@@ -160,6 +163,9 @@ public abstract class RangedAbility extends BaseAbility {
         super.onOwnerLost(hero);
         burstActive = false;
         persistentHitHistory.clear();
+        if (hitStatus != null || (aoe != null && aoe.hasStatus())) {
+            StatusEffects.removeAllFrom(this);
+        }
     }
 
     @Override
@@ -264,18 +270,26 @@ public abstract class RangedAbility extends BaseAbility {
         return (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
     }
 
+    /** Applies the optional {@code status:} block on an accepted direct hit. Override to supply a callback or opt out. */
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        if (hitStatus != null) {
+            StatusEffects.applyTo(victim, hitStatus, this, attacker, null);
+        }
+    }
+
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
         Interactions.InteractionBuilder interaction = hit(attacker, victim);
         double dmg = calcDamage(attacker, victim);
         double kb = calcKnockback(attacker, victim);
         Vector dir = currentDirection != null ? currentDirection : hitLoc.getDirection();
-        switch (kbType) {
+        boolean accepted = switch (kbType) {
             case DIRECTION -> interaction.damage(dmg).knockback(kb).direction(dir).execute();
             case HIT_LOCATION -> interaction.damage(dmg).knockback(kb).fromLocation(hitLoc).execute();
             case ATTACKER -> interaction.damage(dmg).knockback(kb).execute();
             case PULL -> interaction.damage(dmg).knockback(kb)
                     .direction(dir.clone().multiply(-1)).processDirection(false).execute();
-        }
+        };
+        if (accepted) applyHitStatus(attacker, victim);
     }
 
     /**

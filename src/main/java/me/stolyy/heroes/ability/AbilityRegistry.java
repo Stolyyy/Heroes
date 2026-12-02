@@ -21,6 +21,7 @@ import me.stolyy.heroes.ability.kit.skullfire.*;
 import me.stolyy.heroes.ability.kit.spooderman.*;
 import me.stolyy.heroes.ability.kit.tinman.*;
 import me.stolyy.heroes.ability.kit.voidcrawler.*;
+import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.ability.template.Cone;
 import me.stolyy.heroes.ability.template.Dash;
 import me.stolyy.heroes.ability.template.Hitscan;
@@ -50,6 +51,7 @@ public final class AbilityRegistry {
      */
     public static void registerAll() {
         // --- Generic Templates ---
+        HeroBuilder.registerAbility("buff", ActiveAbility::new);
         HeroBuilder.registerAbility("dash", Dash::new);
         HeroBuilder.registerAbility("cone", Cone::new);
         HeroBuilder.registerAbility("hitscan", Hitscan::new);
@@ -80,7 +82,6 @@ public final class AbilityRegistry {
 
         // --- Cryomancer ---
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);
-        HeroBuilder.registerAbility("cryomancerultimate", CryomancerUltimate::new);
         HeroBuilder.registerAbility("cryomancertimewarp", CryomancerTimeWarp::new);
         HeroBuilder.registerAbility("cryomancerfrostaura", CryomancerFrostAura::new);
 
@@ -98,13 +99,11 @@ public final class AbilityRegistry {
 
         // --- Karakot ---
         HeroBuilder.registerAbility("kiblast", KiBlast::new);
-        HeroBuilder.registerAbility("karakotultimate", Ultimate::new);
         HeroBuilder.registerAbility("karakotteleport", Teleport::new);
 
         // --- Marauder ---
         HeroBuilder.registerAbility("marauderlightning", MarauderLightning::new);
         HeroBuilder.registerAbility("maraudergrip", MarauderGrip::new);
-        HeroBuilder.registerAbility("marauderultimate", MarauderUltimate::new);
         HeroBuilder.registerAbility("maraudersaberthrow", MarauderSaberThrow::new);
 
         // --- Pochita ---

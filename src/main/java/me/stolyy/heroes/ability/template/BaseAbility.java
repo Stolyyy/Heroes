@@ -349,6 +349,10 @@ public abstract class BaseAbility implements Ability {
     @Override public void removeRadiusModifier(Object key) { radiusMods.remove(key); recomputeRadius(); }
     @Override public double getRadius() { return radius; }
 
+    @Override public void addCooldownMultiplier(Object key, double mult) { cooldown.addDurationMultiplier(key, mult); }
+    @Override public void addCooldownFlat(Object key, double deltaMs) { cooldown.addDurationFlat(key, deltaMs); }
+    @Override public void removeCooldownModifier(Object key) { cooldown.removeDurationModifier(key); }
+
     @Override public void onHit(Hero attacker, LivingEntity victim) {}
 
     @Override public void onHitWall(Hero hero, Location location) {}

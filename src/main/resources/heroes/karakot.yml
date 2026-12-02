@@ -101,15 +101,19 @@ abilities:
           texture: kame
   
   smash:
-    type: karakotultimate
+    type: buff
     name: True Power
     description: Ascend into true power — slashing incoming damage, Ki Blast cooldown, and Instant Transmission energy cost.
     cooldown: 90.0
     active_duration: 10.0
-    ult_skin: ult
-    damage_mitigation: 0.5
-    primary_cooldown_reduction_percent: 0.5
-    passive_energy_reduction_percent: 0.5
+    active_skin: ult
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.5
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5
+    - target: PASSIVE_ENERGY_COST
+      mult: 0.5
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:

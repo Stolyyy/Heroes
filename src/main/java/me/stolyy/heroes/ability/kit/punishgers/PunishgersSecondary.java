@@ -173,6 +173,11 @@ public class PunishgersSecondary extends CompositeAbility {
         }
 
         @Override
+        protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+            // Stun status is applied to the entire blast sphere in detonateStun(), not on direct contact.
+        }
+
+        @Override
         protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
             attacker.triggerAbilityHit(this, victim);
         }

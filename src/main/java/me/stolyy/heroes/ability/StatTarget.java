@@ -1,12 +1,18 @@
-package me.stolyy.heroes.ability.kit.bug.charms;
+package me.stolyy.heroes.ability;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.Dash;
 import me.stolyy.heroes.hero.Hero;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
- * Targets a data-driven {@link StatCharm} can modify on a hero via keyed {@code ModifierStack}s.
+ * Shared hero stat modifier targets backed by keyed {@code ModifierStack}s, used by both
+ * {@link me.stolyy.heroes.ability.template.ActiveAbility} ({@code modifiers:}) and Bug's charms.
  */
 public enum StatTarget {
     SPEED {
@@ -43,6 +49,42 @@ public enum StatTarget {
         @Override
         public void remove(Hero hero, Object key) {
             hero.getAttributes().removeWeightModifier(key);
+        }
+    },
+    DAMAGE_TAKEN {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            requireMult(this, op);
+            hero.getAttributes().addDamageTakenMultiplier(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getAttributes().removeDamageTakenModifier(key);
+        }
+    },
+    DAMAGE_DEALT {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            requireMult(this, op);
+            hero.getAttributes().addDamageDealtMultiplier(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getAttributes().removeDamageDealtModifier(key);
+        }
+    },
+    KNOCKBACK_TAKEN {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            requireMult(this, op);
+            hero.getAttributes().addKnockbackTakenMultiplier(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getAttributes().removeKnockbackTakenModifier(key);
         }
     },
     JAB_COOLDOWN {
@@ -98,14 +140,14 @@ public enum StatTarget {
         public void apply(Hero hero, Object key, Op op, double value) {
             Ability primary = hero.getPrimaryAbility();
             if (primary == null) return;
-            if (op == Op.MULT) primary.getCooldownObject().addDurationMultiplier(key, value);
-            else primary.getCooldownObject().addDurationFlat(key, value);
+            if (op == Op.MULT) primary.addCooldownMultiplier(key, value);
+            else primary.addCooldownFlat(key, value);
         }
 
         @Override
         public void remove(Hero hero, Object key) {
             Ability primary = hero.getPrimaryAbility();
-            if (primary != null) primary.getCooldownObject().removeDurationModifier(key);
+            if (primary != null) primary.removeCooldownModifier(key);
         }
     },
     PRIMARY_DAMAGE {
@@ -152,6 +194,21 @@ public enum StatTarget {
             if (hero.getPrimaryAbility() instanceof Dash dash) {
                 dash.removeSpeedModifier(key);
             }
+        }
+    },
+    SECONDARY_COOLDOWN {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            Ability secondary = hero.getSecondaryAbility();
+            if (secondary == null) return;
+            if (op == Op.MULT) secondary.addCooldownMultiplier(key, value);
+            else secondary.addCooldownFlat(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            Ability secondary = hero.getSecondaryAbility();
+            if (secondary != null) secondary.removeCooldownModifier(key);
         }
     },
     SECONDARY_DAMAGE {
@@ -214,6 +271,24 @@ public enum StatTarget {
             if (secondary != null) secondary.getCooldownObject().removeEnergyCostModifier(key);
         }
     },
+    /** Applies to every passive on the hero that has a non-zero energy cost. */
+    PASSIVE_ENERGY_COST {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            for (Ability passive : hero.getPassiveAbilities()) {
+                if (passive.getEnergyCost() <= 0) continue;
+                if (op == Op.MULT) passive.getCooldownObject().addEnergyCostMultiplier(key, value);
+                else passive.getCooldownObject().addEnergyCostFlat(key, value);
+            }
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            for (Ability passive : hero.getPassiveAbilities()) {
+                passive.getCooldownObject().removeEnergyCostModifier(key);
+            }
+        }
+    },
     ENERGY_REGEN_PER_SECOND {
         @Override
         public void apply(Hero hero, Object key, Op op, double value) {
@@ -229,6 +304,61 @@ public enum StatTarget {
 
     public enum Op { MULT, ADD }
 
+    public record Modifier(StatTarget target, Op op, double value) {
+        public void apply(Hero hero, Object key) {
+            target.apply(hero, key, op, value);
+        }
+
+        public void remove(Hero hero, Object key) {
+            target.remove(hero, key);
+        }
+    }
+
     public abstract void apply(Hero hero, Object key, Op op, double value);
     public abstract void remove(Hero hero, Object key);
+
+    private static void requireMult(StatTarget target, Op op) {
+        if (op != Op.MULT) {
+            throw new IllegalArgumentException("StatTarget " + target + " only supports 'mult', not 'add'");
+        }
+    }
+
+    /** Parses a YAML {@code modifiers:} list of {@code {target, mult|add}} maps, failing loudly on malformed entries. */
+    public static List<Modifier> parseList(ConfigurationSection section, String path, String context) {
+        List<?> raw = section.getList(path);
+        if (raw == null || raw.isEmpty()) {
+            throw new IllegalStateException(context + " '" + path + "' must be a non-empty list");
+        }
+        List<Modifier> entries = new ArrayList<>(raw.size());
+        for (int i = 0; i < raw.size(); i++) {
+            Object item = raw.get(i);
+            if (!(item instanceof Map<?, ?> map)) {
+                throw new IllegalStateException(context + " '" + path + "[" + i + "]' must be a map");
+            }
+            Object targetRaw = map.get("target");
+            if (targetRaw == null) {
+                throw new IllegalStateException(context + " '" + path + "[" + i + "]' missing 'target'");
+            }
+            StatTarget target = StatTarget.valueOf(targetRaw.toString().toUpperCase(Locale.ROOT));
+
+            boolean hasMult = map.containsKey("mult");
+            boolean hasAdd = map.containsKey("add");
+            if (hasMult == hasAdd) {
+                throw new IllegalStateException(context + " '" + path + "[" + i
+                        + "]' must specify exactly one of 'mult' or 'add'");
+            }
+            Object valueRaw = hasMult ? map.get("mult") : map.get("add");
+            if (!(valueRaw instanceof Number num)) {
+                throw new IllegalStateException(context + " '" + path + "[" + i
+                        + "]' operator value must be numeric");
+            }
+            Op op = hasMult ? Op.MULT : Op.ADD;
+            if ((target == DAMAGE_TAKEN || target == DAMAGE_DEALT || target == KNOCKBACK_TAKEN) && op != Op.MULT) {
+                throw new IllegalStateException(context + " '" + path + "[" + i + "]': "
+                        + target + " only supports 'mult'");
+            }
+            entries.add(new Modifier(target, op, num.doubleValue()));
+        }
+        return List.copyOf(entries);
+    }
 }

@@ -208,7 +208,9 @@ abilities:
     # adds both cases: punishgers_item_ult and punishgers_shotgun_ult.
     # ult_item_skin: ult
     fire_rate_multiplier: 0.75
-    grenade_cooldown_multiplier: 0.5
+    modifiers:
+    - target: SECONDARY_COOLDOWN
+      mult: 0.5
     visuals:
       activation_sound:
         sound: punishgers.ult

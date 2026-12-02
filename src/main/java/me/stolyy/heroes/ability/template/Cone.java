@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
@@ -15,6 +16,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Frustum-cone blast template supporting optional multi-tick lingering detection and ring/cone
@@ -30,6 +32,7 @@ public class Cone extends BaseAbility {
 
     protected SoundEffect activationSound, hitSound;
     protected VisualEffect coneVisual, ringVisual, hitVisual;
+    protected final @Nullable StatusEffects.Spec hitStatus;
 
     // Linger (active_duration > 0): the cone keeps checking for this many ticks, following the
     // caster's aim, with each victim hit at most once per cast (trackHits). Visuals replay once
@@ -65,6 +68,7 @@ public class Cone extends BaseAbility {
         this.coneVisual = VisualEffect.optional(this.config, "visuals.cone_visual");
         this.ringVisual = VisualEffect.optional(this.config, "visuals.ring_visual");
         this.hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
+        this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
     }
 
     @Override
@@ -133,6 +137,12 @@ public class Cone extends BaseAbility {
         clearLinger();
     }
 
+    @Override
+    public void onOwnerLost(Hero hero) {
+        super.onOwnerLost(hero);
+        if (hitStatus != null) StatusEffects.removeAllFrom(this);
+    }
+
     protected void displayVisuals(Hero hero, Location start, Vector direction) {
         double effectiveRange = PracticeManager.clampPracticeRange(hero, start, direction, range);
         if (effectiveRange <= 0) return;
@@ -155,11 +165,20 @@ public class Cone extends BaseAbility {
         }
     }
 
+    /** Applies the optional {@code status:} block on an accepted cone hit. Override to supply a callback or opt out. */
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        if (hitStatus != null) {
+            StatusEffects.applyTo(victim, hitStatus, this, attacker, null);
+        }
+    }
+
     protected void applyInteraction(Hero hero, LivingEntity victim, Vector direction) {
         Interactions.InteractionBuilder interaction = hit(hero, victim);
         double dmg = calcDamage(hero, victim);
         double kb = calcKnockback(hero, victim);
-        interaction.damage(dmg).knockback(kb).direction(direction).execute();
+        if (interaction.damage(dmg).knockback(kb).direction(direction).execute()) {
+            applyHitStatus(hero, victim);
+        }
     }
 
     protected void onHit(Hero hero, LivingEntity victim, Vector direction) {

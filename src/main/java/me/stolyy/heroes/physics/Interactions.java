@@ -142,7 +142,11 @@ public class Interactions {
         // Angle override
         public InteractionBuilder pitch(double angle) { this.pitch = angle; return this; }
 
-        public void execute() {
+        /**
+         * Executes the interaction. Returns {@code true} if the target accepted the hit (passed
+         * targetability and spawn-protection checks), {@code false} if rejected.
+         */
+        public boolean execute() {
             // Damage MUST name the ability that dealt it: PlayerStats files damage and kills under
             // this name. It used to fall back to a sticky per-player "last ability used" field, so
             // every site that never set one filed under whatever was named last. Thrown HERE,
@@ -159,18 +163,19 @@ public class Interactions {
                 case LOCATION -> getHitDirection(hitLocation, victim);
             };
 
-            if (!GameManager.canTarget(attacker, victim)) return;
+            if (!GameManager.canTarget(attacker, victim)) return false;
 
             // Spawn protection: landing a hit forfeits the ATTACKER's own protection, and a
             // protected VICTIM takes neither damage nor knockback (the hit resolves as nothing —
             // no trigger fires, so a parry can't "succeed" against it either).
             SpawnProtection.breakFor(attacker.getUniqueId());
-            if (SpawnProtection.isProtected(victim)) return;
+            if (SpawnProtection.isProtected(victim)) return false;
 
             if ((knockback != 0 || verticalKnockback != 0) && applyKnockback(dir)) {
                 BloodTrail.start(victim);
             }
             if (damage != 0) applyDamage(damage, abilityName, attacker, victim);
+            return true;
         }
 
         private boolean applyKnockback(Vector direction) {

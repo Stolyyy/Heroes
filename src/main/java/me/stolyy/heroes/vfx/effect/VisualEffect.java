@@ -65,6 +65,13 @@ public class VisualEffect {
         };
     }
 
+    public boolean hasItemDisplay() {
+        for (VisualSubEffect sub : subs) {
+            if (sub instanceof DisplaySpec) return true;
+        }
+        return false;
+    }
+
     public void play(PlayContext ctx) {
         for (VisualSubEffect sub : subs) {
             sub.play(ctx);

@@ -75,6 +75,9 @@ public class Hero {
     // held-fire sampler, the paired interact events) — which fired the real primary right on
     // top of the throw. The override consumer stamps a short lockout to swallow that residue.
     private int primarySuppressedUntilTick = Integer.MIN_VALUE;
+    // Tick the Q-drop key was last handled: vanilla clients send an arm-swing packet alongside
+    // DROP_ITEM, so onJabSwing skips any swing on the same tick as a handled drop.
+    private int lastDropTick = Integer.MIN_VALUE;
 
     public Hero(String name, HeroStats stats, DoubleJump mobility,
                 Ability primary, Ability secondary, Ability smash, List<Ability> passives) {
@@ -104,6 +107,7 @@ public class Hero {
 
         // Register Mechanics Hooks
         this.combat.onHit(victim -> this.triggerJabHit(victim));
+        this.combat.onSwing(this::triggerJabSwing);
         eventBus.onTick(h -> mobility.tick(this));
         
         // Register Default Cooldown Reduction Logic
@@ -116,6 +120,7 @@ public class Hero {
         ability.initialize(this);
 
         eventBus.onJabHit(victim -> ability.onJabHit(this, victim));
+        eventBus.onJabSwing(() -> ability.onJabSwing(this));
         eventBus.onAbilityHit((source, victim) -> ability.onAbilityHit(this, source, victim));
         eventBus.onAbilityUse(source -> ability.onAbilityUse(this, source));
         eventBus.onDamageTaken((source, amount) -> ability.onDamageTaken(this, source, amount));
@@ -248,6 +253,11 @@ public class Hero {
         eventBus.triggerAbilityUse(ability);
     }
     public void triggerJabHit(LivingEntity victim) { eventBus.triggerJabHit(victim); }
+    public void triggerJabSwing() {
+        if (wasDropThisTick()) return;
+        eventBus.triggerJabSwing();
+    }
+    public boolean wasDropThisTick() { return Bukkit.getCurrentTick() == lastDropTick; }
     public void triggerAbilityHit(Ability ability, LivingEntity victim) { eventBus.triggerAbilityHit(ability, victim); }
     public void triggerDamageTaken(Entity source, double amount) { eventBus.triggerDamageTaken(source, amount); }
 
@@ -416,6 +426,7 @@ public class Hero {
 
     public void onSneak() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES)) triggerPassives(AbilityType.PASSIVE_SNEAK); }
     public void onDrop() {
+        lastDropTick = Bukkit.getCurrentTick();
         if (isRespawning() || status.blocks(StatusEffects.Restriction.ABILITIES)) return;
         // Q-reload: a partially spent CLIP primary dumps its rounds and starts the timed
         // reload (startReload no-ops for full clips, in-progress reloads, and non-CLIP

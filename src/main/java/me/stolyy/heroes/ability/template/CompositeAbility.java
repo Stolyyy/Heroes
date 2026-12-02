@@ -116,6 +116,12 @@ public abstract class CompositeAbility extends BaseAbility {
     }
 
     @Override
+    public void onJabSwing(Hero hero) {
+        super.onJabSwing(hero);
+        for (BaseAbility child : children) child.onJabSwing(hero);
+    }
+
+    @Override
     public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
         super.onAbilityHit(hero, ability, victim);
         for (BaseAbility child : children) child.onAbilityHit(hero, ability, victim);

@@ -300,6 +300,18 @@ public enum StatTarget {
         public void remove(Hero hero, Object key) {
             hero.getEnergy().removeRegenModifier(key);
         }
+    },
+    MAX_ENERGY {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            if (op == Op.MULT) hero.getEnergy().addMaxEnergyMultiplier(key, value);
+            else hero.getEnergy().addMaxEnergyFlat(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getEnergy().removeMaxEnergyModifier(key);
+        }
     };
 
     public enum Op { MULT, ADD }

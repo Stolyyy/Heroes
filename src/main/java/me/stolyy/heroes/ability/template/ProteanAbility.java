@@ -297,12 +297,15 @@ public class ProteanAbility extends CompositeAbility {
         CosmeticManager.updateAbilityItemName(hero, getType(), getHotbarName(hero));
     }
 
+    protected String heldTextureForCurrentForm(Hero hero) {
+        String key = currentFormKey(hero);
+        return heldTextures.getOrDefault(key, CosmeticManager.defaultHeldTexture(hero));
+    }
+
     protected void syncHeldTexture(Hero hero) {
         if (getType() != AbilityType.PRIMARY || !isDiscrete()) return;
         if (heldTextures.isEmpty()) return;
-        String key = currentFormKey(hero);
-        String texture = heldTextures.getOrDefault(key, CosmeticManager.defaultHeldTexture(hero));
-        CosmeticManager.setHeldModel(hero, texture);
+        CosmeticManager.setHeldModel(hero, heldTextureForCurrentForm(hero));
     }
 
     @Override

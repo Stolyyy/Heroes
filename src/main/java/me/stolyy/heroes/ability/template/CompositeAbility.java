@@ -164,6 +164,12 @@ public abstract class CompositeAbility extends BaseAbility {
     }
 
     @Override
+    public void onStatsReset(Hero hero) {
+        super.onStatsReset(hero);
+        for (BaseAbility child : children) child.onStatsReset(hero);
+    }
+
+    @Override
     public void addDamageMultiplier(Object key, double mult) {
         super.addDamageMultiplier(key, mult);
         for (BaseAbility child : children) child.addDamageMultiplier(key, mult);

@@ -71,6 +71,9 @@ public class BotController implements Controller {
     public void setAllowFlight(boolean allow) {}
 
     @Override
+    public boolean getAllowFlight() { return false; }
+
+    @Override
     public void setFlying(boolean flying) {}
 
     @Override

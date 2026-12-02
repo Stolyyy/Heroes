@@ -12,6 +12,10 @@ import org.bukkit.configuration.ConfigurationSection;
 public class HeroOfHell extends ActiveAbility {
     public HeroOfHell(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        rejectLegacyKey("hell_skin", "'active_skin'");
+        rejectLegacyKey("damage_taken_multiplier", "'modifiers:' (DAMAGE_TAKEN mult)");
+        rejectLegacyKey("damage_dealt_multiplier", "'modifiers:' (DAMAGE_DEALT mult)");
+        rejectLegacyKey("energy_regen_multiplier", "'modifiers:' (ENERGY_REGEN_PER_SECOND mult)");
     }
 
     @Override

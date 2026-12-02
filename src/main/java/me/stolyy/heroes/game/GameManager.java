@@ -197,7 +197,7 @@ public class GameManager {
      * (practice arena).
      */
     public static @Nullable BoundingBox innerBoundariesOf(Hero hero) {
-        if (hero == null || hero.getController() == null) return null;
+        if (hero.getController() == null) return null;
         UUID id = hero.getController().getUniqueId();
         if (id == null) return null;
         Game game = getEntityGame(id);

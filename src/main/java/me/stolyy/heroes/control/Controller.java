@@ -24,6 +24,7 @@ public interface Controller {
     Location getEyeLocation();
     Location getCenter();
     void setAllowFlight(boolean allow);
+    boolean getAllowFlight();
     void setFlying(boolean flying);
     boolean isFlying();
     void setFlySpeed(float speed);

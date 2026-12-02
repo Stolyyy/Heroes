@@ -153,6 +153,16 @@ public class BludDoping extends BaseAbility {
     }
 
     @Override
+    public void onStatsReset(Hero hero) {
+        auraTickCounter = 0;
+        if (stacks != 0) {
+            stacks = 0;
+            clearModifiers(hero);
+            CosmeticManager.refreshPassiveCard(hero, this);
+        }
+    }
+
+    @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         auraTickCounter = 0;

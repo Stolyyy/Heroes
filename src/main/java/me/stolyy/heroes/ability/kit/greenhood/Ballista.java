@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.greenhood;
 
+import me.stolyy.heroes.ability.Armable;
 import me.stolyy.heroes.ability.template.Hitscan;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
@@ -67,7 +68,7 @@ public class Ballista extends Hitscan implements ArmedShot {
     public void perform(Hero hero) {
         armed = true;
         armedTicks = 0;
-        ArmedShot.disarmOthers(hero, this);
+        Armable.disarmOthers(hero, this);
         armSound.play(hero.getController().getLocation(), hero.getController());
         armVisual.play(hero.getController().getLocation(), hero.getController().getLocation().getDirection());
         hero.getController().sendActionBar(Component.text("Ballista loaded — next shot", NamedTextColor.GOLD));

@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.greenhood;
 
+import me.stolyy.heroes.ability.Armable;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.ability.template.Planted;
 import me.stolyy.heroes.game.PracticeManager;
@@ -68,7 +69,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     @Override
     public void perform(Hero hero) {
         armed = true;
-        ArmedShot.disarmOthers(hero, this);
+        Armable.disarmOthers(hero, this);
         armSound.play(hero.getController().getLocation(), hero.getController());
         hero.getController().sendActionBar(Component.text("Tripmine armed — next shot", NamedTextColor.RED));
     }

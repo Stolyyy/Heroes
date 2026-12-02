@@ -104,7 +104,7 @@ public class PunishgersWeapon extends ProteanAbility {
 
     @Override
     protected void syncHeldTexture(Hero hero) {
-        String texture = isShotgun() ? "shotgun" : CosmeticManager.defaultHeldTexture(hero);
+        String texture = heldTextureForCurrentForm(hero);
         if (heldModelSkinOverride != null) {
             CosmeticManager.setHeldModel(hero, texture, heldModelSkinOverride);
         } else {

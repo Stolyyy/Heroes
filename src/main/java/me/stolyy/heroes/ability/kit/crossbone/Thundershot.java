@@ -6,6 +6,7 @@ import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Location;
@@ -152,7 +153,10 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
     @Override
     public String getActiveStatusText() {
         if (shotsRemaining <= 0) return null;
-        return shotsRemaining + (shotsRemaining == 1 ? " shot left" : " shots left");
+        String key = shotsRemaining == 1
+                ? "ability.crossbone.thundershot-shot-left"
+                : "ability.crossbone.thundershot-shots-left";
+        return GameConfigManager.getMessageString(key).replace("{shots}", String.valueOf(shotsRemaining));
     }
 
     @Override

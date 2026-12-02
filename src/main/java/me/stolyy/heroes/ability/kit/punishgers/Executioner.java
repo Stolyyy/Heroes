@@ -15,6 +15,7 @@ public class Executioner extends ActiveAbility {
 
     public Executioner(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        rejectLegacyKey("grenade_cooldown_multiplier", "'modifiers:' (SECONDARY_COOLDOWN mult)");
         this.fireRateMultiplier = Configs.requireDouble(this.config, "fire_rate_multiplier");
         this.ultItemSkin = this.config.contains("ult_item_skin")
                 ? Configs.requireString(this.config, "ult_item_skin")

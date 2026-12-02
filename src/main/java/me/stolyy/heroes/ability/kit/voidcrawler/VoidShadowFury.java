@@ -28,6 +28,7 @@ public class VoidShadowFury extends ActiveAbility {
 
     public VoidShadowFury(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        rejectLegacyKey("speed_buff", "'modifiers:' (SPEED add)");
         this.blinkPeriodTicks = Configs.requireInt(this.config, "blink_period_ticks");
         this.blinkOffTicks = Configs.requireInt(this.config, "blink_off_ticks");
     }

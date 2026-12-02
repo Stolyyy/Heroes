@@ -83,6 +83,9 @@ public interface Ability {
      */
     default void onOwnerLost(Hero hero) {}
 
+    /** Called when {@link Hero#resetStats} restores base stats (e.g. match start, practice reset). */
+    default void onStatsReset(Hero hero) {}
+
     // Global Hooks
     default void onJabHit(Hero hero, LivingEntity victim) {}
     default void onJabSwing(Hero hero) {}

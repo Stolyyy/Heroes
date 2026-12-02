@@ -55,6 +55,14 @@ public class ActiveAbility extends BaseAbility {
         return active;
     }
 
+    /** Fails loudly when a stale live YML still declares a key replaced in 4.0.1b. */
+    protected final void rejectLegacyKey(String legacyKey, String replacement) {
+        if (this.config.contains(legacyKey)) {
+            throw new IllegalStateException("Ability '" + getName() + "' has removed key '"
+                    + legacyKey + "'; replace it with " + replacement + ".");
+        }
+    }
+
     @Override
     public final void perform(Hero hero) {
         active = true;

@@ -311,6 +311,9 @@ public class Hero {
         energy.apply(baseStats.energy());
         energy.setEnergy(baseStats.energy().startingEnergy());
         cooldowns.resetAll();
+        for (Ability a : allAbilities()) {
+            a.onStatsReset(this);
+        }
     }
     
     public void applyAttributes(Controller controller) {

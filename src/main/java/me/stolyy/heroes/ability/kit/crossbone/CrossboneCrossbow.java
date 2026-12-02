@@ -73,6 +73,15 @@ public class CrossboneCrossbow extends BaseAbility {
         }
     }
 
+    private static final class TrackedFirework {
+        final FireworkHandler handler;
+        boolean exploded = false;
+
+        TrackedFirework(FireworkHandler handler) {
+            this.handler = handler;
+        }
+    }
+
     private final double arrowSpeed;
     private final double hitRadius;
     private final double spreadDeg;
@@ -89,7 +98,7 @@ public class CrossboneCrossbow extends BaseAbility {
     private int barrageTickCounter = 0;
 
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
-    private final Map<UUID, FireworkHandler> activeFireworks = new HashMap<>();
+    private final Map<UUID, TrackedFirework> activeFireworks = new HashMap<>();
 
     public CrossboneCrossbow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -287,7 +296,7 @@ public class CrossboneCrossbow extends BaseAbility {
     }
 
     public void trackFirework(Firework firework, FireworkHandler handler) {
-        activeFireworks.put(firework.getUniqueId(), handler);
+        activeFireworks.put(firework.getUniqueId(), new TrackedFirework(handler));
     }
 
     public boolean ownsArrow(UUID arrowId) {
@@ -322,11 +331,14 @@ public class CrossboneCrossbow extends BaseAbility {
     }
 
     public void handleFireworkExplode(Hero hero, Firework firework) {
-        FireworkHandler handler = activeFireworks.remove(firework.getUniqueId());
-        if (handler == null) return;
+        // Keep the entry in activeFireworks until the entity becomes invalid so the vanilla blast
+        // EntityDamageByEntityEvent that fires after FireworkExplodeEvent stays recognized and cancelled.
+        TrackedFirework tracked = activeFireworks.get(firework.getUniqueId());
+        if (tracked == null || tracked.exploded) return;
+        tracked.exploded = true;
         Location loc = firework.getLocation();
         if (!PracticeManager.isWithinPracticeBounds(hero, loc)) return;
-        handler.onExplode(hero, firework, loc);
+        tracked.handler.onExplode(hero, firework, loc);
     }
 
     public void syncCrossbowItem(Hero hero) {

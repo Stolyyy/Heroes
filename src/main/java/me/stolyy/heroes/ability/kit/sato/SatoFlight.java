@@ -129,7 +129,7 @@ public class SatoFlight extends DoubleJump {
             }
         }
 
-        controller.setAllowFlight(flying || canStartFlight(hero));
+        syncAllowFlight(controller, flying || canStartFlight(hero));
     }
 
     @Override
@@ -140,7 +140,7 @@ public class SatoFlight extends DoubleJump {
         }
         Controller controller = hero.getController();
         if (controller != null) {
-            controller.setAllowFlight(canStartFlight(hero));
+            syncAllowFlight(controller, canStartFlight(hero));
         }
     }
 
@@ -184,8 +184,14 @@ public class SatoFlight extends DoubleJump {
                 controller.setFlying(false);
             }
             controller.setFlySpeed(VANILLA_FLY_SPEED);
-            controller.setAllowFlight(canStartFlight(hero));
+            syncAllowFlight(controller, canStartFlight(hero));
             endSound.play(controller.getLocation(), controller);
+        }
+    }
+
+    private static void syncAllowFlight(Controller controller, boolean desired) {
+        if (controller.getAllowFlight() != desired) {
+            controller.setAllowFlight(desired);
         }
     }
 

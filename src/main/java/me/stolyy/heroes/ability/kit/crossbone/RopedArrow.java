@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.crossbone;
 
 import me.stolyy.heroes.ability.Armable;
 import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
@@ -48,6 +49,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
 
     private CrossboneCrossbow crossbow;
     private boolean armed = false;
+    private boolean inFlight = false;
 
     // Active pull state
     private boolean pulling = false;
@@ -112,7 +114,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (armed || pulling) return false;
+        if (armed || inFlight || pulling) return false;
         if (crossbow.hasPriorityArmed(hero, this)) return false;
         int effectiveArrows = crossbow.getQuiver().getArrows() + crossbow.refundableArrowsOnArm();
         if (effectiveArrows < 1) {
@@ -135,6 +137,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     @Override
     public void fireLoaded(Hero hero, CrossboneCrossbow weapon, int shotCount, Vector aim) {
         armed = false;
+        inFlight = true;
         Location eye = hero.getController().getEyeLocation();
         fireSound.play(hero.getController().getLocation(), hero.getController());
 
@@ -146,29 +149,35 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
 
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow arrow) {
-                // X21 + Claude #8: anchor at point of impact (stationary), no damage or knockback.
+                inFlight = false;
                 Location anchor = arrow.getLocation().clone();
                 arrow.remove();
+                if (GameManager.isOutsideInnerBounds(h, anchor)) {
+                    resolveMissCooldown();
+                    return;
+                }
+                // X21 + Claude #8: anchor at point of impact (stationary), no damage or knockback.
                 beginPull(h, anchor);
                 resolveCooldown(h);
             }
 
             @Override
             public void onGroundHit(Hero h, AbstractArrow arrow, Block hitBlock) {
-                // X21 + Claude #8: ignore outer map BARRIER walls -> miss_cooldown.
-                if (hitBlock.getType() == Material.BARRIER) {
-                    arrow.remove();
+                inFlight = false;
+                Location anchor = arrow.getLocation().clone();
+                arrow.remove();
+                // Reject outer-wall anchors (position outside map inner box) and inner barrier blocks.
+                if (hitBlock.getType() == Material.BARRIER || GameManager.isOutsideInnerBounds(h, anchor)) {
                     resolveMissCooldown();
                     return;
                 }
-                Location anchor = arrow.getLocation().clone();
-                arrow.remove();
                 beginPull(h, anchor);
                 resolveCooldown(h);
             }
 
             @Override
             public void onExpired(Hero h, AbstractArrow arrow) {
+                inFlight = false;
                 resolveMissCooldown();
             }
         });
@@ -282,6 +291,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
             armed = false;
             cancelDeferredCooldown();
         }
+        inFlight = false;
         endPull(hero, false);
         super.onDeath(hero);
     }
@@ -289,6 +299,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     @Override
     public void onOwnerLost(Hero hero) {
         armed = false;
+        inFlight = false;
         endPull(hero, false);
         super.onOwnerLost(hero);
     }

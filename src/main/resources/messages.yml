@@ -950,6 +950,13 @@ status:
 # Ability Feedback Messages (action bar)
 ability:
   form-swap: "&6Switched to &e{form}"
+  blud-doping:
+    gain: "&cBlud Doping: &4{stacks}&7/{max}"
+    drop: "&cBlud Doping: &e{stacks}&7/{max}"
+    max: "&cBlud Doping already at max ({stacks}/{max})"
+    empty: "&7No Blud Doping stacks to drop"
+    card-controls: "&8Shift: +1 stack | Q: -1 stack"
+    card-stacks: "&cStacks: &f{stacks}/{max}"
 
 # /skin Command Messages
 skin:

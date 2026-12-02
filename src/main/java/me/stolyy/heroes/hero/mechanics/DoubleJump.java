@@ -5,6 +5,8 @@ import me.stolyy.heroes.hero.HeroStats;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
+import org.bukkit.entity.Entity;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.Vector;
 
 /**
@@ -99,10 +101,23 @@ public class DoubleJump {
     // still permitted when a double jump remains to get back onto stage with.
     public int getRemainingJumps() { return maxJumps - jumpsUsed; }
 
+    /**
+     * Handles {@link PlayerToggleFlightEvent} for this mobility. Standard double-jump mobilities
+     * cancel creative flight and launch; creative-flight mobilities override to allow or deny real flight.
+     */
+    public void onToggleFlight(Hero hero, PlayerToggleFlightEvent event) {
+        event.setCancelled(true);
+        performJump(hero);
+    }
+
     public void tick(Hero hero) { }
 
     /** Called while the hero is eliminated/dormant so independent sub-projectiles (e.g. Defecake) keep resolving. */
     public void tickDormant(Hero hero) { }
+
+    public void onDamageTaken(Hero hero, Entity source, double amount) { }
+
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) { }
 
     public void onDeath(Hero hero) { }
 

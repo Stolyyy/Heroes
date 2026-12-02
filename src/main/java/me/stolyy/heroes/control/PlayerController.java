@@ -57,6 +57,15 @@ public class PlayerController implements Controller {
     public void setAllowFlight(boolean allow) { player.setAllowFlight(allow); }
 
     @Override
+    public void setFlying(boolean flying) { player.setFlying(flying); }
+
+    @Override
+    public boolean isFlying() { return player.isFlying(); }
+
+    @Override
+    public void setFlySpeed(float speed) { player.setFlySpeed(speed); }
+
+    @Override
     public boolean isOnGround() { return player.isOnGround(); }
 
     @Override

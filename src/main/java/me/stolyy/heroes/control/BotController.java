@@ -71,6 +71,15 @@ public class BotController implements Controller {
     public void setAllowFlight(boolean allow) {}
 
     @Override
+    public void setFlying(boolean flying) {}
+
+    @Override
+    public boolean isFlying() { return false; }
+
+    @Override
+    public void setFlySpeed(float speed) {}
+
+    @Override
     public boolean isOnGround() {
         LivingEntity entity = getEntity();
         return entity != null && entity.isOnGround();

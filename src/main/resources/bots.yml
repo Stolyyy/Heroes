@@ -7,6 +7,7 @@ disabled_heroes:
 - blud # new hero (admin-only playtest)
 - crossbone # vanilla crossbow flow is player-packet-driven; bots cannot load/fire
 - mrmonster # new hero rebuild (admin-only playtest)
+- charkole # new hero (admin-only playtest)
 
 recovery:
   # Blocks above the nearest sampled stage point the bot aims for so it lands cleanly on stage.

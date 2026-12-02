@@ -108,7 +108,8 @@ public final class AbilityRegistry {
 
         // Mr. Monster
         HeroBuilder.registerAbility("monsterdash", MonsterDash::new);
-        HeroBuilder.registerAbility("monsterslam", MonsterSlam::new);
+        HeroBuilder.registerAbility("faultlinewave", FaultlineWave::new);
+        HeroBuilder.registerAbility("faultlinedunk", FaultlineDunk::new);
         HeroBuilder.registerAbility("monstergrab", MonsterGrab::new);
         HeroBuilder.registerAbility("monsterrage", MonsterRage::new);
 

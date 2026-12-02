@@ -962,6 +962,10 @@ ability:
     armed: "&6{ability} &earmed — load crossbow to fire"
     no-arrows: "&cNo arrows in Quiver!"
     quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
+  monster-grab:
+    armed: "&6Snatch armed — next jab grabs"
+    armed-item-name: "&6{name} &e[ARMED]"
+    throw-timer: "&6Throw! &e{seconds}s"
 
 # /skin Command Messages
 skin:

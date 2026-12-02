@@ -14,7 +14,9 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -241,8 +243,9 @@ public class ProteanAbility extends CompositeAbility {
 
     private boolean isNearGround(Hero hero) {
         Location feet = hero.getController().getLocation();
-        return WallDetection.rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0),
-                groundProximity + 0.1) != null;
+        RayTraceResult hit = WallDetection.rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0),
+                groundProximity + 0.1);
+        return hit != null && hit.getHitBlock() != null && hit.getHitBlock().getType() != Material.BARRIER;
     }
 
     public boolean isDiscrete() {

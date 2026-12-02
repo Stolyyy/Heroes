@@ -24,8 +24,10 @@ import me.stolyy.heroes.ability.kit.voidcrawler.*;
 import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.ability.template.Cone;
 import me.stolyy.heroes.ability.template.Dash;
+import me.stolyy.heroes.ability.template.FormSwap;
 import me.stolyy.heroes.ability.template.Hitscan;
 import me.stolyy.heroes.ability.template.Projectile;
+import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.ability.template.Shockwave;
 import me.stolyy.heroes.ability.template.Tether;
 
@@ -58,6 +60,8 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("projectile", Projectile::new);
         HeroBuilder.registerAbility("shockwave", Shockwave::new);
         HeroBuilder.registerAbility("tether", Tether::new);
+        HeroBuilder.registerAbility("protean", ProteanAbility::new);
+        HeroBuilder.registerAbility("formswap", FormSwap::new);
 
         // --- Blud ---
         HeroBuilder.registerAbility("bludprimary", BludPrimary::new);

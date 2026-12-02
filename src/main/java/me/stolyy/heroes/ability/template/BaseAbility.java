@@ -13,7 +13,6 @@ import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
@@ -28,6 +27,7 @@ public abstract class BaseAbility implements Ability {
     protected enum CooldownStart { CAST, RESOLVE }
 
     protected String name;
+    private final boolean hasExplicitName;
     protected String description;
     protected AbilityType type;
     protected Cooldown cooldown;
@@ -71,21 +71,15 @@ public abstract class BaseAbility implements Ability {
 
         if (explicitType != null) {
             this.type = explicitType;
-            this.config = config;
         } else {
             String typeStr = Configs.requireString(config, "type");
             this.type = AbilityType.valueOf(typeStr.toUpperCase());
-
-            // Merge skin overrides using the slot type as the key
-            this.config = config;
-            if (skin != null) {
-                ConfigurationSection override = skin.getAbilityOverride(this.type.name());
-                if (override != null) {
-                    this.config = mergeConfigs(config, override);
-                }
-            }
         }
+        // Skin ability_visuals overrides are merged once at the outer slot in HeroBuilder before
+        // construction so nested form configs inherit them automatically without double-merging.
+        this.config = config;
 
+        this.hasExplicitName = this.config.contains("name");
         this.name = Configs.orTemplateString(this.config, "name", "ability.name");
         this.description = Configs.orTemplateString(this.config, "description", "ability.description");
 
@@ -126,15 +120,11 @@ public abstract class BaseAbility implements Ability {
         }
     }
 
-    private ConfigurationSection mergeConfigs(ConfigurationSection base, ConfigurationSection override) {
-        MemoryConfiguration merged = new MemoryConfiguration();
-        for (String key : base.getKeys(true)) {
-            merged.set(key, base.get(key));
+    /** Replaces the template default name ("Unknown Ability") with a parent ability's name on unnamed helper children. */
+    public final void inheritNameIfDefault(String fallbackName) {
+        if (!hasExplicitName && fallbackName != null && !fallbackName.isEmpty()) {
+            this.name = fallbackName;
         }
-        for (String key : override.getKeys(true)) {
-            merged.set(key, override.get(key));
-        }
-        return merged;
     }
 
     @Override

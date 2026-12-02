@@ -16,6 +16,8 @@ import java.util.List;
  */
 public interface Ability {
     String getName();
+    /** Display name shown on the hotbar item. Discrete protean slots override this to show the active form's name. */
+    default String getHotbarName(Hero hero) { return getName(); }
     String getDescription();
     AbilityType getType();
     long getCooldown(); // Configured duration in ms

@@ -28,6 +28,8 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 | `cone` | `Cone` | Frustum cone blasts with optional linger, optional on-hit `status:` |
 | `shockwave` | `Shockwave` | Radial ground shockwaves with block-wave visuals |
 | `buff` | `ActiveAbility` | Timed stat-buff ultimates/actives driven by YAML `modifiers:` (`StatTarget`) and optional `active_skin:` |
+| `protean` | `ProteanAbility` | Multi-form slot (`forms:` map) selected by `SELECTED`, `FOLLOW`, `GROUNDED`, `AIM_PITCH`, or `SNEAKING` |
+| `formswap` | `FormSwap` | Generic mode-swap ability cycling a `SELECTED` `ProteanAbility` slot (`target:`, optional `reverse_on_sneak:`) |
 | `tether` | `Tether` | Minion-leash passive |
 
 Composable utilities in `ability/template/` (owned by custom abilities, not registered as standalone `type:` keys):
@@ -35,6 +37,13 @@ Composable utilities in `ability/template/` (owned by custom abilities, not regi
 - `Hazard` (`hazard:`): timed ground DoT/status area with per-victim hit interval, disc particle redraws, and practice-arena clamping.
 - `Planted`: world- or entity-attached display tracking.
 - `Armable` (`ability/Armable.java`): shared priority-aware weapon-arming contract (`isArmed`, `disarm`, `hasPriority`, `disarmOthers`).
+
+#### Multi-Form (`type: protean`) Rules
+- Forms live under `forms:` and always execute through `execute()`, so `cooldown`, `energy_cost`, `ammo`, `windup`, `active_duration`, and `cooldown_starts: RESOLVE` work identically inside a form and at the top level.
+- **Root + form costs add up:** if both root and the active form set `energy_cost`, both are checked up front and consumed on cast.
+- **Fixed form keys by `select:`:** `GROUNDED` requires `ground`/`air` (+ `ground_proximity:`); `AIM_PITCH` requires `up`/`neutral`/`down` (+ `up_pitch_max:`, `down_pitch_min:`); `SNEAKING` requires `sneaking`/`standing`; `FOLLOW` requires `follow: primary|secondary|smash` and `follows: <target_form>` on every form; `SELECTED` takes ≥2 custom keys in YML cycle order (+ optional `default_form:`, `bot.form:`, `reset_on_respawn:`, `swap_ticks:`, per-form `held_texture:`).
+- **`cooldown_mode:`** `PER_FORM` (default; each form runs its own timer plus optional root lockout floor) or `SHARED` (slot is ready only when every form's timer is ready).
+- **Hotbar & stats:** Discrete selectors (`SELECTED`, `FOLLOW`) update the hotbar item's display name to the active form's `name:`; cast-time contextual selectors keep the root `name:`. Stats file under the form's `name:` when set, or inherit the root `name:` when omitted.
 
 When an ability genuinely needs custom mechanics:
 

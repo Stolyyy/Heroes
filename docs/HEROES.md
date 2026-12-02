@@ -16,18 +16,40 @@ A hero has three related identifiers — keep them consistent:
 
 ---
 
-## 2. Create the Kit Classes
+## 2. Create the Kit Classes (Only When Needed)
+
+Many abilities need **no custom Java at all** — use the built-in generic template keys directly in your hero YML:
+
+| `type:` key | Template class | Use for |
+|---|---|---|
+| `projectile` | `Projectile` | Standard projectiles, bursts, boomerangs, homing, AoE explosions (`aoe:`), optional `visuals.activation_sound`, optional on-hit `status:` |
+| `hitscan` | `Hitscan` | Instant ray shots/beams, optional `aoe:`, optional `visuals.activation_sound`, optional on-hit `status:` |
+| `dash` | `Dash` | Linear dashes with swept hitboxes and exit velocity, optional on-hit `status:` |
+| `cone` | `Cone` | Frustum cone blasts with optional linger, optional on-hit `status:` |
+| `shockwave` | `Shockwave` | Radial ground shockwaves with block-wave visuals |
+| `buff` | `ActiveAbility` | Timed stat-buff ultimates/actives driven by YAML `modifiers:` (`StatTarget`) and optional `active_skin:` |
+| `tether` | `Tether` | Minion-leash passive |
+
+Composable utilities in `ability/template/` (owned by custom abilities, not registered as standalone `type:` keys):
+- `Aoe` (`aoe:`): spherical detonation with optional `status:`.
+- `Hazard` (`hazard:`): timed ground DoT/status area with per-victim hit interval, disc particle redraws, and practice-arena clamping.
+- `Planted`: world- or entity-attached display tracking.
+- `Armable` (`ability/Armable.java`): shared priority-aware weapon-arming contract (`isArmed`, `disarm`, `hasPriority`, `disarmOthers`).
+
+When an ability genuinely needs custom mechanics:
 
 1. Create a package `src/main/java/me/stolyy/heroes/ability/kit/<hero>/`.
-2. Implement each custom ability extending a template in `ability/template/` (`BaseAbility`, `Hitscan`, `Projectile`, `Cone`, `Dash`, `Shockwave`).
+2. Extend the closest template in `ability/template/` (`BaseAbility`, `ActiveAbility`, `CompositeAbility`, `Hitscan`, `Projectile`, `Cone`, `Dash`, `Shockwave`).
    - Constructor signature must match `(ConfigurationSection config, HeroSkin skin)` and pass both to `super(config, skin)`.
    - Always read config values from `this.config` (not the raw constructor `config` parameter) so per-skin ability overrides apply.
    - Read required values with `Configs.require*` — no silent fallbacks.
+   - `ActiveAbility` subclasses automatically apply/remove any YAML `modifiers:` and swap/restore `active_skin:` around `onActivate` / `onDeactivate` — no need to hand-wire stat buffs or temporary skins in Java.
+   - Hit templates (`RangedAbility`, `Dash`, `Cone`, and `Aoe`) automatically apply an optional YAML `status:` block on accepted hits through overridable `applyHitStatus(Hero, LivingEntity)` and clean up via `StatusEffects.removeAllFrom(this)` on `onOwnerLost`. Override `applyHitStatus` to attach a callback (e.g. `MarauderGrip`) or opt out (e.g. `PunishgersSecondary.GrenadeProjectile`).
    - If the kit builds its own `Hitbox`, add the practice-arena victim filter and clamp its own ranges (see [docs/DEVELOPMENT.md](DEVELOPMENT.md) §6, "Practice arena").
-   - If the ability owns inner template instances, delegate `tick`, `onDeath`, and `onOwnerLost` to them, and override `isIndependent()` if detached projectiles/hazards should keep resolving while the hero is eliminated.
-3. Register every ability type (lowercase key) in `AbilityRegistry.registerAll()`:
+   - If the ability owns inner template instances, extend `CompositeAbility` (or delegate `tick`, `onDeath`, and `onOwnerLost`) and override `isIndependent()` if detached projectiles/hazards should keep resolving while the hero is eliminated.
+3. Register each custom ability type (lowercase key) in `AbilityRegistry.registerAll()`:
    - Add the kit package import at the top of `AbilityRegistry.java`.
-   - Call `HeroBuilder.registerAbility("<type>", MyAbility::new);` for each ability.
+   - Call `HeroBuilder.registerAbility("<type>", MyAbility::new);` for each custom ability.
    - If the hero uses a custom `DoubleJump` subclass, register it with `HeroBuilder.registerMobility("<key>", MyMobility::new);` and set `mobility.type: <key>` in the YML.
 
 ---

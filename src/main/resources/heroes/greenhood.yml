@@ -186,7 +186,7 @@ abilities:
             size: 1.0
 
   passives:
-  - type: deathsgrasp
+  - type: dash
     name: Death's Grasp
     description: Q — hurl yourself forward; anyone you strike is flung back the way you came.
     activation: DROP

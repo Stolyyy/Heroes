@@ -10,11 +10,11 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 
 public class MarauderGrip extends Hitscan {
-    private final StatusEffects.Spec status;
-
     public MarauderGrip(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.status = StatusEffects.Spec.fromConfig(this.config);
+        if (hitStatus == null) {
+            throw new IllegalStateException("MarauderGrip requires a 'status:' section");
+        }
     }
 
     @Override
@@ -24,11 +24,17 @@ public class MarauderGrip extends Hitscan {
     }
 
     @Override
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        StatusEffects.applyTo(victim, hitStatus, this, attacker, () -> pull(attacker, victim));
+    }
+
+    @Override
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
-        hit(attacker, victim)
+        if (hit(attacker, victim)
                 .damage(calcDamage(attacker, victim))
-                .execute();
-        StatusEffects.applyTo(victim, status, this, attacker, () -> pull(attacker, victim));
+                .execute()) {
+            applyHitStatus(attacker, victim);
+        }
     }
 
     @Override
@@ -37,12 +43,6 @@ public class MarauderGrip extends Hitscan {
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
-        StatusEffects.removeAllFrom(this);
-    }
-
-    @Override
-    public void onOwnerLost(Hero hero) {
-        super.onOwnerLost(hero);
         StatusEffects.removeAllFrom(this);
     }
 

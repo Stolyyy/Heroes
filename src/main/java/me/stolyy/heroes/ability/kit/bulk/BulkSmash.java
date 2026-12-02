@@ -92,7 +92,7 @@ public class BulkSmash extends CompositeAbility {
         descentHitHistory.clear();
 
         if (hero.getSecondaryAbility() != null) {
-            hero.getSecondaryAbility().getCooldownObject().addDurationMultiplier(this, secondaryCooldownMultiplier);
+            hero.getSecondaryAbility().addCooldownMultiplier(this, secondaryCooldownMultiplier);
         }
 
         activationSound.play(hero.getController());
@@ -213,7 +213,7 @@ public class BulkSmash extends CompositeAbility {
         descentHitHistory.clear();
 
         if (hero.getSecondaryAbility() != null) {
-            hero.getSecondaryAbility().getCooldownObject().removeDurationModifier(this);
+            hero.getSecondaryAbility().removeCooldownModifier(this);
         }
     }
 

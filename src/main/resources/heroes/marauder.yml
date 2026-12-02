@@ -92,13 +92,16 @@ abilities:
         spread: 0.5
   
   smash:
-    type: marauderultimate
+    type: buff
     name: The Dark Side
     description: Channel the dark side — accelerating energy regeneration and slashing incoming damage.
     cooldown: 100.0
     active_duration: 12.0
-    damage_mitigation: 0.66
-    energy_regen_multiplier: 2.5
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.66
+    - target: ENERGY_REGEN_PER_SECOND
+      mult: 2.5
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:

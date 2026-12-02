@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability.template;
 
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
@@ -42,6 +43,7 @@ public class Aoe {
     private final SoundEffect hitSound;
     private final VisualEffect centerVisual;
     private final SoundEffect centerSound;
+    private final @Nullable StatusEffects.Spec status;
 
     public Aoe(ConfigurationSection section, Ability sourceAbility) {
         this.sourceAbility = sourceAbility;
@@ -68,6 +70,11 @@ public class Aoe {
         this.hitSound = SoundEffect.optional(section, "hit_sound");
         this.centerVisual = VisualEffect.optional(section, "center_visual");
         this.centerSound = SoundEffect.optional(section, "center_sound");
+        this.status = section.contains("status") ? StatusEffects.Spec.fromConfig(section) : null;
+    }
+
+    public boolean hasStatus() {
+        return status != null;
     }
 
     /**
@@ -98,7 +105,7 @@ public class Aoe {
 
         final double effectiveDmg = damage;
         final double effectiveKb = knockback;
-        if (effectiveDmg == 0 && effectiveKb == 0 && onHitCallback == null) {
+        if (effectiveDmg == 0 && effectiveKb == 0 && status == null && onHitCallback == null) {
             return;
         }
 
@@ -127,7 +134,11 @@ public class Aoe {
             // Default is POSITIONAL (attacker→victim by player positions); HIT_LOCATION opts a
             // blast into radiating from its center instead.
             if (kbFromCenter) interaction.fromLocation(center);
-            interaction.execute();
+            boolean accepted = interaction.execute();
+
+            if (accepted && status != null) {
+                StatusEffects.applyTo(target, status, sourceAbility != null ? sourceAbility : this, attacker, null);
+            }
 
             if (onHitCallback != null) {
                 onHitCallback.accept(target, hitLoc);

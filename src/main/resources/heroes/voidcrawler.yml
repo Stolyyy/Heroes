@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: voiddash
+    type: dash
     name: Spacial Slash
     description: Dash forward in a swift slash, cutting through enemies in your path.
     cooldown: 2.0
@@ -85,7 +85,9 @@ abilities:
     cooldown: 120.0
     active_duration: 9.0
     radius: 40
-    speed_buff: 0.24
+    modifiers:
+    - target: SPEED
+      add: 0.04
     # DARKNESS blink: the effect is stripped for the last blink_off_ticks of every
     # blink_period_ticks window, so the victim's screen flickers instead of sitting black.
     # blink_off_ticks 0 = no blink (constant darkness, the old behavior).

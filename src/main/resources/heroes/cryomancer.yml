@@ -57,7 +57,7 @@ abilities:
         particle: POOF
   
   secondary:
-    type: cryomancerfrostbreath
+    type: cone
     name: Frostbreath
     description: Unleash a sweeping cone of frost in front of you.
     cooldown: 6.0
@@ -84,14 +84,20 @@ abilities:
         - particle: CLOUD
   
   smash:
-    type: cryomancerultimate
+    type: buff
     name: Absolute Zero
     description: Wrap yourself in ice, slashing incoming damage and knockback while accelerating your cooldowns.
     cooldown: 80.0
     active_duration: 12.0
-    damage_multiplier: 0.5
-    knockback_multiplier: 0.5
-    cooldown_multiplier: 0.5
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.5
+    - target: KNOCKBACK_TAKEN
+      mult: 0.5
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5
+    - target: SECONDARY_COOLDOWN
+      mult: 0.5
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:

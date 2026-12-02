@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: shoopprimary
+    type: projectile
     name: LAZOR
     description: Fire rapid piercing bolts that charge up your secondary laser.
     cooldown: 0.34

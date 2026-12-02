@@ -64,7 +64,7 @@ abilities:
         particle: CRIT
   
   secondary:
-    type: skullfiregrenade
+    type: projectile
     name: Grenade
     description: Hurl a grenade that explodes on contact, blasting enemies back.
     cooldown: 9.0

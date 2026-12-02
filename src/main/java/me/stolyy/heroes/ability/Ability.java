@@ -130,4 +130,8 @@ public interface Ability {
     default void addRadiusFlat(Object key, double delta) {}
     default void removeRadiusModifier(Object key) {}
     default double getRadius() { return 0; }
+
+    default void addCooldownMultiplier(Object key, double mult) {}
+    default void addCooldownFlat(Object key, double deltaMs) {}
+    default void removeCooldownModifier(Object key) {}
 }

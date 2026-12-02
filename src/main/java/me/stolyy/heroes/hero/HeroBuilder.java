@@ -33,6 +33,30 @@ import java.util.logging.Level;
 public class HeroBuilder {
     private static final Map<String, BiFunction<ConfigurationSection, HeroSkin, Ability>> abilityRegistry = new HashMap<>();
     private static final Map<String, MobilityFactory> mobilityRegistry = new HashMap<>();
+    private static final Map<String, String> REMOVED_ABILITY_KEYS = Map.ofEntries(
+            Map.entry("bash", "dash"),
+            Map.entry("botrang", "projectile"),
+            Map.entry("bugdash", "dash"),
+            Map.entry("bulkdash", "dash"),
+            Map.entry("cakestorm", "projectile"),
+            Map.entry("cryomancerfrostbreath", "cone"),
+            Map.entry("cryomancerultimate", "buff"),
+            Map.entry("deathsgrasp", "dash"),
+            Map.entry("kamedo", "projectile"),
+            Map.entry("karakotultimate", "buff"),
+            Map.entry("marauderultimate", "buff"),
+            Map.entry("pugdash", "dash"),
+            Map.entry("railgun", "projectile"),
+            Map.entry("regurgicake", "projectile"),
+            Map.entry("rocketpunch", "projectile"),
+            Map.entry("rollingpin", "dash"),
+            Map.entry("shoopprimary", "projectile"),
+            Map.entry("sing", "hitscan"),
+            Map.entry("skullfiregrenade", "projectile"),
+            Map.entry("spooderdash", "dash"),
+            Map.entry("tinlaser", "projectile"),
+            Map.entry("voiddash", "dash")
+    );
 
     @FunctionalInterface
     public interface MobilityFactory {
@@ -347,8 +371,14 @@ public class HeroBuilder {
     }
 
     private static Ability createAbility(String key, ConfigurationSection config, HeroSkin skin) {
-        BiFunction<ConfigurationSection, HeroSkin, Ability> factory = abilityRegistry.get(key.toLowerCase());
+        String normalized = key.toLowerCase();
+        BiFunction<ConfigurationSection, HeroSkin, Ability> factory = abilityRegistry.get(normalized);
         if (factory == null) {
+            String replacement = REMOVED_ABILITY_KEYS.get(normalized);
+            if (replacement != null) {
+                throw new IllegalStateException("Ability type '" + key
+                        + "' was removed in 4.0.1b, use '" + replacement + "'.");
+            }
             throw new IllegalStateException("No ability registered for type '" + key
                     + "'. Add it to AbilityRegistry.registerAll().");
         }

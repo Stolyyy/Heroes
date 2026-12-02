@@ -87,10 +87,14 @@ abilities:
     description: Unleash the devil within.
     cooldown: 100.0
     active_duration: 8.0
-    hell_skin: hell
-    damage_taken_multiplier: 0.75
-    damage_dealt_multiplier: 1.5
-    energy_regen_multiplier: 1.5
+    active_skin: hell
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.75
+    - target: DAMAGE_DEALT
+      mult: 1.5
+    - target: ENERGY_REGEN_PER_SECOND
+      mult: 1.5
     visuals:
       activation_sound:
         sound: entity.ender_dragon.growl

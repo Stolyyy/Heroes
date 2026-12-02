@@ -36,6 +36,11 @@ public class Clusterbuck extends Projectile {
     }
 
     @Override
+    protected void playActivationSound(Hero hero) {
+        // Activation sound plays when arming in perform(); suppress replay when fire() calls super.perform().
+    }
+
+    @Override
     public void perform(Hero hero) {
         hero.findAbility(Deadeye.class).ifPresent(deadeye -> deadeye.cancel(hero));
         activationSound.play(hero.getController().getLocation(), hero.getController());

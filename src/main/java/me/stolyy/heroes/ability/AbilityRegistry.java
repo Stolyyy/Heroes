@@ -9,6 +9,10 @@ import me.stolyy.heroes.ability.kit.cakemonster.*;
 import me.stolyy.heroes.ability.kit.charkole.*;
 import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
+import me.stolyy.heroes.ability.kit.deadpool.*;
+import me.stolyy.heroes.ability.kit.flush.*;
+import me.stolyy.heroes.ability.kit.gravyjones.*;
+import me.stolyy.heroes.ability.kit.tinmanator.*;
 import me.stolyy.heroes.ability.kit.greenhood.*;
 import me.stolyy.heroes.ability.kit.mrmonster.*;
 import me.stolyy.heroes.ability.kit.karakot.*;
@@ -183,6 +187,48 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("nukeseekingmissiles", NukeSeekingMissiles::new);
         HeroBuilder.registerAbility("overload", Overload::new);
 
+        // --- Flush ---
+        HeroBuilder.registerAbility("lightningblitz", LightningBlitz::new);
+        HeroBuilder.registerAbility("speedforcebarrage", SpeedForceBarrage::new); // old secondary, kept for reuse
+        HeroBuilder.registerAbility("speedforcetornado", SpeedForceTornado::new);
+        HeroBuilder.registerAbility("momentum", Momentum::new);
+        HeroBuilder.registerAbility("infinitemasspunch", InfiniteMassPunch::new);
+        HeroBuilder.registerAbility("speedremnant", SpeedRemnant::new);
+        HeroBuilder.registerAbility("flashtime", FlashTime::new); // old ult, kept for reuse
+        HeroBuilder.registerAbility("lightningrun", LightningRun::new);
+        HeroBuilder.registerAbility("speedburst", SpeedBurst::new);
+        HeroBuilder.registerAbility("lightningphase", LightningPhase::new);
+
+        // --- Gravy Jones ---
+        HeroBuilder.registerAbility("cannon", Cannon::new);
+        HeroBuilder.registerAbility("whirlpool", Whirlpool::new);
+        HeroBuilder.registerAbility("powderparrots", PowderParrots::new); // old ult, kept for reuse
+        HeroBuilder.registerAbility("powderkegs", PowderKegs::new);
+        HeroBuilder.registerAbility("flintlock", Flintlock::new);
+        HeroBuilder.registerAbility("kraken", Kraken::new); // his ult
+
+        // --- Tinmanator ---
+        HeroBuilder.registerAbility("termshotgun", TermShotgun::new);
+        HeroBuilder.registerAbility("kamikazebike", KamikazeBike::new);
+        HeroBuilder.registerAbility("termminigun", TermMinigun::new);
+        HeroBuilder.registerAbility("throatgrab", ThroatGrab::new);
+        HeroBuilder.registerAbility("bikeminigun", BikeMinigun::new);
+        HeroBuilder.registerAbility("overclock", Overclock::new);
+        HeroBuilder.registerAbility("shotgunreload", ShotgunReload::new);
+        HeroBuilder.registerAbility("motorcycle", Motorcycle::new);
+
+        // --- Redpool (built on the Deadpool kit classes) ---
+        HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
+        HeroBuilder.registerAbility("katanapop", KatanaPop::new);
+        HeroBuilder.registerAbility("bagoftricks", BagOfTricks::new);
+        HeroBuilder.registerAbility("deadpoolbagcard", BagCard::new);
+        HeroBuilder.registerAbility("deadpoolgunkick", GunKick::new);
+        HeroBuilder.registerAbility("notdeadyet", NotDeadYet::new);
+        HeroBuilder.registerAbility("deadpoolult", DeadpoolUlt::new);
+        HeroBuilder.registerAbility("redpoolstance", RedpoolStance::new);
+        HeroBuilder.registerAbility("redpoolsecondary", RedpoolSecondary::new);
+        HeroBuilder.registerAbility("redpoolult", RedpoolUlt::new);
+
         // --- VoidCrawler ---
         HeroBuilder.registerAbility("voidteleboom", VoidTeleboom::new);
         HeroBuilder.registerAbility("voidshadowfury", VoidShadowFury::new);
@@ -198,7 +244,13 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
         HeroBuilder.registerMobility("satoflight", (stats, config, skin) -> new SatoFlight(stats, config));
 
+        HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
+
         GreenHoodListener.initialize();
+        FlushListener.initialize();
+        GravyListener.initialize();
+        TinmanatorListener.initialize();
+        DeadpoolListener.initialize();
         CrossboneListener.initialize();
         MonsterGrab.initialize();
     }

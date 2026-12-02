@@ -178,6 +178,12 @@ public class PlayerStats {
                 .sum();
     }
 
+    private int voidKills;
+    /** Kills where the victim fell into the void. */
+    public int voidKills() { return voidKills; }
+    public void setVoidKills(int n) { voidKills = n; }
+    public void addVoidKill() { voidKills++; }
+
     public boolean isSeasonChampion() { return seasonChampion; }
     public void setSeasonChampion(boolean seasonChampion) { this.seasonChampion = seasonChampion; }
 

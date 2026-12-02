@@ -91,6 +91,11 @@ public class Hitbox {
         return game.isAlive(entity);
     }
 
+    // Powder kegs: the ability this hitbox was made by, its caster, and the kegs it has already chipped.
+    private final me.stolyy.heroes.ability.template.BaseAbility source = me.stolyy.heroes.ability.template.BaseAbility.current();
+    private LivingEntity caster;
+    private final java.util.Set<Object> kegsHit = new java.util.HashSet<>();
+
     private Hitbox(Location origin, Shape shape) {
         this.origin = origin;
         this.shape = shape;
@@ -132,10 +137,12 @@ public class Hitbox {
     }
 
     public Hitbox exclude(Entity entity) {
+        if (caster == null && entity instanceof LivingEntity le) caster = le;
         return filter(e -> !e.getUniqueId().equals(entity.getUniqueId()));
     }
 
     public Hitbox excludeTeammates(LivingEntity caster) {
+        this.caster = caster;
         return filter(e -> GameManager.canTarget(caster, e));
     }
 
@@ -270,6 +277,12 @@ public class Hitbox {
                 // line-of-sight gate below and nothing more.
                 wallHitLocation = WallDetection.nearestSolidBlockInSphere(origin, maxDist);
             }
+        }
+
+        if (source != null && caster != null) {
+            double reach = maxDist;
+            me.stolyy.heroes.ability.kit.gravyjones.PowderKegs.enemyHitboxReach(caster, source, kegsHit,
+                    bb -> shape.getIntersectionPoint(origin, bb, reach) != null);
         }
 
         BoundingBox searchArea = shape.getSearchBox(origin, maxDist);

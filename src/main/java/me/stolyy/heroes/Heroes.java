@@ -144,6 +144,7 @@ public final class Heroes extends JavaPlugin {
         PartyManager.initialize();
         GUIManager.initialize();
         PromptManager.initialize();
+        me.stolyy.heroes.vfx.killeffect.KillEffects.init(this);
 
         registerListeners();
         registerCommands();
@@ -241,6 +242,7 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new SettingsCommand());
         registerCommand(new ShardsCommand());
         registerCommand(new SkinCommand());
+        registerCommand(new me.stolyy.heroes.command.general.KillEffectCommand());
         registerCommand(new VersionCommand());
         registerCommand(new RestartCommand());
         registerCommand(new SkipMapCommand());

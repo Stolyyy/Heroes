@@ -947,6 +947,10 @@ status:
     net: "&a&l# NETTED &f{seconds}s"
     grabbed: "&c&l✊ GRABBED"
 
+# Ability Feedback Messages (action bar)
+ability:
+  form-swap: "&6Switched to &e{form}"
+
 # /skin Command Messages
 skin:
   usage: "&eUsage: /skin [hero] [skin]"

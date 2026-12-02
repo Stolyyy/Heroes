@@ -77,6 +77,14 @@ shockwave:
 tether:
   tether_distance: 15.0
 
+protean:
+  cooldown_mode: PER_FORM  # PER_FORM | SHARED
+  reset_on_respawn: false
+  swap_ticks: 0            # ticks of swap draw lockout when cycling SELECTED forms
+
+formswap:
+  reverse_on_sneak: false  # true lets sneak + swap cycle backwards
+
 aoe:
   pierces_walls: false
   kb_type: POSITIONAL

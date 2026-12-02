@@ -301,6 +301,24 @@ public class CosmeticManager {
         return result;
     }
 
+    /** Updates the display name on a slot-0/1/2 hotbar item in place (for discrete protean swaps). */
+    public static void updateAbilityItemName(Hero hero, AbilityType slotType, String displayName) {
+        if (hero.getController() == null || !hero.getController().isPlayer()) return;
+        int slot = switch (slotType) {
+            case PRIMARY -> SLOT_PRIMARY;
+            case SECONDARY -> SLOT_SECONDARY;
+            case SMASH -> SLOT_SMASH;
+            default -> -1;
+        };
+        if (slot < 0) return;
+        ItemStack item = hero.getController().getInventoryItem(slot);
+        if (item == null || item.getType().isAir()) return;
+        var meta = item.getItemMeta();
+        if (meta == null) return;
+        meta.displayName(Component.text(displayName));
+        item.setItemMeta(meta);
+    }
+
     /** Re-keys the slot-0 held item's model in place while preserving durability and stack count. */
     public static void setHeldModel(Hero hero, String texture) {
         setHeldModel(hero, texture, resolvedHeldSkin(hero));
@@ -416,7 +434,7 @@ public class CosmeticManager {
         }
 
         ItemBuilder builder = ItemBuilder.from(material)
-                .name(Component.text(ability.getName()))
+                .name(Component.text(ability.getHotbarName(hero)))
                 .maxDamage(100);
 
         if (material == Material.BOW) {
@@ -444,6 +462,7 @@ public class CosmeticManager {
         }
 
         controller.setInventoryItem(slot, builder.build());
+        ability.onCosmeticsApplied(controller);
     }
 
     private static ItemBuilder parseArmorPiece(ConfigurationSection armorSection, String key, EquipmentSlot slot,

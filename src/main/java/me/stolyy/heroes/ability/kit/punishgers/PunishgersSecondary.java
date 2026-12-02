@@ -1,12 +1,13 @@
 package me.stolyy.heroes.ability.kit.punishgers;
 
 import me.stolyy.heroes.ability.AbilityType;
+import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.ability.template.Hazard;
+import me.stolyy.heroes.ability.template.Projectile;
+import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.ability.template.CompositeAbility;
-import me.stolyy.heroes.ability.template.Hazard;
-import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
@@ -22,14 +23,11 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.Nullable;
 
-public class PunishgersSecondary extends CompositeAbility {
+public class PunishgersSecondary extends ProteanAbility {
     @FunctionalInterface
     private interface GrenadeLanding {
         void onLand(Hero hero, Location loc, @Nullable LivingEntity directVictim);
     }
-
-    private final GrenadeProjectile molotov;
-    private final GrenadeProjectile stunGrenade;
 
     private final Hazard molotovHazard;
 
@@ -44,9 +42,10 @@ public class PunishgersSecondary extends CompositeAbility {
     private PunishgersWeapon weapon;
 
     public PunishgersSecondary(ConfigurationSection config, HeroSkin skin) {
-        super(config, skin);
-        ConfigurationSection molotovConfig = Configs.requireSection(this.config, "molotov");
-        ConfigurationSection stunConfig = Configs.requireSection(this.config, "stun");
+        super(config, skin, true);
+        ConfigurationSection formsSection = Configs.requireSection(this.config, "forms");
+        ConfigurationSection molotovConfig = Configs.requireSection(formsSection, "molotov");
+        ConfigurationSection stunConfig = Configs.requireSection(formsSection, "stun");
 
         this.molotovHazard = new Hazard(Configs.requireSection(molotovConfig, "hazard"), this);
 
@@ -58,25 +57,27 @@ public class PunishgersSecondary extends CompositeAbility {
         this.stunArea = new AreaDisc(stunConfig);
         this.stunHitSound = new SoundEffect(Configs.requireSection(stunConfig, "visuals.effect_hit_sound"));
 
-        this.molotov = addChild(new GrenadeProjectile(molotovConfig, skin,
-                (h, loc, victim) -> molotovHazard.spawn(h, loc)));
-        this.stunGrenade = addChild(new GrenadeProjectile(stunConfig, skin, this::detonateStun));
+        loadForms(skin);
+    }
+
+    @Override
+    protected BaseAbility createForm(String key, ConfigurationSection section, HeroSkin skin) {
+        return switch (key) {
+            case "molotov" -> new GrenadeProjectile(section, skin, (h, loc, victim) -> molotovHazard.spawn(h, loc));
+            case "stun" -> new GrenadeProjectile(section, skin, this::detonateStun);
+            default -> super.createForm(key, section, skin);
+        };
     }
 
     @Override
     public void initialize(Hero hero) {
+        super.initialize(hero);
         this.weapon = hero.findAbility(PunishgersWeapon.class).orElse(null);
     }
 
     @Override
     protected boolean canUse(Hero hero) {
-        return weapon == null || !weapon.isSwapping();
-    }
-
-    @Override
-    public void perform(Hero hero) {
-        boolean shotgunMode = weapon != null && weapon.isShotgun();
-        (shotgunMode ? stunGrenade : molotov).perform(hero);
+        return (weapon == null || !weapon.isSwapping()) && super.canUse(hero);
     }
 
     @Override
@@ -86,6 +87,7 @@ public class PunishgersSecondary extends CompositeAbility {
 
     @Override
     protected void onCompositeOwnerLost(Hero hero) {
+        super.onCompositeOwnerLost(hero);
         molotovHazard.clear();
         StatusEffects.removeAllFrom(this);
     }

@@ -3,6 +3,7 @@ package me.stolyy.heroes.hero;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.AbilityType;
+import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.control.strategy.Strategy;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -46,6 +47,7 @@ public class HeroBuilder {
             Map.entry("karakotultimate", "buff"),
             Map.entry("marauderultimate", "buff"),
             Map.entry("pugdash", "dash"),
+            Map.entry("punishgersswap", "formswap"),
             Map.entry("railgun", "projectile"),
             Map.entry("regurgicake", "projectile"),
             Map.entry("rocketpunch", "projectile"),
@@ -310,7 +312,13 @@ public class HeroBuilder {
             ConfigurationSection section = Configs.requireSection(config, path);
             String registryKey = Configs.requireString(section, "type");
             ConfigurationSection copy = copySection(section);
-            if (slotType != null) copy.set("type", slotType.name());
+            if (slotType != null) {
+                if (skin != null) {
+                    ConfigurationSection override = skin.getAbilityOverride(slotType.name());
+                    if (override != null) mergeSection(copy, override);
+                }
+                copy.set("type", slotType.name());
+            }
             return createAbility(registryKey, copy, skin);
         } catch (Exception e) {
             recordAbilityFailure(heroName, path, e, abilityErrors);
@@ -354,8 +362,32 @@ public class HeroBuilder {
                         + "' (expected TICK, SNEAK, DROP, or SWAP)");
             };
         }
+        if (skin != null) {
+            ConfigurationSection override = skin.getAbilityOverride(passiveType.name());
+            if (override != null) mergeSection(section, override);
+        }
         section.set("type", passiveType.name());
         return createAbility(registryKey, section, skin);
+    }
+
+    /**
+     * Builds a registered form ability belonging to a {@code ProteanAbility} slot. Passes the
+     * outer slot's {@link AbilityType} and defaults {@code name} to {@code fallbackName} when
+     * omitted so unnamed forms roll up under the slot name instead of "Unknown Ability".
+     */
+    public static BaseAbility buildForm(ConfigurationSection section, HeroSkin skin,
+                                        AbilityType slotType, String fallbackName) {
+        String registryKey = Configs.requireString(section, "type");
+        ConfigurationSection copy = copySection(section);
+        copy.set("type", slotType.name());
+        if (!copy.contains("name") && fallbackName != null && !fallbackName.isEmpty()) {
+            copy.set("name", fallbackName);
+        }
+        Ability ability = createAbility(registryKey, copy, skin);
+        if (!(ability instanceof BaseAbility base)) {
+            throw new IllegalStateException("Form ability type '" + registryKey + "' must extend BaseAbility");
+        }
+        return base;
     }
 
     private static void populateSection(ConfigurationSection section, Map<?, ?> map) {
@@ -444,11 +476,16 @@ public class HeroBuilder {
 
     private static ConfigurationSection copySection(ConfigurationSection source) {
         MemoryConfiguration copy = new MemoryConfiguration();
-        for (String key : source.getKeys(true)) {
-            if (!source.isConfigurationSection(key)) {
-                copy.set(key, source.get(key));
+        mergeSection(copy, source);
+        return copy;
+    }
+
+    /** Leaf-only merge so overriding one nested key under {@code forms.<key>.*} preserves sibling keys. */
+    private static void mergeSection(ConfigurationSection target, ConfigurationSection overlay) {
+        for (String key : overlay.getKeys(true)) {
+            if (!overlay.isConfigurationSection(key)) {
+                target.set(key, overlay.get(key));
             }
         }
-        return copy;
     }
 }

@@ -43,6 +43,12 @@ public class ShoopSecondary extends Hitscan {
         return new ShotParams(damageValues[index], kbValues[index], 0.0, soundValues[index], trailValues[index], hitVisual);
     }
 
+    /** A shot of 3+ charges chips an enemy powder keg for a full 1; a smaller one is just a spammy laser. */
+    @Override
+    public double kegBreakDamage(Hero hero) {
+        return getAmmo().getLastConsumed() >= 3 ? 1.0 : 0.1;
+    }
+
     @Override
     public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
         if ((ability.getType() == AbilityType.PRIMARY || ability.getType() == AbilityType.PASSIVE_SNEAK) && Hero.grantsWholeGain(victim)) {

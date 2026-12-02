@@ -44,6 +44,7 @@ abilities:
   
   secondary:
     type: spooderweb
+    keg_break_damage: 1 # chips an enemy Gravy Jones powder keg on the ground
     name: Shooting Ropes
     description: Fire a web line that yanks enemies toward you; missing adds a cooldown penalty.
     cooldown: 2.5

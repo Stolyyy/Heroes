@@ -127,8 +127,34 @@ public abstract class BaseAbility implements Ability {
         }
     }
 
+    /** The ability whose execute/tick is running right now (hitboxes made during it remember it), or null. */
+    private static BaseAbility current;
+
+    public static @org.jetbrains.annotations.Nullable BaseAbility current() {
+        return current;
+    }
+
+    /**
+     * How much an enemy powder keg loses when one of this ability's hitboxes reaches it ({@code keg_break_damage});
+     * by default 1 for a dash and 0.1 for anything else, so spammy projectiles barely scratch one.
+     */
+    public double kegBreakDamage(Hero hero) {
+        if (config.isSet("keg_break_damage")) return config.getDouble("keg_break_damage");
+        return this instanceof Dash ? 1.0 : 0.1;
+    }
+
     @Override
     public final boolean execute(Hero hero) {
+        BaseAbility prev = current;
+        current = this;
+        try {
+            return executeNow(hero);
+        } finally {
+            current = prev;
+        }
+    }
+
+    private boolean executeNow(Hero hero) {
         if (canRecast(hero)) return tryRecast(hero);
         if (!canExecute(hero)) return false;
         onCast(hero);
@@ -204,6 +230,16 @@ public abstract class BaseAbility implements Ability {
      */
     @Override
     public final void tick(Hero hero) {
+        BaseAbility prev = current;
+        current = this;
+        try {
+            tickNow(hero);
+        } finally {
+            current = prev;
+        }
+    }
+
+    private void tickNow(Hero hero) {
         if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
             windupEndsAt = 0;
             if (pendingCooldownStart) {

@@ -110,6 +110,7 @@ public final class KillCredit {
         if (creditPlayer != null && Interactions.isRealPlayer(creditPlayer)) {
             DamageCredit credit = lastCredit.get(victim.getUniqueId());
             PlayerStatsManager.getStats(creditPlayer).recordKill(credit != null ? credit.ability() : null);
+            if (me.stolyy.heroes.vfx.killeffect.KillEffects.fellIntoVoid(victim)) PlayerStatsManager.getStats(creditPlayer).addVoidKill();
             if (Interactions.isRealPlayer(victim)) {
                 rewards.awardKillXp(creditPlayer);
             }
@@ -119,6 +120,10 @@ public final class KillCredit {
         if (killerHero != null) {
             killerHero.triggerKill(victim);
         }
+        // Kill effects only on the final stock (the life is already taken off by now), and only if they're still there.
+        GamePlayer victimGp = game.getGamePlayer(victim.getUniqueId());
+        boolean finalStock = victimGp != null && game.modeConfig().deathOutcome().shouldEliminate(victimGp);
+        if (!victimLeft && finalStock) me.stolyy.heroes.vfx.killeffect.KillEffects.onKill(creditPlayer, victim);
 
         if (victimLeft) {
             if (killerGp != null) announcer.broadcastLeaveKill(creditId, killerGp, victim);

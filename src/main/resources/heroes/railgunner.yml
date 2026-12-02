@@ -23,6 +23,7 @@ abilities:
   primary:
     type: projectile
     name: Railgun
+    keg_break_damage: 0.5 # chips an enemy Gravy Jones powder keg on the ground
     description: Fire a fast piercing shot.
     cooldown: 1.5
     damage: 8
@@ -47,6 +48,7 @@ abilities:
   
   secondary:
     type: satchel
+    keg_break_damage: 0.5 # chips an enemy Gravy Jones powder keg on the ground
     name: Satchel
     description: Toss a sticky explosive charge — reactivate to detonate (or sneak-throw for an instant pop), blasting enemies or launching yourself.
     cooldown: 0.0 # throws are gated by STOCK charges only

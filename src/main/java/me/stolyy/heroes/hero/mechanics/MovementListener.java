@@ -17,8 +17,7 @@ public class MovementListener implements Listener {
         if (p.getGameMode() == GameMode.ADVENTURE) {
             Hero hero = HeroManager.getHero(p);
             if (hero != null) {
-                e.setCancelled(true);
-                hero.getMobility().performJump(hero);
+                hero.getMobility().onToggleFlight(hero, e);
             } else {
                 e.setCancelled(true);
                 if (LobbyMobility.isInLobby(p)) {

@@ -109,6 +109,8 @@ public class Hero {
         this.combat.onHit(victim -> this.triggerJabHit(victim));
         this.combat.onSwing(this::triggerJabSwing);
         eventBus.onTick(h -> mobility.tick(this));
+        eventBus.onDamageTaken((source, amount) -> mobility.onDamageTaken(this, source, amount));
+        eventBus.onKnockbackTaken((source, kb) -> mobility.onKnockbackTaken(this, source, kb));
         
         // Register Default Cooldown Reduction Logic
         registerDefaultPassives();

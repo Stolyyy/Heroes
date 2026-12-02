@@ -5,6 +5,7 @@ import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.template.CompositeAbility;
+import me.stolyy.heroes.ability.template.Hazard;
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
@@ -21,9 +22,6 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class PunishgersSecondary extends CompositeAbility {
     @FunctionalInterface
     private interface GrenadeLanding {
@@ -33,12 +31,7 @@ public class PunishgersSecondary extends CompositeAbility {
     private final GrenadeProjectile molotov;
     private final GrenadeProjectile stunGrenade;
 
-    private final double dotDamage;
-    private final double dotRadius;
-    private final int dotDurationTicks;
-    private final int dotHitIntervalTicks;
-    private final AreaDisc molotovArea;
-    private final SoundEffect dotHitSound;
+    private final Hazard molotovHazard;
 
     private final double stunRadius;
     private final double stunLaunchKnockback;
@@ -48,8 +41,6 @@ public class PunishgersSecondary extends CompositeAbility {
     private final AreaDisc stunArea;
     private final SoundEffect stunHitSound;
 
-    private final List<DotZone> dotZones = new ArrayList<>();
-
     private PunishgersWeapon weapon;
 
     public PunishgersSecondary(ConfigurationSection config, HeroSkin skin) {
@@ -57,12 +48,7 @@ public class PunishgersSecondary extends CompositeAbility {
         ConfigurationSection molotovConfig = Configs.requireSection(this.config, "molotov");
         ConfigurationSection stunConfig = Configs.requireSection(this.config, "stun");
 
-        this.dotDamage = Configs.requireDouble(molotovConfig, "dot_damage");
-        this.dotRadius = Configs.requireDouble(molotovConfig, "dot_radius");
-        this.dotDurationTicks = (int) (Configs.requireDouble(molotovConfig, "dot_duration") * 20);
-        this.dotHitIntervalTicks = Configs.requireInt(molotovConfig, "dot_hit_interval");
-        this.molotovArea = new AreaDisc(molotovConfig);
-        this.dotHitSound = new SoundEffect(Configs.requireSection(molotovConfig, "visuals.dot_hit_sound"));
+        this.molotovHazard = new Hazard(Configs.requireSection(molotovConfig, "hazard"), this);
 
         this.stunRadius = Configs.requireDouble(stunConfig, "effect_radius");
         this.stunLaunchKnockback = Configs.requireDouble(stunConfig, "launch_knockback");
@@ -73,11 +59,7 @@ public class PunishgersSecondary extends CompositeAbility {
         this.stunHitSound = new SoundEffect(Configs.requireSection(stunConfig, "visuals.effect_hit_sound"));
 
         this.molotov = addChild(new GrenadeProjectile(molotovConfig, skin,
-                (h, loc, victim) -> {
-                    if (PracticeManager.isWithinPracticeBounds(h, loc)) {
-                        dotZones.add(new DotZone(h, loc.clone(), dotDurationTicks));
-                    }
-                }));
+                (h, loc, victim) -> molotovHazard.spawn(h, loc)));
         this.stunGrenade = addChild(new GrenadeProjectile(stunConfig, skin, this::detonateStun));
     }
 
@@ -99,14 +81,12 @@ public class PunishgersSecondary extends CompositeAbility {
 
     @Override
     protected void onCompositeTick(Hero hero) {
-        for (DotZone zone : new ArrayList<>(dotZones)) {
-            if (zone.tick()) dotZones.remove(zone);
-        }
+        molotovHazard.tick();
     }
 
     @Override
     protected void onCompositeOwnerLost(Hero hero) {
-        dotZones.clear();
+        molotovHazard.clear();
         StatusEffects.removeAllFrom(this);
     }
 
@@ -185,46 +165,6 @@ public class PunishgersSecondary extends CompositeAbility {
         @Override
         protected void onImpact(Hero hero, Location location, @Nullable LivingEntity victim, ImpactCause cause) {
             landing.onLand(hero, victim != null ? victim.getLocation() : location, victim);
-        }
-    }
-
-    private class DotZone {
-        private final Hero owner;
-        private final Location center;
-        private final @Nullable PracticeArena arena;
-        private final Hitbox hitbox;
-        private int ticksLeft;
-
-        DotZone(Hero owner, Location center, int durationTicks) {
-            this.owner = owner;
-            this.center = center;
-            this.arena = PracticeManager.practiceArenaOf(owner);
-            this.ticksLeft = durationTicks;
-            LivingEntity self = owner.getController().getEntity();
-            this.hitbox = Hitbox.sphere(center, dotRadius)
-                    .exclude(self)
-                    .excludeTeammates(self)
-                    .filter(victim -> arena == null || arena.contains(victim.getLocation()))
-                    .trackHits(dotHitIntervalTicks * 50L)
-                    .onHit(victim -> {
-                        dotHitSound.play(victim.getEyeLocation(), owner.getController());
-                        PunishgersSecondary.this.hit(owner, victim).damage(dotDamage).execute();
-                    });
-        }
-
-        boolean tick() {
-            if (--ticksLeft <= 0) return true;
-            LivingEntity self = owner.getController() != null ? owner.getController().getEntity() : null;
-            if (self == null) return true;
-
-            if (ticksLeft % 5 == 0) {
-                double visualRadius = arena != null
-                        ? Math.min(dotRadius, arena.maxRadiusInsideXZ(center))
-                        : dotRadius;
-                if (visualRadius > 0) molotovArea.play(center, visualRadius);
-            }
-            hitbox.check();
-            return false;
         }
     }
 }

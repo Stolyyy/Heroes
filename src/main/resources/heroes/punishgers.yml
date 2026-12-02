@@ -102,13 +102,6 @@ abilities:
       gravity: 0.04
       range: 55
       radius: 0.5
-      dot_damage: 1.5
-      dot_radius: 3.5
-      dot_duration: 4.0
-      dot_hit_interval: 5 # ticks a player is immune to the zone after each hit
-      area_ring_spacing: 0.5
-      area_points_per_block: 1.5
-      area_jitter: 0.3
       visuals:
         fire_sound:
           sound: punishgers.grenadethrow
@@ -123,16 +116,25 @@ abilities:
           model:
             hero: punishgers
             texture: molotov
-        area_visual:
-          type: PARTICLE
-          particle: FLAME
-        # One ping per burn tick, per victim — up to 25 in a 5s zone, so it sits well under the
-        # other hit indicators and takes the low pitch of the pair.
-        dot_hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-          volume: 0.15 # FILL
-          pitch: 0.8 # FILL
+      hazard:
+        damage: 1.5
+        radius: 3.5
+        duration: 4.0
+        hit_interval: 5 # ticks a player is immune to the zone after each hit
+        area_ring_spacing: 0.5
+        area_points_per_block: 1.5
+        area_jitter: 0.3
+        visuals:
+          area_visual:
+            type: PARTICLE
+            particle: FLAME
+          # One ping per burn tick, per victim — up to 25 in a 5s zone, so it sits well under the
+          # other hit indicators and takes the low pitch of the pair.
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+            volume: 0.15 # FILL
+            pitch: 0.8 # FILL
       aoe:
         # These three were absent and ran on code defaults; spelled out at today's values so the
         # burst stays sound-and-visual-only and all damage keeps coming from the burn zone.

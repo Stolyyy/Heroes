@@ -32,7 +32,7 @@ public class Executioner extends ActiveAbility {
         if (weapon != null) {
             weapon.setUnlimitedAmmo(true);
             weapon.setPenaltyDisabled(hero, true);
-            weapon.addFireRateModifier(this, fireRateMultiplier);
+            weapon.addCooldownMultiplier(this, fireRateMultiplier);
             if (ultItemSkin != null) {
                 weapon.setHeldModelSkinOverride(hero, ultItemSkin);
             }
@@ -49,7 +49,7 @@ public class Executioner extends ActiveAbility {
         if (weapon != null) {
             weapon.setUnlimitedAmmo(false);
             weapon.setPenaltyDisabled(hero, false);
-            weapon.removeFireRateModifier(this);
+            weapon.removeCooldownModifier(this);
             if (ultItemSkin != null) {
                 weapon.setHeldModelSkinOverride(hero, null);
             }

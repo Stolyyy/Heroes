@@ -124,7 +124,6 @@ public final class AbilityRegistry {
         // --- Punishgers ---
         HeroBuilder.registerAbility("punishgersweapon", PunishgersWeapon::new);
         HeroBuilder.registerAbility("punishgerssecondary", PunishgersSecondary::new);
-        HeroBuilder.registerAbility("punishgersswap", PunishgersSwap::new);
         HeroBuilder.registerAbility("executioner", Executioner::new);
 
         // --- Railgunner ---

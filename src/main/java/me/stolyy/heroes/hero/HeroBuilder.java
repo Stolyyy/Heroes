@@ -47,6 +47,7 @@ public class HeroBuilder {
             Map.entry("karakotultimate", "buff"),
             Map.entry("marauderultimate", "buff"),
             Map.entry("pugdash", "dash"),
+            Map.entry("punishgersswap", "formswap"),
             Map.entry("railgun", "projectile"),
             Map.entry("regurgicake", "projectile"),
             Map.entry("rocketpunch", "projectile"),

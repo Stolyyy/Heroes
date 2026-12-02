@@ -24,6 +24,11 @@ public class ShoopSmash extends Hitscan {
     }
 
     @Override
+    protected void playActivationSound(Hero hero) {
+        // Activation sound plays at windup start in onWindupStart(); suppress replay when perform() fires.
+    }
+
+    @Override
     protected void onWindupStart(Hero hero) {
         activationSound.play(hero.getController());
     }

@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: railgun
+    type: projectile
     name: Railgun
     description: Fire a fast piercing shot.
     cooldown: 1.5

@@ -70,7 +70,7 @@ mobility:
 
 abilities:
   primary:
-    type: rollingpin
+    type: dash
     name: Rolling Pin
     description: Lunge forward swinging your rolling pin at enemies in front of you.
     cooldown: 2.0
@@ -91,7 +91,7 @@ abilities:
           texture: dash
   
   secondary:
-    type: regurgicake
+    type: projectile
     name: Regurgicake
     description: Spew a rapid spread of flying cakes in front of you.
     cooldown: 5.5
@@ -127,7 +127,7 @@ abilities:
         particle: FALLING_HONEY
   
   smash:
-    type: cakestorm
+    type: projectile
     name: Cake Storm
     description: Unleash a relentless torrent of flying cakes wherever you aim.
     cooldown: 100.0

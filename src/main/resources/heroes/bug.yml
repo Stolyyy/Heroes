@@ -14,7 +14,7 @@ energy:
 
 abilities:
   primary:
-    type: bugdash
+    type: dash
     name: Mothwing Cloak
     description: Dash sharply forward through the air.
     cooldown: 2.0

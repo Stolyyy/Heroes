@@ -38,7 +38,7 @@ mobility:
 
 abilities:
   primary:
-    type: botrang
+    type: projectile
     name: BOTARANG!
     description: Hurl a rapid burst of botarangs straight ahead.
     cooldown: 1.5

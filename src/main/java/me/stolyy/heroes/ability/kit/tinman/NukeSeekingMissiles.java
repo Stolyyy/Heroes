@@ -7,7 +7,6 @@ import me.stolyy.heroes.physics.Homing;
 import me.stolyy.heroes.physics.Targeting;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
@@ -24,7 +23,6 @@ public class NukeSeekingMissiles extends Projectile {
     private final int maxTicks;
     private final int maxMissiles;
     private final SalvoOrder salvoOrder;
-    private final SoundEffect activationSound;
 
     private List<LivingEntity> salvoTargets = List.of();
 
@@ -35,7 +33,7 @@ public class NukeSeekingMissiles extends Projectile {
         this.maxTicks = Configs.requireInt(this.config, "max_ticks");
         this.maxMissiles = Configs.requireInt(this.config, "max_missiles");
         this.salvoOrder = parseSalvoOrder(Configs.requireString(this.config, "salvo_order"));
-        this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
+        Configs.requireSection(this.config, "visuals.activation_sound");
     }
 
     private SalvoOrder parseSalvoOrder(String raw) {
@@ -49,7 +47,6 @@ public class NukeSeekingMissiles extends Projectile {
 
     @Override
     public void perform(Hero hero) {
-        activationSound.play(hero.getController().getLocation(), hero.getController());
         // Player enemies only for salvo count; summoners' minions shouldn't triple salvo size.
         salvoTargets = Targeting.enemies(hero.getController().getEntity(), false);
         super.perform(hero);

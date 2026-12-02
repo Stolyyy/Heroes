@@ -68,7 +68,7 @@ abilities:
           ratio: 0.5
   
   secondary:
-    type: bulkdash
+    type: dash
     name: Bulk Dash
     description: Charge forward in a reckless shoulder tackle, knocking aside anyone in your path.
     cooldown: 5.5

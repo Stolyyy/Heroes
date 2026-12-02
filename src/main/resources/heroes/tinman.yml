@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: tinlaser
+    type: projectile
     name: Pew Pew maker
     description: Rapid-fire laser bolts from your blaster clip.
     cooldown: 0.105 # per-shot interval (cooldown now gates primaries) — FILL/tune
@@ -49,7 +49,7 @@ abilities:
           texture: laser
   
   secondary:
-    type: rocketpunch
+    type: projectile
     name: Rocket Punch
     description: Charge by landing laser shots, then fire an explosive rocket straight ahead.
     charges: 5

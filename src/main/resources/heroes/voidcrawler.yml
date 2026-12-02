@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: voiddash
+    type: dash
     name: Spacial Slash
     description: Dash forward in a swift slash, cutting through enemies in your path.
     cooldown: 2.0

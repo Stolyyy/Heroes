@@ -71,7 +71,7 @@ public abstract class RangedAbility extends BaseAbility {
     /** When true, projectile trail emissions live as long as the projectile lives, then despawn together. */
     protected boolean trailPersists;
 
-    protected SoundEffect fireSound, hitSound, wallSound;
+    protected SoundEffect activationSound, fireSound, hitSound, wallSound;
     protected VisualEffect trailVisual, hitVisual, wallVisual;
     protected @Nullable Aoe aoe;
 
@@ -109,6 +109,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.trailSpacingDistance = Configs.orTemplate(this.config, "visuals.trail_spacing_distance", "ranged.trail_spacing_distance");
         this.trailPersists = Configs.orTemplateBoolean(this.config, "visuals.trail_persists", "ranged.trail_persists");
 
+        this.activationSound = SoundEffect.optional(this.config, "visuals.activation_sound");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
         this.wallSound = SoundEffect.optional(this.config, "visuals.wall_sound");
@@ -120,8 +121,14 @@ public abstract class RangedAbility extends BaseAbility {
         this.aoe = this.config.contains("aoe") ? new Aoe(Configs.requireSection(this.config, "aoe"), this) : null;
     }
 
+    /** Plays {@code visuals.activation_sound} on cast. Override to suppress when played elsewhere (e.g. windup or arming). */
+    protected void playActivationSound(Hero hero) {
+        activationSound.play(hero.getController());
+    }
+
     @Override
     public void perform(Hero hero) {
+        playActivationSound(hero);
         persistentHitHistory.clear();
         activeBurstTotal = burstCountFor(hero);
         if (!burstUntilInactive && activeBurstTotal <= 0) return;

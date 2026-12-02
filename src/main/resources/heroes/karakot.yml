@@ -59,7 +59,7 @@ abilities:
           texture: ki
   
   secondary:
-    type: kamedo
+    type: projectile
     name: Kame Do
     description: Charge by landing Ki Blasts, then unleash a massive explosive energy blast.
     charges: 3

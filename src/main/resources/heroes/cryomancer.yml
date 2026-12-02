@@ -57,7 +57,7 @@ abilities:
         particle: POOF
   
   secondary:
-    type: cryomancerfrostbreath
+    type: cone
     name: Frostbreath
     description: Unleash a sweeping cone of frost in front of you.
     cooldown: 6.0

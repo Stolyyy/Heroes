@@ -21,7 +21,7 @@ energy:
 
 abilities:
   primary:
-    type: spooderdash
+    type: dash
     name: SPOODA KICK
     description: Lunge forward with a sharp kick that spikes enemies downward.
     cooldown: 2.0

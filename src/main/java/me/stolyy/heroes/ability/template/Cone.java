@@ -20,7 +20,7 @@ import org.bukkit.util.Vector;
  * Frustum-cone blast template supporting optional multi-tick lingering detection and ring/cone
  * particle visuals.
  */
-public abstract class Cone extends BaseAbility {
+public class Cone extends BaseAbility {
     protected double range;
     // Frustum option: the cone starts this wide at the caster instead of tapering to a point —
     // point-apex cones make close-range hits feel like threading a needle. 0 = classic cone.

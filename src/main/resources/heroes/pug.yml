@@ -15,7 +15,7 @@ energy:
 
 abilities:
   primary:
-    type: pugdash
+    type: dash
     name: Bash
     description: Dash forward and ram enemies with a heavy bite.
     cooldown: 2.0
@@ -132,7 +132,7 @@ abilities:
           primary: 7.0
       abilities:
         primary:
-          type: bash
+          type: dash
           name: BASH
           cooldown: 2.0
           damage: 5
@@ -199,7 +199,7 @@ abilities:
           primary: 16
       abilities:
         primary:
-          type: sing
+          type: hitscan
           name: Sing
           cooldown: 2.5
           damage: 6

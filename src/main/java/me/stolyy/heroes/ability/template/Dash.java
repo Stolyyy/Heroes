@@ -22,7 +22,7 @@ import java.util.UUID;
  * Linear dash template driving wall-clamped per-tick movement, trail emission, and swept
  * collision checks.
  */
-public abstract class Dash extends BaseAbility {
+public class Dash extends BaseAbility {
     private double baseSpeed;
     protected double speed;
     private final ModifierStack speedMods = new ModifierStack();

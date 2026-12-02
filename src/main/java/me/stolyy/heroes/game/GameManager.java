@@ -17,8 +17,10 @@ import me.stolyy.heroes.physics.WallDetection;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -187,6 +189,30 @@ public class GameManager {
 
     public static Game getEntityGame(LivingEntity entity) {
         return getEntityGame(entity.getUniqueId());
+    }
+
+    /**
+     * Returns the map's inner bounding box ({@link GameMap#innerBoundaries()}) for {@code hero}'s
+     * current match, independent of whether kill walls are enabled, or {@code null} outside a match
+     * (practice arena).
+     */
+    public static @Nullable BoundingBox innerBoundariesOf(Hero hero) {
+        if (hero == null || hero.getController() == null) return null;
+        UUID id = hero.getController().getUniqueId();
+        if (id == null) return null;
+        Game game = getEntityGame(id);
+        return game != null ? game.settings().map().innerBoundaries() : null;
+    }
+
+    /**
+     * True when {@code location} falls outside the map's inner box (the outer-wall band defined by
+     * {@link GameMap#OUTER_WALL_MARGIN}), regardless of whether kill walls are enabled. Always
+     * {@code false} outside a match (practice arena uses its own bounds).
+     */
+    public static boolean isOutsideInnerBounds(Hero hero, Location location) {
+        BoundingBox inner = innerBoundariesOf(hero);
+        if (inner == null) return false;
+        return !inner.contains(location.toVector());
     }
 
     public static List<LivingEntity> getEnemies(LivingEntity entity) {

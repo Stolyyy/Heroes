@@ -5,8 +5,8 @@ import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.physics.ExplosionBoost;
 import me.stolyy.heroes.physics.Hitbox;
-import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -175,9 +175,6 @@ public class Satchel extends Projectile {
         Hitbox.sphere(center, explosionRadius)
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                 .onHit((victim) -> {
-                    double dist = victim.getLocation().distance(center);
-                    double factor = 1.0 - Math.min(1.0, dist / explosionRadius);
-
                     boolean isEnemy = GameManager.canTarget(hero.getController().getEntity(), victim);
 
                     if (isEnemy) {
@@ -187,17 +184,7 @@ public class Satchel extends Projectile {
                                 .fromLocation(center)
                                 .execute();
                     } else {
-                        double velocityStrength = minVelocity + ((maxVelocity - minVelocity) * factor);
-
-                        Vector direction = victim.getEyeLocation().toVector().subtract(center.toVector());
-                        if (direction.lengthSquared() < 0.0001) direction = new Vector(0, 1, 0);
-                        direction.normalize();
-
-                        Vector finalVel = direction.multiply(velocityStrength);
-
-                        if (finalVel.getY() < 0.2) finalVel.setY(finalVel.getY() + 0.2);
-
-                        Interactions.applyVelocity(victim, finalVel);
+                        ExplosionBoost.launch(center, victim, explosionRadius, minVelocity, maxVelocity);
                     }
                 })
                 .check();

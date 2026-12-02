@@ -6,6 +6,7 @@ import me.stolyy.heroes.ability.kit.botmon.*;
 import me.stolyy.heroes.ability.kit.bug.*;
 import me.stolyy.heroes.ability.kit.bulk.*;
 import me.stolyy.heroes.ability.kit.cakemonster.*;
+import me.stolyy.heroes.ability.kit.charkole.*;
 import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
 import me.stolyy.heroes.ability.kit.greenhood.*;
@@ -87,6 +88,12 @@ public final class AbilityRegistry {
 
         // --- CakeMonster ---
         HeroBuilder.registerAbility("goodbaker", GoodBaker::new);
+
+        // --- Charkole ---
+        HeroBuilder.registerAbility("fireball", Fireball::new);
+        HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
+        HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
+        HeroBuilder.registerAbility("flamedash", FlameDash::new);
 
         // --- Crossbone ---
         HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);

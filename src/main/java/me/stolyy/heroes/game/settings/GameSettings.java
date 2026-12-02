@@ -21,7 +21,7 @@ public class GameSettings {
         this.killWalls = Configs.requireBoolean(GameConfigManager.getGameConfig(), "defaults.game.kill-walls");
         this.smashCrystals = Configs.requireBoolean(GameConfigManager.getGameConfig(), "defaults.game.smash-crystals");
         if (killWalls) {
-            boundaries = map.boundaries().clone().expand(-3);
+            boundaries = map.innerBoundaries();
         }
     }
 
@@ -74,7 +74,7 @@ public class GameSettings {
     public GameSettings toggleKillWalls() {
         killWalls = !killWalls;
         if(killWalls){
-            boundaries = map.boundaries().clone().expand(-3);
+            boundaries = map.innerBoundaries();
         } else {
             boundaries = map.boundaries().clone();
         }

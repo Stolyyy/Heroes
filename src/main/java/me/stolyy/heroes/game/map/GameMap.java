@@ -20,6 +20,17 @@ public record GameMap(String name, ItemStack displayItem, @Nullable String iconM
                       String worldFolderName, BoundingBox boundaries, Location spectatorLocation,
                       List<Location> spawnLocations, List<Location> crystalLocations, @Nullable World world) {
 
+    /**
+     * Inset from the map's playable bounding box defining the outer-wall band (used both by
+     * kill-walls and by abilities that reject outer-wall boosts, impacts, or ceiling roofs).
+     */
+    public static final double OUTER_WALL_MARGIN = 3.0;
+
+    /** Playable map box shrunk by {@link #OUTER_WALL_MARGIN} on every side. */
+    public BoundingBox innerBoundaries() {
+        return boundaries.clone().expand(-OUTER_WALL_MARGIN);
+    }
+
     public GameMap withWorld(World newWorld) {
         return new GameMap(
                 name, displayItem, iconModelKey, supportedModes, worldFolderName, boundaries,

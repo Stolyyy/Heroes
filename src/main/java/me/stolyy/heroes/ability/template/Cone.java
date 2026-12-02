@@ -30,22 +30,24 @@ public class Cone extends BaseAbility {
     protected double spacing;
     protected boolean piercesWalls;
 
-    protected SoundEffect activationSound, hitSound;
+    protected SoundEffect activationSound, hitSound, loopSound;
     protected VisualEffect coneVisual, ringVisual, hitVisual;
     protected final @Nullable StatusEffects.Spec hitStatus;
+    protected final long hitIntervalMs;
 
     // Linger (active_duration > 0): the cone keeps checking for this many ticks, following the
-    // caster's aim, with each victim hit at most once per cast (trackHits). Visuals replay once
-    // per cast; visuals.replay_delay_ticks sets how many ticks after the cast (0 disables, absent
-    // = the linger midpoint). The replay is deliberately decoupled from the linger hitbox: vanilla
-    // particles live several ticks client-side (NOTE ~6), so a short linger's midpoint replay
-    // stacked both batches into one over-dense cone — the pulse must be schedulable past the
-    // first batch's fade even if the hitbox is already gone. active_duration 0 = single-tick cone.
+    // caster's aim. When hit_interval_ticks == 0, each victim is hit at most once per cast; when
+    // > 0, each victim can be re-hit every hit_interval_ticks. Visuals either replay once via
+    // replay_delay_ticks (repeat_interval_ticks == 0) or repeat periodically while lingering.
     private Hitbox lingerHitbox;
     private Vector lingerDirection;
     private int lingerTicksLeft;
     private int replayTicksLeft;
+    private int repeatTickCounter;
+    private int loopSoundTickCounter;
     private final int replayDelayTicks;
+    private final int repeatIntervalTicks;
+    private final int loopSoundInterval;
 
     public Cone(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -60,10 +62,15 @@ public class Cone extends BaseAbility {
             throw new IllegalArgumentException("Cone visuals.spacing must be > 0, got " + this.spacing);
         }
         this.piercesWalls = Configs.orTemplateBoolean(this.config, "pierces_walls", "cone.pierces_walls");
+        this.hitIntervalMs = Configs.orTemplateInt(this.config, "hit_interval_ticks", "cone.hit_interval_ticks")
+                * Heroes.MS_PER_TICK;
         this.replayDelayTicks = Configs.orTemplateInt(this.config, "visuals.replay_delay_ticks", "cone.replay_delay_ticks");
+        this.repeatIntervalTicks = Configs.orTemplateInt(this.config, "visuals.repeat_interval_ticks", "cone.repeat_interval_ticks");
+        this.loopSoundInterval = Configs.orTemplateInt(this.config, "visuals.loop_sound_interval", "cone.loop_sound_interval");
 
         this.activationSound = SoundEffect.optional(this.config, "visuals.activation_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
+        this.loopSound = SoundEffect.optional(this.config, "visuals.loop_sound");
 
         this.coneVisual = VisualEffect.optional(this.config, "visuals.cone_visual");
         this.ringVisual = VisualEffect.optional(this.config, "visuals.ring_visual");
@@ -85,8 +92,12 @@ public class Cone extends BaseAbility {
                 .exclude(hero.getController().getEntity())
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                 .checkWalls(!piercesWalls)
-                .trackHits()
                 .onHit((victim) -> onHit(hero, victim, lingerDirection));
+        if (hitIntervalMs > 0) {
+            hitbox.trackHits(hitIntervalMs);
+        } else {
+            hitbox.trackHits();
+        }
         hitbox.excludeTeammates(hero.getController().getEntity());
         hitbox.check();
         displayVisuals(hero, start, lingerDirection);
@@ -95,7 +106,12 @@ public class Cone extends BaseAbility {
         if (totalTicks > 1) {
             lingerHitbox = hitbox;
             lingerTicksLeft = totalTicks - 1; // this tick already checked
-            replayTicksLeft = replayDelayTicks < 0 ? totalTicks - (totalTicks / 2) : replayDelayTicks;
+            repeatTickCounter = 0;
+            loopSoundTickCounter = 0;
+            replayTicksLeft = repeatIntervalTicks > 0
+                    ? 0
+                    : (replayDelayTicks < 0 ? totalTicks - (totalTicks / 2) : replayDelayTicks);
+            onLingerStart(hero);
         }
     }
 
@@ -103,15 +119,24 @@ public class Cone extends BaseAbility {
     protected final void onTick(Hero hero) {
         if (lingerHitbox != null || replayTicksLeft > 0) {
             if (hero.getController() == null || hero.getController().getEntity() == null) {
-                clearLinger();
+                endLinger(hero);
             } else {
                 Location eye = hero.getController().getEyeLocation();
                 if (lingerHitbox != null) {
                     lingerDirection = eye.getDirection();
                     lingerHitbox.moveTo(eye).reorient(lingerDirection).check();
-                    if (--lingerTicksLeft <= 0) {
-                        lingerHitbox = null;
-                        lingerTicksLeft = 0;
+                    if (lingerHitbox != null) {
+                        if (repeatIntervalTicks > 0 && ++repeatTickCounter >= repeatIntervalTicks) {
+                            repeatTickCounter = 0;
+                            displayVisuals(hero, eye, lingerDirection);
+                        }
+                        if (loopSoundInterval > 0 && ++loopSoundTickCounter >= loopSoundInterval) {
+                            loopSoundTickCounter = 0;
+                            loopSound.play(hero.getController().getLocation(), hero.getController());
+                        }
+                        if (--lingerTicksLeft <= 0) {
+                            finishLingerNaturally(hero);
+                        }
                     }
                 }
                 // The replay may outlive the linger hitbox (see field comment) — it follows current aim.
@@ -123,28 +148,59 @@ public class Cone extends BaseAbility {
         onConeTick(hero);
     }
 
+    protected final boolean isLingering() {
+        return lingerHitbox != null;
+    }
+
+    /** Ends an active linger window early (cancelling any pending replay) and invokes {@link #onLingerEnd(Hero)} once. */
+    protected final void endLinger(Hero hero) {
+        boolean wasLingering = lingerHitbox != null;
+        clearLinger();
+        if (wasLingering) {
+            onLingerEnd(hero);
+        }
+    }
+
+    private void finishLingerNaturally(Hero hero) {
+        // Keep replayTicksLeft intact so legacy short-linger cones can still fire a post-linger visual replay.
+        lingerHitbox = null;
+        lingerTicksLeft = 0;
+        repeatTickCounter = 0;
+        loopSoundTickCounter = 0;
+        onLingerEnd(hero);
+    }
+
+    protected void onLingerStart(Hero hero) {}
+    protected void onLingerEnd(Hero hero) {}
     protected void onConeTick(Hero hero) {}
 
     private void clearLinger() {
         lingerHitbox = null;
         lingerTicksLeft = 0;
         replayTicksLeft = 0;
+        repeatTickCounter = 0;
+        loopSoundTickCounter = 0;
     }
 
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
-        clearLinger();
+        endLinger(hero);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
+        endLinger(hero);
         if (hitStatus != null) StatusEffects.removeAllFrom(this);
     }
 
+    protected double visualRange(Hero hero, Location start, Vector direction) {
+        return PracticeManager.clampPracticeRange(hero, start, direction, range);
+    }
+
     protected void displayVisuals(Hero hero, Location start, Vector direction) {
-        double effectiveRange = PracticeManager.clampPracticeRange(hero, start, direction, range);
+        double effectiveRange = visualRange(hero, start, direction);
         if (effectiveRange <= 0) return;
 
         PracticeArena arena = PracticeManager.practiceArenaOf(hero);

@@ -183,6 +183,11 @@ public abstract class BaseAbility implements Ability {
         cooldown.start(activeDurationFor(hero));
     }
 
+    /** Cancels a pending {@code cooldown_starts: RESOLVE} window without starting cooldown (e.g. disarm). */
+    protected void cancelDeferredCooldown() {
+        awaitingCooldownResolve = false;
+    }
+
     /** Starts the shorter {@code miss_cooldown} when a deferred-cooldown cast whiffs. */
     protected void resolveMissCooldown() {
         if (deferCooldown && !awaitingCooldownResolve) return;

@@ -945,6 +945,7 @@ status:
     root: "&6&l⬇ ROOTED &f{seconds}s"
     disable: "&d&l✦ DISABLED &f{seconds}s"
     net: "&a&l# NETTED &f{seconds}s"
+    slow: "&e&l⚡ SLOWED &f{seconds}s"
     grabbed: "&c&l✊ GRABBED"
 
 # Ability Feedback Messages (action bar)
@@ -957,6 +958,10 @@ ability:
     empty: "&7No Blud Doping stacks to drop"
     card-controls: "&8Shift: +1 stack | Q: -1 stack"
     card-stacks: "&cStacks: &f{stacks}/{max}"
+  crossbone:
+    armed: "&6{ability} &earmed — load crossbow to fire"
+    no-arrows: "&cNo arrows in Quiver!"
+    quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
 
 # /skin Command Messages
 skin:

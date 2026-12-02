@@ -13,6 +13,7 @@ public class Energy {
     private float baseRegenPerTick;
     private boolean baseCanRegen;
     private float currentEnergy;
+    private boolean displaySuppressed = false;
 
     private final ModifierStack maxEnergyMods = new ModifierStack();
     private final ModifierStack regenMods = new ModifierStack();
@@ -142,7 +143,13 @@ public class Energy {
         return (float) regenMods.evaluate(baseRegenPerTick);
     }
 
+    /** Suppresses XP-bar writes when a hero passive (e.g. Crossbone's Quiver) owns the XP HUD. */
+    public void suppressDisplay(boolean suppressed) {
+        this.displaySuppressed = suppressed;
+    }
+
     private void updateDisplay(Controller controller) {
+        if (displaySuppressed) return;
         if (baseMaxEnergy > 0) {
             float progress = Math.max(0f, Math.min(1f, currentEnergy / (float) baseMaxEnergy));
             controller.updateEnergyDisplay(progress, (int) currentEnergy);

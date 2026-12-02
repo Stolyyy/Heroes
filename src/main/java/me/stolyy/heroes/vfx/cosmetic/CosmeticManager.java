@@ -242,11 +242,9 @@ public class CosmeticManager {
                 .name(Component.text(hero.getName() + " Head"))
                 .build());
 
-        setupAbilitySlot(controller, hero.getPrimaryAbility(), SLOT_PRIMARY, hero);
-        setupAbilitySlot(controller, hero.getSecondaryAbility(), SLOT_SECONDARY, hero);
-        setupAbilitySlot(controller, hero.getSmashAbility(), SLOT_SMASH, hero);
-
         // Bow-wielding heroes need an arrow in the inventory for the bow to draw (never consumed).
+        // Placed before setupAbilitySlot so abilities that manage slot 9 dynamically (Crossbone) can
+        // populate or clear it inside onCosmeticsApplied without being overwritten right after.
         ConfigurationSection handOverride = skin.getHandOverride();
         if (handOverride != null && "BOW".equalsIgnoreCase(handOverride.getString("material"))) {
             controller.setInventoryItem(SLOT_QUIVER, ItemBuilder.from(Material.ARROW)
@@ -255,6 +253,10 @@ public class CosmeticManager {
         } else {
             controller.setInventoryItem(SLOT_QUIVER, null);
         }
+
+        setupAbilitySlot(controller, hero.getPrimaryAbility(), SLOT_PRIMARY, hero);
+        setupAbilitySlot(controller, hero.getSecondaryAbility(), SLOT_SECONDARY, hero);
+        setupAbilitySlot(controller, hero.getSmashAbility(), SLOT_SMASH, hero);
 
         // Clear passive and top inventory rows before populating so series hero swaps don't leak cards.
         for (int slot = PASSIVE_LAST; slot <= PASSIVE_FIRST; slot++) {

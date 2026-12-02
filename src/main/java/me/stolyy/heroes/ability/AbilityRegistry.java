@@ -6,6 +6,7 @@ import me.stolyy.heroes.ability.kit.botmon.*;
 import me.stolyy.heroes.ability.kit.bug.*;
 import me.stolyy.heroes.ability.kit.bulk.*;
 import me.stolyy.heroes.ability.kit.cakemonster.*;
+import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
 import me.stolyy.heroes.ability.kit.greenhood.*;
 import me.stolyy.heroes.ability.kit.mrmonster.*;
@@ -86,6 +87,10 @@ public final class AbilityRegistry {
 
         // --- CakeMonster ---
         HeroBuilder.registerAbility("goodbaker", GoodBaker::new);
+
+        // --- Crossbone ---
+        HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);
+        HeroBuilder.registerAbility("quiver", Quiver::new);
 
         // --- Cryomancer ---
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);
@@ -175,6 +180,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
 
         GreenHoodListener.initialize();
+        CrossboneListener.initialize();
         MonsterGrab.initialize();
     }
 }

@@ -2,6 +2,7 @@ package me.stolyy.heroes;
 
 import me.stolyy.heroes.ability.AbilityRegistry;
 import me.stolyy.heroes.ability.kit.bug.CharmConfig;
+import me.stolyy.heroes.ability.kit.redpool.Crater;
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.admin.BalanceCommand;
 import me.stolyy.heroes.command.admin.ForceEndCommand;
@@ -186,6 +187,7 @@ public final class Heroes extends JavaPlugin {
         DiscordStatus.shutdown();
         GUIManager.clear();
         MapSkipPoll.clear();
+        Crater.restoreAll();
         GameManager.clear();
         MatchLog.clear();
         HeroManager.clear();

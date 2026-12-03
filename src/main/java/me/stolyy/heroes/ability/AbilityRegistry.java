@@ -17,6 +17,7 @@ import me.stolyy.heroes.ability.kit.pochita.*;
 import me.stolyy.heroes.ability.kit.pug.*;
 import me.stolyy.heroes.ability.kit.punishgers.*;
 import me.stolyy.heroes.ability.kit.railgunner.*;
+import me.stolyy.heroes.ability.kit.redpool.*;
 import me.stolyy.heroes.ability.kit.sato.*;
 import me.stolyy.heroes.ability.kit.sgt.*;
 import me.stolyy.heroes.ability.kit.shoop.*;
@@ -151,6 +152,15 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("clusterbuck", Clusterbuck::new);
         HeroBuilder.registerAbility("deadeye", Deadeye::new);
 
+        // --- Redpool ---
+        HeroBuilder.registerAbility("redpoolprimary", RedpoolPrimary::new);
+        HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
+        HeroBuilder.registerAbility("katanadash", KatanaDash::new);
+        HeroBuilder.registerAbility("chimichanga", Chimichanga::new);
+        HeroBuilder.registerAbility("throughmyself", ThroughMyself::new);
+        HeroBuilder.registerAbility("notdeadyet", NotDeadYet::new);
+        HeroBuilder.registerAbility("kebab", Kebab::new);
+
         // --- Sato ---
         HeroBuilder.registerAbility("bloo", Bloo::new);
         HeroBuilder.registerAbility("radd", Radd::new);
@@ -197,6 +207,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("defecake", Defecake::new);
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
         HeroBuilder.registerMobility("satoflight", (stats, config, skin) -> new SatoFlight(stats, config));
+        HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
 
         GreenHoodListener.initialize();
         CrossboneListener.initialize();

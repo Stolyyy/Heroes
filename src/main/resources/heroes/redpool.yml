@@ -1,0 +1,480 @@
+name: Redpool
+admin-only: true   # new hero — hidden from non-op players until playtested
+
+hurt_sound:
+  sound: deadpool.hurt # one of five takes, picked at random
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: RANGED
+  weight: 2.0
+
+combat:
+  jab_damage: 3
+
+energy:
+  starting_energy: 0
+  max_energy: 0
+  energy_per_tick: 0
+  can_increase_energy: false
+
+# Parkour: normal double jumps, plus wall grab and wall jumps.
+mobility:
+  type: deadpoolparkour
+  grab_time: 1.5 # longest he can hang on one wall
+  slide_speed: 0.08 # blocks per tick he slides down while grabbing
+  wall_jumps: 3 # per trip through the air (the map's border walls would be endless otherwise)
+  wall_jump_push: 0.85 # kick away from the wall
+  wall_jump_lift: 0.75 # and up
+  wall_jump_steer: 0.5 # how much your aim bends the kick (0 = always straight away from the wall)
+  regrab_delay: 0.3 # seconds after a wall jump before he can grab again
+  grab_sound:
+    sound: item.armor.equip_leather
+    pitch: 1.4
+  wall_jump_sound:
+    sounds:
+    - sound: entity.player.attack.sweep
+      pitch: 1.7
+      volume: 0.6
+    - sound: block.wool.step
+      pitch: 0.8
+
+abilities:
+  primary:
+    type: redpoolprimary
+    name: Arsenal
+    description: Press F to switch between Twin Deagles and Double Dash katanas.
+    select: SELECTED
+    cooldown_mode: PER_FORM
+    default_form: deagles
+    reset_on_respawn: true
+    swap_ticks: 0
+    cooldown: 0.0
+    visuals:
+      katana_sound:
+        sounds:
+        - sound: item.trident.return
+          pitch: 1.3
+        - sound: entity.player.attack.sweep
+          pitch: 0.8
+      guns_sound:
+        sounds:
+        - sound: item.armor.equip_iron
+          pitch: 1.4
+        - sound: block.lever.click
+          pitch: 1.2
+    forms:
+      deagles:
+        type: twindeagles
+        name: Twin Deagles
+        description: Two gold deagles take turns. The raised one fires next, and its bullet flies in its own lane just to that side of your crosshair - aim beside them, not at them. Hit with one gun then the other for a Double Tap.
+        held_texture: item
+        cooldown: 0.35 # per shot
+        damage: 3 # per shot, same as Skullfire's deagle
+        knockback: 0.9 # same as Skullfire's deagle
+        radius: 0.35 # bullet thickness - thin, so the lane matters
+        range: 100
+        pierces_players: false
+        min_damage: 2 # Skullfire's dropoff floor
+        dropoff_distance: 30 # loses 1 damage per this many blocks (same as Skullfire)
+        lane_offset: 0.8 # blocks to the side of the crosshair each gun's bullet travels (parallel to it)
+        lane_angle_deg: 0.0 # above 0 the lanes also bend outward, so the miss grows with distance
+        double_tap_window: 0.8 # seconds to land the other gun on the same enemy
+        double_tap_damage_bonus: 4.0 # extra damage on the second bullet of a Double Tap - where his real damage comes from
+        double_tap_knockback_bonus: 0.5
+        quip_chance: 0.35 # how often Redpool comments on a Double Tap or a miss streak
+        aim_dot: true # a private dot only you see where the raised gun's bullet will land (white core on an enemy)
+        right_dot_color: 60,255,90 # green = the right gun is next
+        left_dot_color: 255,35,35 # red = the left gun is next
+        active_glint: true # the gun that fires next shimmers
+        aim_dot_range: 60
+        kill_lines: # his line when he kills that hero (key = the hero's name, any case; "default" = everyone else)
+          chance: 0.05
+          skullfire:
+            sound: deadpool.kill_skullfire
+            scope: PLAYER # only you hear it, right in your ears
+            volume: 1.0
+          tinman:
+            sound: deadpool.kill_tinman
+            scope: PLAYER # only you hear it, right in your ears
+            volume: 1.0
+          punishgers:
+            sound: deadpool.kill_punishgers
+            scope: PLAYER # only you hear it, right in your ears
+            volume: 1.0
+        raised_texture: item # the gun that fires next: redpool_item_<skin>
+        lowered_texture: itemdown # the other one: redpool_itemdown_<skin>
+        ammo:
+          mode: CLIP
+          max: 12 # six per gun
+          regen: 2.0 # reload time
+          reload_sound:
+            sound: melee.reload
+            scope: PLAYER
+        visuals:
+          trail_spacing: 0.5
+          right_fire_sound: # each gun sounds different, so you can hear which one just fired
+            sounds:
+            - sound: skullfire.magnumshot
+              pitch: 1.2
+            - sound: block.note_block.hat
+              pitch: 2.0
+              volume: 0.7
+          left_fire_sound:
+            sounds:
+            - sound: skullfire.magnumshot
+              pitch: 0.8
+            - sound: block.note_block.basedrum
+              pitch: 1.4
+              volume: 0.7
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          double_tap_sound:
+            sounds:
+            - sound: block.note_block.bell
+              pitch: 1.8
+              volume: 1.2
+            - sound: entity.experience_orb.pickup
+              pitch: 0.7
+          trail_visual:
+            type: PARTICLE
+            particle: CRIT
+
+      katanas:
+        type: katanadash
+        name: Double Dash
+        description: Dash along your aim, cutting everyone on the way. Then you have 1.5 seconds to dash again with the other blade - the cooldown only starts after that. Cut the same enemy with both dashes for a Double Slash.
+        held_texture: katana # models redpool_katana_<skin>
+        cooldown: 4.0
+        cooldown_starts: RESOLVE # after the second dash, or once the window runs out
+        recast_window: 1.5 # seconds to dash again
+        recast_delay: 0.15 # the second dash can't come out instantly (holding right-click doesn't chain them)
+        damage: 4.0
+        knockback: 1.1
+        vertical_knockback: 0.3
+        radius: 1.0 # how far either side of the dash line it cuts
+        speed: 1.6 # blocks per tick
+        duration: 4 # ticks (about 6 blocks)
+        exit_velocity_factor: 0.35
+        hitbox_grace_ticks: 1
+        double_slash_bonus: 4.0 # extra damage when the second dash cuts someone the first one did
+        double_slash_knockback_bonus: 0.8
+        visuals:
+          trail_spacing: 1
+          activation_sound:
+            sounds:
+            - sound: entity.player.attack.sweep
+              pitch: 1.2
+            - sound: item.trident.throw
+              pitch: 1.6
+              volume: 0.6
+          hit_sound:
+            sounds:
+            - sound: entity.player.attack.crit
+            - sound: item.trident.hit
+              pitch: 1.6
+          double_slash_sound:
+            sounds:
+            - sound: block.note_block.bell
+              pitch: 1.8
+              volume: 1.2
+            - sound: item.trident.hit
+              pitch: 1.4
+            - sound: entity.player.attack.crit
+          trail_visual:
+            type: PARTICLE
+            particle: SWEEP_ATTACK
+
+  secondary:
+    type: protean
+    name: Chimichanga
+    description: "Deagles: Chimichanga - press 2 to throw a greasy-feet trap, or Sneak + 2 to eat it to heal and go fast. Katanas: Through Oneself - stab yourself to hit whoever's BEHIND you, hard, and heal if it lands."
+    select: FOLLOW
+    follow: primary
+    cooldown_mode: PER_FORM
+    cooldown: 0.0
+    forms:
+      chimichanga:
+        follows: deagles
+        type: chimichanga
+        name: Chimichanga
+        description: "Press 2 to throw a chimichanga trap - the first enemy near it gets splattered and greasy feet (their movement keys run backwards). Sneak + 2 to eat it over 2s to heal and gain speed (press 2 again mid-eat to throw instead, or F to cancel)."
+        cooldown: 8.0 # FILL - starts once it's thrown or eaten
+        cooldown_starts: RESOLVE
+        # --- throw: the trap ---
+        throw_speed: 1.6 # blocks per tick
+        gravity: 0.03
+        arm_time: 0.5 # seconds after landing before it can go off
+        trap_time: 10.0 # seconds it sits there before going cold
+        trigger_radius: 2.0
+        damage: 5.0
+        greasy_time: 2.5 # seconds their movement keys run backwards
+        greasy_push: 0.3 # how hard they're shoved the wrong way each tick
+        # --- eat (Sneak + 2; getting hit doesn't stop it) ---
+        eat_time: 2.0 # seconds of chewing
+        heal: 5.0
+        speed_mult: 1.3
+        speed_time: 3.0
+        visuals:
+          take_out_sound:
+            sound: item.armor.equip_leather
+            pitch: 1.4
+          throw_sound:
+            sound: entity.snowball.throw
+            pitch: 0.7
+          land_sound:
+            sound: block.honey_block.place
+            pitch: 0.8
+          trigger_sound:
+            sounds:
+            - sound: entity.slime.squish
+              pitch: 0.7
+            - sound: block.honey_block.break
+              pitch: 0.6
+            - sound: entity.player.burp
+              pitch: 1.4
+              volume: 0.6
+          eaten_sound:
+            sound: entity.player.burp
+
+      through_myself:
+        follows: katanas
+        type: throughmyself
+        name: Through Oneself
+        description: Stab a katana through your own gut and out your back. Only hits enemies BEHIND you - turn your back on them. Costs you 2 HP, hits for 10, and heals you 4 if it lands.
+        cooldown: 6.0
+        damage: 10.0
+        knockback: 2.2
+        vertical_knockback: 0.5
+        range: 4.5 # how far behind him it reaches
+        width: 3.4 # how wide at the far end
+        close_radius: 2.0 # close-gut rear sphere radius
+        self_damage: 2.0 # never takes him below 1 HP
+        heal: 4.0 # over heal_time, if it hits anyone
+        heal_time: 2.0
+        visuals:
+          stab_sound:
+            sounds:
+            - sound: item.trident.hit
+              pitch: 0.8
+            - sound: entity.slime.squish
+              pitch: 0.6
+          hit_sound:
+            sounds:
+            - sound: entity.player.attack.crit
+              volume: 1.4
+            - sound: item.trident.hit
+              pitch: 1.3
+            - sound: entity.player.levelup
+              pitch: 1.9
+              volume: 0.4
+          miss_sound:
+            sound: deadpool.hurt
+
+  smash:
+    type: protean
+    name: Ult
+    description: Your ult depends on your stance. Deagles - Not Dead Yet. Katanas - Deadpool Kebab. Your ult slot shows which one is up.
+    select: FOLLOW
+    follow: primary
+    cooldown_mode: SHARED
+    cooldown: 100.0
+    forms:
+      not_dead_yet:
+        follows: deagles
+        type: notdeadyet
+        name: Not Dead Yet
+        description: Pull the pin and stick a grenade to your chest - 3 seconds later you blow up, blasting everyone nearby and leaving a crater. Then you're just a head. Bounce around (steer with WASD, Shift to bounce on the spot, one double jump) and bounce into your limbs to pull yourself together - arms give your guns back, legs make you bouncier, all four and you regrow on the spot. Careful, a head is light.
+        windup: 3.0 # the grenade's fuse - he can still move; knocked out before it ends, it never goes off
+        status:
+          preset: disable
+          block_abilities: false
+          block_jab: true
+        grenade_model:
+          hero: skullfire
+          texture: grenade
+        grenade_scale: 0.6
+        fuse_speed_multiplier: 1.4 # you run faster with the grenade strapped to you
+        active_duration: 10.0 # seconds as a head before he regrows
+        # The blast
+        blast_radius: 8.0
+        damage: 15
+        knockback: 3.2
+        vertical_knockback: 1.0
+        # The head
+        head_launch: 0.9 # pops up out of the blast
+        head_scale: 0.45 # his hitbox while a head (1 = normal)
+        head_display_scale: 0.75 # how big the head looks
+        head_knockback_taken: 1.6 # a head is light
+        head_speed_multiplier: 0.5
+        bounce_velocity: 0.42 # every landing bounces him back up
+        hop_speed: 0.22 # sideways per bounce, toward WASD
+        head_regen: 20.0 # HP healed in total while you're a head, a little every tick (never past max)
+        head_double_jumps: 1 # per trip through the air (he keeps his normal jump boost too)
+        parts_return_time: 0.6 # seconds before regrowing, any limbs you didn't pick up fly back to the head
+        # Pull yourself together: bounce the head into your limbs to reattach them
+        limb_launch: 0.55 # how far the blast throws them
+        limb_scale: 1.2
+        pickup_radius: 1.3 # the head this close to a limb picks it up
+        pickup_delay: 0.75 # seconds after the blast before a limb can be picked up (they fly out of where the head is)
+        leg_bounce_bonus: 0.12 # each leg back: bounces this much higher...
+        leg_hop_bonus: 0.08 # ...and this much further (arms give you your deagles back: 1 arm = 1 gun, 2 = both)
+        full_regrow_pulse_multiplier: 1.6 # all four back: you regrow right away and the pulse is this much bigger
+        # Regrowing (same HP as before - this is not a heal)
+        regrow_radius: 3.0
+        regrow_damage: 2.0
+        regrow_knockback: 1.4
+        crater:
+          radius: 5.5
+          max_blocks: 2500
+          debris_count: 60
+          roughness: 1.2 # how jagged the edge is
+          rim_width: 1.0
+          scorch_chance: 0.6
+          spawn_protection: 4.0 # blocks around a spawn point that never get blown up
+          burn_time: 5.0
+          regen_delay: 20.0 # seconds before the crater starts rebuilding
+          regen_time: 45.0 # seconds the rebuild takes
+        visuals:
+          activation_sound:
+            sounds:
+            - sound: deadpool.explode # his line as he goes up
+              volume: 2.0
+            - sound: entity.generic.explode
+              volume: 4.0
+              pitch: 0.8
+            - sound: entity.dragon_fireball.explode
+              volume: 2.0
+            scope: GLOBAL
+          windup_sound: # the pin
+            sounds:
+            - sound: block.lever.click
+              pitch: 1.8
+            - sound: item.flintandsteel.use
+              pitch: 1.4
+          beep_sound:
+            sound: block.note_block.pling
+            pitch: 1.8
+            volume: 0.9
+          bounce_sound:
+            sound: entity.slime.jump_small
+            pitch: 1.4
+          limb_sound: # reattaching a limb
+            sounds:
+            - sound: entity.slime.squish
+              pitch: 1.2
+            - sound: entity.item.pickup
+              pitch: 0.7
+          regrow_sound:
+            sounds:
+            - sound: entity.slime.squish
+              pitch: 0.6
+            - sound: entity.zombie_villager.cure
+              pitch: 1.7
+              volume: 0.6
+
+      kebab:
+        follows: katanas
+        type: kebab
+        name: Deadpool Kebab
+        description: Wind up, then charge in a straight line with a katana out. Everyone you run into gets skewered on it and carried along (up to 4). Hit a wall and the whole kebab is pinned to it; run out of road and they slide off the end, flung forward.
+        windup: 0.5
+        active_duration: 1.2 # longest the charge can last
+        speed: 1.3 # blocks per tick
+        max_distance: 22.0
+        blade_radius: 0.6
+        max_skewered: 4
+        spacing: 0.8 # blocks between skewered enemies on the blade
+        skewer_damage: 4.0 # when they get skewered
+        wall_damage: 8.0 # each, when they're pinned to the wall
+        release_damage: 4.0 # no wall: they slide off the end
+        release_knockback: 3.2
+        vertical_knockback: 0.6
+        status:
+          preset: pin
+          duration: 2.5
+        visuals:
+          activation_sound:
+            sounds:
+            - sound: item.trident.riptide_3
+              pitch: 1.2
+              volume: 1.5
+            - sound: entity.player.attack.sweep
+              pitch: 0.6
+            scope: GLOBAL
+          charge_sound:
+            sounds:
+            - sound: item.armor.equip_iron
+              pitch: 0.8
+            - sound: block.grindstone.use
+              pitch: 1.5
+          skewer_sound:
+            sounds:
+            - sound: item.trident.hit
+              pitch: 0.9
+            - sound: entity.slime.squish
+              pitch: 0.7
+          wall_sound:
+            sounds:
+            - sound: item.trident.hit_ground
+              volume: 1.5
+            - sound: block.anvil.land
+              pitch: 0.8
+            - sound: entity.generic.explode
+              pitch: 1.6
+              volume: 0.6
+
+  passives:
+  - type: formswap
+    name: Stance
+    description: Press F to switch between your twin deagles and your two katanas. Each has its own primary, secondary and ult. Parkour works in both - hold Shift against a wall in mid-air to grab it, jump off for up to three wall jumps.
+    activation: SWAP # F
+    target: primary
+    cooldown: 1.0
+
+skins:
+  default:
+    armor:
+      chest: 150,12,22 # red
+      legs: 150,12,22
+      boots: 28,28,28 # black
+  masterskin:
+    armor:
+      chest: 150,12,22 # red
+      legs: 150,12,22
+      boots: 28,28,28 # black
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: DEFENSIVE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 14.0 # FILL
+  chase_range: 35 # FILL
+  can_double_jump: true
+  panic_distance: 4.0 # FILL
+  far_distance: 60 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 40.0 # FILL
+    secondary: 10.0 # FILL
+    smash: 5.0 # FILL

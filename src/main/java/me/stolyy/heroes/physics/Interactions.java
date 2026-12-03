@@ -62,6 +62,25 @@ public class Interactions {
         return processingDamage.contains(uuid);
     }
 
+    /**
+     * Sees every hit right before it lands (after the target and spawn-protection checks) and can hold it back:
+     * return true and the hit doesn't happen. A held hit can be landed later, as itself, with
+     * {@link InteractionBuilder#land()}. (The Flush's Flash Time stores his hits and lands them all at once.)
+     */
+    public interface HitInterceptor {
+        boolean intercept(InteractionBuilder hit);
+    }
+
+    private static final java.util.List<HitInterceptor> interceptors = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addInterceptor(HitInterceptor interceptor) {
+        interceptors.add(interceptor);
+    }
+
+    public static void removeInterceptor(HitInterceptor interceptor) {
+        interceptors.remove(interceptor);
+    }
+
     // --- KB Direction Types ---
     public enum KBType {
         DIRECTIONAL,  // Uses a provided direction vector
@@ -148,9 +167,36 @@ public class Interactions {
         // Angle override
         public InteractionBuilder pitch(double angle) { this.pitch = angle; return this; }
 
+        // Read-only views, for interceptors
+        private boolean landing; // set by land(): straight through, no interceptors
+        public LivingEntity attacker() { return attacker; }
+        public LivingEntity victim() { return victim; }
+        public double damageAmount() { return damage; }
+        public double knockbackAmount() { return knockback; }
+        public double verticalKnockbackAmount() { return verticalKnockback; }
+
+        /** The knockback direction this hit would push along right now. */
+        public Vector resolvedDirection() {
+            return switch (kbType) {
+                case DIRECTIONAL -> direction != null ? direction : getDirection(attacker, victim);
+                case POSITIONAL -> getDirection(attacker, victim);
+                case LOCATION -> getHitDirection(hitLocation, victim);
+            };
+        }
+
+        /** Lands a hit an interceptor held back, without asking the interceptors again. */
+        public void land() {
+            landing = true;
+            try {
+                execute();
+            } finally {
+                landing = false;
+            }
+        }
+
         /**
          * Executes the interaction. Returns {@code true} if the target accepted the hit (passed
-         * targetability and spawn-protection checks), {@code false} if rejected.
+         * targetability and spawn-protection checks), {@code false} if rejected (or held back by an interceptor).
          */
         public boolean execute() {
             // Damage MUST name the ability that dealt it: PlayerStats files damage and kills under
@@ -163,11 +209,7 @@ public class Interactions {
                         + ") with no abilityName(): " + attacker.getName() + " -> " + victim.getName());
             }
 
-            Vector dir = switch (kbType) {
-                case DIRECTIONAL -> direction != null ? direction : getDirection(attacker, victim);
-                case POSITIONAL -> getDirection(attacker, victim);
-                case LOCATION -> getHitDirection(hitLocation, victim);
-            };
+            Vector dir = resolvedDirection();
 
             if (!GameManager.canTarget(attacker, victim)) return false;
 
@@ -176,6 +218,12 @@ public class Interactions {
             // no trigger fires, so a parry can't "succeed" against it either).
             SpawnProtection.breakFor(attacker.getUniqueId());
             if (SpawnProtection.isProtected(victim)) return false;
+
+            if (!landing) {
+                for (HitInterceptor interceptor : interceptors) {
+                    if (interceptor.intercept(this)) return false; // held back (it may land later)
+                }
+            }
 
             if ((knockback != 0 || verticalKnockback != 0) && applyKnockback(dir)) {
                 BloodTrail.start(victim);

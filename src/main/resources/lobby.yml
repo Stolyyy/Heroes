@@ -365,6 +365,23 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
+  flush:
+    name: "<color:#e02020>Flush</color>"
+    hero: flush
+    location:
+      world: world
+      x: 9.5
+      y: 0.5
+      z: 490.5
+      yaw: 50
+      pitch: 0
+    armor:
+      head:
+        hero: "Flush"
+        texture: "Head"
+        skin: "Default"
+      color: "190,20,20"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true

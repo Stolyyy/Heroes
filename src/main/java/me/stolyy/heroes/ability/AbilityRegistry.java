@@ -9,6 +9,7 @@ import me.stolyy.heroes.ability.kit.cakemonster.*;
 import me.stolyy.heroes.ability.kit.charkole.*;
 import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
+import me.stolyy.heroes.ability.kit.flush.*;
 import me.stolyy.heroes.ability.kit.greenhood.*;
 import me.stolyy.heroes.ability.kit.mrmonster.*;
 import me.stolyy.heroes.ability.kit.karakot.*;
@@ -107,6 +108,14 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);
         HeroBuilder.registerAbility("cryomancertimewarp", CryomancerTimeWarp::new);
         HeroBuilder.registerAbility("cryomancerfrostaura", CryomancerFrostAura::new);
+
+        // --- Flush ---
+        HeroBuilder.registerAbility("lightningblitz", LightningBlitz::new);
+        HeroBuilder.registerAbility("speedforcebarrage", SpeedForceBarrage::new);
+        HeroBuilder.registerAbility("lightningrun", LightningRun::new);
+        HeroBuilder.registerAbility("momentum", Momentum::new);
+        HeroBuilder.registerAbility("lightningphase", LightningPhase::new);
+        HeroBuilder.registerAbility("speedburst", SpeedBurst::new);
 
         // --- Green Hood ---
         HeroBuilder.registerAbility("arrow", GreenHoodBow::new);

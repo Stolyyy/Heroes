@@ -972,6 +972,11 @@ ability:
     out-of-fuel: "&cBike's out of fuel"
     kamikaze-not-riding: "&cGet on the bike first"
     throat-grab-holding: "&cHolding - {seconds}s"
+  flush:
+    blitz-not-ready: "&cLightning Blitz isn't ready"
+    speed-force-1: "&#FFE680&lSpeed Force I"
+    speed-force-2: "&#FFD728&lSPEED FORCE II"
+    barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"
 
 # /skin Command Messages
 skin:

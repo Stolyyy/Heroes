@@ -16,9 +16,6 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -228,9 +225,8 @@ public class Momentum extends BaseAbility {
         if (to > from && self != null) {
             if (to == 2) breakThrough(hero, self);
             else stage1Sound.play(self.getLocation(), c);
-            c.sendActionBar(Component.text(GameConfigManager.getMessageString(
-                            to == 2 ? "ability.flush.speed-force-2" : "ability.flush.speed-force-1"),
-                    TextColor.color(to == 2 ? 0xFFD728 : 0xFFE680)).decorate(TextDecoration.BOLD));
+            c.sendActionBar(GameConfigManager.getMessage(
+                    to == 2 ? "ability.flush.speed-force-2" : "ability.flush.speed-force-1"));
         }
     }
 

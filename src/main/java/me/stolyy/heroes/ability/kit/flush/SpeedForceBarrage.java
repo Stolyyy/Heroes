@@ -13,9 +13,6 @@ import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ModelRef;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -153,8 +150,7 @@ public class SpeedForceBarrage extends ActiveAbility {
         timer = 0;
         hero.getAttributes().addSpeedMultiplier(controller, this, selfSpeedMultiplier);
         if (empowered) {
-            controller.sendActionBar(Component.text(GameConfigManager.getMessageString("ability.flush.barrage-empowered"),
-                    TextColor.color(0xFFD728)).decorate(TextDecoration.BOLD));
+            controller.sendActionBar(GameConfigManager.getMessage("ability.flush.barrage-empowered"));
             Afterimage.spawn(hero, 6, true);
             Afterimage.spawn(hero, 6, false);
         }

@@ -970,10 +970,9 @@ ability:
     throw-timer: "&6Throw! &e{seconds}s"
   flush:
     blitz-not-ready: "&cLightning Blitz isn't ready"
-    # Plain text: Java applies the hex colour and bold (legacy & codes cannot express hex).
-    speed-force-1: "Speed Force I"
-    speed-force-2: "SPEED FORCE II"
-    barrage-empowered: "SPEED FORCE BARRAGE"
+    speed-force-1: "&#FFE680&lSpeed Force I"
+    speed-force-2: "&#FFD728&lSPEED FORCE II"
+    barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"
 
 # /skin Command Messages
 skin:

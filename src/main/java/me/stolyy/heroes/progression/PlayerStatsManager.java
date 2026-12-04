@@ -50,6 +50,9 @@ public class PlayerStatsManager {
     // ConcurrentHashMap because seed and autosave publish from an async thread; entries are
     // immutable records, so cross-thread publication via the map is safe.
     private static final Map<UUID, BoardEntry> boardIndex = new ConcurrentHashMap<>();
+    private static final long RANK_ONE_CACHE_MS = 5_000L;
+    private static Set<String> rankOneCache = Set.of();
+    private static long rankOneCacheAt;
 
     public static void initialize() {
         statsFolder = new File(Heroes.getInstance().getDataFolder(), "player-stats");
@@ -82,7 +85,10 @@ public class PlayerStatsManager {
                     }
                 }
             }
-            Bukkit.getScheduler().runTask(plugin, BoardDisplay::refreshAll);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                invalidateRankOneCache();
+                BoardDisplay.refreshAll();
+            });
         });
     }
 
@@ -184,6 +190,7 @@ public class PlayerStatsManager {
         if (autoSaveTask != null && !autoSaveTask.isCancelled()) {
             autoSaveTask.cancel();
         }
+        invalidateRankOneCache();
         saveAll();  // final synchronous save
     }
 
@@ -200,6 +207,8 @@ public class PlayerStatsManager {
         config.set("equipped-charms", stats.equippedCharms().stream().toList());
         config.set("token-balance", stats.getTokenBalance());
         config.set("season-champion", stats.isSeasonChampion());
+        config.set("void-kills", stats.voidKills());
+        config.set("selected-kill-effect", stats.selectedKillEffect());
         config.set("chat-pings", stats.isChatPingsEnabled());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
@@ -268,6 +277,8 @@ public class PlayerStatsManager {
         // seed — that IS the migration path for existing players.
         stats.setTokenBalance(config.getInt("token-balance", ProgressionConfig.getStartingTokens()));
         stats.setSeasonChampion(config.getBoolean("season-champion", false));
+        stats.setVoidKills(config.getInt("void-kills", 0));
+        stats.setSelectedKillEffect(config.getString("selected-kill-effect"));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
         List<String> unlocked = config.getStringList("unlocked-heroes");
         if (unlocked.isEmpty()) {
@@ -404,6 +415,42 @@ public class PlayerStatsManager {
             total += required;
         }
         return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    /**
+     * True when {@code playerName} holds the #1 Elo spot in any ranked ({@link GameMode#hasElo()}) mode.
+     * Cached briefly on the main thread and computed via a linear max scan (no full sort).
+     */
+    public static boolean isRankOneInAnyRankedMode(String playerName) {
+        if (playerName == null || playerName.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        if (now - rankOneCacheAt >= RANK_ONE_CACHE_MS) {
+            List<BoardEntry> pool = boardPool();
+            Set<String> leaders = new HashSet<>();
+            for (GameMode mode : GameMode.values()) {
+                if (!mode.hasElo()) continue;
+                int bestElo = Integer.MIN_VALUE;
+                for (BoardEntry entry : pool) {
+                    if (!entry.playedModes().contains(mode)) continue;
+                    int elo = entry.elo().getOrDefault(mode, 0);
+                    if (elo > bestElo) bestElo = elo;
+                }
+                if (bestElo == Integer.MIN_VALUE) continue;
+                for (BoardEntry entry : pool) {
+                    if (entry.playedModes().contains(mode) && entry.elo().getOrDefault(mode, 0) == bestElo) {
+                        leaders.add(entry.name().toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
+            rankOneCache = leaders;
+            rankOneCacheAt = now;
+        }
+        return rankOneCache.contains(playerName.toLowerCase(Locale.ROOT));
+    }
+
+    public static void invalidateRankOneCache() {
+        rankOneCacheAt = 0L;
+        rankOneCache = Set.of();
     }
 
     /**

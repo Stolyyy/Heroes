@@ -841,6 +841,30 @@ gui:
     spectator-entry: "<dark_gray>  {player}"
     click-lore: "<yellow>Click to spectate!"
 
+  kill-effects:
+    title: "Kill Effects"
+    item-name-equipped: "<green><bold>{effect}"
+    item-name-unlocked: "<white>{effect}"
+    item-name-locked: "<dark_gray>{effect}"
+    # {hero} is kill-effects.effects.<id>.hero
+    hero-lore: "<gold>{hero}'s kill effect"
+    general-lore: "<gray>General"
+    description-lore: "<gray>{description}"
+    locked-lore: "<red>Locked - reach {requirement}"
+    equipped-lore: "<green>Equipped - click to take off"
+    equip-lore: "<yellow>Left-click to equip"
+    preview-lore: "<aqua>Right-click to preview"
+    none-name-equipped: "<green>None"
+    none-name: "<red>None"
+    none-lore-equipped: "<gray>No kill effect equipped"
+    none-lore: "<gray>Click to take your kill effect off"
+    prev-page: "<yellow>Previous page"
+    next-page: "<yellow>Next page"
+    page-lore: "<gray>Page {page} of {pages}"
+    info-name: "<gray>Equipped: <aqua>{effect}"
+    info-none: "None"
+    info-lore: "<gray>Plays on final eliminations and match-winning kills."
+
   lobby-menu:
     title: "Lobby Menu"
     coming-soon: "<yellow>Coming Soon!"
@@ -1011,6 +1035,275 @@ ability:
     limb-arm-both: "&cBoth arms - both guns ({got}/4)"
     limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
     limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
+
+# Kill effects (/killeffect). Chat and action-bar lines use & colour codes; effect names, hero labels,
+# descriptions and requirements are plain text dropped into those lines and into gui.kill-effects (MiniMessage).
+# Labels drawn inside an animation (sign, poster, titles, sound-effect) are MiniMessage.
+kill-effects:
+  # {effect} {requirement}
+  locked: "&c{effect} unlocks at {requirement}."
+  preview:
+    in-match: "&cYou cannot preview kill effects during a match."
+    # {seconds}
+    cooldown: "&cWait {seconds}s before previewing another kill effect."
+    # {effect} {hero} (the random hero the preview body wears)
+    playing: "&7{effect} on {hero}"
+  # Unlock requirements, shown after "Locked - reach" and "unlocks at".
+  requirements:
+    hero-level: "{hero} level {level}"
+    smash-level: "Smash level {level}"
+    every-hero-level: "level {level} on every hero"
+    any-hero-level: "level {level} on any hero"
+    heroes-level: "level {level} on {count} heroes"
+    kills: "{count} kills"
+    void-kills: "{count} void kills"
+    deaths: "{count} deaths"
+    wins: "{count} wins"
+    damage: "{count} damage dealt"
+    rank-one: "rank #1 in any mode"
+  # Per effect: name; hero (menu label, hero effects only) and description for effects listed in the menu.
+  effects:
+    freeze:
+      name: "Freeze"
+      hero: "Cryomancer"
+      description: "Frozen solid, then shattered."
+    missile:
+      name: "Noob Seeking Missile"
+      hero: "Tinman"
+      description: "A Noob Seeking Missile blows them into guts."
+    webbed:
+      name: "Webbed"
+      hero: "Spooderman"
+      description: "Cocooned - then a giant spooder buddy drops in and takes them."
+    fragout:
+      name: "Frag Out"
+      hero: "Skullfire"
+      description: "A perfect grenade toss - just a flaming skull left."
+    swallowed:
+      name: "Swallowed"
+      hero: "Voidcrawler"
+      description: "Sucked down into the void."
+    vaporized:
+      name: "Vaporized"
+      hero: "Karakot"
+      description: "A flash - just a glowing outline left."
+    kon:
+      name: "Kon"
+      hero: "Pokita"
+      description: "The Fox Devil snaps them up."
+    scoped:
+      name: "Scoped"
+      hero: "Railgunner"
+      description: "A rail shot takes the head clean off."
+    shieldguillotine:
+      name: "Shield Guillotine"
+      hero: "Sgt"
+      description: "Knocked flat - the shield drops on the neck."
+    hitandrun:
+      name: "Hit and Run"
+      hero: "Botmon"
+      description: "The Botmobile takes them for a ride - into a wall."
+    carcrush:
+      name: "Car Crush"
+      hero: "Bulk"
+      description: "A car lands on their head. Splat."
+    masspunch:
+      name: "Infinite Mass Punch"
+      hero: "Flush"
+      description: "A time remnant's Infinite Mass Punch."
+    sabertoss:
+      name: "Saber Toss"
+      hero: "Marauder"
+      description: "A lightsaber cuts them in half."
+    monsterdoor:
+      name: "Monster Door"
+      hero: "MrMonster"
+      description: "Hands from a monster door rip them apart."
+    immafirin:
+      name: "IMMA FIRIN"
+      hero: "Shoop"
+      description: "IMMA FIRIN - disintegrated from the sky."
+    markofdeath:
+      name: "Mark of Death"
+      hero: "Voidcrawler"
+      description: "Marked for death - then it detonates."
+    pincushion:
+      name: "Pincushion"
+      hero: "GreenHood"
+      description: "A volley of arrows - they drop to their knees."
+    soulburst:
+      name: "Soul Burst"
+      hero: "Bug"
+      description: "They crack like a shell, bleed void - and their soul floats free."
+    partysover:
+      name: "Party's Over"
+      hero: "CakeMonster"
+      description: "Caged in a giant birthday cake - that explodes."
+    comicpanel:
+      name: "Comic Panel"
+      hero: "Redpool"
+      description: "SHHNK! A comic panel - and they come apart."
+      sound-effect: "<red><bold>SHHNK!"
+    timedisplacement:
+      name: "Time Displacement"
+      hero: "Tinmanator"
+      description: "An electric sphere - and they're gone. A crater's left."
+    ashestoashes:
+      name: "Goodbye"
+      hero: "Tinmanator"
+      description: "Thumbs up - and they sink into the molten ash. Goodbye."
+    sentry:
+      name: "Sentry"
+      hero: "Punishgers"
+      description: "A minigun turret juggles them in the air."
+    kraken:
+      name: "Kraken's Grip"
+      hero: "Gravy Jones"
+      description: "A tentacle squeezes them and drags them under."
+    tentaclegrasp:
+      name: "Tentacle Grasp"
+      hero: "Gravy Jones"
+      description: "A tentacle wraps them up and pulls them down."
+    dogpile:
+      name: "Dogpile"
+      hero: "Pug"
+      description: "Buried under a wriggling heap of mini pugs."
+    snap:
+      name: "Snap"
+      description: "*snap* - they crumble away into dust."
+    unworthy:
+      name: "Unworthy"
+      description: "Mjolnir lands on their head. Then the lightning."
+    starko:
+      name: "Star KO"
+      description: "Launched into the distance - ding!"
+    anvil:
+      name: "Anvil"
+      description: "An anvil flattens them into a pancake."
+    guillotine:
+      name: "Guillotine"
+      description: "Drum roll... and off with their head."
+    bonepile:
+      name: "Bone Pile"
+      description: "They collapse into a heap of bones."
+    blackhole:
+      name: "Black Hole"
+      description: "Pulled into a black hole."
+    abducted:
+      name: "Abducted"
+      description: "Beamed up by a UFO."
+    shrinkray:
+      name: "Shrink Ray"
+      description: "Zapped down to nothing - pop."
+    growpop:
+      name: "Grow and Pop"
+      description: "They puff up and POP."
+    shark:
+      name: "Shark"
+      description: "Dun dun... dun dun... CHOMP."
+    wreckingball:
+      name: "Wrecking Ball"
+      description: "A wrecking ball swings in and sends them flying."
+    wanted:
+      name: "Wanted"
+      description: "A tumbleweed, a distant shot - and their WANTED poster: COLLECTED."
+      # {player}
+      poster: "<dark_red><bold>WANTED</bold></dark_red><newline><black>DEAD OR ALIVE</black><newline><newline><black><bold>{player}</bold></black><newline><newline><dark_green>$ BOUNTY $"
+      stamp: "<red><bold>COLLECTED"
+    bubble:
+      name: "Bubble"
+      description: "Floated off in a bubble - pop. Just the head comes back down."
+    freezeframe:
+      name: "Freeze Frame"
+      description: "*record scratch* - frozen, framed, and a title slams in."
+      titles:
+        - "<red><bold>WASTED"
+        - "<gold><bold>K.O.!"
+        - "<white><bold>GAME OVER"
+        - "<red><bold>ELIMINATED"
+      subtitles:
+        - "<gray><italic>yep, that's them."
+        - "<gray><italic>you're probably wondering how they got here."
+        - "<gray><italic>they had a family."
+        - "<gray><italic>skill issue."
+        - "<gray><italic>press F."
+    soulrip:
+      name: "Soul Rip"
+      description: "They arch back as their soul is torn out of them."
+    headrocket:
+      name: "Head Rocket"
+      description: "Their head blasts off like a rocket. The body just slumps."
+    colorsplash:
+      name: "Color Splash"
+      description: "They swell up and POP - paint splats everywhere."
+    bubblybubble:
+      name: "Bubbly Bubble"
+      description: "Popped like bubbles, one piece at a time."
+    disintegration:
+      name: "Disintegration"
+      description: "Digitally disintegrated, pixel by pixel."
+    featherscatter:
+      name: "Feather Scatter"
+      description: "They burst into a cloud of feathers."
+    arcadegameover:
+      name: "Arcade Game Over"
+      description: "Waka waka - eaten. GAME OVER."
+    knockoutko:
+      name: "KO"
+      description: "Knocked flat. K.O.!"
+    plantfoodfeasting:
+      name: "Plant Food Feasting"
+      description: "A carnivorous plant snaps them up."
+    quicksand:
+      name: "Quicksand"
+      description: "Sucked down into quicksand."
+    sharkattack:
+      name: "Shark Attack"
+      description: "A shark bursts up and drags them under."
+    constellation:
+      name: "Constellation"
+      description: "Planets orbit - and they scatter into the stars."
+    fogenvelop:
+      name: "Fog Envelop"
+      description: "A mystical fog wraps them up - and they're gone."
+    jadecrystallize:
+      name: "Jade Crystallize"
+      description: "Turned to jade, then cracked apart."
+    northstarrecalls:
+      name: "Lights Out"
+      description: "Their light goes out - and they're gone."
+    prismaticlight:
+      name: "Prismatic Light"
+      description: "Spun into a prism of light."
+    quillink:
+      name: "Quill Ink"
+      description: "A quill writes them out of the story."
+    fireworks:
+      name: "Fireworks"
+      description: "Rocketed into the sky - and a skull lights it up."
+    trapdoor:
+      name: "Trapdoor"
+      sign: "<white><bold>MIND THE</bold></white><newline><red><bold>GAP"
+    hellfire:
+      name: "Hellfire"
+    walkies:
+      name: "Walkies"
+    funeral:
+      name: "Good Boy Funeral"
+    fetch:
+      name: "Fetch"
+    liquidmetal:
+      name: "Liquid Metal"
+
+# /killeffect Command Messages
+killeffect:
+  # {effect}
+  unknown: "&cNo kill effect called '{effect}'."
+  # {effect} {options} (the effect ids the player can pick)
+  unknown-options: "&cNo kill effect called '{effect}'. Options: {options}, none"
+  off: "&7Kill effect turned off."
+  # {effect}
+  set: "&7Kill effect set to &b{effect}"
 
 # /skin Command Messages
 skin:

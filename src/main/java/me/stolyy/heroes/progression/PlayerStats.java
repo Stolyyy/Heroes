@@ -43,6 +43,9 @@ public class PlayerStats {
     // Global hero level/XP pool (mode-agnostic) — keyed by lowercase hero name.
     private final Map<String, HeroLevel> heroLevels = new HashMap<>();
 
+    private int voidKills;
+    private @Nullable String selectedKillEffect;
+
     // Read by the async chat renderer, hence volatile.
     private volatile boolean seasonChampion;
     private volatile boolean chatPingsEnabled = true;
@@ -137,7 +140,13 @@ public class PlayerStats {
 
     /** The hero's GLOBAL level/XP pool — every mode's XP lands here. */
     public HeroLevel getHeroLevel(String heroName) {
-        return heroLevels.computeIfAbsent(heroName.toLowerCase(), k -> new HeroLevel());
+        return heroLevels.computeIfAbsent(heroName.toLowerCase(Locale.ROOT), k -> new HeroLevel());
+    }
+
+    /** Read-only global hero level lookup (returns 0 if absent without mutating the map). */
+    public int getHeroLevelValue(String heroName) {
+        HeroLevel level = heroLevels.get(heroName.toLowerCase(Locale.ROOT));
+        return level != null ? level.level() : 0;
     }
 
     public Map<String, HeroLevel> heroLevels() { return heroLevels; }
@@ -176,6 +185,15 @@ public class PlayerStats {
                 .filter(entry -> !HeroConfig.isAdminOnly(entry.getKey()))
                 .mapToInt(entry -> entry.getValue().level())
                 .sum();
+    }
+
+    public int voidKills() { return voidKills; }
+    public void setVoidKills(int voidKills) { this.voidKills = Math.max(0, voidKills); }
+    public void addVoidKill() { this.voidKills++; }
+
+    public @Nullable String selectedKillEffect() { return selectedKillEffect; }
+    public void setSelectedKillEffect(@Nullable String effectId) {
+        this.selectedKillEffect = effectId != null ? effectId.toLowerCase(Locale.ROOT) : null;
     }
 
     public boolean isSeasonChampion() { return seasonChampion; }

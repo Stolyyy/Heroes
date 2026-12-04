@@ -38,17 +38,21 @@ final class ArenaGuard {
         UUID uuid = entity.getUniqueId();
         game.credit().billVoidFall(entity);
 
-        GamePlayer gamePlayer = game.getGamePlayer(uuid);
-        if (gamePlayer != null && gamePlayer.isBot()) {
-            if (!entity.getWorld().equals(game.settings().map().world()) && wrongWorldBotsLogged.add(uuid)) {
-                ErrorReporter.report(game, "Bot " + gamePlayer.bot().getName() + " is in world "
-                        + entity.getWorld().getName() + " instead of " + game.settings().map().world().getName());
+        try {
+            GamePlayer gamePlayer = game.getGamePlayer(uuid);
+            if (gamePlayer != null && gamePlayer.isBot()) {
+                if (!entity.getWorld().equals(game.settings().map().world()) && wrongWorldBotsLogged.add(uuid)) {
+                    ErrorReporter.report(game, "Bot " + gamePlayer.bot().getName() + " is in world "
+                            + entity.getWorld().getName() + " instead of " + game.settings().map().world().getName());
+                }
+                // Route bots through handleDeath directly so Citizens does not despawn the NPC via vanilla death.
+                game.handleDeath(entity, null);
+            } else {
+                entity.setHealth(0);
+                entity.sendMessage(GameConfigManager.getMessage("game.out-of-bounds"));
             }
-            // Route bots through handleDeath directly so Citizens does not despawn the NPC via vanilla death.
-            game.handleDeath(entity, null);
-        } else {
-            entity.setHealth(0);
-            entity.sendMessage(GameConfigManager.getMessage("game.out-of-bounds"));
+        } finally {
+            game.credit().clearVoidDeath(uuid);
         }
     }
 

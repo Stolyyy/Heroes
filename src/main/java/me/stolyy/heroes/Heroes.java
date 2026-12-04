@@ -18,6 +18,7 @@ import me.stolyy.heroes.command.general.AutoQueueCommand;
 import me.stolyy.heroes.command.general.AutoSpectateCommand;
 import me.stolyy.heroes.command.general.CharmsCommand;
 import me.stolyy.heroes.command.general.JoinCommand;
+import me.stolyy.heroes.command.general.KillEffectCommand;
 import me.stolyy.heroes.command.general.LeaderboardCommand;
 import me.stolyy.heroes.command.general.LobbyCommand;
 import me.stolyy.heroes.command.general.PartyChatCommand;
@@ -67,6 +68,7 @@ import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.BloodTrail;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
 import me.stolyy.heroes.vfx.glow.TeamGlow;
+import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.ui.prompt.PromptManager;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
@@ -146,6 +148,7 @@ public final class Heroes extends JavaPlugin {
         PartyManager.initialize();
         GUIManager.initialize();
         PromptManager.initialize();
+        KillEffects.init(this);
 
         registerListeners();
         registerCommands();
@@ -209,6 +212,7 @@ public final class Heroes extends JavaPlugin {
         HeroConfig.clear();
         CosmeticManager.clearPreviews();
         BloodTrail.clear();
+        KillEffects.shutdown();
         AbstractDisplayBuilder.sweepOrphans();
         Bukkit.getScheduler().cancelTasks(this);
         getLogger().info("Heroes plugin has been disabled!");
@@ -245,6 +249,7 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new SettingsCommand());
         registerCommand(new ShardsCommand());
         registerCommand(new SkinCommand());
+        registerCommand(new KillEffectCommand());
         registerCommand(new VersionCommand());
         registerCommand(new RestartCommand());
         registerCommand(new SkipMapCommand());

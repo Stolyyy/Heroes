@@ -15,6 +15,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -42,7 +43,8 @@ import java.util.function.Predicate;
  * Kill effects: cosmetic death animations players pick ({@code /killeffect}) that play on final-stock eliminations
  * and match-ending kills. Choices persist in {@link PlayerStats} via {@link PlayerStatsManager}.
  *
- * <p>Void/OOB kills play at the victim's last solid ground location in the same world so the animation is visible.
+ * <p>Void/OOB kills, and kills landed mid-fall over nothing, play at the victim's last solid ground location in the
+ * same world so the animation is visible.
  */
 public final class KillEffects {
     /** Hero kill effects unlock at this hero level; general effects are open unless gated by Smash level or a rule. */
@@ -289,12 +291,15 @@ public final class KillEffects {
         play(effect, victim, isVoidKill);
     }
 
-    /** Plays {@code effect} on {@code victim} at their position (or last solid ground on an authoritative void kill). */
+    /**
+     * Plays {@code effect} on {@code victim} at their position, or at their last solid ground spot when they died in
+     * the void ({@code isVoidKill}, the authoritative out-of-bounds flag) or were finished mid-fall over nothing.
+     */
     public static void play(KillEffect effect, LivingEntity victim, boolean isVoidKill) {
         Location at = victim.getLocation().clone();
         if (!at.isWorldLoaded()) return;
         Vector velocity = victim.getVelocity().clone();
-        if (isVoidKill) {
+        if (isVoidKill || fellIntoVoid(victim.getUniqueId(), at)) {
             Location ground = lastGround.get(victim.getUniqueId());
             if (ground == null || !ground.isWorldLoaded() || !ground.getWorld().equals(at.getWorld())) return;
             at = ground.clone();
@@ -305,6 +310,24 @@ public final class KillEffects {
         } catch (RuntimeException e) {
             ErrorReporter.report("Kill effect '" + effect.id() + "' failed", e);
         }
+    }
+
+    /**
+     * Placement only (the void-kill statistic uses the authoritative flag): below the world floor, or more than 6
+     * blocks under their last ground spot with nothing solid anywhere beneath them. {@code at} must be in a loaded world.
+     */
+    private static boolean fellIntoVoid(UUID victimId, Location at) {
+        World world = at.getWorld();
+        int floor = world.getMinHeight();
+        if (at.getY() < floor) return true;
+        Location ground = lastGround.get(victimId);
+        if (ground != null && ground.isWorldLoaded() && ground.getWorld().equals(world) && at.getY() > ground.getY() - 6) {
+            return false;
+        }
+        for (int y = Math.min(at.getBlockY(), world.getMaxHeight() - 1); y >= floor; y--) {
+            if (world.getBlockAt(at.getBlockX(), y, at.getBlockZ()).getType().isSolid()) return false;
+        }
+        return true;
     }
 
     /**

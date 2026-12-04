@@ -5,10 +5,9 @@ import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -17,6 +16,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -103,7 +103,8 @@ public class KatanaDash extends Dash {
         Controller c = hero.getController();
         if (dashesUsed == 1 && currentDash == null && c != null && Bukkit.getCurrentTick() % 4 == 0) {
             double left = Math.max(0, windowEndsAt - Bukkit.getCurrentTick()) / 20.0;
-            c.sendActionBar(Component.text("Dash again! " + String.format("%.1f", left) + "s", NamedTextColor.RED));
+            c.sendActionBar(GameConfigManager.getMessage("ability.redpool.dash-again",
+                    Map.of("seconds", String.format("%.1f", left))));
         }
     }
 

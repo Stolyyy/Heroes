@@ -6,11 +6,11 @@ import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
@@ -61,7 +61,7 @@ public class RedpoolPrimary extends ProteanAbility {
 
     ItemStack katanaItem(Hero hero) {
         return ItemBuilder.from(Material.STICK)
-                .name(Component.text("Katana"))
+                .name(GameConfigManager.getMessage("ability.redpool.katana-item"))
                 .unbreakable(true)
                 .modelData(hero.getName(), katanaTexture, CosmeticManager.resolvedHeldSkin(hero))
                 .build();

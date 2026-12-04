@@ -10,6 +10,7 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
@@ -48,6 +49,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -193,7 +195,7 @@ public class NotDeadYet extends ActiveAbility {
         fuseAge = 0;
         hero.getAttributes().addSpeedMultiplier(c, FUSE_KEY, fuseSpeed);
         windupSound.play(c.getLocation(), c);
-        c.sendActionBar(Component.text("...uh oh.", NamedTextColor.RED));
+        c.sendActionBar(GameConfigManager.getMessage("ability.redpool.fuse-lit"));
         grenade = ItemDisplayBuilder.create(AbstractDisplayBuilder.canonical(chest(c)))
                 .modelData(grenadeModel, hero.getSkin().getId())
                 .scale(grenadeScale)
@@ -405,8 +407,8 @@ public class NotDeadYet extends ActiveAbility {
         // One tick after the blast (age 1 is the blast tick): the ult HUD sends its countdown title
         // earlier in a tick, so a title sent from the blast tick itself can be blanked at once.
         if (age == 2) {
-            c.sendTitle(Component.text("Not dead yet.", NamedTextColor.RED),
-                    Component.text("hang on, growing a body", NamedTextColor.GRAY), 0, 30, 10);
+            c.sendTitle(GameConfigManager.getMessage("ability.redpool.not-dead-yet-title"),
+                    GameConfigManager.getMessage("ability.redpool.not-dead-yet-subtitle"), 0, 30, 10);
         }
         setScale(self, headScale);
 
@@ -550,7 +552,7 @@ public class NotDeadYet extends ActiveAbility {
                     .fromLocation(center)
                     .execute();
         }
-        c.sendActionBar(Component.text(fullRegrow ? "Pulled myself together." : "...and we're back.", NamedTextColor.RED));
+        c.sendActionBar(GameConfigManager.getMessage(fullRegrow ? "ability.redpool.regrow-full" : "ability.redpool.regrow"));
     }
 
     // ------------------------------------------------------------------ limb pickups
@@ -563,10 +565,10 @@ public class NotDeadYet extends ActiveAbility {
         Location at = limb.pos.toLocation(limb.world);
         limbSound.play(at, c);
         limb.world.spawnParticle(Particle.DUST, at, 10, 0.2, 0.2, 0.2, 0, RED);
-        String what = limb.arm
-                ? (armsBack == 1 ? "Got an arm - a gun's back" : "Both arms - both guns")
-                : (legsBack == 1 ? "Got a leg - bouncier" : "Both legs - even bouncier");
-        c.sendActionBar(Component.text(what + " (" + got + "/4)", NamedTextColor.RED));
+        String key = limb.arm
+                ? (armsBack == 1 ? "ability.redpool.limb-arm-first" : "ability.redpool.limb-arm-both")
+                : (legsBack == 1 ? "ability.redpool.limb-leg-first" : "ability.redpool.limb-leg-both");
+        c.sendActionBar(GameConfigManager.getMessage(key, Map.of("got", String.valueOf(got))));
         if (limb.arm && armsBack == 1) {
             ItemStack hand = c.getInventoryItem(CosmeticManager.SLOT_PRIMARY);
             if ((hand == null || hand.getType().isAir()) && savedHand != null) {

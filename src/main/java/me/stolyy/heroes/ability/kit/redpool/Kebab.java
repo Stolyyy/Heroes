@@ -9,11 +9,10 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -111,7 +111,7 @@ public class Kebab extends ActiveAbility {
         // Sent on the first windup tick rather than at cast: the ult HUD's countdown title goes
         // out earlier in the same tick and would otherwise blank this one immediately.
         if (windupAge == 0) {
-            c.sendTitle(Component.text("KEBAB TIME", NamedTextColor.RED).decorate(TextDecoration.BOLD),
+            c.sendTitle(GameConfigManager.getMessage("ability.redpool.kebab-title"),
                     Component.empty(), 2, 14, 4);
         }
         c.setVelocity(c.getVelocity().multiply(0.3));
@@ -219,7 +219,8 @@ public class Kebab extends ActiveAbility {
         }
         wallSound.play(me.getLocation(), c);
         if (pinnedCount > 0) {
-            c.sendActionBar(Component.text(pinnedCount + "-PIECE KEBAB, PINNED!", NamedTextColor.RED).decorate(TextDecoration.BOLD));
+            c.sendActionBar(GameConfigManager.getMessage("ability.redpool.kebab-pinned",
+                    Map.of("count", String.valueOf(pinnedCount))));
         }
         skewered.clear();
         deactivateNow(hero);

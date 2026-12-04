@@ -6,12 +6,10 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -143,10 +141,10 @@ public class ThroughMyself extends BaseAbility {
         if (landed) {
             healLeft = heal;
             healPerTick = heal / healTicks;
-            c.sendActionBar(Component.text("THROUGH ONESELF!", NamedTextColor.RED).decorate(TextDecoration.BOLD));
+            c.sendActionBar(GameConfigManager.getMessage("ability.redpool.through-oneself-hit"));
         } else {
             missSound.play(gut, c);
-            c.sendActionBar(Component.text("...that was just stabbing myself.", NamedTextColor.GRAY));
+            c.sendActionBar(GameConfigManager.getMessage("ability.redpool.through-oneself-miss"));
         }
     }
 

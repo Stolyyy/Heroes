@@ -11,12 +11,12 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.ColorParser;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -33,6 +33,7 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -45,15 +46,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @SuppressWarnings("UnstableApiUsage")
 public class TwinDeagles extends Hitscan {
-    private static final String[] DOUBLE_TAP_QUIPS = {
-            "Both barrels. Nailed it.", "Left, right, goodnight.", "Ooh, do that again.",
-            "Gold guns. Gold standard.", "That's called style."
-    };
-    private static final String[] MISS_QUIPS = {
-            "Other lane, genius.", "In my defense, I have two guns.", "Warning shots. All of them.",
-            "Beside them. BESIDE.", "The left one. Your OTHER left."
-    };
-
     private final double laneOffset;
     private final double laneTan;
     private final long doubleTapWindowMs;
@@ -206,7 +198,7 @@ public class TwinDeagles extends Hitscan {
     protected void onImpact(Hero hero, Location location, @Nullable LivingEntity victim, ImpactCause cause) {
         if (doubleTapNow && victim != null) {
             goldX(hero, victim);
-            quip(hero, DOUBLE_TAP_QUIPS, NamedTextColor.GOLD);
+            quip(hero, "ability.redpool.double-tap-quips");
         }
         doubleTapNow = false;
     }
@@ -214,7 +206,7 @@ public class TwinDeagles extends Hitscan {
     private void missed(Hero hero) {
         pairVictim = null;
         if (++misses >= 2) {
-            quip(hero, MISS_QUIPS, NamedTextColor.RED);
+            quip(hero, "ability.redpool.miss-quips");
             misses = 0;
         }
     }
@@ -238,11 +230,12 @@ public class TwinDeagles extends Hitscan {
         world.spawnParticle(Particle.WAX_ON, center, 8, 0.3, 0.35, 0.3, 0.5);
     }
 
-    private void quip(Hero hero, String[] lines, NamedTextColor color) {
+    private void quip(Hero hero, String linesKey) {
         if (ThreadLocalRandom.current().nextDouble() >= quipChance) return;
         Controller c = hero.getController();
         if (c == null) return;
-        c.sendActionBar(Component.text(lines[ThreadLocalRandom.current().nextInt(lines.length)], color));
+        List<Component> lines = GameConfigManager.getMessageList(linesKey, Map.of());
+        c.sendActionBar(lines.get(ThreadLocalRandom.current().nextInt(lines.size())));
     }
 
     @Override
@@ -282,7 +275,7 @@ public class TwinDeagles extends Hitscan {
 
     private ItemStack leftGun(Hero hero, String texture, boolean glint) {
         return ItemBuilder.from(Material.STICK)
-                .name(Component.text("Left Deagle"))
+                .name(GameConfigManager.getMessage("ability.redpool.left-deagle-item"))
                 .unbreakable(true)
                 .enchantGlint(glint)
                 .modelData(hero.getName(), texture, CosmeticManager.resolvedHeldSkin(hero))

@@ -7,6 +7,7 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ModelRef;
@@ -134,10 +135,6 @@ public class SpeedForceBarrage extends ActiveAbility {
     @Override
     protected void onActivate(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) {
-            deactivateNow(hero);
-            return;
-        }
         if (windupTicks > 0) {
             windupLeft = windupTicks;
             hero.getAttributes().addSpeedMultiplier(controller, RUN_KEY, windupSpeed);
@@ -149,10 +146,6 @@ public class SpeedForceBarrage extends ActiveAbility {
 
     private void startBarrage(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) {
-            deactivateNow(hero);
-            return;
-        }
         // At Speed Force II the barrage cashes it in its own way: faster, with a finisher on the end.
         empowered = hero.findAbility(Momentum.class).map(m -> m.consumeStage2(hero)).orElse(false);
         interval = empowered ? speedForceIntervalTicks : intervalTicks;
@@ -160,8 +153,8 @@ public class SpeedForceBarrage extends ActiveAbility {
         timer = 0;
         hero.getAttributes().addSpeedMultiplier(controller, this, selfSpeedMultiplier);
         if (empowered) {
-            controller.sendActionBar(Component.text("SPEED FORCE BARRAGE", TextColor.color(0xFFD728))
-                    .decorate(TextDecoration.BOLD));
+            controller.sendActionBar(Component.text(GameConfigManager.getMessageString("ability.flush.barrage-empowered"),
+                    TextColor.color(0xFFD728)).decorate(TextDecoration.BOLD));
             Afterimage.spawn(hero, 6, true);
             Afterimage.spawn(hero, 6, false);
         }
@@ -200,8 +193,8 @@ public class SpeedForceBarrage extends ActiveAbility {
     @Override
     protected void onActiveTick(Hero hero) {
         Controller controller = hero.getController();
-        LivingEntity self = controller != null ? controller.getEntity() : null;
-        if (self == null || hero.isRespawning()) {
+        LivingEntity self = controller.getEntity();
+        if (hero.isRespawning()) {
             deactivateNow(hero);
             return;
         }

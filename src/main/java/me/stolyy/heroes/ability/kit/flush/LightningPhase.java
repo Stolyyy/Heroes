@@ -3,8 +3,7 @@ package me.stolyy.heroes.ability.kit.flush;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import me.stolyy.heroes.util.GameConfigManager;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
@@ -27,9 +26,7 @@ public class LightningPhase extends BaseAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (blitz(hero).readyForPhase(hero)) return true;
-        if (hero.getController() != null) {
-            hero.getController().sendActionBar(Component.text("Lightning Blitz isn't ready", NamedTextColor.RED));
-        }
+        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.flush.blitz-not-ready"));
         return false;
     }
 

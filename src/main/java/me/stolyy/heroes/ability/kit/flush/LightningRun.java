@@ -72,9 +72,7 @@ public class LightningRun extends ActiveAbility {
     @Override
     protected void onActivate(Hero hero) {
         activeTicks = 0;
-        Controller c = hero.getController();
-        if (c == null || c.getLocation() == null) return;
-        Location at = c.getLocation().add(0, 1, 0);
+        Location at = hero.getController().getLocation().add(0, 1, 0);
         ACTIVATE_SPARKS.spawn(at);
         at.getWorld().spawnParticle(Particle.FLASH, at, 1, 0, 0, 0, 0, FLASH_YELLOW);
     }
@@ -82,9 +80,7 @@ public class LightningRun extends ActiveAbility {
     @Override
     protected void onActiveTick(Hero hero) {
         activeTicks++;
-        Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return;
+        LivingEntity self = hero.getController().getEntity();
         Location body = self.getLocation().add(0, 1, 0);
         RUN_SPARKS.spawn(body);
         if (activeTicks % fireInterval != 0) return;

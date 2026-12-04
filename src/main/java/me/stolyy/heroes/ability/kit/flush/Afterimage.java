@@ -1,7 +1,6 @@
 package me.stolyy.heroes.ability.kit.flush;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
@@ -47,10 +46,7 @@ final class Afterimage {
 
     /** As above, with {@code puff} sparks when it vanishes (0 = it just fades). */
     static void spawn(Hero hero, int lifetimeTicks, boolean mirrored, int puff) {
-        if (hero == null) return;
-        Controller controller = hero.getController();
-        LivingEntity body = controller != null ? controller.getEntity() : null;
-        if (body == null || body.getWorld() == null) return;
+        LivingEntity body = hero.getController().getEntity();
 
         Location at = body.getLocation();
         at.setPitch(0f);

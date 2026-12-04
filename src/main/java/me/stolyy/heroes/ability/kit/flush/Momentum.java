@@ -12,6 +12,7 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.HeroType;
 import me.stolyy.heroes.physics.Targeting;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -160,8 +161,8 @@ public class Momentum extends BaseAbility {
         tick++;
         clearPendingCombat(hero);
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null || hero.isRespawning()) {
+        LivingEntity self = c.getEntity();
+        if (hero.isRespawning()) {
             last = null;
             return;
         }
@@ -227,7 +228,8 @@ public class Momentum extends BaseAbility {
         if (to > from && self != null) {
             if (to == 2) breakThrough(hero, self);
             else stage1Sound.play(self.getLocation(), c);
-            c.sendActionBar(Component.text(to == 2 ? "SPEED FORCE II" : "Speed Force I",
+            c.sendActionBar(Component.text(GameConfigManager.getMessageString(
+                            to == 2 ? "ability.flush.speed-force-2" : "ability.flush.speed-force-1"),
                     TextColor.color(to == 2 ? 0xFFD728 : 0xFFE680)).decorate(TextDecoration.BOLD));
         }
     }
@@ -302,8 +304,7 @@ public class Momentum extends BaseAbility {
         clearPendingCombat(hero);
         if (stage != 2) return false;
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return false;
+        LivingEntity self = c.getEntity();
         hero.getEnergy().setEnergy(0);
         setStage(hero, c, self, 0);
         Location at = self.getLocation().add(0, 1, 0);

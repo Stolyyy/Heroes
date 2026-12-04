@@ -968,6 +968,12 @@ ability:
     armed: "&6Snatch armed — next jab grabs"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
+  flush:
+    blitz-not-ready: "&cLightning Blitz isn't ready"
+    # Plain text: Java applies the hex colour and bold (legacy & codes cannot express hex).
+    speed-force-1: "Speed Force I"
+    speed-force-2: "SPEED FORCE II"
+    barrage-empowered: "SPEED FORCE BARRAGE"
 
 # /skin Command Messages
 skin:

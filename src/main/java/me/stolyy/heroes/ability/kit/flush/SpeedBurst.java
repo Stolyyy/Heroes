@@ -74,7 +74,6 @@ public class SpeedBurst extends BaseAbility {
 
     private void gainStack(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) return;
         if (stacks < maxStacks) {
             stacks++;
             apply(hero);
@@ -85,7 +84,6 @@ public class SpeedBurst extends BaseAbility {
 
     private void apply(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null) return;
         if (stacks > 0) hero.getAttributes().addSpeedMultiplier(controller, this, 1.0 + speedPerStack * stacks);
         else hero.getAttributes().removeSpeedModifier(controller, this);
     }
@@ -106,7 +104,6 @@ public class SpeedBurst extends BaseAbility {
         }
         if (++age % Math.max(1, 6 - stacks) == 0) {
             Controller controller = hero.getController();
-            if (controller == null || controller.getEntity() == null) return;
             Location at = controller.getLocation().add(0, 0.2, 0);
             ParticleBuilder.of(Particle.ELECTRIC_SPARK)
                     .count(stacks)

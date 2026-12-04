@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.flush;
 
 import me.stolyy.heroes.ability.template.Dash;
 import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
@@ -43,7 +44,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li><b>Sneak + cast</b>: no dash; the bolt flies {@code sneak_extra_range} further.</li>
  *   <li><b>Phase cast</b> ({@link LightningPhase}, Q by default): the dash ignores where the bolt
  *       stopped and goes the full distance along the aim, phasing through thin walls (never
- *       barriers or practice bounds). If that lands inside a wall it carries on up to
+ *       barriers or the map's outer wall). If that lands inside a wall it carries on up to
  *       {@code max_phase_extension} to come out the far side, else stops at the last clear spot
  *       short of it.</li>
  * </ul>
@@ -125,7 +126,6 @@ public class LightningBlitz extends Dash {
     @Override
     public void perform(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) return;
         mode = controller.isSneaking() ? Mode.BOLT_ONLY : Mode.NORMAL;
         fireBolt(hero, mode == Mode.BOLT_ONLY ? boltRange + sneakExtraRange : boltRange);
     }
@@ -139,7 +139,6 @@ public class LightningBlitz extends Dash {
     /** Phase cast (from {@link LightningPhase}): uses this ability's cooldown like a normal cast. */
     void castPhase(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) return;
         mode = Mode.PHASE;
         cooldown.start(activeDurationFor(hero));
         fireBolt(hero, boltRange);
@@ -148,7 +147,6 @@ public class LightningBlitz extends Dash {
 
     private void fireBolt(Hero hero, double range) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null) return;
         Location eye = controller.getEyeLocation();
         boltDir = eye.getDirection().normalize();
         Location from = eye.clone().add(boltDir.clone().multiply(0.5));
@@ -227,9 +225,8 @@ public class LightningBlitz extends Dash {
 
     private void startDash(Hero hero) {
         Controller controller = hero.getController();
-        if (controller == null || controller.getEntity() == null || dashTarget == null) return;
         Location center = controller.getCenter();
-        if (center == null || !dashTarget.getWorld().equals(center.getWorld())) return;
+        if (!dashTarget.getWorld().equals(center.getWorld())) return;
         Vector to = dashTarget.toVector().subtract(center.toVector());
         double dist = Math.min(to.length(), maxDashDistance);
         if (dist < 0.5) return;
@@ -241,13 +238,11 @@ public class LightningBlitz extends Dash {
 
     private void startPhaseDash(Hero hero) {
         Controller controller = hero.getController();
-        LivingEntity self = controller != null ? controller.getEntity() : null;
-        if (self == null) return;
+        LivingEntity self = controller.getEntity();
         Location start = controller.getLocation();
-        if (start == null || start.getWorld() == null) return;
         Vector from = start.toVector();
         // Horizontal only: phasing is for walls, and a downward aim must never tunnel through the floor.
-        Vector flat = boltDir != null ? boltDir.clone().setY(0) : new Vector();
+        Vector flat = boltDir.clone().setY(0);
         if (flat.lengthSquared() < 1.0E-6) {
             double yaw = Math.toRadians(start.getYaw());
             flat = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
@@ -266,21 +261,19 @@ public class LightningBlitz extends Dash {
     /**
      * Resolves where a phase dash lands: the full distance if standing-clear, else the first clear
      * spot up to {@code max_phase_extension} further, else the last clear spot short of it. Never
-     * crosses {@link Material#BARRIER} blocks or leaves the hero's practice arena.
+     * crosses {@link Material#BARRIER} blocks or the map's outer wall (outside the inner bounds).
+     * Not contained to the practice arena: movement may leave it.
      */
     private Vector phaseDestination(Hero hero, World world, Vector start, Vector dir,
                                     double distance, double width, double height) {
-        double maxSearch = distance + maxPhaseExtension;
-        Location startLoc = start.toLocation(world);
-        double maxAllowed = PracticeManager.clampPracticeRange(hero, startLoc, dir, maxSearch);
+        double maxAllowed = distance + maxPhaseExtension;
 
-        // Stop strictly before any BARRIER block or practice arena boundary along the full path.
+        // Stop strictly before any BARRIER block or the map's outer wall along the full path.
         double barrierFree = 0.0;
         for (double d = PHASE_PROBE_STEP; d <= maxAllowed + 1.0E-6; d += PHASE_PROBE_STEP) {
             double clamped = Math.min(d, maxAllowed);
             Vector probe = start.clone().add(dir.clone().multiply(clamped));
-            Location probeLoc = probe.toLocation(world);
-            if (!PracticeManager.isWithinPracticeBounds(hero, probeLoc)
+            if (GameManager.isOutsideInnerBounds(hero, probe.toLocation(world))
                     || containsBarrier(world, probe, width, height)) {
                 break;
             }
@@ -308,7 +301,7 @@ public class LightningBlitz extends Dash {
 
     private static boolean isClearPhaseSpot(Hero hero, World world, Vector feet, double width, double height) {
         Location loc = feet.toLocation(world);
-        return PracticeManager.isWithinPracticeBounds(hero, loc)
+        return !GameManager.isOutsideInnerBounds(hero, loc)
                 && !containsBarrier(world, feet, width, height)
                 && WallDetection.isStandingClear(world, loc, width, height);
     }
@@ -432,10 +425,9 @@ public class LightningBlitz extends Dash {
         /** Returns true when finished. */
         boolean tick(Hero hero) {
             Controller controller = hero.getController();
-            LivingEntity self = controller != null ? controller.getEntity() : null;
-            if (self == null) return true;
+            LivingEntity self = controller.getEntity();
             Location look = controller.getLocation();
-            if (look == null || !world.equals(look.getWorld())) return true;
+            if (!world.equals(look.getWorld())) return true;
 
             Vector prev = from.clone().add(to.clone().subtract(from).multiply(step / (double) steps));
             step++;
@@ -511,8 +503,8 @@ public class LightningBlitz extends Dash {
         /** Returns true once the bolt has stopped (range reached, wall, or practice boundary). */
         boolean tick(Hero hero) {
             Controller controller = hero.getController();
-            LivingEntity self = controller != null ? controller.getEntity() : null;
-            if (self == null || !PracticeManager.isWithinPracticeBounds(hero, loc())) return true;
+            LivingEntity self = controller.getEntity();
+            if (!PracticeManager.isWithinPracticeBounds(hero, loc())) return true;
 
             double step = Math.min(boltSpeed, Math.max(0.0, range - travelled));
             RayTraceResult wall = step > 1.0E-6

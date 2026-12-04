@@ -977,6 +977,40 @@ ability:
     speed-force-1: "&#FFE680&lSpeed Force I"
     speed-force-2: "&#FFD728&lSPEED FORCE II"
     barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"
+  redpool:
+    # Plain text (no colour codes): shown on the primary action bar, followed by the eat time left.
+    chimichanga-out: "Chimichanga out: 2 to throw, hold right-click to eat"
+    chimichanga-eating: "Eating Chimichanga..."
+    chimichanga-eaten: "&6Delicious. +{heal} HP"
+    greasy-feet: "&6Greasy feet!"
+    double-tap-quips: # one is picked at random (quip_chance) after a Double Tap
+    - "&6Both barrels. Nailed it."
+    - "&6Left, right, goodnight."
+    - "&6Ooh, do that again."
+    - "&6Gold guns. Gold standard."
+    - "&6That's called style."
+    miss-quips: # one is picked at random (quip_chance) after two misses in a row
+    - "&cOther lane, genius."
+    - "&cIn my defense, I have two guns."
+    - "&cWarning shots. All of them."
+    - "&cBeside them. BESIDE."
+    - "&cThe left one. Your OTHER left."
+    left-deagle-item: "Left Deagle"
+    katana-item: "Katana"
+    dash-again: "&cDash again! {seconds}s"
+    through-oneself-hit: "&c&lTHROUGH ONESELF!"
+    through-oneself-miss: "&7...that was just stabbing myself."
+    kebab-title: "&c&lKEBAB TIME"
+    kebab-pinned: "&c&l{count}-PIECE KEBAB, PINNED!"
+    fuse-lit: "&c...uh oh."
+    not-dead-yet-title: "&cNot dead yet."
+    not-dead-yet-subtitle: "&7hang on, growing a body"
+    regrow: "&c...and we're back."
+    regrow-full: "&cPulled myself together."
+    limb-arm-first: "&cGot an arm - a gun's back ({got}/4)"
+    limb-arm-both: "&cBoth arms - both guns ({got}/4)"
+    limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
+    limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
 
 # /skin Command Messages
 skin:

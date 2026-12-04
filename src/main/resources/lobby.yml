@@ -399,6 +399,23 @@ heroes:
         skin: "Default"
       color: "190,20,20"
 
+  redpool:
+    name: "<color:#c8102e>Redpool</color>"
+    hero: redpool
+    location:
+      world: world
+      x: 15.5
+      y: 0.5
+      z: 511.5
+      yaw: 90
+      pitch: 0
+    armor:
+      head:
+        hero: "Redpool"
+        texture: "Head"
+        skin: "Default"
+      color: "150,12,22"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true

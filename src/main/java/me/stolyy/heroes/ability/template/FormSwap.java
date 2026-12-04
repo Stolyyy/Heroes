@@ -41,7 +41,7 @@ public class FormSwap extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !target.isSwapping();
+        return !target.isSwapping() && target.canSwapForm(hero);
     }
 
     @Override

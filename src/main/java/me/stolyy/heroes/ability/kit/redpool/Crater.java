@@ -16,6 +16,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.BlockDisplay;
@@ -48,8 +49,9 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <p>In persistent practice arenas ({@link PracticeManager#practiceArenaOf(Hero)}), performs zero
  * block edits and emits visual debris and burn particles only so the lobby world is never mutated.
- * Overlapping craters share a global original-block table so true pre-crater {@link BlockData} is
- * preserved, and {@link #restoreAll()} restores all tracked blocks on plugin shutdown.
+ * Overlapping craters share a global original-block table so the true pre-crater {@link BlockState}
+ * (type, block data and tile data such as head textures, sign text, banner patterns and container
+ * contents) is preserved, and {@link #restoreAll()} restores all tracked blocks on plugin shutdown.
  */
 public final class Crater {
     private static final Material[] SCORCH = {
@@ -99,9 +101,8 @@ public final class Crater {
 
         for (Map.Entry<BlockKey, TrackedBlock> entry : ACTIVE_ORIGINALS.entrySet()) {
             BlockKey key = entry.getKey();
-            World world = Bukkit.getWorld(key.worldId());
-            if (world != null) {
-                world.getBlockAt(key.x(), key.y(), key.z()).setBlockData(entry.getValue().originalData, false);
+            if (Bukkit.getWorld(key.worldId()) != null) {
+                entry.getValue().original.update(true, false);
             }
         }
         ACTIVE_ORIGINALS.clear();
@@ -158,7 +159,7 @@ public final class Crater {
                         BlockKey key = new BlockKey(worldId, block.getX(), block.getY(), block.getZ());
                         TrackedBlock tracked = claimBlock(key, block);
                         claimed.add(key);
-                        debris.add(new Debris(tracked.originalData, mid));
+                        debris.add(new Debris(tracked.original.getBlockData(), mid));
                         block.setType(Material.AIR, false);
                         changed++;
                     } else if (dist <= edge + rimWidth && type.isSolid() && rng.nextDouble() < scorchChance) {
@@ -216,7 +217,7 @@ public final class Crater {
     }
 
     private static TrackedBlock claimBlock(BlockKey key, Block block) {
-        TrackedBlock tracked = ACTIVE_ORIGINALS.computeIfAbsent(key, k -> new TrackedBlock(block.getBlockData().clone()));
+        TrackedBlock tracked = ACTIVE_ORIGINALS.computeIfAbsent(key, k -> new TrackedBlock(block.getState()));
         tracked.activeClaims++;
         return tracked;
     }
@@ -285,13 +286,14 @@ public final class Crater {
                     }
 
                     ACTIVE_ORIGINALS.remove(key);
-                    block.setBlockData(tracked.originalData, false);
+                    tracked.original.update(true, false);
                     placed++;
 
+                    BlockData data = tracked.original.getBlockData();
                     Location at = block.getLocation().add(0.5, 0.5, 0.5);
-                    world.spawnParticle(Particle.BLOCK, at, 4, 0.25, 0.25, 0.25, tracked.originalData);
+                    world.spawnParticle(Particle.BLOCK, at, 4, 0.25, 0.25, 0.25, data);
                     if (placed == 1 && waited % 4 == 0) {
-                        world.playSound(at, tracked.originalData.getSoundGroup().getPlaceSound(), 0.5f, 0.9f);
+                        world.playSound(at, data.getSoundGroup().getPlaceSound(), 0.5f, 0.9f);
                     }
                 }
                 waited++;
@@ -345,11 +347,11 @@ public final class Crater {
     private record BlockKey(UUID worldId, int x, int y, int z) {}
 
     private static final class TrackedBlock {
-        final BlockData originalData;
+        final BlockState original;
         int activeClaims;
 
-        TrackedBlock(BlockData originalData) {
-            this.originalData = originalData;
+        TrackedBlock(BlockState original) {
+            this.original = original;
         }
     }
 

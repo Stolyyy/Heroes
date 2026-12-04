@@ -75,12 +75,9 @@ public class KatanaDash extends Dash {
 
     private void launch(Hero hero, boolean right) {
         super.perform(hero);
-        Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self != null) {
-            if (right) self.swingMainHand();
-            else self.swingOffHand();
-        }
+        LivingEntity self = hero.getController().getEntity();
+        if (right) self.swingMainHand();
+        else self.swingOffHand();
     }
 
     @Override
@@ -101,7 +98,7 @@ public class KatanaDash extends Dash {
             return;
         }
         Controller c = hero.getController();
-        if (dashesUsed == 1 && currentDash == null && c != null && Bukkit.getCurrentTick() % 4 == 0) {
+        if (dashesUsed == 1 && currentDash == null && Bukkit.getCurrentTick() % 4 == 0) {
             double left = Math.max(0, windowEndsAt - Bukkit.getCurrentTick()) / 20.0;
             c.sendActionBar(GameConfigManager.getMessage("ability.redpool.dash-again",
                     Map.of("seconds", String.format("%.1f", left))));

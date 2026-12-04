@@ -95,16 +95,12 @@ public class RedpoolPrimary extends ProteanAbility {
     @Override
     protected void onFormSwapped(Hero hero, BaseAbility previous, BaseAbility next) {
         Controller c = hero.getController();
-        if (c == null) return;
         if (FORM_KATANAS.equals(currentFormKey(hero))) {
             katanaSound.play(c.getLocation(), c);
         } else {
             gunsSound.play(c.getLocation(), c);
         }
-        LivingEntity self = c.getEntity();
-        if (self != null) {
-            self.getWorld().spawnParticle(Particle.SWEEP_ATTACK, c.getLocation().add(0, 1.1, 0), 1, 0, 0, 0, 0);
-        }
+        c.getEntity().getWorld().spawnParticle(Particle.SWEEP_ATTACK, c.getLocation().add(0, 1.1, 0), 1, 0, 0, 0, 0);
     }
 
     @Override
@@ -143,9 +139,7 @@ public class RedpoolPrimary extends ProteanAbility {
         if (++syncTicks < 10) return;
         syncTicks = 0;
         if (!isKatanas(hero) || hero.isRespawning() || NotDeadYet.isHeadless(hero)) return;
-        Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        EntityEquipment eq = self != null ? self.getEquipment() : null;
+        EntityEquipment eq = hero.getController().getEntity().getEquipment();
         if (eq != null && eq.getItemInOffHand().getType() != Material.STICK) {
             syncHeldTexture(hero);
         }

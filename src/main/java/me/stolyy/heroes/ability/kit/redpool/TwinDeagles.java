@@ -118,8 +118,6 @@ public class TwinDeagles extends Hitscan {
 
     @Override
     protected boolean canUse(Hero hero) {
-        Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return false;
         return !Chimichanga.isOut(hero) && guns(hero) > 0 && super.canUse(hero);
     }
 
@@ -148,8 +146,6 @@ public class TwinDeagles extends Hitscan {
 
     @Override
     protected void fireSingleShot(Hero hero) {
-        Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         boolean bothGuns = guns(hero) >= 2;
         firingRight = !bothGuns || rightNext;
         hitThisShot = false;
@@ -213,7 +209,6 @@ public class TwinDeagles extends Hitscan {
 
     private void goldX(Hero hero, LivingEntity victim) {
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         World world = victim.getWorld();
         Location center = victim.getLocation().add(0, victim.getHeight() * 0.55, 0);
         Vector side = right(c.getEyeLocation());
@@ -232,10 +227,8 @@ public class TwinDeagles extends Hitscan {
 
     private void quip(Hero hero, String linesKey) {
         if (ThreadLocalRandom.current().nextDouble() >= quipChance) return;
-        Controller c = hero.getController();
-        if (c == null) return;
         List<Component> lines = GameConfigManager.getMessageList(linesKey, Map.of());
-        c.sendActionBar(lines.get(ThreadLocalRandom.current().nextInt(lines.size())));
+        hero.getController().sendActionBar(lines.get(ThreadLocalRandom.current().nextInt(lines.size())));
     }
 
     @Override
@@ -290,7 +283,7 @@ public class TwinDeagles extends Hitscan {
     private void showAimDot(Hero hero) {
         if (!aimDot) return;
         Controller c = hero.getController();
-        if (c == null || !(c.getEntity() instanceof Player player) || !c.isPlayer()) return;
+        if (!(c.getEntity() instanceof Player player) || !c.isPlayer()) return;
         if (hero.isRespawning() || guns(hero) == 0 || Chimichanga.isOut(hero)) return;
 
         boolean previous = firingRight;
@@ -341,10 +334,8 @@ public class TwinDeagles extends Hitscan {
         showAimDot(hero);
         if (--syncIn > 0 && !resyncGuns) return;
         syncIn = 10;
-        Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null || hero.isRespawning() || guns(hero) == 0) return;
-        EntityEquipment eq = self.getEquipment();
+        if (hero.isRespawning() || guns(hero) == 0) return;
+        EntityEquipment eq = hero.getController().getEntity().getEquipment();
         if (resyncGuns || (eq != null && guns(hero) >= 2 && eq.getItemInOffHand().getType() != Material.STICK)) {
             resyncGuns = false;
             syncGuns(hero);

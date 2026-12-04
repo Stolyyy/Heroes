@@ -59,15 +59,13 @@ public class ThroughMyself extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        Controller c = hero.getController();
-        return c != null && c.getEntity() != null && !NotDeadYet.isHeadless(hero);
+        return !NotDeadYet.isHeadless(hero);
     }
 
     @Override
     public void perform(Hero hero) {
         Controller c = hero.getController();
-        LivingEntity me = c != null ? c.getEntity() : null;
-        if (me == null) return;
+        LivingEntity me = c.getEntity();
 
         Location eye = c.getEyeLocation();
         Vector look = eye.getDirection().normalize();
@@ -151,9 +149,8 @@ public class ThroughMyself extends BaseAbility {
     @Override
     protected void onTick(Hero hero) {
         if (healLeft <= 0) return;
-        Controller c = hero.getController();
-        LivingEntity me = c != null ? c.getEntity() : null;
-        if (me == null || me.isDead() || hero.isRespawning()) {
+        LivingEntity me = hero.getController().getEntity();
+        if (me.isDead() || hero.isRespawning()) {
             healLeft = 0;
             return;
         }

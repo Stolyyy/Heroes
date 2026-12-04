@@ -91,15 +91,13 @@ public class Kebab extends ActiveAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        Controller c = hero.getController();
-        return c != null && c.getEntity() != null && !NotDeadYet.isHeadless(hero);
+        return !NotDeadYet.isHeadless(hero);
     }
 
     @Override
     protected void onWindupStart(Hero hero) {
         windupAge = 0;
         Controller c = hero.getController();
-        if (c == null) return;
         chargeSound.play(c.getLocation(), c);
     }
 
@@ -107,7 +105,6 @@ public class Kebab extends ActiveAbility {
     protected void onAlwaysTick(Hero hero) {
         if (!isWindingUp()) return;
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         // Sent on the first windup tick rather than at cast: the ult HUD's countdown title goes
         // out earlier in the same tick and would otherwise blank this one immediately.
         if (windupAge == 0) {
@@ -124,10 +121,6 @@ public class Kebab extends ActiveAbility {
     @Override
     protected void onActivate(Hero hero) {
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) {
-            deactivateNow(hero);
-            return;
-        }
         Vector look = c.getEyeLocation().getDirection();
         look.setY(look.getY() * 0.4);
         dir = look.lengthSquared() > 1.0E-6 ? look.normalize() : new Vector(1, 0, 0);
@@ -145,8 +138,8 @@ public class Kebab extends ActiveAbility {
     protected void onActiveTick(Hero hero) {
         if (ended) return;
         Controller c = hero.getController();
-        LivingEntity me = c != null ? c.getEntity() : null;
-        if (me == null || dir == null) {
+        LivingEntity me = c.getEntity();
+        if (dir == null) {
             deactivateNow(hero);
             return;
         }
@@ -228,12 +221,10 @@ public class Kebab extends ActiveAbility {
 
     private void releaseAll(Hero hero) {
         ended = true;
-        Controller c = hero.getController();
-        LivingEntity me = c != null ? c.getEntity() : null;
-        World w = me != null ? me.getWorld() : null;
+        World w = hero.getController().getEntity().getWorld();
         for (LivingEntity v : skewered) {
             if (!v.isValid() || v.isDead() || dir == null || !Hitbox.isAlive(v)) continue;
-            if (w != null && !v.getWorld().equals(w)) continue;
+            if (!v.getWorld().equals(w)) continue;
             if (!PracticeManager.isWithinPracticeBounds(hero, v.getLocation())) continue;
             hit(hero, v)
                     .damage(releaseDamage)

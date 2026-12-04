@@ -190,7 +190,6 @@ public class NotDeadYet extends ActiveAbility {
     @Override
     protected void onWindupStart(Hero hero) {
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         clearFuse(hero);
         fuseAge = 0;
         hero.getAttributes().addSpeedMultiplier(c, FUSE_KEY, fuseSpeed);
@@ -230,7 +229,6 @@ public class NotDeadYet extends ActiveAbility {
             return;
         }
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         fuseAge++;
         Location at = chest(c);
         if (grenade != null && grenade.isValid()) {
@@ -270,11 +268,7 @@ public class NotDeadYet extends ActiveAbility {
     protected void onActivate(Hero hero) {
         clearFuse(hero);
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) {
-            deactivateNow(hero);
-            return;
-        }
+        LivingEntity self = c.getEntity();
         Location feet = c.getLocation();
         blast(hero, self, feet.clone().add(0, 1, 0));
         crater.carve(hero, self, feet.clone().add(0, -0.5, 0));
@@ -401,8 +395,7 @@ public class NotDeadYet extends ActiveAbility {
     protected void onActiveTick(Hero hero) {
         if (!headless) return;
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return;
+        LivingEntity self = c.getEntity();
         age++;
         // One tick after the blast (age 1 is the blast tick): the ult HUD sends its countdown title
         // earlier in a tick, so a title sent from the blast tick itself can be blanked at once.

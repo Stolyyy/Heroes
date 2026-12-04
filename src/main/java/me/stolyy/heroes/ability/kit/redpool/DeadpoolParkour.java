@@ -73,8 +73,7 @@ public class DeadpoolParkour extends DoubleJump {
     @Override
     public void tick(Hero hero) {
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return;
+        LivingEntity self = c.getEntity();
         if (regrabWait > 0) regrabWait--;
         if (hero.isRespawning()) {
             release(hero, 0);
@@ -165,9 +164,8 @@ public class DeadpoolParkour extends DoubleJump {
         if (wallJumpsUsed >= maxWallJumps || headless(hero)) return false;
         if (hero.status().blocks(StatusEffects.Restriction.JUMP)) return false;
         if (grabbing) return true;
-        Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        return self != null && !WallDetection.isGrounded(self) && touchingWall(self) != null;
+        LivingEntity self = hero.getController().getEntity();
+        return !WallDetection.isGrounded(self) && touchingWall(self) != null;
     }
 
     @Override
@@ -179,8 +177,7 @@ public class DeadpoolParkour extends DoubleJump {
     @Override
     protected boolean executeJump(Hero hero) {
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return false;
+        LivingEntity self = c.getEntity();
 
         if (headless(hero)) {
             headJumpsUsed++;

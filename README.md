@@ -149,7 +149,7 @@ src/main/java/me/stolyy/heroes/
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — coding rules, config conventions, and pre-PR checklist
 - [docs/HEROES.md](docs/HEROES.md) — step-by-step guide to adding a new hero
 - [docs/BOTS.md](docs/BOTS.md) — bot AI, strategies, and per-hero bot configuration
-- [docs/MODELS.md](docs/MODELS.md) — custom model data key manifest for resource pack work
+- [docs/MODELS.md](docs/MODELS.md) — custom model data key manifest for resource pack work (the pack itself is [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack))
 
 ---
 

@@ -278,8 +278,6 @@ public class NotDeadYet extends ActiveAbility {
         crater.carve(hero, self, feet.clone().add(0, -0.5, 0));
         becomeHead(hero, c, self);
         c.setVelocity(new Vector(0, headLaunch, 0));
-        c.sendTitle(Component.text("Not dead yet.", NamedTextColor.RED),
-                Component.text("hang on, growing a body", NamedTextColor.GRAY), 0, 30, 10);
     }
 
     private void blast(Hero hero, LivingEntity self, Location center) {
@@ -402,6 +400,12 @@ public class NotDeadYet extends ActiveAbility {
         LivingEntity self = c != null ? c.getEntity() : null;
         if (self == null) return;
         age++;
+        // One tick after the blast (age 1 is the blast tick): the ult HUD sends its countdown title
+        // earlier in a tick, so a title sent from the blast tick itself can be blanked at once.
+        if (age == 2) {
+            c.sendTitle(Component.text("Not dead yet.", NamedTextColor.RED),
+                    Component.text("hang on, growing a body", NamedTextColor.GRAY), 0, 30, 10);
+        }
         setScale(self, headScale);
 
         if (bounceWait > 0) bounceWait--;

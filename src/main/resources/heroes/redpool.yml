@@ -276,7 +276,7 @@ abilities:
             sound: deadpool.hurt
 
   smash:
-    type: protean
+    type: redpoolult # protean FOLLOW slot; the shared cooldown is held while the ult runs and starts when it ends
     name: Ult
     description: Your ult depends on your stance. Deagles - Not Dead Yet. Katanas - Deadpool Kebab. Your ult slot shows which one is up.
     select: FOLLOW

@@ -101,8 +101,6 @@ public class Kebab extends ActiveAbility {
         Controller c = hero.getController();
         if (c == null) return;
         chargeSound.play(c.getLocation(), c);
-        c.sendTitle(Component.text("KEBAB TIME", NamedTextColor.RED).decorate(TextDecoration.BOLD),
-                Component.empty(), 2, 14, 4);
     }
 
     @Override
@@ -110,6 +108,12 @@ public class Kebab extends ActiveAbility {
         if (!isWindingUp()) return;
         Controller c = hero.getController();
         if (c == null || c.getEntity() == null) return;
+        // Sent on the first windup tick rather than at cast: the ult HUD's countdown title goes
+        // out earlier in the same tick and would otherwise blank this one immediately.
+        if (windupAge == 0) {
+            c.sendTitle(Component.text("KEBAB TIME", NamedTextColor.RED).decorate(TextDecoration.BOLD),
+                    Component.empty(), 2, 14, 4);
+        }
         c.setVelocity(c.getVelocity().multiply(0.3));
         if (windupAge++ % 2 == 0) {
             Location front = c.getEyeLocation().add(c.getEyeLocation().getDirection().multiply(1.0)).add(0, -0.4, 0);

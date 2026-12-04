@@ -65,6 +65,8 @@ public class ProteanAbility extends CompositeAbility {
     private int selectedIndex = 0;
     private @Nullable ProteanAbility followTarget;
     private boolean formsLoaded = false;
+    // Form whose windup + active phase this slot's own cooldown is held through (opt-in, see holdsCooldownThroughForm).
+    private @Nullable BaseAbility cooldownHeldBy;
 
     public ProteanAbility(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, false);
@@ -372,6 +374,36 @@ public class ProteanAbility extends CompositeAbility {
             return false;
         }
         return active.canExecute(hero);
+    }
+
+    /**
+     * Opt-in hook for slots whose forms run a windup and an active phase (Redpool's ult). When
+     * true, a cast keeps this slot's own cooldown in its active window for the cast form's
+     * {@code windup} + {@code active_duration}, and the cooldown starts once that form is neither
+     * winding up nor active: on time, cut short, or on death. Off by default, so every other
+     * protean slot starts its cooldown at cast. A subclass that opts in and overrides
+     * {@link #onCompositeTick} must call super.
+     */
+    protected boolean holdsCooldownThroughForm() {
+        return false;
+    }
+
+    @Override
+    protected void onCast(Hero hero) {
+        cooldownHeldBy = holdsCooldownThroughForm() ? activeForm(hero) : null;
+    }
+
+    @Override
+    protected long activeDurationFor(Hero hero) {
+        if (cooldownHeldBy == null) return super.activeDurationFor(hero);
+        return cooldownHeldBy.windupMs(hero) + cooldownHeldBy.activeDurationFor(hero);
+    }
+
+    @Override
+    protected void onCompositeTick(Hero hero) {
+        if (cooldownHeldBy == null || isWindingUp() || cooldownHeldBy.getCooldownObject().isInUse()) return;
+        cooldownHeldBy = null;
+        if (cooldown.isInUse()) cooldown.reset();
     }
 
     @Override

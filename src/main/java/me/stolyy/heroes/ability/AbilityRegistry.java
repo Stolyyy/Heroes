@@ -154,6 +154,7 @@ public final class AbilityRegistry {
 
         // --- Redpool ---
         HeroBuilder.registerAbility("redpoolprimary", RedpoolPrimary::new);
+        HeroBuilder.registerAbility("redpoolult", RedpoolUlt::new);
         HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
         HeroBuilder.registerAbility("katanadash", KatanaDash::new);
         HeroBuilder.registerAbility("chimichanga", Chimichanga::new);

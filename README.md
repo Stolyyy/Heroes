@@ -41,7 +41,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 4. Configure your lobby & maps:
    - **`plugins/Heroes/lobby.yml`** — set `lobby.spawn` to a valid world/coordinates on your server (defaults to `world` at `0.5, 0.0, 500.5`).
    - **Maps** — map world templates are not bundled in this repository. Create a starter map and template world in-game with `/ma create <name>`, configure spawns/bounds with `/ma set`, save with `/ma save`, and add it to queues with `/mappool <mode> add <name>`.
-   - **Resource pack** — optional for local development (items render as fallback vanilla materials), required in production for custom hero models and sounds. Item-model selector definitions live in [resourcepack/](resourcepack/).
+   - **Resource pack** — optional for local development (items render as fallback vanilla materials), required in production for custom hero models and sounds. The pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack); item-model selector definitions are in its `assets/minecraft/items/`.
 
 ---
 

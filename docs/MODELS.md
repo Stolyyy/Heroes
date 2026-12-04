@@ -7,7 +7,8 @@ existing files; `src/main/resources/heroes/` holds fresh-install defaults).
 **Key convention:** `ItemBuilder.modelData(hero, texture, skin)` → string key
 `<hero>_<texture>_<skin>`, lowercased (`HeroConfig.assetKey` strips spaces from display names).
 `ItemBuilder.applyModelData(item, rawKey)` is the raw-key variant (map icons).
-The `resourcepack/*.json` files are item-model *select* definitions keyed on these strings —
+The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Its `assets/minecraft/items/*.json`
+files are item-model *select* definitions keyed on these strings —
 one file per **base material** (`stick.json` → `minecraft:stick`, etc.). A key only renders
 if the item's base material has a selector file containing a `when` case for it.
 
@@ -58,7 +59,7 @@ Keys: `<name>_item_<skinId>` for every skin id in the hero's `skins:` section.
 | bulk_item_default / _masterskin | item/bulkfist / item/abominationfist | EXISTS |
 | cakemonster_item_default / _masterskin | item/rollingpin / item/cakepan | EXISTS |
 | cryomancer_item_default / _masterskin | item/cryomancersword / item/cryomancerhammer | EXISTS |
-| **greenhood_item_default / _masterskin** | item/greenhoodbow / item/greenhoodbowms | **NO FILE** — hand override is `material: BOW`; create `resourcepack/bow.json` (same select structure, fallback item/bow). The kit also puts a plain ARROW named "Quiver" in slot 9 (no key; intentional) |
+| **greenhood_item_default / _masterskin** | item/greenhoodbow / item/greenhoodbowms | **NO FILE** — hand override is `material: BOW`; create `assets/minecraft/items/bow.json` in the pack (same select structure, fallback item/bow). The kit also puts a plain ARROW named "Quiver" in slot 9 (no key; intentional) |
 | karakot_item_default / _masterskin | item/karakotfist / item/karakotfistms | EXISTS |
 | marauder_item_default / _masterskin | item/lightsaber / item/unstablesabre | EXISTS |
 | pochita_item_default / _masterskin | item/pochita / item/pochitams | EXISTS |
@@ -158,7 +159,7 @@ Invalid keys throw an error at load/equip time naming the hero, skin, and piece.
 - Body layer texture (chest + boots): `assets/minecraft/textures/entity/equipment/humanoid/<hero>_<skin>.png`
 - Leggings layer texture (legs): `assets/minecraft/textures/entity/equipment/humanoid_leggings/<hero>_<skin>.png`
 - Optional inventory/item model (`model: true`): add `<hero>_chest_<skin>`, `<hero>_legs_<skin>`,
-  and `<hero>_boots_<skin>` cases to `resourcepack/<material>.json` (e.g. `chainmail_chestplate.json`).
+  and `<hero>_boots_<skin>` cases to the pack's `assets/minecraft/items/<material>.json` (e.g. `chainmail_chestplate.json`).
 
 **Skins needing an equipment set:**
 
@@ -249,7 +250,7 @@ live by `CooldownManager`.
 ## 5. GUI keys — grouped by base material
 
 Only sponge/stick/stone selector files exist. Every key below on any other material is
-**NO FILE** until you create `resourcepack/<material>.json` (same select structure).
+**NO FILE** until you create `assets/minecraft/items/<material>.json` in the pack (same select structure).
 
 ### Already covered by sponge.json — EXISTS
 

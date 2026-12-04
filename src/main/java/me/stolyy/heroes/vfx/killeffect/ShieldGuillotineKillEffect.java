@@ -49,7 +49,7 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions SHADE = new Particle.DustOptions(Color.fromRGB(20, 20, 20), 1.4f);
 
     ShieldGuillotineKillEffect() {
-        super("shieldguillotine", "Shield Guillotine");
+        super("shieldguillotine");
     }
 
     @Override

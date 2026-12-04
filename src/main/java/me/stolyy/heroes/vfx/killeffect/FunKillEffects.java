@@ -2,9 +2,8 @@ package me.stolyy.heroes.vfx.killeffect;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
+import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -29,7 +28,6 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -52,7 +50,7 @@ final class FunKillEffects {
         private static final float HALF = 0.75f;
 
         Trapdoor() {
-            super("trapdoor", "Trapdoor");
+            super("trapdoor");
         }
 
         @Override
@@ -136,8 +134,7 @@ final class FunKillEffects {
                     post.spawn(spot, yaw);
                     sign.add(w.spawn(spot.clone().add(0, 1.2, 0), TextDisplay.class, d -> {
                         KillFx.tag(d);
-                        d.text(Component.text("MIND THE", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, true)
-                                .append(Component.newline()).append(Component.text("GAP", NamedTextColor.RED).decoration(TextDecoration.BOLD, true)));
+                        d.text(GuiText.component("kill-effects.effects.trapdoor.sign"));
                         d.setBillboard(Display.Billboard.VERTICAL);
                         d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                         d.setShadowed(true);
@@ -170,7 +167,7 @@ final class FunKillEffects {
         private static final int LINKS = 7, SWING = 14, FLY = 26;
 
         WreckingBall() {
-            super("wreckingball", "Wrecking Ball");
+            super("wreckingball");
         }
 
         @Override
@@ -299,7 +296,7 @@ final class FunKillEffects {
         };
 
         Fireworks() {
-            super("fireworks", "Fireworks");
+            super("fireworks");
         }
 
         @Override
@@ -424,7 +421,7 @@ final class FunKillEffects {
         private static final double[][] SHAPE = shape();
 
         SoulRip() {
-            super("soulrip", "Soul Rip");
+            super("soulrip");
         }
 
         @Override
@@ -586,7 +583,7 @@ final class FunKillEffects {
         private static final double NECK = 1.45;
 
         HeadRocket() {
-            super("headrocket", "Head Rocket");
+            super("headrocket");
         }
 
         @Override
@@ -691,7 +688,7 @@ final class FunKillEffects {
         private static final Color[] PAINT = {Color.fromRGB(0xff, 0xc8, 0x25), Color.fromRGB(0x0c, 0xf1, 0xff), Color.fromRGB(0xf5, 0x55, 0x8b)};
 
         ColorSplash() {
-            super("colorsplash", "Color Splash");
+            super("colorsplash");
         }
 
         @Override
@@ -757,10 +754,6 @@ final class FunKillEffects {
         d.setTransformation(new Transformation(shift, turn, new Vector3f(scale), new Quaternionf()));
     }
 
-    private static Component bold(String s, NamedTextColor c) {
-        return Component.text(s, c).decoration(TextDecoration.BOLD, true);
-    }
-
     // =====================================================================================================
     /**
      * Wanted: a tumbleweed rolls past, a distant gunshot - they jolt and slump - and a WANTED poster slams down on a
@@ -771,7 +764,7 @@ final class FunKillEffects {
         private static final Color PARCHMENT = Color.fromARGB(255, 222, 196, 140);
 
         Wanted() {
-            super("wanted", "Wanted");
+            super("wanted");
         }
 
         @Override
@@ -834,12 +827,7 @@ final class FunKillEffects {
                     KillFx.sound(postAt, Sound.BLOCK_WOOD_PLACE, 1.2f, 0.8f);
                 }
                 if (age == POSTER) {
-                    Component poster = bold("WANTED", NamedTextColor.DARK_RED)
-                            .append(Component.newline()).append(Component.text("DEAD OR ALIVE", NamedTextColor.BLACK))
-                            .append(Component.newline()).append(Component.newline())
-                            .append(bold(name, NamedTextColor.BLACK))
-                            .append(Component.newline()).append(Component.newline())
-                            .append(Component.text("$ BOUNTY $", NamedTextColor.DARK_GREEN));
+                    Component poster = GuiText.component("kill-effects.effects.wanted.poster", "player", name);
                     TextDisplay sign = text(postAt.clone().add(0, 1.55, 0), poster, PARCHMENT, Display.Billboard.VERTICAL);
                     sign.setLineWidth(90);
                     signs.add(sign);
@@ -848,7 +836,7 @@ final class FunKillEffects {
                     KillFx.sound(postAt, Sound.BLOCK_ANVIL_PLACE, 0.6f, 1.6f);
                 }
                 if (age == STAMP) { // the stamp
-                    TextDisplay stamp = text(postAt.clone().add(0, 1.85, 0), bold("COLLECTED", NamedTextColor.RED),
+                    TextDisplay stamp = text(postAt.clone().add(0, 1.85, 0), GuiText.component("kill-effects.effects.wanted.stamp"),
                             Color.fromARGB(0, 0, 0, 0), Display.Billboard.VERTICAL);
                     signs.add(stamp);
                     scaleTo(stamp, 1.6f, 2, new Quaternionf().rotateZ((float) Math.toRadians(-16)), new Vector3f(0, 0, 0.03f));
@@ -886,7 +874,7 @@ final class FunKillEffects {
         private static final Particle.DustOptions SHINE = new Particle.DustOptions(Color.WHITE, 1.1f);
 
         Bubble() {
-            super("bubble", "Bubble");
+            super("bubble");
         }
 
         @Override
@@ -960,18 +948,11 @@ final class FunKillEffects {
      */
     static final class FreezeFrame extends AbstractKillEffect {
         private static final int HOLD = 50;
-        private static final String[][] TITLES = {
-                {"WASTED", "RED"}, {"K.O.!", "GOLD"}, {"GAME OVER", "WHITE"}, {"ELIMINATED", "RED"},
-        };
-        private static final String[] SUBTITLES = {
-                "yep, that's them.", "you're probably wondering how they got here.", "they had a family.",
-                "skill issue.", "press F.",
-        };
         private static final Particle.DustOptions FRAME = new Particle.DustOptions(Color.WHITE, 1.0f);
         private static final Particle.DustOptions GRAIN = new Particle.DustOptions(Color.fromRGB(150, 150, 150), 0.5f);
 
         FreezeFrame() {
-            super("freezeframe", "Freeze Frame");
+            super("freezeframe");
         }
 
         @Override
@@ -982,8 +963,10 @@ final class FunKillEffects {
             World w = body.getWorld();
             ThreadLocalRandom r = ThreadLocalRandom.current();
             Location c = KillFx.chest(body);
-            String[] title = TITLES[r.nextInt(TITLES.length)];
-            String sub = SUBTITLES[r.nextInt(SUBTITLES.length)];
+            List<Component> titles = GuiText.lore("kill-effects.effects.freezeframe.titles");
+            List<Component> subtitles = GuiText.lore("kill-effects.effects.freezeframe.subtitles");
+            Component title = titles.get(r.nextInt(titles.size()));
+            Component sub = subtitles.get(r.nextInt(subtitles.size()));
             List<TextDisplay> texts = new ArrayList<>();
             // the record scratch
             KillFx.sound(c, Sound.BLOCK_GRINDSTONE_USE, 1.6f, 1.8f);
@@ -997,8 +980,7 @@ final class FunKillEffects {
             KillFx.loop(w, age -> {
                 if (age % 2 == 0) frame(c, r);
                 if (age == 3) { // the title slams in
-                    NamedTextColor col = NamedTextColor.NAMES.value(title[1].toLowerCase(Locale.ROOT));
-                    TextDisplay t = text(c.clone().add(0, 0.1, 0), bold(title[0], col != null ? col : NamedTextColor.RED),
+                    TextDisplay t = text(c.clone().add(0, 0.1, 0), title,
                             Color.fromARGB(110, 0, 0, 0), Display.Billboard.CENTER);
                     texts.add(t);
                     scaleTo(t, 5f, 0, new Quaternionf(), new Vector3f());
@@ -1008,7 +990,7 @@ final class FunKillEffects {
                     KillFx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.8f);
                 }
                 if (age == 16) { // and the narrator
-                    TextDisplay s = text(c.clone().add(0, -0.55, 0), Component.text(sub, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true),
+                    TextDisplay s = text(c.clone().add(0, -0.55, 0), sub,
                             Color.fromARGB(0, 0, 0, 0), Display.Billboard.CENTER);
                     texts.add(s);
                     scaleTo(s, 0.9f, 3, new Quaternionf(), new Vector3f());

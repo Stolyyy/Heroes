@@ -7,11 +7,11 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.ErrorReporter;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
+import me.stolyy.heroes.vfx.ui.GuiText;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -37,7 +37,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Kill effects: cosmetic death animations players pick ({@code /killeffect}) that play on final-stock eliminations
@@ -86,27 +88,53 @@ public final class KillEffects {
     /** Effects that require every non-admin hero at a level (effect id -> level). */
     private static final Map<String, Integer> ALL_HEROES_LEVEL = Map.of("colorsplash", 5);
 
-    /** A special unlock: the check and its "Locked - reach ..." text. */
-    private record Rule(Predicate<PlayerStats> test, String text) {}
+    /**
+     * A special unlock: the check, and its "Locked - reach ..." text for the effect id (built from
+     * {@code kill-effects.requirements.*} in messages.yml when shown, so a reload picks up new wording).
+     */
+    private record Rule(Predicate<PlayerStats> test, Function<String, String> text) {}
+
+    private static final int DISINTEGRATION_DAMAGE = 100_000;
 
     /** Special-unlock showpieces. */
     private static final Map<String, Rule> RULES = Map.ofEntries(
-            Map.entry("knockoutko", new Rule(s -> s.totalKills() >= 300, "300 kills")),
-            Map.entry("quillink", new Rule(s -> s.totalKills() >= 1000, "1000 kills")),
-            Map.entry("plantfoodfeasting", new Rule(s -> s.totalKills() >= 1000, "1000 kills")),
-            Map.entry("fogenvelop", new Rule(s -> s.totalKills() >= 500, "500 kills")),
-            Map.entry("quicksand", new Rule(s -> s.voidKills() >= 100, "100 void kills")),
-            Map.entry("bubblybubble", new Rule(s -> s.totalDeaths() >= 400, "400 deaths")),
-            Map.entry("arcadegameover", new Rule(s -> s.totalDeaths() >= 600, "600 deaths")),
-            Map.entry("shark", new Rule(s -> s.totalWins() >= 150, "150 wins")),
-            Map.entry("sharkattack", new Rule(s -> s.totalWins() >= 75, "75 wins")),
-            Map.entry("disintegration", new Rule(s -> s.totalDamage() >= 100_000, "100,000 damage dealt")),
-            Map.entry("featherscatter", new Rule(s -> heroesAt(s, 20) >= 1, "level 20 on any hero")),
-            Map.entry("constellation", new Rule(s -> heroesAt(s, 10) >= 4, "level 10 on 4 heroes")),
-            Map.entry("tentaclegrasp", new Rule(s -> s.getHeroLevelValue("gravyjones") >= 5, "Gravy Jones level 5")),
-            Map.entry("ashestoashes", new Rule(s -> s.getHeroLevelValue("tinmanator") >= 15, "Tinmanator level 15")),
-            Map.entry("prismaticlight", new Rule(s -> heroesAt(s, 15) >= 5, "level 15 on 5 heroes")),
-            Map.entry("jadecrystallize", new Rule(KillEffects::rankOne, "rank #1 in any mode")));
+            Map.entry("knockoutko", atLeast(PlayerStats::totalKills, 300, "kills")),
+            Map.entry("quillink", atLeast(PlayerStats::totalKills, 1000, "kills")),
+            Map.entry("plantfoodfeasting", atLeast(PlayerStats::totalKills, 1000, "kills")),
+            Map.entry("fogenvelop", atLeast(PlayerStats::totalKills, 500, "kills")),
+            Map.entry("quicksand", atLeast(PlayerStats::voidKills, 100, "void-kills")),
+            Map.entry("bubblybubble", atLeast(PlayerStats::totalDeaths, 400, "deaths")),
+            Map.entry("arcadegameover", atLeast(PlayerStats::totalDeaths, 600, "deaths")),
+            Map.entry("shark", atLeast(PlayerStats::totalWins, 150, "wins")),
+            Map.entry("sharkattack", atLeast(PlayerStats::totalWins, 75, "wins")),
+            Map.entry("disintegration", new Rule(s -> s.totalDamage() >= DISINTEGRATION_DAMAGE,
+                    id -> requirementText("damage", Map.of("count", String.format(Locale.US, "%,d", DISINTEGRATION_DAMAGE))))),
+            Map.entry("featherscatter", new Rule(s -> heroesAt(s, 20) >= 1,
+                    id -> requirementText("any-hero-level", Map.of("level", "20")))),
+            Map.entry("constellation", onHeroes(4, 10)),
+            Map.entry("tentaclegrasp", heroLevel("gravyjones", 5)),
+            Map.entry("ashestoashes", heroLevel("tinmanator", 15)),
+            Map.entry("prismaticlight", onHeroes(5, 15)),
+            Map.entry("jadecrystallize", new Rule(KillEffects::rankOne, id -> requirementText("rank-one", Map.of()))));
+
+    private static Rule atLeast(ToDoubleFunction<PlayerStats> stat, int min, String key) {
+        return new Rule(s -> stat.applyAsDouble(s) >= min, id -> requirementText(key, Map.of("count", String.valueOf(min))));
+    }
+
+    private static Rule onHeroes(int count, int level) {
+        return new Rule(s -> heroesAt(s, level) >= count,
+                id -> requirementText("heroes-level", Map.of("count", String.valueOf(count), "level", String.valueOf(level))));
+    }
+
+    /** A level on the effect's own hero, named by its {@link #heroLabel} (the hero may not be loaded). */
+    private static Rule heroLevel(String hero, int level) {
+        return new Rule(s -> s.getHeroLevelValue(hero) >= level,
+                id -> requirementText("hero-level", Map.of("hero", heroLabel(id), "level", String.valueOf(level))));
+    }
+
+    private static String requirementText(String key, Map<String, String> vars) {
+        return GuiText.raw("kill-effects.requirements." + key, vars);
+    }
 
     private KillEffects() {}
 
@@ -256,13 +284,23 @@ public final class KillEffects {
     /** What unlocks {@code effect}, for "Locked - reach ..." text, or null if always open. */
     public static @Nullable String requirement(KillEffect effect) {
         Integer all = ALL_HEROES_LEVEL.get(effect.id());
-        if (all != null) return "level " + all + " on every hero";
+        if (all != null) return requirementText("every-hero-level", Map.of("level", String.valueOf(all)));
         Integer smash = SMASH_LEVEL.get(effect.id());
-        if (smash != null) return "Smash level " + smash;
+        if (smash != null) return requirementText("smash-level", Map.of("level", String.valueOf(smash)));
         Rule rule = RULES.get(effect.id());
-        if (rule != null) return rule.text();
+        if (rule != null) return rule.text().apply(effect.id());
         String hero = heroOf(effect);
-        return hero == null ? null : HeroConfig.formatName(hero) + " level " + HERO_UNLOCK_LEVEL;
+        if (hero == null) return null;
+        return requirementText("hero-level", Map.of("hero", HeroConfig.formatName(hero), "level", String.valueOf(HERO_UNLOCK_LEVEL)));
+    }
+
+    /** The hero label a hero effect is grouped and introduced under ({@code kill-effects.effects.<id>.hero}). */
+    public static String heroLabel(KillEffect effect) {
+        return heroLabel(effect.id());
+    }
+
+    private static String heroLabel(String effectId) {
+        return GameConfigManager.getMessageString("kill-effects.effects." + effectId + ".hero");
     }
 
     /** Records an active-match participant's solid ground spot (players and bots alike) for void-kill placement. */
@@ -346,14 +384,14 @@ public final class KillEffects {
      */
     public static boolean canPreview(Player player) {
         if (GameManager.isPlayerInGame(player)) {
-            player.sendMessage(Component.text("You cannot preview kill effects during a match.", NamedTextColor.RED));
+            player.sendMessage(GameConfigManager.getMessage("kill-effects.preview.in-match"));
             return false;
         }
         long now = System.currentTimeMillis();
         Long until = previewCooldowns.get(player.getUniqueId());
         if (until != null && now < until) {
             long secs = Math.max(1, (until - now + 999) / 1000);
-            player.sendMessage(Component.text("Wait " + secs + "s before previewing another kill effect.", NamedTextColor.RED));
+            player.sendMessage(GameConfigManager.getMessage("kill-effects.preview.cooldown", Map.of("seconds", String.valueOf(secs))));
             return false;
         }
         return true;

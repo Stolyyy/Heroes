@@ -26,7 +26,7 @@ final class SwallowedKillEffect extends AbstractKillEffect {
     private static final double SINK_PER_TICK = 0.075;
 
     SwallowedKillEffect() {
-        super("swallowed", "Swallowed");
+        super("swallowed");
     }
 
     @Override

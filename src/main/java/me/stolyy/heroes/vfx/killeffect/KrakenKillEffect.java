@@ -46,7 +46,7 @@ final class KrakenKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.5f);
 
     KrakenKillEffect() {
-        super("kraken", "Kraken's Grip");
+        super("kraken");
     }
 
     @Override

@@ -28,7 +28,7 @@ final class MarkOfDeathKillEffect extends AbstractKillEffect {
     private static final Material[] GORE = {Material.NETHER_WART_BLOCK, Material.REDSTONE_BLOCK, Material.RED_CONCRETE};
 
     MarkOfDeathKillEffect() {
-        super("markofdeath", "Mark of Death");
+        super("markofdeath");
     }
 
     @Override

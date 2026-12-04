@@ -51,7 +51,7 @@ final class TerminatorKillEffects {
         private static final Particle.DustOptions CORE = new Particle.DustOptions(Color.fromRGB(210, 240, 255), 1.4f);
 
         TimeDisplacement() {
-            super("timedisplacement", "Time Displacement");
+            super("timedisplacement");
         }
 
         @Override
@@ -166,7 +166,7 @@ final class TerminatorKillEffects {
         private static final int PER_LAYER = 4, LAYER_GAP = 4, GROW = 4, HOLD = 18, MELT = 12, PUDDLE = 30;
 
         LiquidMetal() {
-            super("liquidmetal", "Liquid Metal");
+            super("liquidmetal");
         }
 
         @Override

@@ -47,7 +47,7 @@ final class KonKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.7f);
 
     KonKillEffect() {
-        super("kon", "Kon");
+        super("kon");
     }
 
     @Override

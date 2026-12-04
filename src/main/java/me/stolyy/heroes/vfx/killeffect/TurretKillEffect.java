@@ -35,7 +35,7 @@ final class TurretKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.2f);
 
     TurretKillEffect() {
-        super("sentry", "Sentry");
+        super("sentry");
     }
 
     @Override

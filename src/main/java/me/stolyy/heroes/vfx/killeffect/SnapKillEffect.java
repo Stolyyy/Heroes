@@ -25,7 +25,7 @@ final class SnapKillEffect extends AbstractKillEffect {
     private static final Color ASH_GREY = Color.fromRGB(88, 80, 74);
 
     SnapKillEffect() {
-        super("snap", "Snap");
+        super("snap");
     }
 
     @Override

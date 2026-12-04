@@ -37,7 +37,7 @@ final class HellfireKillEffect extends AbstractKillEffect {
     private static final int BURN_TICKS = 34, MAX_FALL_TICKS = 60, SKULL_TICKS = 50;
 
     HellfireKillEffect() {
-        super("hellfire", "Hellfire");
+        super("hellfire");
     }
 
     @Override

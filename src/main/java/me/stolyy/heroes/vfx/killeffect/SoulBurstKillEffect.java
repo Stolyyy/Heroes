@@ -24,7 +24,7 @@ final class SoulBurstKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions SOUL = new Particle.DustOptions(Color.fromRGB(245, 245, 255), 1.4f);
 
     SoulBurstKillEffect() {
-        super("soulburst", "Soul Burst");
+        super("soulburst");
     }
 
     @Override

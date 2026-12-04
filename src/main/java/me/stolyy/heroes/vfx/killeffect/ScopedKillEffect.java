@@ -29,7 +29,7 @@ final class ScopedKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.4f);
 
     ScopedKillEffect() {
-        super("scoped", "Scoped");
+        super("scoped");
     }
 
     @Override

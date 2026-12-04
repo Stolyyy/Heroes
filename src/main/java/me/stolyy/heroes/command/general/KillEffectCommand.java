@@ -1,17 +1,17 @@
 package me.stolyy.heroes.command.general;
 
 import me.stolyy.heroes.command.HeroesCommand;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.ui.gui.KillEffectGUI;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * {@code /killeffect} - pick or preview the cosmetic effect that plays on your eliminations.
@@ -40,19 +40,20 @@ public class KillEffectCommand extends HeroesCommand {
             if (id == null) id = "freeze";
             KillEffects.KillEffect effect = KillEffects.get(id);
             if (effect == null || !KillEffects.isVisibleTo(player, effect)) {
-                player.sendMessage(Component.text("No kill effect called '" + id + "'.", NamedTextColor.RED));
+                player.sendMessage(GameConfigManager.getMessage("killeffect.unknown", Map.of("effect", id)));
                 return;
             }
             boolean air = args[args.length - 1].equalsIgnoreCase("air");
             String hero = KillEffects.tryPreviewInFront(player, effect, air);
             if (hero != null) {
-                player.sendActionBar(Component.text(effect.displayName() + " on " + hero, NamedTextColor.GRAY));
+                player.sendActionBar(GameConfigManager.getMessage("kill-effects.preview.playing",
+                        Map.of("effect", effect.displayName(), "hero", hero)));
             }
             return;
         }
         if (arg.equals("none") || arg.equals("off")) {
             KillEffects.select(player, null);
-            player.sendMessage(Component.text("Kill effect turned off.", NamedTextColor.GRAY));
+            player.sendMessage(GameConfigManager.getMessage("killeffect.off"));
             return;
         }
         KillEffects.KillEffect effect = KillEffects.get(arg);
@@ -61,18 +62,17 @@ public class KillEffectCommand extends HeroesCommand {
                     .filter(e -> KillEffects.isVisibleTo(player, e))
                     .map(KillEffects.KillEffect::id)
                     .toList();
-            player.sendMessage(Component.text("No kill effect called '" + arg + "'. Options: "
-                    + String.join(", ", visible) + ", none", NamedTextColor.RED));
+            player.sendMessage(GameConfigManager.getMessage("killeffect.unknown-options",
+                    Map.of("effect", arg, "options", String.join(", ", visible))));
             return;
         }
         if (!KillEffects.isUnlocked(player, effect)) {
-            player.sendMessage(Component.text(effect.displayName() + " unlocks at "
-                    + KillEffects.requirement(effect) + ".", NamedTextColor.RED));
+            player.sendMessage(GameConfigManager.getMessage("kill-effects.locked",
+                    Map.of("effect", effect.displayName(), "requirement", KillEffects.requirement(effect))));
             return;
         }
         KillEffects.select(player, effect.id());
-        player.sendMessage(Component.text("Kill effect set to ", NamedTextColor.GRAY)
-                .append(Component.text(effect.displayName(), NamedTextColor.AQUA)));
+        player.sendMessage(GameConfigManager.getMessage("killeffect.set", Map.of("effect", effect.displayName())));
     }
 
     @Override

@@ -30,7 +30,7 @@ final class MissileKillEffect extends AbstractKillEffect {
     private static final int FLIGHT_TICKS = 16;
 
     MissileKillEffect() {
-        super("missile", "Noob Seeking Missile");
+        super("missile");
     }
 
     @Override

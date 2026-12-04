@@ -47,33 +47,33 @@ final class ModelKillEffects {
 
     static List<KillEffects.KillEffect> all() {
         return List.of(
-                new Ec("bubblybubble", "Bubbly Bubble", "bubble", ModelKillEffects::bubbly, ModelKillEffects::limbByLimb),
-                new Ec("disintegration", "Disintegration", "digital_disintegration", ModelKillEffects::digital, (b, f, t) -> shrinkOut(b, t, 17, 20)),
-                new Ec("ashestoashes", "Goodbye", "dissolve_into_ash", ModelKillEffects::ash, ModelKillEffects::sink),
-                new Ec("featherscatter", "Feather Scatter", "feather_scatter", ModelKillEffects::feathers, ModelKillEffects::swellPop),
+                new Ec("bubblybubble", "bubble", ModelKillEffects::bubbly, ModelKillEffects::limbByLimb),
+                new Ec("disintegration", "digital_disintegration", ModelKillEffects::digital, (b, f, t) -> shrinkOut(b, t, 17, 20)),
+                new Ec("ashestoashes", "dissolve_into_ash", ModelKillEffects::ash, ModelKillEffects::sink),
+                new Ec("featherscatter", "feather_scatter", ModelKillEffects::feathers, ModelKillEffects::swellPop),
                 // ---- Volume 1 (1.16+ "vanilla" set)
-                new Ec("arcadegameover", "Arcade Game Over", "arcade_gameover", ModelKillEffects::none,
+                new Ec("arcadegameover", "arcade_gameover", ModelKillEffects::none,
                         new Track(new double[]{0, .5, .9, 1.05}, new double[]{0, -2, 6, -10.5}, 24).spin(10, 18, 167)),
-                new Ec("knockoutko", "KO", "knockout_ko", ModelKillEffects::knockout,
+                new Ec("knockoutko", "knockout_ko", ModelKillEffects::knockout,
                         new Track(new double[]{0, .15, .3}, new double[]{0, 5, 6.4}, 27).flat(6)),
-                new Ec("plantfoodfeasting", "Plant Food Feasting", "plantfood_feasting", ModelKillEffects::none,
+                new Ec("plantfoodfeasting", "plantfood_feasting", ModelKillEffects::none,
                         new Track(new double[]{0, .5}, new double[]{0, -4}, 17)),
-                new Ec("quicksand", "Quicksand", "quicksand", ModelKillEffects::quicksand,
+                new Ec("quicksand", "quicksand", ModelKillEffects::quicksand,
                         new Track(new double[]{0, .3, .6, 1.0, 1.4}, new double[]{0, -4, -11.2, -22.2, -30.2}, 37).legs(14)),
-                new Ec("sharkattack", "Shark Attack", "shark_attack", ModelKillEffects::none,
+                new Ec("sharkattack", "shark_attack", ModelKillEffects::none,
                         new Track(new double[]{0, .2, .3, .4, .75, .9, 1.0, 1.3, 1.45}, new double[]{0, 4.5, 2.9, 7.9, 2.9, -8.6, 7.9, 2.9, -8.6}, 31).hide(7, "legs", "feet", "stand").hide(18, "arms", "hand", "chest")),
-                new Ec("tentaclegrasp", "Tentacle Grasp", "tentacle_grasp", ModelKillEffects::none,
+                new Ec("tentaclegrasp", "tentacle_grasp", ModelKillEffects::none,
                         new Track(new double[]{0, .95, 1.65, 1.9, 2.2, 2.4, 2.5}, new double[]{0, 2.3, 6.3, 15.2, 11.6, -34.8, -68.8}, 50).spin(19, 44, 87)),
                 // ---- Vanilla Volume 5
-                new Ec("constellation", "Constellation", "constellation", ModelKillEffects::constellation,
+                new Ec("constellation", "constellation", ModelKillEffects::constellation,
                         new Track(new double[]{0, .35, .5}, new double[]{0, -4, 0}, 11), 1f, 46),
                 // fog: blown up so the clouds swallow them whole; they're gone by the time it drifts off (1.5s on)
-                new Ec("fogenvelop", "Fog Envelop", "fog_envelop", ModelKillEffects::none, new Track(new double[]{0}, new double[]{0}, 30), 1.9f, 30),
-                new Ec("jadecrystallize", "Jade Crystallize", "jade_crystallize", ModelKillEffects::jade, ModelKillEffects::statue),
-                new Ec("northstarrecalls", "Lights Out", "northstar_recalls", ModelKillEffects::northstar, new Track(new double[]{0}, new double[]{0}, 4)),
-                new Ec("prismaticlight", "Prismatic Light", "prismatic_light", ModelKillEffects::none,
+                new Ec("fogenvelop", "fog_envelop", ModelKillEffects::none, new Track(new double[]{0}, new double[]{0}, 30), 1.9f, 30),
+                new Ec("jadecrystallize", "jade_crystallize", ModelKillEffects::jade, ModelKillEffects::statue),
+                new Ec("northstarrecalls", "northstar_recalls", ModelKillEffects::northstar, new Track(new double[]{0}, new double[]{0}, 4)),
+                new Ec("prismaticlight", "prismatic_light", ModelKillEffects::none,
                         new Track(new double[]{0, .25, .5}, new double[]{-1, 2, -9}, 10).spin(0, 10, 360)),
-                new Ec("quillink", "Quill Ink", "quill_ink", ModelKillEffects::quill,
+                new Ec("quillink", "quill_ink", ModelKillEffects::quill,
                         new Track(new double[]{0}, new double[]{0}, 28).hide(13, "legs", "feet", "stand").hide(20, "arms", "hand", "chest")));
     }
 
@@ -90,12 +90,12 @@ final class ModelKillEffects {
         private final float scale;
         private final int minTicks;
 
-        Ec(String id, String name, String sound, Fx fx, BodyAct body) {
-            this(id, name, sound, fx, body, 1f, 30);
+        Ec(String id, String sound, Fx fx, BodyAct body) {
+            this(id, sound, fx, body, 1f, 30);
         }
 
-        Ec(String id, String name, String sound, Fx fx, BodyAct body, float scale, int minTicks) {
-            super(id, name);
+        Ec(String id, String sound, Fx fx, BodyAct body, float scale, int minTicks) {
+            super(id);
             this.sound = sound;
             this.fx = fx;
             this.body = body;

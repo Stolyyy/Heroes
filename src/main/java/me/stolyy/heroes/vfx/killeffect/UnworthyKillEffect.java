@@ -42,7 +42,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions BOLT = new Particle.DustOptions(Color.fromRGB(170, 220, 255), 1.0f);
 
     UnworthyKillEffect() {
-        super("unworthy", "Unworthy");
+        super("unworthy");
     }
 
     @Override

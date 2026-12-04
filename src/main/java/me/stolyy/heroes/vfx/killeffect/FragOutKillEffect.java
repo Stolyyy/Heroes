@@ -37,7 +37,7 @@ final class FragOutKillEffect extends AbstractKillEffect {
     private static final Material[] GORE = {Material.NETHER_WART_BLOCK, Material.REDSTONE_BLOCK, Material.RED_CONCRETE, Material.PINK_TERRACOTTA};
 
     FragOutKillEffect() {
-        super("fragout", "Frag Out");
+        super("fragout");
     }
 
     @Override

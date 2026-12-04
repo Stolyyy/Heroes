@@ -4,9 +4,7 @@ import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import me.stolyy.heroes.vfx.ui.GuiText;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
@@ -156,7 +154,7 @@ final class RosterKillEffects {
         private static final double SPEED = 1.7, APPROACH = 22, MAX_RUN = 160;
 
         HitAndRun() {
-            super("hitandrun", "Hit and Run");
+            super("hitandrun");
         }
 
         @Override
@@ -249,7 +247,7 @@ final class RosterKillEffects {
         private static final int FLIGHT = 22, LINGER = 30;
 
         CarCrush() {
-            super("carcrush", "Car Crush");
+            super("carcrush");
         }
 
         @Override
@@ -323,7 +321,7 @@ final class RosterKillEffects {
         private static final Particle.DustOptions BOLT = new Particle.DustOptions(Color.fromRGB(255, 220, 40), 1.3f);
 
         MassPunch() {
-            super("masspunch", "Infinite Mass Punch");
+            super("masspunch");
         }
 
         @Override
@@ -480,7 +478,7 @@ final class RosterKillEffects {
         private static final double DIST = 14, NECK = 1.45;
 
         SaberToss() {
-            super("sabertoss", "Saber Toss");
+            super("sabertoss");
         }
 
         @Override
@@ -635,7 +633,7 @@ final class RosterKillEffects {
         private static final float SIZE = 1.5f; // the whole door, scaled up from a 1.2 x 2.4 door
 
         MonsterDoor() {
-            super("monsterdoor", "Monster Door");
+            super("monsterdoor");
         }
 
         @Override
@@ -822,7 +820,7 @@ final class RosterKillEffects {
         private static final double TOP = 34;
 
         ImmaFirin() {
-            super("immafirin", "IMMA FIRIN");
+            super("immafirin");
         }
 
         @Override
@@ -922,7 +920,7 @@ final class RosterKillEffects {
         private static final int FRAME = 6, SLASH1 = 12, SLASH2 = 17, SPLIT = 20, FALL = 10, TEAR = 30;
 
         ComicPanel() {
-            super("comicpanel", "Comic Panel");
+            super("comicpanel");
         }
 
         @Override
@@ -958,7 +956,7 @@ final class RosterKillEffects {
             frame.place(spot, rot, 0.01f);
             TextDisplay sfx = w.spawn(feet.clone().add(0, 2.35, 0).add(side.clone().multiply(0.6)), TextDisplay.class, t -> {
                 KillFx.tag(t);
-                t.text(Component.text("SHHNK!", NamedTextColor.RED).decorate(TextDecoration.BOLD));
+                t.text(GuiText.component("kill-effects.effects.comicpanel.sound-effect"));
                 t.setBillboard(Display.Billboard.CENTER);
                 t.setShadowed(true);
                 t.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));

@@ -49,7 +49,7 @@ final class WebbedKillEffect extends AbstractKillEffect {
     private static final double DROP_HEIGHT = 24, COCOON_TOP = 2.0;
 
     WebbedKillEffect() {
-        super("webbed", "Webbed");
+        super("webbed");
     }
 
     @Override

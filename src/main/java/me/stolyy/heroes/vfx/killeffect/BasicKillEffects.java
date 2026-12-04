@@ -74,7 +74,7 @@ final class BasicKillEffects {
     /** An anvil drops out of the sky and flattens them into a pancake, with stars spinning over it. */
     static final class Anvil extends AbstractKillEffect {
         Anvil() {
-            super("anvil", "Anvil");
+            super("anvil");
         }
 
         @Override
@@ -165,7 +165,7 @@ final class BasicKillEffects {
         private static final float NECK = 1.42f, TOP = 2.55f;
 
         Guillotine() {
-            super("guillotine", "Guillotine");
+            super("guillotine");
         }
 
         @Override
@@ -247,7 +247,7 @@ final class BasicKillEffects {
     /** They rattle, then collapse into a heap of bones with their skull on top. */
     static final class BonePile extends AbstractKillEffect {
         BonePile() {
-            super("bonepile", "Bone Pile");
+            super("bonepile");
         }
 
         @Override
@@ -296,7 +296,7 @@ final class BasicKillEffects {
         private static final int FADE_TICKS = 40;
 
         Vaporized() {
-            super("vaporized", "Vaporized");
+            super("vaporized");
         }
 
         @Override
@@ -357,7 +357,7 @@ final class BasicKillEffects {
     /** A black hole opens over them and sucks the body in, spinning and stretching smaller, then collapses. */
     static final class BlackHole extends AbstractKillEffect {
         BlackHole() {
-            super("blackhole", "Black Hole");
+            super("blackhole");
         }
 
         @Override
@@ -419,7 +419,7 @@ final class BasicKillEffects {
     /** A UFO flies in, beams the body up, and zooms off with it. */
     static final class Abducted extends AbstractKillEffect {
         Abducted() {
-            super("abducted", "Abducted");
+            super("abducted");
         }
 
         @Override
@@ -510,7 +510,7 @@ final class BasicKillEffects {
     /** Pew - a shrink ray zaps them and they shrink down to almost nothing, squeak, hop twice and pop. */
     static final class ShrinkRay extends AbstractKillEffect {
         ShrinkRay() {
-            super("shrinkray", "Shrink Ray");
+            super("shrinkray");
         }
 
         @Override
@@ -569,7 +569,7 @@ final class BasicKillEffects {
         private static final int GROW = 36;
 
         GrowAndPop() {
-            super("growpop", "Grow and Pop");
+            super("growpop");
         }
 
         @Override
@@ -635,7 +635,7 @@ final class BasicKillEffects {
         private static final int[] DUN = {1, 12, 20, 26, 31, 34, 37, 39};
 
         Shark() {
-            super("shark", "Shark");
+            super("shark");
         }
 
         @Override
@@ -832,7 +832,7 @@ final class BasicKillEffects {
         private static final int FLIGHT = 28;
 
         StarKo() {
-            super("starko", "Star KO");
+            super("starko");
         }
 
         @Override

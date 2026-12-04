@@ -38,7 +38,7 @@ final class FreezeKillEffect extends AbstractKillEffect {
     private static final int MAX_TICKS = 20 * 6;
 
     FreezeKillEffect() {
-        super("freeze", "Freeze");
+        super("freeze");
     }
 
     @Override

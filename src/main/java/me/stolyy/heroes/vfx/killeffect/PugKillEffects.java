@@ -188,7 +188,7 @@ final class PugKillEffects {
         private static final double SINK_DEPTH = 1.4; // how far the pile's weight presses the body into the ground
 
         Dogpile() {
-            super("dogpile", "Dogpile");
+            super("dogpile");
         }
 
         @Override
@@ -315,7 +315,7 @@ final class PugKillEffects {
         private static final int ARRIVE = 18, DRAG = 40, DROP = 16;
 
         Walkies() {
-            super("walkies", "Walkies");
+            super("walkies");
         }
 
         @Override
@@ -453,7 +453,7 @@ final class PugKillEffects {
         private static final int ARRIVE = 16, DIG = 30, MOURN = 50;
 
         Funeral() {
-            super("funeral", "Good Boy Funeral");
+            super("funeral");
         }
 
         @Override
@@ -545,7 +545,7 @@ final class PugKillEffects {
         private static final int ARRIVE = 14, LAPS = 54, LEAVE = 18;
 
         Fetch() {
-            super("fetch", "Fetch");
+            super("fetch");
         }
 
         @Override

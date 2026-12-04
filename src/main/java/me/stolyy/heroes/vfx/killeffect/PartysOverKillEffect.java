@@ -41,7 +41,7 @@ final class PartysOverKillEffect extends AbstractKillEffect {
     private static final int SONG_START = DROP + 6, BOOM = SONG_START + 58;
 
     PartysOverKillEffect() {
-        super("partysover", "Party's Over");
+        super("partysover");
     }
 
     @Override

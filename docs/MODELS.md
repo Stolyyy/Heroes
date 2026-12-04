@@ -142,7 +142,7 @@ chest:
 **Naming convention:** `<hero>_<skin>` (lowercase asset key, e.g. `cryomancer_masterskin`).
 Invalid keys throw an error at load/equip time naming the hero, skin, and piece.
 
-**Resource pack folder layout** (default `minecraft` namespace, matching `sponge.json` / `stick.json` / `stone.json`):
+**Resource pack folder layout** (in [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack); default `minecraft` namespace, matching `sponge.json` / `stick.json` / `stone.json`):
 - Equipment definition: `assets/minecraft/equipment/<hero>_<skin>.json`
   ```json
   {

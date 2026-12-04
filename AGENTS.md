@@ -9,6 +9,7 @@ Guidance for AI coding agents working in this repository.
 - **Architecture & lifecycle invariants:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - **Coding rules (apply to every change):** [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - **Adding heroes / bots / models:** [docs/HEROES.md](docs/HEROES.md), [docs/BOTS.md](docs/BOTS.md), [docs/MODELS.md](docs/MODELS.md)
+- **Resource pack (models, textures, sounds):** its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Nothing from the pack lives in this repo. Item-model definitions are in its `assets/minecraft/items/`, sound events in `assets/minecraft/sounds.json`.
 
 ## Build & Verify Commands
 

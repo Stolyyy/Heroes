@@ -4,6 +4,7 @@
 # Defaults for stats, mobility, combat, energy, unlock, and death/kill visuals are inherited
 # from `heroes/default.yml`. Template-wide defaults live in `templates.yml`.
 # Comments tagged `# FILL` mark balance values intended to be tuned in playtests via `/balance`.
+# Custom models, textures and sounds come from the resource pack: https://github.com/Stolyyy/Heroes4Pack
 
 name: ExampleHero                # Display name; lowercase without spaces becomes the asset key ("examplehero")
 admin-only: false                # Optional: true hides the hero from non-ops in /hero and HeroSelectGUI

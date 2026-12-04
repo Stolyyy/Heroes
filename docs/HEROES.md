@@ -10,7 +10,7 @@ A hero has three related identifiers — keep them consistent:
 
 1. **Hero ID (filename):** `src/main/resources/heroes/<id>.yml` (lowercase, no spaces, e.g. `voidcrawler`, `karakot`, `cakemonster`). Used by `HeroConfig`, `/hero <id>`, and `PlayerStats`.
 2. **Display name (`name:` in YML):** Player-facing name (e.g. `Void Crawler`, `CakeMonster`).
-3. **Asset key (`HeroConfig.assetKey`):** `name:` lowercased with spaces stripped (e.g. `voidcrawler`, `cakemonster`). Used as the `<hero>` prefix in resource-pack model keys (`<hero>_<texture>_<skin>`). Make sure every `model.hero` field inside the hero YML matches this asset key.
+3. **Asset key (`HeroConfig.assetKey`):** `name:` lowercased with spaces stripped (e.g. `voidcrawler`, `cakemonster`). Used as the `<hero>` prefix in resource-pack ([Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack)) model keys (`<hero>_<texture>_<skin>`). Make sure every `model.hero` field inside the hero YML matches this asset key.
 
 > **Important:** Ability `name:` fields are used as keys in `PlayerStats` (`abilities.<name>`). Do not rename an ability's display `name:` after players have recorded stats with it, or their per-ability history will be orphaned.
 
@@ -129,7 +129,7 @@ All sound and visual blocks use the same `SoundEffect` / `VisualEffect` formats 
 - **Resource pack models & sounds:**
   - Models use string-keyed custom model data in the resource pack repository ([Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack)), under `assets/minecraft/items/`: `sponge.json` (`<asset>_head_<skin>`), `stick.json` (`<asset>_item_<skin>`), and `stone.json` (`<asset>_<texture>_default`). Missing keys safely fall back to the base vanilla item during development.
   - Document new keys in [docs/MODELS.md](MODELS.md).
-  - `hurt_sound.sound` (and default `<asset>.pain`) can point to a custom pack sound or a vanilla Minecraft sound event.
+  - `hurt_sound.sound` (and default `<asset>.pain`) can point to a custom pack sound (an event in the pack's `assets/minecraft/sounds.json`) or a vanilla Minecraft sound event.
 
 ---
 

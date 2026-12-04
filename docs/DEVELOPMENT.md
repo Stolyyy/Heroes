@@ -53,7 +53,7 @@ How code in this repository is written, where things go, and what to check befor
 | I am adding… | It goes in… |
 |---|---|
 | an ability for a hero | `ability/kit/<hero>/`, extending a template from `ability/template/` |
-| a hero | `heroes/<hero>.yml` (with `bot:`/`ai:`/`movement:`/`strategy:` blocks) + kit folder + `AbilityRegistry.registerAll()` + optional `lobby.yml` NPC + model keys in `docs/MODELS.md` (see [docs/HEROES.md](HEROES.md)) |
+| a hero | `heroes/<hero>.yml` (with `bot:`/`ai:`/`movement:`/`strategy:` blocks) + kit folder + `AbilityRegistry.registerAll()` + optional `lobby.yml` NPC + model keys in `docs/MODELS.md`, with the models themselves in the pack repo [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack) (see [docs/HEROES.md](HEROES.md)) |
 | a reusable mechanic (projectile shape, dash variant, aura) | `ability/template/` |
 | knockback, damage, hitbox, or stun logic | `physics/` |
 | a particle, sound, or display-entity builder | `vfx/effect/` |

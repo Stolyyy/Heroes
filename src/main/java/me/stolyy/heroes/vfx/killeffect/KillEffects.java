@@ -283,19 +283,29 @@ public final class KillEffects {
         previewCooldowns.remove(playerId);
     }
 
-    /** Plays the killer's equipped kill effect on {@code victim} if unlocked and valid. */
+    /**
+     * Plays the killer's equipped kill effect on {@code victim} if unlocked and valid. Runs inside death handling
+     * before elimination, so any failure is reported through {@link ErrorReporter} and never propagates: a broken
+     * cosmetic must not leave the victim un-eliminated.
+     */
     public static void onKill(@Nullable Entity killer, LivingEntity victim, boolean isVoidKill) {
-        if (!(killer instanceof Player p) || !Interactions.isRealPlayer(p)) return;
-        KillEffect effect = get(selectedId(p));
-        if (effect == null || !isUnlocked(p, effect)) return;
-        play(effect, victim, isVoidKill);
+        String effectId = null;
+        try {
+            if (!(killer instanceof Player p) || !Interactions.isRealPlayer(p)) return;
+            effectId = selectedId(p);
+            KillEffect effect = get(effectId);
+            if (effect == null || !isUnlocked(p, effect)) return;
+            play(effect, victim, isVoidKill);
+        } catch (RuntimeException e) {
+            ErrorReporter.report("Kill effect '" + effectId + "' failed on " + victim.getName(), e);
+        }
     }
 
     /**
      * Plays {@code effect} on {@code victim} at their position, or at their last solid ground spot when they died in
      * the void ({@code isVoidKill}, the authoritative out-of-bounds flag) or were finished mid-fall over nothing.
      */
-    public static void play(KillEffect effect, LivingEntity victim, boolean isVoidKill) {
+    private static void play(KillEffect effect, LivingEntity victim, boolean isVoidKill) {
         Location at = victim.getLocation().clone();
         if (!at.isWorldLoaded()) return;
         Vector velocity = victim.getVelocity().clone();
@@ -305,11 +315,7 @@ public final class KillEffects {
             at = ground.clone();
             velocity = new Vector();
         }
-        try {
-            effect.play(victim, at, velocity);
-        } catch (RuntimeException e) {
-            ErrorReporter.report("Kill effect '" + effect.id() + "' failed", e);
-        }
+        effect.play(victim, at, velocity);
     }
 
     /**

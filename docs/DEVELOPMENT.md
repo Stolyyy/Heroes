@@ -6,6 +6,7 @@ How code in this repository is written, where things go, and what to check befor
 
 - No defensive null guards, no `try/catch` that swallows errors, and no silent fallback behaviour. A bug should surface as an exception with a message that names the thing that went wrong.
 - The only `catch` blocks that may continue in runtime gameplay are the per-entity loops in `Game` (hero tick, respawn tick, minion tick, bot init). They exist so one broken hero cannot kill the whole match, and they report through `util/ErrorReporter` (logs at `SEVERE` and posts to Discord if configured).
+- Cosmetic kill effects (`vfx/killeffect/`) must never interrupt death handling. `KillEffects.onKill` (called from `Game.handleDeath` before elimination) catches `RuntimeException` around its whole body, and `KillFx.loop` catches a failing animation tick or abort cleanup and stops that one effect. Both report through `util/ErrorReporter`: failures are reported, not swallowed.
 - Discord I/O (`util/DiscordWebhook`, `discord/DiscordBot` connect) may catch, log a warning, and continue: an unreachable or misconfigured Discord must never stop or lag the game server.
 - Startup soft-dependency probes (`vfx/glow/GlowServiceProvider` falling back to `NoOpGlowService` on an unsupported server build, and `npc/NpcServiceProvider` falling back to `NoOpNpcService` when Citizens is absent) are the one permitted degradation path; they log once on boot.
 - Validation of user input (commands, GUI prompts) may catch and reply with a message.

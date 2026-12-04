@@ -112,7 +112,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
                     KillFx.sound(feet, Sound.BLOCK_ANVIL_LAND, 2.0f, 0.5f);
                     KillFx.sound(feet, Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.6f, 0.5f);
                     KillFx.sound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.3f);
-                    w.spawnParticle(Particle.BLOCK, feet.clone().add(0, 0.1, 0), 40, 0.7, 0.1, 0.7, 0, KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0)));
+                    KillFx.debris(feet.clone().add(0, 0.1, 0), 40, 0.7, 0.1, 0.7, 0, KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0)));
                     w.spawnParticle(Particle.CLOUD, feet.clone().add(0, 0.2, 0), 16, 0.6, 0.05, 0.6, 0.12);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, feet.clone().add(0, HEAD_TOP, 0), 30, 0.5, 0.4, 0.5, 0.3);
                 }

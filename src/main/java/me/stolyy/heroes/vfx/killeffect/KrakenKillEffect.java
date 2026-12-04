@@ -20,6 +20,7 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -79,7 +80,7 @@ final class KrakenKillEffect extends AbstractKillEffect {
                 d.setTransformationMatrix(new Matrix4f().scale(0.001f));
             });
         }
-        w.spawnParticle(Particle.BLOCK, baseLoc.clone().add(0, 0.7, 0), 40, 0.8, 0.2, 0.8, 0.25, ground);
+        KillFx.debris(baseLoc.clone().add(0, 0.7, 0), 40, 0.8, 0.2, 0.8, 0.25, ground);
         w.spawnParticle(Particle.SPLASH, baseLoc.clone().add(0, 0.9, 0), 40, 0.6, 0.3, 0.6, 0);
         KillFx.sound(baseLoc, Sound.ENTITY_WARDEN_EMERGE, 1.6f, 1.0f);
         KillFx.sound(baseLoc, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.6f, 0.6f);
@@ -132,7 +133,7 @@ final class KrakenKillEffect extends AbstractKillEffect {
                 grown[0] = 1 - t;
                 tip.copy(lerp(slam, base, t));
                 if (age == sinkStart + 1) KillFx.sound(baseLoc, Sound.ENTITY_WARDEN_DIG, 1.6f, 1.0f);
-                if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, baseLoc.clone().add(0, 0.7, 0), 15, 0.7, 0.2, 0.7, 0.1, ground);
+                if (age % 2 == 0) KillFx.debris(baseLoc.clone().add(0, 0.7, 0), 15, 0.7, 0.2, 0.7, 0.1, ground);
             } else {
                 for (ItemDisplay d : segs) if (d.isValid()) d.remove();
                 return false;
@@ -230,17 +231,17 @@ final class KrakenKillEffect extends AbstractKillEffect {
     }
 
     /** BOOM - into the ground. The head pops off; the body's driven into the dirt. */
-    private static void slammed(ArmorStand body, Location at, BlockData ground) {
+    private static void slammed(ArmorStand body, Location at, @Nullable BlockData ground) {
         World w = at.getWorld();
         Location l = at.clone().add(0, 0.3, 0);
         w.spawnParticle(Particle.EXPLOSION, l, 2, 0.5, 0.2, 0.5, 0);
-        w.spawnParticle(Particle.BLOCK, l, 120, 1.4, 0.3, 1.4, 0.3, ground);
+        KillFx.debris(l, 120, 1.4, 0.3, 1.4, 0.3, ground);
         w.spawnParticle(Particle.SPLASH, l, 80, 1.4, 0.4, 1.4, 0.2);
         w.spawnParticle(Particle.DUST, l.clone().add(0, 0.5, 0), 60, 0.6, 0.4, 0.6, 0, BLOOD);
         KillFx.sound(l, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
         KillFx.sound(l, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.7f);
         KillFx.sound(l, Sound.ENTITY_SLIME_SQUISH, 1.6f, 0.5f);
-        KillFx.chunks(l, 6, new Material[]{ground.getMaterial().isSolid() ? ground.getMaterial() : Material.DIRT}, 0.25, 0.45, 0.5);
+        KillFx.chunks(l, 6, new Material[]{ground != null && ground.getMaterial().isSolid() ? ground.getMaterial() : Material.DIRT}, 0.25, 0.45, 0.5);
         if (!body.isValid()) return;
         EntityEquipment eq = body.getEquipment();
         ItemStack head = eq != null ? eq.getHelmet() : null;

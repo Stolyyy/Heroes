@@ -22,7 +22,7 @@ How code in this repository is written, where things go, and what to check befor
   - `templates.yml` for template-level defaults shared by abilities. Read them with `Configs.orTemplate(config, key, "section.key")` or `TemplateConfig.require*`.
 - Defaults in Java are allowed in three places: player data deserialization from older builds (`PlayerStatsManager`), optional cosmetic overrides (skins), and genuine opt-in flags where absent means off (`getBoolean(key, false)`).
 - Config homes across `src/main/resources/`:
-  - `game-config.yml` (`util/GameConfigManager`) — match timing, Elo, crystals, queues, practice arenas, glow, Discord (`discord:` webhooks and bot), team-balance window, restart, polls
+  - `game-config.yml` (`util/GameConfigManager`) — match timing, Elo, crystals, queues, practice arenas, glow, kill-effect debris, Discord (`discord:` webhooks and bot), team-balance window, restart, polls
   - `gamemodes.yml` (`util/GameModeConfigManager`) — custom mode preset defaults and map pools
   - `bots.yml` (`util/BotConfig`) — global bot cadence, disabled heroes, difficulty tiers
   - `progression.yml` (`progression/ProgressionConfig`) — XP curve, tokens, starting roster

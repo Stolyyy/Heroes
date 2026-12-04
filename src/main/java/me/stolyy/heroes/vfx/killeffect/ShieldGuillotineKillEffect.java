@@ -19,6 +19,7 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -113,7 +114,7 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
                 return true;
             }
             if (age == FALL_OVER) { // THUD - face-down on the ground
-                w.spawnParticle(Particle.BLOCK, feet.clone().add(f.clone().multiply(0.8)), 30, 0.7, 0.1, 0.7, 0.1, ground);
+                KillFx.debris(feet.clone().add(f.clone().multiply(0.8)), 30, 0.7, 0.1, 0.7, 0.1, ground);
                 KillFx.sound(feet, Sound.ENTITY_ARMOR_STAND_FALL, 1.6f, 0.6f);
                 KillFx.sound(feet, Sound.BLOCK_GRAVEL_FALL, 1.4f, 0.6f);
                 return true;
@@ -183,12 +184,12 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
     }
 
     /** CLANG - the head's off. */
-    private static void chop(Mannequin body, Location neck, BlockData ground, Vector f) {
+    private static void chop(Mannequin body, Location neck, @Nullable BlockData ground, Vector f) {
         World w = neck.getWorld();
         EntityEquipment eq = body.getEquipment();
         ItemStack head = eq != null ? eq.getHelmet() : null;
         if (eq != null) eq.setHelmet(null);
-        w.spawnParticle(Particle.BLOCK, neck, 50, 0.5, 0.1, 0.5, 0.2, ground);
+        KillFx.debris(neck, 50, 0.5, 0.1, 0.5, 0.2, ground);
         w.spawnParticle(Particle.ELECTRIC_SPARK, neck.clone().add(0, 0.4, 0), 30, 0.3, 0.3, 0.3, 0.3);
         w.spawnParticle(Particle.DUST, neck, 50, 0.3, 0.2, 0.3, 0, BLOOD);
         KillFx.sound(neck, Sound.BLOCK_ANVIL_LAND, 2.0f, 0.8f);

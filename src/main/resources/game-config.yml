@@ -160,6 +160,12 @@ teammate-glow:
   # (they currently vanish for everyone), so their frozen body is visible at the spawn point.
   show-respawning: true
 
+# Cosmetic kill effects (/killeffect).
+kill-effects:
+  # Block debris for effects that burst out of or slam into the ground, when there is no solid block under
+  # the effect (mid-air, over a slab gap). true = stone debris there; false = no debris there.
+  stone-debris-fallback: true
+
 # Discord webhooks. Leave a URL empty to disable that feed.
 discord:
   error-webhook: ""          # exceptions caught in the game loop, with the game they happened in

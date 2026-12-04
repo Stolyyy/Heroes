@@ -1,7 +1,9 @@
 package me.stolyy.heroes.vfx.killeffect;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.ErrorReporter;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
 import org.bukkit.Bukkit;
@@ -58,10 +60,23 @@ final class KillFx {
         return world != null && Bukkit.getWorld(world.getUID()) != null;
     }
 
-    /** BlockData at {@code below} when solid, or stone fallback so {@link Particle#BLOCK} never receives air. */
-    static BlockData groundBlockData(Location below) {
+    /**
+     * Debris for the block at {@code below}: its BlockData when solid; otherwise stone when
+     * {@code kill-effects.stone-debris-fallback} ({@code game-config.yml}) is on, or null (no debris) when it is off.
+     * Draw it with {@link #debris}, which never hands {@link Particle#BLOCK} air.
+     */
+    static @Nullable BlockData groundBlockData(Location below) {
         Block block = below.getBlock();
-        return block.getType().isSolid() ? block.getBlockData() : Material.STONE.createBlockData();
+        if (block.getType().isSolid()) return block.getBlockData();
+        return Configs.requireBoolean(GameConfigManager.getGameConfig(), "kill-effects.stone-debris-fallback")
+                ? Material.STONE.createBlockData()
+                : null;
+    }
+
+    /** {@link Particle#BLOCK} debris of {@code ground} at {@code at}; nothing when {@code ground} is null (no debris there). */
+    static void debris(Location at, int count, double dx, double dy, double dz, double speed, @Nullable BlockData ground) {
+        if (ground == null) return;
+        at.getWorld().spawnParticle(Particle.BLOCK, at, count, dx, dy, dz, speed, ground);
     }
 
     // ------------------------------------------------------------------ the body

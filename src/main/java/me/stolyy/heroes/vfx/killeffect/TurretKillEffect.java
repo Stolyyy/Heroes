@@ -120,7 +120,7 @@ final class TurretKillEffect extends AbstractKillEffect {
                 gun.place(pivot.clone().add(0, drop, 0), startAim, 1f);
                 barrel.place(pivot.clone().add(0, drop, 0), startAim, 1f);
                 if (age == DEPLOY) {
-                    w.spawnParticle(Particle.BLOCK, base, 20, 0.5, 0.1, 0.5, 0.1, KillFx.groundBlockData(base.clone().subtract(0, 0.5, 0)));
+                    KillFx.debris(base, 20, 0.5, 0.1, 0.5, 0.1, KillFx.groundBlockData(base.clone().subtract(0, 0.5, 0)));
                     KillFx.sound(base, Sound.BLOCK_ANVIL_PLACE, 1.2f, 1.2f);
                     KillFx.sound(base, Sound.BLOCK_PISTON_EXTEND, 1.2f, 0.8f);
                 }

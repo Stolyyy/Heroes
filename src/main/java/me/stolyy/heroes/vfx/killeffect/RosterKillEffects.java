@@ -690,7 +690,7 @@ final class RosterKillEffects {
                     Location l = doorAt.clone().subtract(0, (2.4 * SIZE + 0.3) * (1 - t), 0);
                     frame.place(l, rot, SIZE);
                     panel.teleport(AbstractDisplayBuilder.canonical(l));
-                    w.spawnParticle(Particle.BLOCK, doorAt, 14, 1.0, 0.1, 0.3, 0.1, ground);
+                    KillFx.debris(doorAt, 14, 1.0, 0.1, 0.3, 0.1, ground);
                     return true;
                 }
                 if (age <= open) { // creaks open on darkness
@@ -745,7 +745,7 @@ final class RosterKillEffects {
                         Location b = p.clone().subtract(0, 1.1, 0).subtract(f.clone().multiply(0.35));
                         b.setYaw(feet.getYaw());
                         body.teleport(b);
-                        if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, b, 4, 0.2, 0.05, 0.2, 0, ground);
+                        if (age % 2 == 0) KillFx.debris(b, 4, 0.2, 0.05, 0.2, 0, ground);
                         // Through the doorway: gone.
                         if (b.toVector().subtract(doorAt.toVector()).dot(f) < -0.3) body.remove();
                     }
@@ -769,7 +769,7 @@ final class RosterKillEffects {
                     Location l = doorAt.clone().subtract(0, (2.4 * SIZE + 0.3) * t, 0);
                     frame.place(l, rot, SIZE);
                     panel.teleport(AbstractDisplayBuilder.canonical(l));
-                    w.spawnParticle(Particle.BLOCK, doorAt, 10, 1.0, 0.1, 0.3, 0.1, ground);
+                    KillFx.debris(doorAt, 10, 1.0, 0.1, 0.3, 0.1, ground);
                     return true;
                 }
                 cleanup.run();

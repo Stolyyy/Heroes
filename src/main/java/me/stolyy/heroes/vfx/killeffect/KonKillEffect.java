@@ -102,7 +102,7 @@ final class KonKillEffect extends AbstractKillEffect {
             if (age <= RISE) { // bursts up out of the ground, already reared
                 double t = age / (double) RISE;
                 depth = NECK_DEPTH - 6 * Math.pow(1 - t, 2);
-                w.spawnParticle(Particle.BLOCK, hole, 40, 1.3, 0.2, 1.3, 0.15, ground);
+                KillFx.debris(hole, 40, 1.3, 0.2, 1.3, 0.15, ground);
                 if (age == RISE) w.spawnParticle(Particle.CLOUD, hole, 20, 1.2, 0.2, 1.2, 0.05);
             } else if (age <= snapStart) { // a beat, looming
                 pitch = REAR_PITCH + Math.sin((age - RISE) * 0.9) * 2;
@@ -121,7 +121,7 @@ final class KonKillEffect extends AbstractKillEffect {
                 dist = SNAP_DIST;
                 pitch = SNAP_PITCH + LINGER * 2 + (REAR_PITCH - SNAP_PITCH) * t;
                 depth = NECK_DEPTH - 7 * t * t;
-                if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, feet.clone().add(f.clone().multiply(dist)), 25, 1.2, 0.2, 1.2, 0.1, ground);
+                if (age % 2 == 0) KillFx.debris(feet.clone().add(f.clone().multiply(dist)), 25, 1.2, 0.2, 1.2, 0.1, ground);
             } else {
                 cleanup.run();
                 return false;

@@ -246,7 +246,7 @@ final class PugKillEffects {
                         Location b = centre.clone().subtract(0, sink, 0);
                         b.setYaw(centre.getYaw() + (float) r.nextGaussian() * 3); // shoved about under there
                         body.teleport(b);
-                        if (age % 3 == 0) w.spawnParticle(Particle.BLOCK, centre.clone().add(0, 0.1, 0), 8, 0.5, 0.05, 0.5, 0.05, ground);
+                        if (age % 3 == 0) KillFx.debris(centre.clone().add(0, 0.1, 0), 8, 0.5, 0.05, 0.5, 0.05, ground);
                         if (age % 8 == 0) KillFx.sound(centre, Sound.BLOCK_GRAVEL_STEP, 1.0f, 0.7f);
                     }
                     for (int i = 0; i < n; i++) {
@@ -276,7 +276,7 @@ final class PugKillEffects {
                         EntityEquipment eq = body.getEquipment();
                         ItemStack held = eq != null ? eq.getItemInMainHand() : null;
                         if (held != null && !held.getType().isAir()) weaponDisplay[0] = carriedItem(pugs.get(1).mouth(), held);
-                        w.spawnParticle(Particle.BLOCK, centre.clone().add(0, 0.1, 0), 30, 0.5, 0.1, 0.5, 0.1, ground);
+                        KillFx.debris(centre.clone().add(0, 0.1, 0), 30, 0.5, 0.1, 0.5, 0.1, ground);
                         body.remove();
                     }
                     if (head[0] != null) headDisplay[0] = carried(pugs.get(0).mouth(), head[0]);
@@ -379,7 +379,7 @@ final class PugKillEffects {
                         Location target = bodyAt[0].clone().add(f.clone().multiply(slots[i][1])).add(side.clone().multiply(slots[i][0]));
                         pugs.get(i).place(target, f, Math.abs(Math.sin((age + i * 2) * 0.9)) * 0.16, -8, 0);
                     }
-                    if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, bodyAt[0], 4, 0.25, 0.05, 0.25, 0, ground);
+                    if (age % 2 == 0) KillFx.debris(bodyAt[0], 4, 0.25, 0.05, 0.25, 0, ground);
                     if (age % 6 == 0) yap(bodyAt[0]);
                     if (age % 8 == 0) KillFx.sound(bodyAt[0], Sound.ENTITY_WOLF_PUGLIN_PANT, 1.0f, 1.6f);
                     if (age == ARRIVE + DRAG - 8) { // a hole opens just ahead
@@ -495,7 +495,7 @@ final class PugKillEffects {
                     for (int i = 0; i < 3; i++) {
                         MiniPug p = pugs.get(i);
                         p.place(spots[i], flatDir(spots[i], centre), 0, -25 + Math.sin((t + i) * 1.4) * 10, 0);
-                        if ((t + i) % 2 == 0) w.spawnParticle(Particle.BLOCK, p.mouth().subtract(0, 0.3, 0), 6, 0.15, 0.1, 0.15, 0.1, ground);
+                        if ((t + i) % 2 == 0) KillFx.debris(p.mouth().subtract(0, 0.3, 0), 6, 0.15, 0.1, 0.15, 0.1, ground);
                     }
                     if (t % 3 == 0) KillFx.sound(centre, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.0f, (float) r.nextDouble(0.9, 1.3));
                     if (body.isValid()) { // it sinks into the hole
@@ -512,7 +512,7 @@ final class PugKillEffects {
                                 .part(Material.DARK_OAK_PLANKS, -0.05f, 0, 0.85f, 0.1f, 0.95f, 0.1f)
                                 .part(Material.DARK_OAK_PLANKS, -0.28f, 0.58f, 0.85f, 0.56f, 0.1f, 0.1f)
                                 .spawn(centre, rot);
-                        w.spawnParticle(Particle.BLOCK, centre, 40, 0.6, 0.2, 0.9, 0.1, ground);
+                        KillFx.debris(centre, 40, 0.6, 0.2, 0.9, 0.1, ground);
                         KillFx.sound(centre, Sound.BLOCK_GRAVEL_PLACE, 1.4f, 0.8f);
                     }
                     return true;

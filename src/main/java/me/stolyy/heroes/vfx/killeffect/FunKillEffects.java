@@ -235,7 +235,7 @@ final class FunKillEffects {
                     KillFx.sound(chest, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.4f, 0.7f);
                     w.spawnParticle(Particle.EXPLOSION, chest, 1, 0, 0, 0, 0);
                     w.spawnParticle(Particle.CRIT, chest, 30, 0.3, 0.4, 0.3, 0.6);
-                    w.spawnParticle(Particle.BLOCK, feet, 20, 0.4, 0.05, 0.4, 0, KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0)));
+                    KillFx.debris(feet, 20, 0.4, 0.05, 0.4, 0, KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0)));
                 }
                 if (age > SWING && body.isValid() && fly[0] != null) {
                     fly[0].setY(fly[0].getY() - 0.06); // a long, high arc

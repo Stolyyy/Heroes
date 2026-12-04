@@ -17,8 +17,8 @@ import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ModelRef;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.TextDisplayBuilder;
+import me.stolyy.heroes.util.GameConfigManager;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -37,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -46,9 +47,10 @@ import java.util.UUID;
  * <p>A landed keg starts at 3 HP and loses 1 per second down to 1. Gravy Jones' attacks (jab,
  * Cannon, Flintlock) deal 1 damage to it and Whirlpool deals 2; at 0 HP it explodes
  * ({@code explosion_*}), damaging and launching enemies — and launching Gravy himself
- * ({@code self_launch}) for mobility. Enemies can punch kegs ({@code enemy_punch_damage}) or chip
- * them with ability hitboxes ({@code keg_break_damage}), popping them quietly at 0 HP without an
- * explosion.
+ * ({@code self_launch}) for mobility. Enemies can punch kegs ({@code enemy_punch_damage}) or hit
+ * them with any ability: the keg loses that hit's own damage times
+ * {@code enemy_ability_damage_scale}, popping quietly at 0 HP without an explosion. Other
+ * abilities need no keg-specific configuration.
  *
  * <p>Every explosion chains to every other live keg Gravy owns: a visible fuse of sparks races
  * from barrel to barrel and each one goes off {@code chain_delay_ticks} after the last, nearest
@@ -65,7 +67,7 @@ public class PowderKegs extends BaseAbility {
     private final double selfLaunch, selfLaunchRadius;
     private final int chainDelayTicks;
     private final int recoveryPopTicks;
-    private final double closePopRange, enemyPunchDamage;
+    private final double closePopRange, enemyPunchDamage, enemyAbilityDamageScale;
     private final float kegScale;
     private final double modelBottom, modelHeight, modelWidth;
     private final ModelRef kegModel;
@@ -98,6 +100,7 @@ public class PowderKegs extends BaseAbility {
         this.recoveryPopTicks = Configs.requireInt(this.config, "recovery_pop_ticks");
         this.closePopRange = Configs.requireDouble(this.config, "close_pop_range");
         this.enemyPunchDamage = Configs.requireDouble(this.config, "enemy_punch_damage");
+        this.enemyAbilityDamageScale = Configs.requireDouble(this.config, "enemy_ability_damage_scale");
         this.kegScale = (float) Configs.requireDouble(this.config, "keg_scale");
         this.modelBottom = Configs.requireDouble(this.config, "keg_model_bottom");
         this.modelHeight = Configs.requireDouble(this.config, "keg_model_height");
@@ -121,7 +124,7 @@ public class PowderKegs extends BaseAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (charges > 0) return true;
-        hero.getController().sendActionBar(Component.text("No powder kegs left", NamedTextColor.RED));
+        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.gravyjones.no-kegs"));
         return false;
     }
 
@@ -182,9 +185,10 @@ public class PowderKegs extends BaseAbility {
     }
 
     private void showCharges(Controller controller) {
-        StringBuilder s = new StringBuilder("Powder Kegs ");
-        for (int i = 0; i < maxCharges; i++) s.append(i < charges ? "●" : "○");
-        controller.sendActionBar(Component.text(s.toString(), NamedTextColor.GOLD));
+        StringBuilder pips = new StringBuilder();
+        for (int i = 0; i < maxCharges; i++) pips.append(i < charges ? "●" : "○");
+        controller.sendActionBar(GameConfigManager.getMessage(
+                "ability.gravyjones.keg-charges", Map.of("pips", pips.toString())));
     }
 
     // --- Per tick -------------------------------------------------------------------------------
@@ -198,7 +202,7 @@ public class PowderKegs extends BaseAbility {
         if (charges < maxCharges && now >= nextChargeAt) {
             charges++;
             nextChargeAt = now + rechargeMs;
-            if (!hero.isEliminated() && hero.getController() != null) {
+            if (!hero.isEliminated()) {
                 showCharges(hero.getController());
             }
         }
@@ -241,6 +245,7 @@ public class PowderKegs extends BaseAbility {
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                    .harmless()
                     .get().isEmpty()) {
                 detonate(hero, keg);
                 return;
@@ -334,8 +339,8 @@ public class PowderKegs extends BaseAbility {
             @Override public World world() { return keg.world; }
             @Override public BoundingBox boundingBox() { return keg.hitBox(); }
             @Override public boolean isTargetable() { return !keg.dead && keg.state == Keg.State.PLACED; }
-            @Override public void onAbilityHit(LivingEntity caster, double breakDamage) {
-                onEnemyAbilityHit(keg, caster, breakDamage);
+            @Override public void onAbilityHit(LivingEntity caster, double damage) {
+                onEnemyAbilityHit(keg, caster, damage);
             }
         };
         HitboxTargets.register(keg.worldTarget);
@@ -407,10 +412,12 @@ public class PowderKegs extends BaseAbility {
         return true;
     }
 
-    private void onEnemyAbilityHit(Keg keg, LivingEntity caster, double breakDamage) {
-        if (keg.dead || keg.state != Keg.State.PLACED || ownerLost || breakDamage <= 0) return;
+    /** An enemy ability's hitbox reached this keg: it loses that hit's damage, scaled by the keg's own key. */
+    private void onEnemyAbilityHit(Keg keg, LivingEntity caster, double abilityDamage) {
+        double amount = abilityDamage * enemyAbilityDamageScale;
+        if (keg.dead || keg.state != Keg.State.PLACED || ownerLost || amount <= 0) return;
         if (!isEnemyOfOwner(caster, keg.world)) return;
-        enemyDamage(keg, breakDamage);
+        enemyDamage(keg, amount);
     }
 
     /**
@@ -581,6 +588,7 @@ public class PowderKegs extends BaseAbility {
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                    .attackDamage(blastDamage)
                     .get()) {
                 hit(hero, victim)
                         .damage(blastDamage)

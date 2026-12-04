@@ -52,7 +52,6 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
-    protected double kegBreakDamage;
     private final SoundEffect windupSound;
     private final VisualEffect windupVisual;
 
@@ -109,7 +108,6 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
-        this.kegBreakDamage = Configs.orTemplate(this.config, "keg_break_damage", "ability.keg_break_damage");
         this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
         this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
@@ -135,11 +133,6 @@ public abstract class BaseAbility implements Ability {
 
     public static @Nullable BaseAbility current() {
         return current;
-    }
-
-    /** Damage dealt to enemy destructible world targets when this ability's attack hitbox strikes them. */
-    public double kegBreakDamage(Hero hero) {
-        return kegBreakDamage;
     }
 
     @Override

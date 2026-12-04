@@ -225,7 +225,8 @@ abilities:
     chain_delay_ticks: 4 # ticks between barrels in a chain
     recovery_pop_ticks: 10 # a keg shot mid-air within this many ticks of being thrown is a barrel jump: launches you, hurts nobody
     close_pop_range: 4.0 # same for a keg shot mid-air this close to you (blocks)
-    enemy_punch_damage: 0.5 # an enemy jab chips a keg on the ground this much (spammy abilities do 0.1, dashes 1 - see keg_break_damage)
+    enemy_punch_damage: 0.5 # an enemy jab chips a keg on the ground this much
+    enemy_ability_damage_scale: 1.0 # an enemy ability hit takes (that hit's damage x this) off a keg on the ground; 1.0 = the ability's own damage
     keg_scale: 2.0 # barrel size on the ground
     # Barrel model measurements per 1.0 scale (the smash:block/tnt model) - change these if you swap the model.
     keg_model_bottom: 0.464 # how far the model hangs below its display origin

@@ -51,6 +51,7 @@ public class Hitscan extends RangedAbility {
                     .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .checkWalls(!piercesWalls)
                     .pierce(piercesPlayers)
+                    .attackDamage(shot.damage() != null ? shot.damage() : damage)
                     .shareWorldTargetHistory(worldTargetHistory)
                     .onHit((victim, loc) -> {
                         lastHitDistance = start.distance(loc);

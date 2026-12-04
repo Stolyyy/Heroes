@@ -84,6 +84,7 @@ public class Ricochet extends Projectile {
             return seeker
                     .exclude(self)
                     .excludeTeammates(self)
+                    .harmless()
                     .filter(e -> PracticeManager.isWithinPracticeBounds(hero, e.getLocation()))
                     .get().stream()
                     .filter(e -> !hitbox.hasHit(e.getUniqueId()))

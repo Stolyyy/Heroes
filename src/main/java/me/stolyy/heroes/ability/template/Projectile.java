@@ -166,6 +166,7 @@ public class Projectile extends RangedAbility {
                     .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .checkWalls(!piercesWalls)
                     .pierce(piercesPlayers)
+                    .attackDamage(shot.damage() != null ? shot.damage() : damage)
                     .trackHits();
             this.hitbox.onHit((victim, loc) -> {
                 lastHitDistance = distanceTraveled;

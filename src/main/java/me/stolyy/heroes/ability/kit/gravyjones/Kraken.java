@@ -16,8 +16,7 @@ import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.TentacleSkin;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
+import me.stolyy.heroes.util.GameConfigManager;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -142,9 +141,10 @@ public class Kraken extends ActiveAbility {
         placed++;
         sincePlace = 0;
         int left = tentacleCount - placed;
-        c.sendActionBar(Component.text(left > 0
-                ? left + (left == 1 ? " tentacle" : " tentacles") + " left - ult key to raise one where you look"
-                : "All tentacles up", TextColor.color(0x5EE6C8)));
+        String key = left > 1 ? "ability.gravyjones.tentacles-left"
+                : left == 1 ? "ability.gravyjones.tentacle-left"
+                : "ability.gravyjones.tentacles-all-up";
+        c.sendActionBar(GameConfigManager.getMessage(key, Map.of("count", String.valueOf(left))));
         return true;
     }
 

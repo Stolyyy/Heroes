@@ -21,7 +21,6 @@ energy:
 abilities:
   primary:
     type: bulkcar
-    keg_break_damage: 1 # chips an enemy Gravy Jones powder keg on the ground
     name: Bulk Car
     description: Hurl a massive car in a heavy arc that explodes on impact.
     cooldown: 5.5

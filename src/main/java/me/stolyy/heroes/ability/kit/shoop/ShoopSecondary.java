@@ -43,12 +43,6 @@ public class ShoopSecondary extends Hitscan {
         return new ShotParams(damageValues[index], kbValues[index], 0.0, soundValues[index], trailValues[index], hitVisual);
     }
 
-    /** A shot of 3+ charges chips an enemy destructible target for a full 1.0; smaller charges use the default. */
-    @Override
-    public double kegBreakDamage(Hero hero) {
-        return getAmmo().getLastConsumed() >= 3 ? 1.0 : super.kegBreakDamage(hero);
-    }
-
     @Override
     public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
         if ((ability.getType() == AbilityType.PRIMARY || ability.getType() == AbilityType.PASSIVE_SNEAK) && Hero.grantsWholeGain(victim)) {

@@ -50,8 +50,8 @@ public class Satchel extends Projectile {
     protected ProjectileInstance createInstance(Hero hero, Location start, ShotParams shot) {
         return new ProjectileInstance(hero, start, shot) {
             {
-                // Unarmed satchel flight only plants the charge; only detonation deals break damage.
-                this.hitbox.source(null);
+                // Unarmed satchel flight only plants the charge; only the detonation is an attack.
+                this.hitbox.harmless();
             }
         };
     }

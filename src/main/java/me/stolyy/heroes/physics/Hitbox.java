@@ -65,6 +65,8 @@ public class Hitbox {
     private @Nullable BaseAbility source = BaseAbility.current();
     private @Nullable LivingEntity caster;
     private @Nullable Map<UUID, Long> worldTargetHistory;
+    private double attackDamage = Double.NaN;  // NaN = the source ability's configured damage
+    private boolean harmless = false;
 
     // --- Static target validation ---
 
@@ -149,9 +151,28 @@ public class Hitbox {
         return this;
     }
 
-    /** Overrides the owning ability captured from {@link BaseAbility#current()} (pass {@code null} to opt out of {@link HitboxTargets}). */
-    public Hitbox source(@Nullable BaseAbility source) {
-        this.source = source;
+    /** Overrides the owning ability captured from {@link BaseAbility#current()}. */
+    public Hitbox source(BaseAbility source) {
+        this.source = Objects.requireNonNull(source, "source");
+        return this;
+    }
+
+    /**
+     * Damage one hit of this hitbox deals, as reported to {@link HitboxTargets}. Templates that
+     * know the real figure (a shot's own damage, an AoE's damage) set it; otherwise world targets
+     * are struck for the owning ability's configured {@code damage}.
+     */
+    public Hitbox attackDamage(double damage) {
+        this.attackDamage = damage;
+        return this;
+    }
+
+    /**
+     * Marks this hitbox as a query that deals no damage itself (target seeking, proximity
+     * triggers, planting a charge): it never strikes {@link HitboxTargets}.
+     */
+    public Hitbox harmless() {
+        this.harmless = true;
         return this;
     }
 
@@ -340,7 +361,7 @@ public class Hitbox {
 
         // Notify registered non-living world targets before entity/wall callbacks run so any
         // follow-up AoE sharing our target history sees hits already recorded on this sweep.
-        if (source != null && caster != null && (onHit != null || onHitWithLocation != null) && !HitboxTargets.isEmpty()) {
+        if (source != null && caster != null && !harmless && !HitboxTargets.isEmpty()) {
             notifyWorldTargets(world, hits, hitLocations, maxDist);
         }
 
@@ -388,8 +409,8 @@ public class Hitbox {
                                     Map<LivingEntity, Location> hitLocations, double maxDist) {
         Hero casterHero = HeroManager.getHero(caster);
         if (casterHero == null) return;
-        double breakDamage = source.kegBreakDamage(casterHero);
-        if (breakDamage <= 0) return;
+        double damage = Double.isNaN(attackDamage) ? source.getDamage() : attackDamage;
+        if (damage <= 0) return;
 
         double targetMaxDist = maxDist;
         if (!pierce && !hits.isEmpty()) {
@@ -421,7 +442,7 @@ public class Hitbox {
             if (targetHistory != null) {
                 targetHistory.put(target.targetId(), now);
             }
-            target.onAbilityHit(caster, breakDamage);
+            target.onAbilityHit(caster, damage);
         }
     }
 

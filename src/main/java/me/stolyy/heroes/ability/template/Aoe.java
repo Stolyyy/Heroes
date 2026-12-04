@@ -129,7 +129,8 @@ public class Aoe {
                 .excludeTeammates(attacker.getController().getEntity())
                 .filter(target -> arena == null || arena.contains(target.getLocation()))
                 .checkWalls(!piercesWalls)
-                .pierce(true);
+                .pierce(true)
+                .attackDamage(effectiveDmg);
 
         if (sourceAbility instanceof BaseAbility base) {
             hitbox.source(base);

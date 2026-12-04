@@ -163,6 +163,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
             boolean triggered = !Hitbox.sphere(loc, mineRadius)
                     .exclude(self)
                     .excludeTeammates(self)
+                    .harmless()
                     .get().isEmpty();
 
             if (triggered) triggerSound.play(loc, owner.getController());

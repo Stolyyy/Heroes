@@ -29,7 +29,8 @@ public final class HitboxTargets {
         /** False once destroyed or in a non-targetable state (e.g. mid-air). */
         boolean isTargetable();
 
-        void onAbilityHit(LivingEntity caster, double breakDamage);
+        /** Called when an ability hitbox strikes this target; {@code damage} is what that hit deals to a player. */
+        void onAbilityHit(LivingEntity caster, double damage);
     }
 
     private static final Set<WorldTarget> TARGETS = new LinkedHashSet<>();

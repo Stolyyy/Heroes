@@ -175,11 +175,15 @@ public final class KillEffects {
         return id == null ? null : EFFECTS.get(id.toLowerCase(Locale.ROOT));
     }
 
-    /** The player's currently equipped registered kill effect id, or null if none is equipped. */
+    /**
+     * The player's currently equipped registered kill effect id, or null if none is equipped. An equipped effect the
+     * player may not see (its hero went admin-only or was removed, or they lost op) reads as none; the stored choice
+     * is kept so it returns if the effect becomes visible again.
+     */
     public static @Nullable String selectedId(Player player) {
         if (!Interactions.isRealPlayer(player)) return null;
-        String id = PlayerStatsManager.getStats(player).selectedKillEffect();
-        return id != null && EFFECTS.containsKey(id) ? id : null;
+        KillEffect effect = get(PlayerStatsManager.getStats(player).selectedKillEffect());
+        return effect != null && isVisibleTo(player, effect) ? effect.id() : null;
     }
 
     /** Picks a kill effect ({@code null} = none) and stores it on the player's {@link PlayerStats}. */

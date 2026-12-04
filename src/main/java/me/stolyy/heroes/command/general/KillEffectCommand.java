@@ -37,7 +37,8 @@ public class KillEffectCommand extends HeroesCommand {
         String arg = args[0].toLowerCase(Locale.ROOT);
         if (arg.equals("preview")) {
             String id = args.length >= 2 && !args[1].equalsIgnoreCase("air") ? args[1] : current;
-            KillEffects.KillEffect effect = KillEffects.get(id != null ? id : "freeze");
+            if (id == null) id = "freeze";
+            KillEffects.KillEffect effect = KillEffects.get(id);
             if (effect == null || !KillEffects.isVisibleTo(player, effect)) {
                 player.sendMessage(Component.text("No kill effect called '" + id + "'.", NamedTextColor.RED));
                 return;

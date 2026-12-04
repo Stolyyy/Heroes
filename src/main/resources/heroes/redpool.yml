@@ -192,7 +192,7 @@ abilities:
   secondary:
     type: protean
     name: Chimichanga
-    description: "Deagles: Chimichanga - press 2 to throw a greasy-feet trap, or Sneak + 2 to eat it to heal and go fast. Katanas: Through Oneself - stab yourself to hit whoever's BEHIND you, hard, and heal if it lands."
+    description: "Deagles: Chimichanga - press 2 to pull it out, then hold right-click to eat it (heal and go fast) or press 2 again to throw it as a greasy-feet trap. Katanas: Through Oneself - stab yourself to hit whoever's BEHIND you, hard, and heal if it lands."
     select: FOLLOW
     follow: primary
     cooldown_mode: PER_FORM
@@ -202,7 +202,7 @@ abilities:
         follows: deagles
         type: chimichanga
         name: Chimichanga
-        description: "Press 2 to throw a chimichanga trap - the first enemy near it gets splattered and greasy feet (their movement keys run backwards). Sneak + 2 to eat it over 2s to heal and gain speed (press 2 again mid-eat to throw instead, or F to cancel)."
+        description: "Press 2 to pull out a chimichanga (your deagles hold fire while it's out). Hold right-click to eat it over 2s to heal and gain speed - you slow down while chewing, and letting go starts the bite over. Or press 2 again to throw it as a trap - the first enemy near it gets splattered and greasy feet (their movement keys run backwards). F puts it away uneaten."
         cooldown: 8.0 # FILL - starts once it's thrown or eaten
         cooldown_starts: RESOLVE
         # --- throw: the trap ---
@@ -214,8 +214,9 @@ abilities:
         damage: 5.0
         greasy_time: 2.5 # seconds their movement keys run backwards
         greasy_push: 0.3 # how hard they're shoved the wrong way each tick
-        # --- eat (Sneak + 2; getting hit doesn't stop it) ---
+        # --- eat (2 pulls it out, then hold right-click; getting hit doesn't stop it, letting go restarts it) ---
         eat_time: 2.0 # seconds of chewing
+        eat_move_mult: 0.2 # movement speed while chewing, like vanilla item-use slowdown
         heal: 5.0
         speed_mult: 1.3
         speed_time: 3.0
@@ -223,6 +224,9 @@ abilities:
           take_out_sound:
             sound: item.armor.equip_leather
             pitch: 1.4
+          eat_sound: # every 4 ticks while chewing
+            sound: entity.generic.eat
+            volume: 0.7
           throw_sound:
             sound: entity.snowball.throw
             pitch: 0.7

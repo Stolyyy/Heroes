@@ -968,6 +968,12 @@ ability:
     armed: "&6Snatch armed — next jab grabs"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
+  redpool:
+    # Plain text (no colour codes): shown on the primary action bar, followed by the eat time left.
+    chimichanga-out: "Chimichanga out: 2 to throw, hold right-click to eat"
+    chimichanga-eating: "Eating Chimichanga..."
+    chimichanga-eaten: "&6Delicious. +{heal} HP"
+    greasy-feet: "&6Greasy feet!"
 
 # /skin Command Messages
 skin:

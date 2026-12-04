@@ -128,7 +128,7 @@ public class TwinDeagles extends Hitscan {
     protected boolean canUse(Hero hero) {
         Controller c = hero.getController();
         if (c == null || c.getEntity() == null) return false;
-        return !Chimichanga.isEating(hero) && guns(hero) > 0 && super.canUse(hero);
+        return !Chimichanga.isOut(hero) && guns(hero) > 0 && super.canUse(hero);
     }
 
     @Override
@@ -298,7 +298,7 @@ public class TwinDeagles extends Hitscan {
         if (!aimDot) return;
         Controller c = hero.getController();
         if (c == null || !(c.getEntity() instanceof Player player) || !c.isPlayer()) return;
-        if (hero.isRespawning() || guns(hero) == 0 || Chimichanga.isEating(hero)) return;
+        if (hero.isRespawning() || guns(hero) == 0 || Chimichanga.isOut(hero)) return;
 
         boolean previous = firingRight;
         firingRight = guns(hero) < 2 || rightNext;

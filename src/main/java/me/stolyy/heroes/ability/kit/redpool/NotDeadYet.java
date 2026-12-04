@@ -317,6 +317,8 @@ public class NotDeadYet extends ActiveAbility {
         age = 0;
         bounceWait = 6;
 
+        // Put the chimichanga away first so the saved hand is the deagle, not a chimichanga model.
+        Chimichanga.of(hero).ifPresent(chimi -> chimi.putAwayUneaten(hero));
         EntityEquipment eq = self.getEquipment();
         savedArmor = eq != null
                 ? new ItemStack[]{copy(eq.getHelmet()), copy(eq.getChestplate()), copy(eq.getLeggings()), copy(eq.getBoots())}

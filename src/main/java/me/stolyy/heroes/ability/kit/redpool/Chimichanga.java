@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability.kit.redpool;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.control.Controller;
@@ -11,20 +12,19 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import net.kyori.adventure.key.Key;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -36,32 +36,37 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * Chimichanga (SECONDARY deagles form, {@code cooldown_starts: RESOLVE}).
+ * Chimichanga (SECONDARY deagles form, {@code cooldown_starts: RESOLVE}). Pressing it pulls a
+ * chimichanga out into the gun hand: the slot-0 {@code STICK} takes the chimichanga item model (so
+ * the held-use input keeps working) and the deagles hold fire. Then:
  *
  * <ul>
- *   <li><b>Normal cast:</b> throws a chimichanga that lands as an armed trap; the first enemy
- *       within {@code trigger_radius} takes damage and gets greasy feet (reversed movement for
- *       {@code greasy_time}).</li>
- *   <li><b>Sneak + cast:</b> eats the chimichanga over {@code eat_time} in {@code onTick},
- *       healing {@code heal} HP and granting {@code speed_mult} speed for {@code speed_time}.
- *       Pressing secondary again mid-eat throws it instead; swapping stances cancels eating with
- *       no cooldown spent.</li>
+ *   <li><b>Hold right-click:</b> eats it. Progress builds while use is held and restarts when it is
+ *       released; after {@code eat_time} he heals {@code heal} HP and gains {@code speed_mult}
+ *       speed for {@code speed_time}. While chewing he moves at {@code eat_move_mult}.</li>
+ *   <li><b>Press it again:</b> throws it as a trap; the first enemy within {@code trigger_radius}
+ *       takes damage and gets greasy feet (reversed movement for {@code greasy_time}).</li>
  * </ul>
+ *
+ * Swapping to the katanas, dying, or leaving with it out puts it away uneaten with no cooldown.
+ * Bots cannot hold right-click, so they throw it on the first press. The prompt and eat progress
+ * show on the primary action bar through {@link RedpoolPrimary#holdTrigger}.
  */
 @SuppressWarnings("UnstableApiUsage")
 public class Chimichanga extends BaseAbility {
     private static final Key MODEL = Key.key("minecraft", "redpool_chimichanga");
     private static final Object FAST_KEY = new Object();
+    private static final Object EAT_SLOW_KEY = new Object();
     private static final Particle.DustOptions SAUCE = new Particle.DustOptions(Color.fromRGB(200, 40, 15), 1.4f);
     private static final Particle.DustOptions CHEESE = new Particle.DustOptions(Color.fromRGB(255, 200, 60), 1.1f);
     private static final Particle.DustOptions GREASE = new Particle.DustOptions(Color.fromRGB(230, 200, 120), 0.9f);
@@ -71,6 +76,7 @@ public class Chimichanga extends BaseAbility {
     private final double triggerRadius;
     private final double heal;
     private final double speedMult;
+    private final double eatMoveMult;
     private final double greasyPush;
     private final int eatTicks;
     private final int armTicks;
@@ -78,6 +84,7 @@ public class Chimichanga extends BaseAbility {
     private final int greasyTicks;
     private final int speedTicks;
     private final SoundEffect takeOutSound;
+    private final SoundEffect eatSound;
     private final SoundEffect throwSound;
     private final SoundEffect landSound;
     private final SoundEffect triggerSound;
@@ -86,9 +93,8 @@ public class Chimichanga extends BaseAbility {
     private final List<Trap> traps = new ArrayList<>();
     private final List<GreasyEffect> greasyVictims = new ArrayList<>();
 
-    private boolean eating;
-    private int eatTicksLeft;
-    private @Nullable ItemDisplay eatDisplay;
+    private boolean out;
+    private int eatTicksHeld;
     private int fastLeft = -1;
 
     public Chimichanga(ConfigurationSection config, HeroSkin skin) {
@@ -98,6 +104,7 @@ public class Chimichanga extends BaseAbility {
         this.triggerRadius = Configs.requireDouble(this.config, "trigger_radius");
         this.heal = Configs.requireDouble(this.config, "heal");
         this.speedMult = Configs.requireDouble(this.config, "speed_mult");
+        this.eatMoveMult = Configs.requireDouble(this.config, "eat_move_mult");
         this.greasyPush = Configs.requireDouble(this.config, "greasy_push");
         this.eatTicks = ticks("eat_time");
         this.armTicks = ticks("arm_time");
@@ -105,6 +112,7 @@ public class Chimichanga extends BaseAbility {
         this.greasyTicks = ticks("greasy_time");
         this.speedTicks = ticks("speed_time");
         this.takeOutSound = SoundEffect.optional(this.config, "visuals.take_out_sound");
+        this.eatSound = SoundEffect.optional(this.config, "visuals.eat_sound");
         this.throwSound = SoundEffect.optional(this.config, "visuals.throw_sound");
         this.landSound = SoundEffect.optional(this.config, "visuals.land_sound");
         this.triggerSound = SoundEffect.optional(this.config, "visuals.trigger_sound");
@@ -125,8 +133,9 @@ public class Chimichanga extends BaseAbility {
         return Optional.empty();
     }
 
-    static boolean isEating(Hero hero) {
-        return of(hero).map(c -> c.eating).orElse(false);
+    /** True while the chimichanga is in his hand: the deagles hold fire. */
+    static boolean isOut(Hero hero) {
+        return of(hero).map(c -> c.out).orElse(false);
     }
 
     @Override
@@ -154,52 +163,53 @@ public class Chimichanga extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return false;
-        return !eating && !NotDeadYet.isHeadless(hero) && super.canUse(hero);
+        return !NotDeadYet.isHeadless(hero) && super.canUse(hero);
     }
 
+    /** First press: out it comes (bots throw it straight away). */
     @Override
     public void perform(Hero hero) {
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) {
-            cancelDeferredCooldown();
+        takeOutSound.play(c.getLocation(), c);
+        if (!c.isPlayer()) {
+            throwIt(hero);
             return;
         }
-        if (c.isPlayer() && c.isSneaking()) {
-            startEating(hero, c);
-        } else {
-            throwIt(hero);
-        }
+        out = true;
+        eatTicksHeld = 0;
+        showInHand(c);
+        holdTrigger(hero);
     }
 
-    /** Pressing secondary again while eating throws the chimichanga as a trap instead. */
+    /** Second press while it is out: throw it. */
     @Override
     protected boolean canRecast(Hero hero) {
-        return eating && !NotDeadYet.isHeadless(hero);
+        return out;
     }
 
     @Override
     protected boolean tryRecast(Hero hero) {
-        stopEatDisplay();
-        eating = false;
-        eatTicksLeft = 0;
         throwIt(hero);
         return true;
     }
 
-    private void startEating(Hero hero, Controller c) {
-        eating = true;
-        eatTicksLeft = eatTicks;
-        takeOutSound.play(c.getLocation(), c);
-        Location mouth = mouthLocation(c);
-        eatDisplay = ItemDisplayBuilder.create(mouth)
-                .item(burritoItem())
-                .transformType(ItemDisplay.ItemDisplayTransform.NONE)
-                .scale(0.55f)
-                .smooth(1, 1)
-                .spawn();
-        c.sendActionBar(Component.text("Eating Chimichanga... (2 to throw, F to cancel)", NamedTextColor.GOLD));
+    private static void showInHand(Controller c) {
+        ItemStack held = c.getInventoryItem(CosmeticManager.SLOT_PRIMARY);
+        if (!MODEL.equals(held.getData(DataComponentTypes.ITEM_MODEL))) {
+            held.setData(DataComponentTypes.ITEM_MODEL, MODEL);
+        }
+        if (!Boolean.FALSE.equals(held.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
+            held.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, false);
+        }
+    }
+
+    private void holdTrigger(Hero hero) {
+        String status = GameConfigManager.getMessageString(eatTicksHeld > 0
+                ? "ability.redpool.chimichanga-eating"
+                : "ability.redpool.chimichanga-out");
+        // One tick of slack so the window cannot lapse between two refreshes.
+        long ms = (eatTicks - eatTicksHeld + 1) * Heroes.MS_PER_TICK;
+        hero.requireAbility(RedpoolPrimary.class).holdTrigger(status, ms);
     }
 
     private static Location mouthLocation(Controller c) {
@@ -208,49 +218,39 @@ public class Chimichanga extends BaseAbility {
         return eye.clone().add(forward.multiply(0.55)).add(0, -0.22, 0);
     }
 
-    private void tickEating(Hero hero) {
+    private void tickOut(Hero hero) {
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null || self.isDead() || hero.isRespawning() || NotDeadYet.isHeadless(hero)) {
-            cancelEating();
+        if (c.getEntity().isDead() || hero.isRespawning() || NotDeadYet.isHeadless(hero) || !isSelectedForm(hero)) {
+            putAwayUneaten(hero);
             return;
         }
-        if (!isSelectedForm(hero)) {
-            onFormDeselected(hero);
-            return;
-        }
+        showInHand(c);
 
-        eatTicksLeft--;
-        int elapsed = eatTicks - eatTicksLeft;
-        Location mouth = mouthLocation(c);
-        if (eatDisplay != null && eatDisplay.isValid()) {
-            float bob = (float) (Math.sin(elapsed * 0.9) * 0.04);
-            eatDisplay.teleport(AbstractDisplayBuilder.canonical(mouth.clone().add(0, bob, 0)));
-            Quaternionf rot = AbstractDisplayBuilder.yawRotation(c.getLocation().getYaw() + 180f);
-            AbstractDisplayBuilder.edit(eatDisplay,
-                    t -> new Transformation(t.getTranslation(), rot, t.getScale(), t.getRightRotation()));
-        }
-
-        if (elapsed % 4 == 0) {
-            self.getWorld().playSound(mouth, Sound.ENTITY_GENERIC_EAT, 0.7f, 1.0f);
-            self.getWorld().spawnParticle(Particle.ITEM, mouth, 4, 0.08, 0.08, 0.08, 0.05, burritoItem());
-            if (eatTicksLeft > 0) {
-                double secs = eatTicksLeft / 20.0;
-                c.sendActionBar(Component.text(String.format("Eating Chimichanga... %.1fs", secs), NamedTextColor.GOLD));
+        if (c.isUseHeld()) {
+            if (eatTicksHeld == 0) {
+                hero.getAttributes().addSpeedMultiplier(c, EAT_SLOW_KEY, eatMoveMult);
             }
+            eatTicksHeld++;
+            if (eatTicksHeld % 4 == 0) {
+                Location mouth = mouthLocation(c);
+                eatSound.play(mouth, c);
+                mouth.getWorld().spawnParticle(Particle.ITEM, mouth, 4, 0.08, 0.08, 0.08, 0.05, burritoItem());
+            }
+            if (eatTicksHeld >= eatTicks) {
+                finishEating(hero, c);
+                return;
+            }
+        } else if (eatTicksHeld > 0) {
+            stopChewing(hero);
         }
-
-        if (eatTicksLeft <= 0) {
-            finishEating(hero, c, self);
-        }
+        holdTrigger(hero);
     }
 
-    private void finishEating(Hero hero, Controller c, LivingEntity self) {
-        stopEatDisplay();
-        eating = false;
-        eatTicksLeft = 0;
+    private void finishEating(Hero hero, Controller c) {
+        putAway(hero);
         resolveCooldown(hero);
 
+        LivingEntity self = c.getEntity();
         AttributeInstance max = self.getAttribute(Attribute.MAX_HEALTH);
         double cap = max != null ? max.getValue() : self.getHealth();
         if (!self.isDead()) {
@@ -262,51 +262,65 @@ public class Chimichanga extends BaseAbility {
         Location at = self.getLocation().add(0, 1.2, 0);
         eatenSound.play(at, c);
         self.getWorld().spawnParticle(Particle.HEART, at.clone().add(0, 0.8, 0), 3, 0.3, 0.2, 0.3, 0);
-        c.sendActionBar(Component.text("Delicious. +" + (int) heal + " HP", NamedTextColor.GOLD));
+        c.sendActionBar(GameConfigManager.getMessage("ability.redpool.chimichanga-eaten",
+                Map.of("heal", String.valueOf((int) heal))));
     }
 
     private void throwIt(Hero hero) {
-        Controller c = hero.getController();
+        putAway(hero);
         resolveCooldown(hero);
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null) return;
+        Controller c = hero.getController();
         Location eye = c.getEyeLocation();
         Vector dir = eye.getDirection();
         if (dir.lengthSquared() < 1.0E-6) dir = new Vector(0, 0, 1);
         else dir = dir.normalize();
         traps.add(new Trap(hero, eye.clone().add(dir.clone().multiply(0.6)).add(0, -0.2, 0), dir.multiply(throwSpeed)));
-        self.swingMainHand();
+        c.swingMainHand();
         throwSound.play(eye, c);
     }
 
-    private void cancelEating() {
-        if (!eating) return;
-        eating = false;
-        eatTicksLeft = 0;
-        stopEatDisplay();
-        cancelDeferredCooldown();
+    /** Ends the chewing slow and resets eat progress (vanilla eating restarts when you let go). */
+    private void stopChewing(Hero hero) {
+        eatTicksHeld = 0;
+        Controller c = hero.getController();
+        if (c != null) hero.getAttributes().removeSpeedModifier(c, EAT_SLOW_KEY);
     }
 
-    private void stopEatDisplay() {
-        if (eatDisplay != null && eatDisplay.isValid()) {
-            eatDisplay.remove();
+    /** Back to the deagle: clears the held model, the chewing slow and the held trigger. */
+    private void putAway(Hero hero) {
+        if (!out) return;
+        out = false;
+        stopChewing(hero);
+        Controller c = hero.getController();
+        ItemStack held = c != null ? c.getInventoryItem(CosmeticManager.SLOT_PRIMARY) : null;
+        if (held != null) {
+            held.resetData(DataComponentTypes.ITEM_MODEL);
         }
-        eatDisplay = null;
+        RedpoolPrimary primary = hero.requireAbility(RedpoolPrimary.class);
+        primary.releaseTrigger();
+        TwinDeagles guns = primary.deagles();
+        if (guns != null) guns.resync();
+    }
+
+    /** Swapped to the katanas, ulted, died or left with it out: it goes away uneaten, no cooldown. */
+    void putAwayUneaten(Hero hero) {
+        if (!out) return;
+        putAway(hero);
+        cancelDeferredCooldown();
     }
 
     @Override
     public void onFormDeselected(Hero hero) {
-        cancelEating();
+        putAwayUneaten(hero);
     }
 
     @Override
     protected void onTick(Hero hero) {
-        Controller c = hero.getController();
-        if (eating) {
-            tickEating(hero);
+        if (out) {
+            tickOut(hero);
         }
-        if (fastLeft > 0 && --fastLeft == 0 && c != null) {
-            hero.getAttributes().removeSpeedModifier(c, FAST_KEY);
+        if (fastLeft > 0 && --fastLeft == 0) {
+            hero.getAttributes().removeSpeedModifier(hero.getController(), FAST_KEY);
         }
         Iterator<Trap> trapIt = traps.iterator();
         while (trapIt.hasNext()) {
@@ -325,7 +339,7 @@ public class Chimichanga extends BaseAbility {
 
     @Override
     public void onDeath(Hero hero) {
-        cancelEating();
+        putAwayUneaten(hero);
         super.onDeath(hero);
         fastLeft = -1;
         if (hero.getController() != null) {
@@ -335,7 +349,7 @@ public class Chimichanga extends BaseAbility {
 
     @Override
     public void onOwnerLost(Hero hero) {
-        cancelEating();
+        putAwayUneaten(hero);
         super.onOwnerLost(hero);
         fastLeft = -1;
         if (hero.getController() != null) {
@@ -347,8 +361,9 @@ public class Chimichanga extends BaseAbility {
     }
 
     private void applyGreasyFeet(LivingEntity victim) {
-        if (victim instanceof Player p) {
-            p.sendActionBar(Component.text("Greasy feet!", NamedTextColor.GOLD));
+        Hero victimHero = HeroManager.getHero(victim);
+        if (victimHero != null) {
+            victimHero.getController().sendActionBar(GameConfigManager.getMessage("ability.redpool.greasy-feet"));
         }
         greasyVictims.removeIf(g -> g.victim.getUniqueId().equals(victim.getUniqueId()));
         greasyVictims.add(new GreasyEffect(victim, victim.getWorld(), greasyTicks));
@@ -487,18 +502,15 @@ public class Chimichanga extends BaseAbility {
                 }
             }
             if (sat >= armTicks) {
-                Controller c = owner.getController();
-                LivingEntity self = c != null ? c.getEntity() : null;
-                if (self != null) {
-                    for (LivingEntity v : Hitbox.sphere(at.clone().add(0, 0.4, 0), triggerRadius)
-                            .exclude(self)
-                            .excludeTeammates(self)
-                            .filter(victim -> PracticeManager.isWithinPracticeBounds(owner, victim.getLocation()))
-                            .get()) {
-                        trigger(v);
-                        remove();
-                        return true;
-                    }
+                LivingEntity self = owner.getController().getEntity();
+                for (LivingEntity v : Hitbox.sphere(at.clone().add(0, 0.4, 0), triggerRadius)
+                        .exclude(self)
+                        .excludeTeammates(self)
+                        .filter(victim -> PracticeManager.isWithinPracticeBounds(owner, victim.getLocation()))
+                        .get()) {
+                    trigger(v);
+                    remove();
+                    return true;
                 }
             }
             if (sat >= trapTicks) {

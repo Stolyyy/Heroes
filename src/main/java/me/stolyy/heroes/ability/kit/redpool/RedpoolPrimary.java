@@ -24,8 +24,9 @@ import java.util.Optional;
 /**
  * Redpool's {@code SELECTED} primary slot ({@code type: redpoolprimary}), switching between
  * {@link TwinDeagles} ({@code deagles}) and {@link KatanaDash} ({@code katanas}) via generic
- * {@link me.stolyy.heroes.ability.template.FormSwap}. Manages dual-wield off-hand cosmetic sync
- * and prevents mid-ult stance swaps.
+ * {@link me.stolyy.heroes.ability.template.FormSwap}. Manages dual-wield off-hand cosmetic sync,
+ * refuses stance swaps mid-ult, and holds the trigger with a status line while the chimichanga is
+ * out ({@link #holdTrigger}).
  */
 @SuppressWarnings("UnstableApiUsage")
 public class RedpoolPrimary extends ProteanAbility {
@@ -36,6 +37,7 @@ public class RedpoolPrimary extends ProteanAbility {
     private final SoundEffect katanaSound;
     private final SoundEffect gunsSound;
     private int syncTicks;
+    private @Nullable String triggerHoldStatus;
 
     public RedpoolPrimary(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -63,6 +65,26 @@ public class RedpoolPrimary extends ProteanAbility {
                 .unbreakable(true)
                 .modelData(hero.getName(), katanaTexture, CosmeticManager.resolvedHeldSkin(hero))
                 .build();
+    }
+
+    /**
+     * Keeps the trigger dead for {@code ms} with {@code status} on the primary action bar: while
+     * this slot's cooldown is in its active window, CooldownManager replaces the cooldown bar with
+     * {@link #getActiveStatusText()} and the time left (Chimichanga's prompt and eat progress).
+     */
+    void holdTrigger(String status, long ms) {
+        triggerHoldStatus = status;
+        cooldown.start(ms);
+    }
+
+    void releaseTrigger() {
+        triggerHoldStatus = null;
+        cooldown.forceReady();
+    }
+
+    @Override
+    public String getActiveStatusText() {
+        return triggerHoldStatus;
     }
 
     @Override

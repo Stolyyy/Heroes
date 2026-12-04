@@ -16,6 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Base template for all abilities. Owns final {@link #execute}, {@link #canExecute}, and
@@ -127,8 +128,25 @@ public abstract class BaseAbility implements Ability {
         }
     }
 
+    /** The ability currently running {@link #execute} or {@link #tick}, or {@code null} outside ability execution. */
+    private static @Nullable BaseAbility current;
+
+    public static @Nullable BaseAbility current() {
+        return current;
+    }
+
     @Override
     public final boolean execute(Hero hero) {
+        BaseAbility previous = current;
+        current = this;
+        try {
+            return executeNow(hero);
+        } finally {
+            current = previous;
+        }
+    }
+
+    private boolean executeNow(Hero hero) {
         if (canRecast(hero)) return tryRecast(hero);
         if (!canExecute(hero)) return false;
         onCast(hero);
@@ -204,15 +222,21 @@ public abstract class BaseAbility implements Ability {
      */
     @Override
     public final void tick(Hero hero) {
-        if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
-            windupEndsAt = 0;
-            if (pendingCooldownStart) {
-                pendingCooldownStart = false;
-                cooldown.start(activeDurationFor(hero));
+        BaseAbility previous = current;
+        current = this;
+        try {
+            if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
+                windupEndsAt = 0;
+                if (pendingCooldownStart) {
+                    pendingCooldownStart = false;
+                    cooldown.start(activeDurationFor(hero));
+                }
+                perform(hero);
             }
-            perform(hero);
+            onTick(hero);
+        } finally {
+            current = previous;
         }
-        onTick(hero);
     }
 
     protected void onTick(Hero hero) {}

@@ -194,6 +194,19 @@ public class Jab {
         readyAtTick = tick + (int) Math.round(getCooldown() / 50.0);
     }
 
+    /** True when this jab is off cooldown and has not already landed on the current tick. */
+    public boolean isReady() {
+        int tick = Bukkit.getCurrentTick();
+        return tick >= readyAtTick && tick != lastLandedTick;
+    }
+
+    /** Consumes the jab cooldown for a landed punch on a non-living world target (e.g. a powder keg). */
+    public void consumeCooldown() {
+        lastAttemptTick = Bukkit.getCurrentTick();
+        startCooldown();
+        notifySwing();
+    }
+
     // Plays the miss sound at most once per cooldown, so spam-clicking does not machine-gun it.
     private void playSwingSound(Controller attacker, Player player) {
         int tick = Bukkit.getCurrentTick();

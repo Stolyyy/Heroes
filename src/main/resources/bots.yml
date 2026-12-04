@@ -12,6 +12,7 @@ disabled_heroes:
 - tinmanator # new hero (admin-only playtest)
 - flush # new hero (admin-only playtest)
 - redpool # new hero (admin-only playtest)
+- gravyjones # new hero (admin-only playtest)
 
 recovery:
   # Blocks above the nearest sampled stage point the bot aims for so it lands cleanly on stage.

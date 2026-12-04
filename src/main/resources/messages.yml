@@ -988,6 +988,12 @@ ability:
     quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
     thundershot-shot-left: "{shots} shot left"
     thundershot-shots-left: "{shots} shots left"
+  gravyjones:
+    no-kegs: "&cNo powder kegs left"
+    keg-charges: "&6Powder Kegs {pips}"
+    tentacle-left: "&#5EE6C8{count} tentacle left - ult key to raise one where you look"
+    tentacles-left: "&#5EE6C8{count} tentacles left - ult key to raise one where you look"
+    tentacles-all-up: "&#5EE6C8All tentacles up"
   monster-grab:
     armed: "&6Snatch armed — next jab grabs"
     armed-item-name: "&6{name} &e[ARMED]"

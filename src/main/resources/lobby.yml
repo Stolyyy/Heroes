@@ -416,6 +416,23 @@ heroes:
         skin: "Default"
       color: "150,12,22"
 
+  gravyjones:
+    name: "<color:#2e9b7a>Gravy Jones</color>"
+    hero: gravyjones
+    location:
+      world: world
+      x: 14.5
+      y: 0.5
+      z: 493.5
+      yaw: 80
+      pitch: 0
+    armor:
+      head:
+        hero: "GravyJones"
+        texture: "Head"
+        skin: "Default"
+      color: "40,50,65"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true

@@ -166,15 +166,16 @@ public class Projectile extends RangedAbility {
                     .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .checkWalls(!piercesWalls)
                     .pierce(piercesPlayers)
-                    .trackHits()
-                    .onHit((victim, loc) -> {
-                        lastHitDistance = distanceTraveled;
-                        impactLocation = loc;
-                        withActiveShot(shot, () -> {
-                            onHit(hero, victim, loc);
-                            onVictimHit(victim, loc);
-                        });
-                    });
+                    .attackDamage(shot.damage() != null ? shot.damage() : damage)
+                    .trackHits();
+            this.hitbox.onHit((victim, loc) -> {
+                lastHitDistance = distanceTraveled;
+                impactLocation = loc;
+                withActiveShot(shot, this.hitbox.hitHistory(), () -> {
+                    onHit(hero, victim, loc);
+                    onVictimHit(victim, loc);
+                });
+            });
         }
 
         protected int maxLifetimeTicks() { return maxLifetimeTicks; }
@@ -209,7 +210,7 @@ public class Projectile extends RangedAbility {
             Location prevLoc = currentLoc.clone();
             if (!move()) {
                 if (!expired) {
-                    withActiveShot(shot, () -> onExpire(hero, currentLoc));
+                    withActiveShot(shot, hitbox.hitHistory(), () -> onExpire(hero, currentLoc));
                     finish(prevLoc);
                 }
                 return true;
@@ -232,7 +233,7 @@ public class Projectile extends RangedAbility {
             }
 
             if (!returns && distanceTraveled > flightRange()) {
-                withActiveShot(shot, () -> onExpire(hero, currentLoc));
+                withActiveShot(shot, hitbox.hitHistory(), () -> onExpire(hero, currentLoc));
                 finish(prevLoc);
                 return true;
             }
@@ -321,7 +322,7 @@ public class Projectile extends RangedAbility {
                     currentLoc.setY(wallLoc.getY());
                     currentLoc.setZ(wallLoc.getZ());
                 } else {
-                    withActiveShot(shot, () -> onHitWall(hero, wallLoc));
+                    withActiveShot(shot, hitbox.hitHistory(), () -> onHitWall(hero, wallLoc));
                     if (returns && !returning) {
                         currentLoc.setX(wallLoc.getX());
                         currentLoc.setY(wallLoc.getY());

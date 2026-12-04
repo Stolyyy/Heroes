@@ -176,6 +176,7 @@ public class SpeedForceBarrage extends ActiveAbility {
                         .excludeTeammates(self)
                         .checkWalls(true)
                         .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                        .harmless()
                         .get().isEmpty();
             }
         }
@@ -222,6 +223,7 @@ public class SpeedForceBarrage extends ActiveAbility {
                 .excludeTeammates(self)
                 .checkWalls(true)
                 .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                .attackDamage(finisherDamage)
                 .get()) {
             hit(hero, victim).damage(finisherDamage).knockback(finisherKnockback)
                     .verticalKnockback(finisherVertical).direction(dir).execute();

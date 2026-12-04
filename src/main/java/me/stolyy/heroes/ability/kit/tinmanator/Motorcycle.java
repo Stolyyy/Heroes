@@ -292,6 +292,7 @@ public class Motorcycle extends BaseAbility {
                 .excludeTeammates(self)
                 .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
                 .checkWalls(true)
+                .attackDamage(damage * Math.min(1.0, speed / maxSpeed))
                 .get()) {
             if (hero.findAbility(ThroatGrab.class).map(g -> g.isHolding(victim)).orElse(false)) continue;
             Long last = hitHistory.get(victim.getUniqueId());

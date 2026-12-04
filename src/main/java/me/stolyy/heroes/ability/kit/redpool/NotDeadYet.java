@@ -538,6 +538,7 @@ public class NotDeadYet extends ActiveAbility {
                 .exclude(self)
                 .excludeTeammates(self)
                 .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                .attackDamage(regrowDamage * mult)
                 .get()) {
             hit(hero, victim)
                     .damage(regrowDamage * mult)

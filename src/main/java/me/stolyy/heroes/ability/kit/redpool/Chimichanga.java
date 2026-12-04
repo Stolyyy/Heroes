@@ -507,6 +507,7 @@ public class Chimichanga extends BaseAbility {
                         .exclude(self)
                         .excludeTeammates(self)
                         .filter(victim -> PracticeManager.isWithinPracticeBounds(owner, victim.getLocation()))
+                        .harmless()
                         .get()) {
                     trigger(v);
                     remove();

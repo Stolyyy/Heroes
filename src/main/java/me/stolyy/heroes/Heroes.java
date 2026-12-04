@@ -2,6 +2,7 @@ package me.stolyy.heroes;
 
 import me.stolyy.heroes.ability.AbilityRegistry;
 import me.stolyy.heroes.ability.kit.bug.CharmConfig;
+import me.stolyy.heroes.ability.kit.tinmanator.TinmanatorListener;
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.admin.BalanceCommand;
 import me.stolyy.heroes.command.admin.ForceEndCommand;
@@ -195,6 +196,7 @@ public final class Heroes extends JavaPlugin {
         PartyManager.clear();
         AutoSpectate.clear();
         SpawnProtection.clear();
+        TinmanatorListener.clear();
         BoardDisplay.despawnAll();
         if (memorialDisplays != null) memorialDisplays.despawn();
         if (skinMuseum != null) skinMuseum.despawn();

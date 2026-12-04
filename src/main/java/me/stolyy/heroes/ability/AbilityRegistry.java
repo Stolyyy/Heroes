@@ -23,6 +23,7 @@ import me.stolyy.heroes.ability.kit.shoop.*;
 import me.stolyy.heroes.ability.kit.skullfire.*;
 import me.stolyy.heroes.ability.kit.spooderman.*;
 import me.stolyy.heroes.ability.kit.tinman.*;
+import me.stolyy.heroes.ability.kit.tinmanator.*;
 import me.stolyy.heroes.ability.kit.voidcrawler.*;
 import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.ability.template.Cone;
@@ -183,6 +184,14 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("nukeseekingmissiles", NukeSeekingMissiles::new);
         HeroBuilder.registerAbility("overload", Overload::new);
 
+        // --- Tinmanator ---
+        HeroBuilder.registerAbility("termshotgun", TermShotgun::new);
+        HeroBuilder.registerAbility("shotgunreload", ShotgunReload::new);
+        HeroBuilder.registerAbility("throatgrab", ThroatGrab::new);
+        HeroBuilder.registerAbility("overclock", Overclock::new);
+        HeroBuilder.registerAbility("motorcycle", Motorcycle::new);
+        HeroBuilder.registerAbility("kamikazebike", KamikazeBike::new);
+
         // --- VoidCrawler ---
         HeroBuilder.registerAbility("voidteleboom", VoidTeleboom::new);
         HeroBuilder.registerAbility("voidshadowfury", VoidShadowFury::new);
@@ -201,5 +210,6 @@ public final class AbilityRegistry {
         GreenHoodListener.initialize();
         CrossboneListener.initialize();
         MonsterGrab.initialize();
+        TinmanatorListener.initialize();
     }
 }

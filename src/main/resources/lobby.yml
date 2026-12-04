@@ -365,6 +365,23 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
+  tinmanator:
+    name: "<color:#9aa0aa>Tinmanator</color>"
+    hero: tinmanator
+    location:
+      world: world
+      x: 13.5
+      y: 0.5
+      z: 491.5
+      yaw: 72
+      pitch: 0
+    armor:
+      head:
+        hero: "Tinmanator"
+        texture: "Head"
+        skin: "Default"
+      color: "25,22,22"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true

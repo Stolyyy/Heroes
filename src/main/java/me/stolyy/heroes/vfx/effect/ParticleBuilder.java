@@ -84,6 +84,12 @@ public class ParticleBuilder {
 
     // --- Data Types ---
 
+    /** Sets raw {@link Color} data for particles that take a Color directly (e.g. {@code FLASH}, {@code ENTITY_EFFECT}). */
+    public ParticleBuilder color(Color color) {
+        current().data = color;
+        return this;
+    }
+
     public ParticleBuilder color(Color color, float size) {
         current().data = new Particle.DustOptions(color, size);
         return this;

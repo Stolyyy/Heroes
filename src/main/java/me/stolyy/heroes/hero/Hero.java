@@ -411,6 +411,10 @@ public class Hero {
         primarySuppressedUntilTick = Bukkit.getCurrentTick() + ticks;
     }
 
+    public boolean isPrimarySuppressed() {
+        return Bukkit.getCurrentTick() < primarySuppressedUntilTick;
+    }
+
     public void usePrimary() {
         if (isRespawning()) return;
         // One-shot intercept (Clusterbuck arm-then-fire): the armed action REPLACES the
@@ -423,7 +427,7 @@ public class Hero {
             return;
         }
         if (status.blocks(StatusEffects.Restriction.ABILITIES)) return;
-        if (Bukkit.getCurrentTick() < primarySuppressedUntilTick) return;
+        if (isPrimarySuppressed()) return;
         if (primaryAbility != null && primaryAbility.execute(this)) triggerAbilityUse(primaryAbility);
     }
     public void useSecondary() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES) && secondaryAbility != null && secondaryAbility.execute(this)) triggerAbilityUse(secondaryAbility); }

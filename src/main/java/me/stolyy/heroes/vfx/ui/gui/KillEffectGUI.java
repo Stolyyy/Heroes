@@ -204,12 +204,14 @@ public class KillEffectGUI extends GUI {
         KillEffects.KillEffect effect = slotToEffect.get(slot);
         if (effect == null) return;
         if (event.isRightClick()) {
+            if (!KillEffects.canPreview(player)) {
+                playError();
+                return;
+            }
             GUIManager.close(player);
             String hero = KillEffects.tryPreviewInFront(player, effect, false);
             if (hero != null) {
                 player.sendActionBar(Component.text(effect.displayName() + " on " + hero, NamedTextColor.GRAY));
-            } else {
-                playError();
             }
             return;
         }

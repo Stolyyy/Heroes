@@ -337,22 +337,31 @@ public final class KillEffects {
     }
 
     /**
-     * Checks in-game restriction and preview cooldown before playing a preview 3 blocks in front of {@code player}.
-     * Sends an error message and returns {@code null} when blocked; otherwise returns the previewed hero's display name.
+     * Whether {@code player} may preview right now (not in a match, not on preview cooldown). Sends the refusal
+     * message and returns false when blocked; starts no cooldown.
      */
-    public static @Nullable String tryPreviewInFront(Player player, KillEffect effect, boolean air) {
+    public static boolean canPreview(Player player) {
         if (GameManager.isPlayerInGame(player)) {
             player.sendMessage(Component.text("You cannot preview kill effects during a match.", NamedTextColor.RED));
-            return null;
+            return false;
         }
         long now = System.currentTimeMillis();
         Long until = previewCooldowns.get(player.getUniqueId());
         if (until != null && now < until) {
             long secs = Math.max(1, (until - now + 999) / 1000);
             player.sendMessage(Component.text("Wait " + secs + "s before previewing another kill effect.", NamedTextColor.RED));
-            return null;
+            return false;
         }
-        previewCooldowns.put(player.getUniqueId(), now + PREVIEW_COOLDOWN_MS);
+        return true;
+    }
+
+    /**
+     * Checks {@link #canPreview} before playing a preview 3 blocks in front of {@code player} and starting the cooldown.
+     * Returns {@code null} when blocked; otherwise returns the previewed hero's display name.
+     */
+    public static @Nullable String tryPreviewInFront(Player player, KillEffect effect, boolean air) {
+        if (!canPreview(player)) return null;
+        previewCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + PREVIEW_COOLDOWN_MS);
         return previewInFront(player, effect, air);
     }
 

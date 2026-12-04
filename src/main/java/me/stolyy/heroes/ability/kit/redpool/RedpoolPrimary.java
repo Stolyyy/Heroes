@@ -66,11 +66,8 @@ public class RedpoolPrimary extends ProteanAbility {
     }
 
     @Override
-    protected BaseAbility selectFormIndex(Hero hero, int nextIndex) {
-        if (NotDeadYet.isBusy(hero) || Kebab.isBusy(hero)) {
-            return activeForm(hero);
-        }
-        return super.selectFormIndex(hero, nextIndex);
+    protected boolean canSwapForm(Hero hero) {
+        return !NotDeadYet.isBusy(hero) && !Kebab.isBusy(hero);
     }
 
     @Override

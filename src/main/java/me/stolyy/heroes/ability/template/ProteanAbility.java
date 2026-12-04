@@ -256,6 +256,15 @@ public class ProteanAbility extends CompositeAbility {
         return swapTicks > 0 && cooldown.isInUse();
     }
 
+    /**
+     * Checked by {@link FormSwap} before it cycles this slot. Return false to refuse the swap
+     * outright (no swap sound, message, swap cooldown, or ability use), e.g. while one of the
+     * hero's forms is mid-ult.
+     */
+    protected boolean canSwapForm(Hero hero) {
+        return true;
+    }
+
     /** Cycles the selected form by {@code delta} (+1 forward, -1 backward). Only valid for {@code SELECTED}. */
     public BaseAbility cycleForm(Hero hero, int delta) {
         if (selectMode != SelectMode.SELECTED) {

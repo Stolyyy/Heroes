@@ -968,6 +968,10 @@ ability:
     armed: "&6Snatch armed — next jab grabs"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
+  tinmanator:
+    out-of-fuel: "&cBike's out of fuel"
+    kamikaze-not-riding: "&cGet on the bike first"
+    throat-grab-holding: "&cHolding - {seconds}s"
 
 # /skin Command Messages
 skin:

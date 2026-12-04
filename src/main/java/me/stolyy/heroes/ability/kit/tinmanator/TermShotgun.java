@@ -138,7 +138,7 @@ public class TermShotgun extends BaseAbility {
 
     private void fire(Hero hero) {
         Controller controller = hero.getController();
-        if (shells <= 0 || controller == null || controller.getEntity() == null) return;
+        if (shells <= 0) return;
         setShells(shells - 1);
         sinceShot = 0;
         fireBuckshot(hero);
@@ -180,9 +180,7 @@ public class TermShotgun extends BaseAbility {
         if (emptyClickWait > 0) emptyClickWait--;
         if (pendingShot > 0 && --pendingShot == 0) {
             pendingShot = -1;
-            Controller c = hero.getController();
             if (!hero.isRespawning()
-                    && c != null && c.getEntity() != null
                     && !hero.status().blocks(StatusEffects.Restriction.ABILITIES)
                     && !hero.isPrimarySuppressed()) {
                 fire(hero);
@@ -198,7 +196,7 @@ public class TermShotgun extends BaseAbility {
         if (++loadProgress >= shellLoadTicks) {
             loadProgress = 0;
             setShells(shells + 1);
-            if (hero.getController() != null) shellSound.play(hero.getController().getLocation(), hero.getController());
+            shellSound.play(hero.getController().getLocation(), hero.getController());
             if (shells >= tubeSize) reloading = false;
         }
     }

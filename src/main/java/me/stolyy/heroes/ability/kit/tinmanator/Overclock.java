@@ -86,7 +86,6 @@ public class Overclock extends ActiveAbility {
     protected void onActiveTick(Hero hero) {
         activeTicks++;
         Controller c = hero.getController();
-        if (c == null) return;
         Location body = c.getLocation().add(0, 1.1, 0);
         if (activeTicks % 2 == 0) STEAM.spawn(body.clone().add(0, 0.6, 0));
         if (activeTicks % 3 == 0) HOT_SPARKS.spawn(body);
@@ -107,7 +106,6 @@ public class Overclock extends ActiveAbility {
     @Override
     protected void onActiveExpired(Hero hero) {
         Controller c = hero.getController();
-        if (c == null || c.getEntity() == null) return;
         LivingEntity self = c.getEntity();
         Location center = c.getLocation().add(0, 1, 0);
         BLAST_EMITTER.spawn(center);

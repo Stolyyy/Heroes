@@ -9,6 +9,7 @@ import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
@@ -17,8 +18,6 @@ import me.stolyy.heroes.vfx.effect.ModelRef;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.RideDisplay;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -39,9 +38,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Motorcycle (TICK passive). Hold Shift while grounded to ride: W throttles, S brakes, steer with
- * camera, Space hops. Runs on energy (fuel), rams enemies scaled by speed, and preserves momentum
- * on dismount.
+ * Motorcycle (TICK passive). Hold Shift to ride: W throttles, S brakes, steer with camera, Space
+ * hops. Mounting mid-air zeroes vertical speed and caps horizontal speed, so it doubles as recovery
+ * and a knockback cancel. Runs on energy (fuel), rams enemies scaled by speed, and preserves
+ * momentum on dismount.
  */
 public class Motorcycle extends BaseAbility {
     private static final double RIDER_WIDTH = 0.6;
@@ -145,18 +145,14 @@ public class Motorcycle extends BaseAbility {
     @Override
     protected void onTick(Hero hero) {
         Controller controller = hero.getController();
-        LivingEntity self = controller != null ? controller.getEntity() : null;
-        if (self == null) {
-            if (ride != null) dismount(hero, false);
-            return;
-        }
+        LivingEntity self = controller.getEntity();
         boolean holdingShift = holdingShift(self);
 
         if (ride == null) {
             if (!holdingShift || hero.isRespawning() || isStatusBlocked(hero, self)) return;
-            if (self.isInsideVehicle() || !WallDetection.isGrounded(self)) return;
+            if (self.isInsideVehicle()) return;
             if (hero.getEnergy().getCurrentEnergy() < mountMinEnergy) {
-                if (age++ % 20 == 0) controller.sendActionBar(Component.text("Bike's out of fuel", NamedTextColor.RED));
+                if (age++ % 20 == 0) controller.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.out-of-fuel"));
                 return;
             }
             mount(hero);
@@ -183,7 +179,9 @@ public class Motorcycle extends BaseAbility {
         }
         Vector look = at.getDirection().setY(0);
         if (look.lengthSquared() > 1.0E-6) heading = look.normalize();
-        Vector v = hero.getMeasuredVelocity().setY(0);
+        // Grounded: measured velocity carries a running start. Airborne: the entity velocity (which
+        // includes knockback) is flattened and capped, so mounting cancels launches and stops falls.
+        Vector v = (WallDetection.isGrounded(self) ? hero.getMeasuredVelocity() : self.getVelocity()).setY(0);
         speed = Math.min(maxSpeed, v.length());
         vy = 0;
         push = new Vector();
@@ -299,9 +297,11 @@ public class Motorcycle extends BaseAbility {
             Long last = hitHistory.get(victim.getUniqueId());
             if (last != null && now - last < hitGraceMs) continue;
             double mult = Math.min(1.0, speed / maxSpeed);
+            // Grace before hit(): hit() charges ult even when execute() then rejects the victim
+            // (spawn protection), so a rejected ram must not retry every tick.
+            hitHistory.put(victim.getUniqueId(), now);
             if (hit(hero, victim).damage(damage * mult).knockback(knockback * mult)
                     .direction(heading.clone().add(new Vector(0, 0.25, 0))).execute()) {
-                hitHistory.put(victim.getUniqueId(), now);
                 ramSound.play(victim.getLocation(), controller);
                 speed *= 0.7;
             }

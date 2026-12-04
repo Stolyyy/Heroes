@@ -8,14 +8,13 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
@@ -74,7 +73,7 @@ public class KamikazeBike extends BaseAbility {
     protected boolean canUse(Hero hero) {
         Motorcycle moto = hero.findAbility(Motorcycle.class).orElse(null);
         if (moto != null && moto.isRiding() && moto.bikeLocation() != null) return true;
-        hero.getController().sendActionBar(Component.text("Get on the bike first", NamedTextColor.RED));
+        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.tinmanator.kamikaze-not-riding"));
         return false;
     }
 
@@ -151,12 +150,7 @@ public class KamikazeBike extends BaseAbility {
         boolean tick(Hero hero) {
             age++;
             if (!display.isValid()) return true;
-            Controller controller = hero.getController();
-            LivingEntity self = controller != null ? controller.getEntity() : null;
-            if (self == null) {
-                display.remove();
-                return true;
-            }
+            LivingEntity self = hero.getController().getEntity();
 
             BikePhysics.Step step = BikePhysics.step(world, pos, dir, speed, vy, gravity, 0.45, 1.2);
             pos = step.pos();

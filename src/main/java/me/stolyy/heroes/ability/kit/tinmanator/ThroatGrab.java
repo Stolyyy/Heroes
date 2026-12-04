@@ -10,6 +10,7 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
@@ -17,8 +18,6 @@ import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ModelRef;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -29,6 +28,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
 
 /**
  * Throat Grab (SECONDARY, {@code cooldown_starts: RESOLVE}). Shoves a fist forward along aim;
@@ -123,8 +124,8 @@ public class ThroatGrab extends BaseAbility {
     protected void onTick(Hero hero) {
         if (state == State.NONE) return;
         Controller c = hero.getController();
-        LivingEntity self = c != null ? c.getEntity() : null;
-        if (self == null || hero.isRespawning()) {
+        LivingEntity self = c.getEntity();
+        if (hero.isRespawning()) {
             endNow(hero);
             return;
         }
@@ -231,7 +232,8 @@ public class ThroatGrab extends BaseAbility {
             AbstractDisplayBuilder.follow(fist, throat.clone().subtract(toThroat.clone().multiply(0.35)), knuckles(toThroat), 0);
         }
         if (age % 5 == 0) HOLD_SPARK.spawn(throat);
-        c.sendActionBar(Component.text(String.format("Holding - %.1fs", Math.max(0, holdTicks - age) / 20.0), NamedTextColor.RED));
+        c.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.throat-grab-holding",
+                Map.of("seconds", String.format("%.1f", Math.max(0, holdTicks - age) / 20.0))));
     }
 
     private void release(Hero hero, Controller c) {

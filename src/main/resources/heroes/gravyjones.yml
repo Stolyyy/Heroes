@@ -1,0 +1,290 @@
+name: GravyJones
+admin-only: true
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: RANGED
+  weight: 3.5 # FILL
+  speed: 0.19 # FILL - a slow, heavy captain
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: cannon
+    name: Cannon
+    description: Fire a heavy cannonball with a big drop. Hits hard - and knocks 1 HP off any powder keg it reaches.
+    cooldown: 1.5 # FILL
+    damage: 7
+    knockback: 2.4
+    radius: 0.6 # cannonball hit size
+    range: 96.0 # speed 1.6 x 60 ticks
+    speed: 1.6 # blocks per tick
+    gravity: 0.04 # drop per tick
+    keg_damage: 1
+    keg_hit_radius: 1.6 # barrel-only hit size: how close (blocks from the barrel surface) a cannonball must pass to set one off - enemies still use radius
+    visuals:
+      trail_spacing: 2
+      projectile_visual:
+        type: ITEM_DISPLAY
+        scale: 0.8
+        transform: FIXED
+        model:
+          hero: gravyjones
+          texture: cannonball
+      trail_visual:
+        type: PARTICLE
+        particle: SMOKE
+        count: 2
+        spread: 0.05
+        extra: 0.01
+      impact_visual:
+        type: PARTICLE
+        particles:
+        - particle: EXPLOSION
+          count: 1
+        - particle: LARGE_SMOKE
+          count: 6
+          spread: 0.2
+          extra: 0.02
+      fire_sound:
+        sound: entity.generic.explode
+        volume: 0.6
+        pitch: 1.6
+      hit_sound:
+        sound: entity.player.attack.strong
+      impact_sound:
+        sound: block.anvil.land
+        volume: 0.6
+        pitch: 0.6
+
+  secondary:
+    type: whirlpool
+    name: Whirlpool
+    description: Open a whirlpool that drags enemies and your powder kegs into it, then erupts as a geyser that launches everyone inside - you included.
+    cooldown: 9.0 # FILL
+    range: 22.0
+    pool_radius: 5.0
+    pull_duration: 1.5 # seconds of dragging before the geyser
+    pull_strength: 0.28 # how hard enemies are dragged in
+    keg_pull_speed: 0.12 # blocks per tick kegs slide in
+    geyser_height: 9.0
+    damage: 5.0 # geyser damage
+    knockback: 0.6
+    geyser_vertical_knockback: 1.6 # the launch
+    geyser_keg_damage: 2
+    self_launch: 1.6 # Gravy's own launch when he stands in it
+    visuals:
+      open_sound:
+        sound: block.bubble_column.whirlpool_inside
+        volume: 2.0
+      swirl_sound:
+        sound: block.bubble_column.whirlpool_ambient
+        volume: 2.0
+      geyser_sound:
+        sounds:
+        - sound: entity.player.splash.high_speed
+          volume: 2.0
+        - sound: block.bubble_column.upwards_inside
+          volume: 2.0
+
+  smash:
+    type: kraken
+    name: Let Loose the Kraken
+    description: A giant tentacle bursts out of the ground where you're looking - press the ult key again to raise another wherever you look, up to 3. Each one grabs nearby enemies, lifts them high and slams them into the ground, and anyone further away gets a powder keg lobbed at them - it blows if it hits them, and lands as one of your kegs if it doesn't.
+    cooldown: 90.0 # FILL
+    active_duration: 10 # seconds the Kraken stays up - tentacles you haven't raised by then are lost
+    range: 25.0 # how far away you can raise one (where your aim hits the ground)
+    tentacles: 3 # per ult - the first comes up when you cast it, the rest on each ult key press
+    place_interval: 0.25 # seconds between raising tentacles
+    length: 8.0 # tentacle length (also how far each one reaches to grab)
+    rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
+    reach_time: 1.2 # seconds a tentacle chases someone before giving up
+    grab_radius: 1.4 # how close the tip has to get to grab
+    lift_time: 0.7 # seconds it holds them up before the slam
+    recover_time: 0.8 # seconds before it hunts again after a slam or a throw
+    grab_damage: 2.0
+    slam_damage: 9.0
+    slam_knockback: 2.0
+    slam_vertical_knockback: 0.8
+    slam_splash_radius: 2.5 # others near the slam take part of it
+    body_width: 1.1 # how close you have to be to a tentacle's body to get swiped
+    swipe_damage: 2.0
+    swipe_knockback: 1.4
+    swipe_grace: 0.8 # seconds before the same tentacle can swipe the same enemy again
+    status:
+      id: grabbed
+      block_move: true
+      block_jump: true
+      block_abilities: true
+      block_jab: true
+    # Powder kegs - a tentacle with nobody to grab throws one at anyone further away
+    barrel_throw: true
+    barrel_range: 22.0 # how far from the tentacle it'll throw
+    barrel_speed: 0.9 # blocks per tick sideways in flight (further throws take longer)
+    barrel_interval: 3.0 # seconds between throws, per tentacle
+    barrel_windup: 0.5 # seconds rearing back with the keg before it throws
+    barrel_hp: 1 # a keg that lands has this much HP - 1 means any hit sets it off
+    barrel_explode_on_contact: false # hitting someone doesn't set it off - it just lands as a 1 HP keg
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.elder_guardian.curse
+          pitch: 0.5
+          volume: 3.0
+        - sound: entity.ravager.roar
+          pitch: 0.4
+          volume: 3.0
+        scope: GLOBAL
+      emerge_sound:
+        sounds:
+        - sound: entity.warden.emerge
+          pitch: 1.0
+          volume: 2.0
+        - sound: entity.player.splash.high_speed
+          pitch: 0.6
+          volume: 2.0
+      grab_sound:
+        sounds:
+        - sound: entity.squid.squirt
+          pitch: 0.6
+        - sound: entity.fishing_bobber.retrieve
+          pitch: 0.5
+      slam_sound:
+        sounds:
+        - sound: entity.generic.explode
+          pitch: 0.8
+          volume: 1.5
+        - sound: entity.player.splash.high_speed
+          pitch: 0.7
+          volume: 1.5
+      sink_sound:
+        sound: entity.warden.dig
+        pitch: 1.0
+        volume: 2.0
+      barrel_sound: # a keg thrown
+        sounds:
+        - sound: entity.player.attack.sweep
+          pitch: 0.5
+        - sound: entity.squid.squirt
+          pitch: 0.8
+
+  passives:
+  - type: flintlock
+    name: Flintlock
+    description: Press Q for an instant pistol shot. Light damage to enemies - its real job is setting off your powder kegs from range.
+    activation: DROP # Q key
+    cooldown: 3 # FILL
+    range: 40.0
+    radius: 0.2
+    damage: 2.0
+    knockback: 0.5
+    keg_damage: 1
+    air_keg_damage: 7 # a keg shot in mid-air blows instantly for this much (0 if just thrown or right next to you - a barrel jump)
+    visuals:
+      trail_spacing: 0.5
+      trail_visual:
+        type: PARTICLE
+        particle: SMOKE
+        count: 1
+        spread: 0.01
+        extra: 0.0
+      fire_sound:
+        sounds:
+        - sound: entity.firework_rocket.blast
+          pitch: 0.6
+        - sound: item.crossbow.shoot
+          pitch: 0.7
+      hit_sound:
+        sound: entity.arrow.hit_player
+        scope: PLAYER
+  - type: powderkegs
+    name: Powder Kegs
+    description: Sneak to throw an explosive barrel (holds 3). Barrels decay from 3 HP to 1. Hit one to 0 to blow it up - every other barrel chains. Shoot one in mid-air and it blows instantly. Blasts launch you too.
+    activation: SNEAK
+    cooldown: 0.4 # between throws
+    max_charges: 3
+    recharge: 6.0 # seconds per keg regained
+    throw_speed: 1.4
+    throw_lift: 0.2
+    throw_gravity: 0.05
+    decay_interval: 1 # seconds per HP lost (3 -> 1)
+    keg_lifetime: 30.0 # an untouched keg fizzles after this long
+    explosion_radius: 4.0
+    explosion_damage: 10 # FILL
+    explosion_knockback: 2.2 # FILL
+    explosion_vertical_knockback: 0.8
+    self_launch: 1.2 # barrel jump: your own blasts launch you (0 = off)
+    self_launch_radius: 4.0
+    chain_delay_ticks: 4 # ticks between barrels in a chain
+    recovery_pop_ticks: 10 # a keg shot mid-air within this many ticks of being thrown is a barrel jump: launches you, hurts nobody
+    close_pop_range: 4.0 # same for a keg shot mid-air this close to you (blocks)
+    enemy_punch_damage: 0.5 # an enemy jab chips a keg on the ground this much (spammy abilities do 0.1, dashes 1 - see keg_break_damage)
+    keg_scale: 2.0 # barrel size on the ground
+    # Barrel model measurements per 1.0 scale (the smash:block/tnt model) - change these if you swap the model.
+    keg_model_bottom: 0.464 # how far the model hangs below its display origin
+    keg_model_height: 1.031
+    keg_model_width: 0.72
+    visuals:
+      keg_model:
+        hero: gravyjones
+        texture: keg
+      throw_sound:
+        sound: entity.snowball.throw
+        pitch: 0.5
+      land_sound:
+        sound: block.wood.place
+      explode_sound:
+        sound: entity.generic.explode
+        volume: 2.0
+      pop_sound:
+        sound: block.wood.break
+      chain_sound:
+        sound: entity.tnt.primed
+
+skins:
+  default: # Captain's coat
+    armor:
+      chest: 40,50,65
+      legs: 70,55,40
+      boots: 25,20,20
+  masterskin: # Drowned
+    armor:
+      chest: 60,120,110
+      legs: 40,80,75
+      boots: 25,45,45
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 12.0 # FILL
+  can_double_jump: true
+  far_distance: 25 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 20.0 # FILL
+    secondary: 18.0 # FILL
+    smash: 20.0 # FILL

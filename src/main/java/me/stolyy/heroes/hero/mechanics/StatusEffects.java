@@ -421,6 +421,32 @@ public final class StatusEffects {
         return false;
     }
 
+    /** Removes any active effect applied by {@code source} from {@code victim} without firing {@code onExpire}. */
+    public static void removeFrom(LivingEntity victim, Object source) {
+        Objects.requireNonNull(victim, "victim must not be null");
+        Objects.requireNonNull(source, "source must not be null");
+        Hero hero = HeroManager.getHero(victim);
+        if (hero != null) {
+            hero.status().removeFrom(hero, source);
+            return;
+        }
+        List<ActiveEffect> list = NON_HERO_EFFECTS.get(victim.getUniqueId());
+        if (list == null) return;
+        List<ActiveEffect> removed = extractMatching(list, e -> e.source == source);
+        if (!removed.isEmpty()) {
+            if (victim.isValid()) {
+                syncNonHeroHold(victim, list);
+                if (!victim.isDead()) {
+                    Location loc = victim.getLocation();
+                    for (ActiveEffect e : removed) {
+                        playEndFeedback(loc, null, e);
+                    }
+                }
+            }
+            if (list.isEmpty()) NON_HERO_EFFECTS.remove(victim.getUniqueId());
+        }
+    }
+
     /** Removes every active effect applied by {@code source} across all victims without firing {@code onExpire}. */
     public static void removeAllFrom(Object source) {
         for (Hero hero : new ArrayList<>(ACTIVE_HEROES)) {

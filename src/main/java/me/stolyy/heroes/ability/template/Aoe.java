@@ -17,6 +17,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /**
@@ -93,6 +95,19 @@ public class Aoe {
                          @Nullable LivingEntity excludeVictim,
                          double fallbackDamage, double fallbackKnockback,
                          @Nullable BiConsumer<LivingEntity, Location> onHitCallback) {
+        detonate(rawCenter, trajectory, attacker, excludeVictim, fallbackDamage, fallbackKnockback, onHitCallback, null);
+    }
+
+    /**
+     * Detonates an AoE explosion at the given center location, optionally sharing a world-target
+     * deduplication history with the triggering shot so projectiles/hitscans with an AoE do not
+     * double-chip the same destructible target.
+     */
+    public void detonate(Location rawCenter, @Nullable Vector trajectory, Hero attacker,
+                         @Nullable LivingEntity excludeVictim,
+                         double fallbackDamage, double fallbackKnockback,
+                         @Nullable BiConsumer<LivingEntity, Location> onHitCallback,
+                         @Nullable Map<UUID, Long> worldTargetHistory) {
 
         Location center = resolveCenter(rawCenter, trajectory, attacker);
         PracticeArena arena = PracticeManager.practiceArenaOf(attacker);
@@ -115,6 +130,13 @@ public class Aoe {
                 .filter(target -> arena == null || arena.contains(target.getLocation()))
                 .checkWalls(!piercesWalls)
                 .pierce(true);
+
+        if (sourceAbility instanceof BaseAbility base) {
+            hitbox.source(base);
+        }
+        if (worldTargetHistory != null) {
+            hitbox.shareWorldTargetHistory(worldTargetHistory);
+        }
 
         if (excludeVictim != null) {
             hitbox = hitbox.exclude(excludeVictim);

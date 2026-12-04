@@ -60,6 +60,7 @@ public abstract class RangedAbility extends BaseAbility {
 
     protected final Map<UUID, Long> persistentHitHistory = new HashMap<>();
     private @Nullable ShotParams activeShot;
+    private @Nullable Map<UUID, Long> activeWorldTargetHistory;
 
     /**
      * For Hitscan: distance step (blocks) between trail particle emissions along the shot line.
@@ -197,12 +198,19 @@ public abstract class RangedAbility extends BaseAbility {
     }
 
     protected void withActiveShot(@Nullable ShotParams shot, Runnable action) {
+        withActiveShot(shot, activeWorldTargetHistory, action);
+    }
+
+    protected void withActiveShot(@Nullable ShotParams shot, @Nullable Map<UUID, Long> worldTargetHistory, Runnable action) {
         ShotParams previous = this.activeShot;
+        Map<UUID, Long> previousHistory = this.activeWorldTargetHistory;
         this.activeShot = shot;
+        this.activeWorldTargetHistory = worldTargetHistory;
         try {
             action.run();
         } finally {
             this.activeShot = previous;
+            this.activeWorldTargetHistory = previousHistory;
         }
     }
 
@@ -254,7 +262,7 @@ public abstract class RangedAbility extends BaseAbility {
         if (aoe != null) {
             double fallbackDmg = (activeShot != null && activeShot.damage() != null) ? activeShot.damage() : damage;
             double fallbackKb = (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
-            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb);
+            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb, null, activeWorldTargetHistory);
         }
     }
 

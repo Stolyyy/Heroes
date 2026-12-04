@@ -2,6 +2,7 @@ package me.stolyy.heroes;
 
 import me.stolyy.heroes.ability.AbilityRegistry;
 import me.stolyy.heroes.ability.kit.bug.CharmConfig;
+import me.stolyy.heroes.ability.kit.gravyjones.GravyListener;
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.admin.BalanceCommand;
 import me.stolyy.heroes.command.admin.ForceEndCommand;
@@ -53,6 +54,7 @@ import me.stolyy.heroes.listener.PlayerLeaveListener;
 import me.stolyy.heroes.npc.NpcConfig;
 import me.stolyy.heroes.npc.NpcManager;
 import me.stolyy.heroes.party.PartyManager;
+import me.stolyy.heroes.physics.HitboxTargets;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.ProgressionConfig;
@@ -205,6 +207,8 @@ public final class Heroes extends JavaPlugin {
         HeroConfig.clear();
         CosmeticManager.clearPreviews();
         BloodTrail.clear();
+        GravyListener.clear();
+        HitboxTargets.clear();
         AbstractDisplayBuilder.sweepOrphans();
         Bukkit.getScheduler().cancelTasks(this);
         getLogger().info("Heroes plugin has been disabled!");

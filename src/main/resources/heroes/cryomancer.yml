@@ -21,6 +21,7 @@ energy:
 abilities:
   primary:
     type: cryomancerfrostbolt
+    keg_break_damage: 0.5 # chips an enemy Gravy Jones powder keg on the ground
     name: Frostbolt
     description: Fire an icy bolt that explodes on impact and chills enemies.
     cooldown: 1.4
@@ -59,6 +60,7 @@ abilities:
   secondary:
     type: cone
     name: Frostbreath
+    keg_break_damage: 1 # chips an enemy Gravy Jones powder keg on the ground
     description: Unleash a sweeping cone of frost in front of you.
     cooldown: 6.0
     damage: 7.5

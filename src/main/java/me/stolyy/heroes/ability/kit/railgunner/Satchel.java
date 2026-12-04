@@ -47,6 +47,16 @@ public class Satchel extends Projectile {
     }
 
     @Override
+    protected ProjectileInstance createInstance(Hero hero, Location start, ShotParams shot) {
+        return new ProjectileInstance(hero, start, shot) {
+            {
+                // Unarmed satchel flight only plants the charge; only detonation deals break damage.
+                this.hitbox.source(null);
+            }
+        };
+    }
+
+    @Override
     protected Location getStartLocation(Hero hero) {
         Location eye = hero.getController().getEyeLocation();
         if (spawnOffset <= 0) return eye;
@@ -173,6 +183,7 @@ public class Satchel extends Projectile {
         hitSound.play(hero.getController().getLocation(), hero.getController());
 
         Hitbox.sphere(center, explosionRadius)
+                .caster(hero.getController().getEntity())
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                 .onHit((victim) -> {
                     boolean isEnemy = GameManager.canTarget(hero.getController().getEntity(), victim);

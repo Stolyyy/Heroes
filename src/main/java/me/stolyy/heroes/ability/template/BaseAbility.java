@@ -16,6 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Base template for all abilities. Owns final {@link #execute}, {@link #canExecute}, and
@@ -51,6 +52,7 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
+    protected double kegBreakDamage;
     private final SoundEffect windupSound;
     private final VisualEffect windupVisual;
 
@@ -107,6 +109,7 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
+        this.kegBreakDamage = Configs.orTemplate(this.config, "keg_break_damage", "ability.keg_break_damage");
         this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
         this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
@@ -127,8 +130,30 @@ public abstract class BaseAbility implements Ability {
         }
     }
 
+    /** The ability currently running {@link #execute} or {@link #tick}, or {@code null} outside ability execution. */
+    private static @Nullable BaseAbility current;
+
+    public static @Nullable BaseAbility current() {
+        return current;
+    }
+
+    /** Damage dealt to enemy destructible world targets when this ability's attack hitbox strikes them. */
+    public double kegBreakDamage(Hero hero) {
+        return kegBreakDamage;
+    }
+
     @Override
     public final boolean execute(Hero hero) {
+        BaseAbility previous = current;
+        current = this;
+        try {
+            return executeNow(hero);
+        } finally {
+            current = previous;
+        }
+    }
+
+    private boolean executeNow(Hero hero) {
         if (canRecast(hero)) return tryRecast(hero);
         if (!canExecute(hero)) return false;
         onCast(hero);
@@ -204,15 +229,21 @@ public abstract class BaseAbility implements Ability {
      */
     @Override
     public final void tick(Hero hero) {
-        if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
-            windupEndsAt = 0;
-            if (pendingCooldownStart) {
-                pendingCooldownStart = false;
-                cooldown.start(activeDurationFor(hero));
+        BaseAbility previous = current;
+        current = this;
+        try {
+            if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
+                windupEndsAt = 0;
+                if (pendingCooldownStart) {
+                    pendingCooldownStart = false;
+                    cooldown.start(activeDurationFor(hero));
+                }
+                perform(hero);
             }
-            perform(hero);
+            onTick(hero);
+        } finally {
+            current = previous;
         }
-        onTick(hero);
     }
 
     protected void onTick(Hero hero) {}

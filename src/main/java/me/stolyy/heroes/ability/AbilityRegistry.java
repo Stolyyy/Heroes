@@ -9,6 +9,7 @@ import me.stolyy.heroes.ability.kit.cakemonster.*;
 import me.stolyy.heroes.ability.kit.charkole.*;
 import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
+import me.stolyy.heroes.ability.kit.gravyjones.*;
 import me.stolyy.heroes.ability.kit.greenhood.*;
 import me.stolyy.heroes.ability.kit.mrmonster.*;
 import me.stolyy.heroes.ability.kit.karakot.*;
@@ -108,6 +109,13 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("cryomancertimewarp", CryomancerTimeWarp::new);
         HeroBuilder.registerAbility("cryomancerfrostaura", CryomancerFrostAura::new);
 
+        // --- Gravy Jones ---
+        HeroBuilder.registerAbility("cannon", Cannon::new);
+        HeroBuilder.registerAbility("whirlpool", Whirlpool::new);
+        HeroBuilder.registerAbility("kraken", Kraken::new);
+        HeroBuilder.registerAbility("flintlock", Flintlock::new);
+        HeroBuilder.registerAbility("powderkegs", PowderKegs::new);
+
         // --- Green Hood ---
         HeroBuilder.registerAbility("arrow", GreenHoodBow::new);
         HeroBuilder.registerAbility("ballista", Ballista::new);
@@ -201,5 +209,6 @@ public final class AbilityRegistry {
         GreenHoodListener.initialize();
         CrossboneListener.initialize();
         MonsterGrab.initialize();
+        GravyListener.initialize();
     }
 }

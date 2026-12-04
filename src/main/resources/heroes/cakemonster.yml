@@ -93,6 +93,7 @@ abilities:
   secondary:
     type: projectile
     name: Regurgicake
+    keg_break_damage: 0.25 # chips an enemy Gravy Jones powder keg on the ground
     description: Spew a rapid spread of flying cakes in front of you.
     cooldown: 5.5
     damage: 2.0

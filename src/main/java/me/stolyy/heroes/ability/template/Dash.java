@@ -65,6 +65,7 @@ public class Dash extends BaseAbility {
         this.dashVisual = VisualEffect.optional(this.config, "visuals.dash_visual");
         this.trailVisual = VisualEffect.optional(this.config, "visuals.trail_visual");
         this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
+        this.kegBreakDamage = Configs.orTemplate(this.config, "keg_break_damage", "dash.keg_break_damage");
     }
 
     @Override

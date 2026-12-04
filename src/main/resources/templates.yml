@@ -15,6 +15,7 @@ ability:
   cooldown_starts: CAST    # CAST | RESOLVE (when cooldown begins for deferred-cooldown kits)
   miss_cooldown: -1.0      # seconds applied by resolveMissCooldown() (< 0 = use full cooldown)
   charge_on_primary_hit: false
+  keg_break_damage: 0.1    # chip damage dealt to enemy destructible world targets (e.g. powder kegs)
   ult_charge_ms:           # SMASH cooldown removed per hit, by hero type and hit kind
     melee_jab: 3000
     hybrid_jab: 1000
@@ -71,6 +72,7 @@ dash:
   exit_velocity_factor: 0.0   # fraction of the dash velocity kept when it ends (0 = dead stop)
   vertical_knockback: 0.0
   kb_reverse: false
+  keg_break_damage: 1.0    # dashes deal heavier chip damage to destructible world targets
 
 shockwave:
   height: 2.0

@@ -37,7 +37,7 @@ import java.util.concurrent.ThreadLocalRandom;
 final class ModelKillEffects {
     private ModelKillEffects() {}
 
-    /** Per tick (0-indexed): the particles, and what the body does (return false when the body's gone). */
+    /** Per tick (1-indexed, as {@link KillFx#loop} counts): the particles, and what the body does (return false when the body's gone). */
     private interface Fx { void at(World w, Location feet, int tick); }
 
     /** The model playing for the effect whose particles are being drawn right now (all on the main thread). */
@@ -66,9 +66,9 @@ final class ModelKillEffects {
                         new Track(new double[]{0, .95, 1.65, 1.9, 2.2, 2.4, 2.5}, new double[]{0, 2.3, 6.3, 15.2, 11.6, -34.8, -68.8}, 50).spin(19, 44, 87)),
                 // ---- Vanilla Volume 5
                 new Ec("constellation", "Constellation", "constellation", ModelKillEffects::constellation,
-                        new Track(new double[]{0, .35, .5}, new double[]{0, -4, 0}, 11), 1f, 47),
+                        new Track(new double[]{0, .35, .5}, new double[]{0, -4, 0}, 11), 1f, 46),
                 // fog: blown up so the clouds swallow them whole; they're gone by the time it drifts off (1.5s on)
-                new Ec("fogenvelop", "Fog Envelop", "fog_envelop", ModelKillEffects::none, new Track(new double[]{0}, new double[]{0}, 30), 1.9f, 31),
+                new Ec("fogenvelop", "Fog Envelop", "fog_envelop", ModelKillEffects::none, new Track(new double[]{0}, new double[]{0}, 30), 1.9f, 30),
                 new Ec("jadecrystallize", "Jade Crystallize", "jade_crystallize", ModelKillEffects::jade, ModelKillEffects::statue),
                 new Ec("northstarrecalls", "Lights Out", "northstar_recalls", ModelKillEffects::northstar, new Track(new double[]{0}, new double[]{0}, 4)),
                 new Ec("prismaticlight", "Prismatic Light", "prismatic_light", ModelKillEffects::none,
@@ -91,7 +91,7 @@ final class ModelKillEffects {
         private final int minTicks;
 
         Ec(String id, String name, String sound, Fx fx, BodyAct body) {
-            this(id, name, sound, fx, body, 1f, 31);
+            this(id, name, sound, fx, body, 1f, 30);
         }
 
         Ec(String id, String name, String sound, Fx fx, BodyAct body, float scale, int minTicks) {
@@ -125,12 +125,11 @@ final class ModelKillEffects {
                 if (stand.isValid()) stand.remove();
             };
             KillFx.loop(w, tick -> {
-                int t = tick - 1;
                 model = pb;
                 try {
-                    fx.at(w, feet, t);
+                    fx.at(w, feet, tick);
                     if (!bodyGone[0]) {
-                        if (!stand.isValid() || !body.at(stand, feet, t)) {
+                        if (!stand.isValid() || !body.at(stand, feet, tick)) {
                             bodyGone[0] = true;
                             Track.cleanup(standId);
                             if (stand.isValid()) stand.remove();
@@ -221,7 +220,7 @@ final class ModelKillEffects {
     }
 
     private static void knockout(World w, Location feet, int t) {
-        if (t == 0) w.spawnParticle(Particle.EXPLOSION, feet.clone().add(0, 1, 0), 1, 0, 0, 0, 0);
+        if (t == 1) w.spawnParticle(Particle.EXPLOSION, feet.clone().add(0, 1, 0), 1, 0, 0, 0, 0);
     }
 
     // ---- Vanilla Volume 5 particles (some fire from a moving part of the model)
@@ -232,11 +231,11 @@ final class ModelKillEffects {
     }
 
     private static void jade(World w, Location feet, int t) {
-        if (t == 0) w.spawnParticle(Particle.BLOCK, mid(feet), 100, 0.25, 0.5, 0.25, 0, Material.OXIDIZED_COPPER.createBlockData());
+        if (t == 1) w.spawnParticle(Particle.BLOCK, mid(feet), 100, 0.25, 0.5, 0.25, 0, Material.OXIDIZED_COPPER.createBlockData());
     }
 
     private static void northstar(World w, Location feet, int t) {
-        if (t == 0) w.spawnParticle(Particle.FLASH, feet.clone().add(0, 1.5, 0), 2, 0, 0, 0, 0, Color.WHITE);
+        if (t == 1) w.spawnParticle(Particle.FLASH, feet.clone().add(0, 1.5, 0), 2, 0, 0, 0, 0, Color.WHITE);
         if (t == 4 || t == 5) {
             w.spawnParticle(Particle.END_ROD, feet.clone().add(0, 1.75, 0), 20, 0.25, 0.25, 0.25, 0.3);
             w.spawnParticle(Particle.WHITE_ASH, feet.clone().add(0, 1.75, 0), 40, 0.25, 0.25, 0.25, 0.3);
@@ -489,7 +488,7 @@ final class ModelKillEffects {
 
     /** Feather Scatter: they're thrown up a little, swelling - and burst into feathers (0.15s). */
     private static boolean swellPop(ArmorStand b, Location feet, int t) {
-        if (t == 0) {
+        if (t == 1) {
             b.setHeadPose(new EulerAngle(Math.toRadians(-25), 0, 0));
             b.setRightArmPose(new EulerAngle(Math.toRadians(-130), 0, Math.toRadians(40)));
             b.setLeftArmPose(new EulerAngle(Math.toRadians(-130), 0, Math.toRadians(-40)));

@@ -154,6 +154,7 @@ public class Kebab extends ActiveAbility {
                     .exclude(me)
                     .excludeTeammates(me)
                     .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
+                    .attackDamage(skewerDamage)
                     .get()) {
                 if (skewered.size() >= maxSkewered) break;
                 if (!v.isValid() || v.isDead() || !v.getWorld().equals(w) || skewered.contains(v)) continue;

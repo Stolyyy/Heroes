@@ -183,6 +183,7 @@ public class KamikazeBike extends BaseAbility {
                             .excludeTeammates(self)
                             .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
                             .checkWalls(true)
+                            .harmless()
                             .get().isEmpty();
             if (!touched && !step.blocked() && age < maxTicks) return false;
 

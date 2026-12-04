@@ -92,6 +92,7 @@ public class LightningRun extends ActiveAbility {
                 .excludeTeammates(self)
                 .checkWalls(true)
                 .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                .harmless()
                 .get()) {
             if (Math.abs(e.getLocation().getY() - self.getLocation().getY()) > verticalRange) continue;
             double d = e.getLocation().distanceSquared(self.getLocation());

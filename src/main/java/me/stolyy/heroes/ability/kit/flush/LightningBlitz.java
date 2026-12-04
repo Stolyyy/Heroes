@@ -517,6 +517,7 @@ public class LightningBlitz extends Dash {
                     .excludeTeammates(self)
                     .checkWalls(true)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                    .attackDamage(boltDamage * damageMult)
                     .get()) {
                 if (!hit.add(victim.getUniqueId())) continue;
                 hit(hero, victim).damage(boltDamage * damageMult).knockback(boltKnockback).direction(dir).execute();

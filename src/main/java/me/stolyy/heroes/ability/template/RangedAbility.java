@@ -3,6 +3,7 @@ package me.stolyy.heroes.ability.template;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -59,6 +60,7 @@ public abstract class RangedAbility extends BaseAbility {
 
     protected final Map<UUID, Long> persistentHitHistory = new HashMap<>();
     private @Nullable ShotParams activeShot;
+    private @Nullable Map<UUID, Long> activeWorldTargetHistory;
 
     /**
      * For Hitscan: distance step (blocks) between trail particle emissions along the shot line.
@@ -71,9 +73,10 @@ public abstract class RangedAbility extends BaseAbility {
     /** When true, projectile trail emissions live as long as the projectile lives, then despawn together. */
     protected boolean trailPersists;
 
-    protected SoundEffect fireSound, hitSound, wallSound;
+    protected SoundEffect activationSound, fireSound, hitSound, wallSound;
     protected VisualEffect trailVisual, hitVisual, wallVisual;
     protected @Nullable Aoe aoe;
+    protected final @Nullable StatusEffects.Spec hitStatus;
 
     /**
      * Set by subclasses before invoking {@link #onHit(Hero, LivingEntity, Location)}
@@ -109,6 +112,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.trailSpacingDistance = Configs.orTemplate(this.config, "visuals.trail_spacing_distance", "ranged.trail_spacing_distance");
         this.trailPersists = Configs.orTemplateBoolean(this.config, "visuals.trail_persists", "ranged.trail_persists");
 
+        this.activationSound = SoundEffect.optional(this.config, "visuals.activation_sound");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
         this.wallSound = SoundEffect.optional(this.config, "visuals.wall_sound");
@@ -118,10 +122,17 @@ public abstract class RangedAbility extends BaseAbility {
         this.wallVisual = VisualEffect.optional(this.config, "visuals.wall_visual");
 
         this.aoe = this.config.contains("aoe") ? new Aoe(Configs.requireSection(this.config, "aoe"), this) : null;
+        this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
+    }
+
+    /** Plays {@code visuals.activation_sound} on cast. Override to suppress when played elsewhere (e.g. windup or arming). */
+    protected void playActivationSound(Hero hero) {
+        activationSound.play(hero.getController());
     }
 
     @Override
     public void perform(Hero hero) {
+        playActivationSound(hero);
         persistentHitHistory.clear();
         activeBurstTotal = burstCountFor(hero);
         if (!burstUntilInactive && activeBurstTotal <= 0) return;
@@ -153,6 +164,9 @@ public abstract class RangedAbility extends BaseAbility {
         super.onOwnerLost(hero);
         burstActive = false;
         persistentHitHistory.clear();
+        if (hitStatus != null || (aoe != null && aoe.hasStatus())) {
+            StatusEffects.removeAllFrom(this);
+        }
     }
 
     @Override
@@ -184,12 +198,19 @@ public abstract class RangedAbility extends BaseAbility {
     }
 
     protected void withActiveShot(@Nullable ShotParams shot, Runnable action) {
+        withActiveShot(shot, activeWorldTargetHistory, action);
+    }
+
+    protected void withActiveShot(@Nullable ShotParams shot, @Nullable Map<UUID, Long> worldTargetHistory, Runnable action) {
         ShotParams previous = this.activeShot;
+        Map<UUID, Long> previousHistory = this.activeWorldTargetHistory;
         this.activeShot = shot;
+        this.activeWorldTargetHistory = worldTargetHistory;
         try {
             action.run();
         } finally {
             this.activeShot = previous;
+            this.activeWorldTargetHistory = previousHistory;
         }
     }
 
@@ -241,7 +262,7 @@ public abstract class RangedAbility extends BaseAbility {
         if (aoe != null) {
             double fallbackDmg = (activeShot != null && activeShot.damage() != null) ? activeShot.damage() : damage;
             double fallbackKb = (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
-            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb);
+            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb, null, activeWorldTargetHistory);
         }
     }
 
@@ -257,23 +278,31 @@ public abstract class RangedAbility extends BaseAbility {
         return (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
     }
 
+    /** Applies the optional {@code status:} block on an accepted direct hit. Override to supply a callback or opt out. */
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        if (hitStatus != null) {
+            StatusEffects.applyTo(victim, hitStatus, this, attacker, null);
+        }
+    }
+
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
         Interactions.InteractionBuilder interaction = hit(attacker, victim);
         double dmg = calcDamage(attacker, victim);
         double kb = calcKnockback(attacker, victim);
         Vector dir = currentDirection != null ? currentDirection : hitLoc.getDirection();
-        switch (kbType) {
+        boolean accepted = switch (kbType) {
             case DIRECTION -> interaction.damage(dmg).knockback(kb).direction(dir).execute();
             case HIT_LOCATION -> interaction.damage(dmg).knockback(kb).fromLocation(hitLoc).execute();
             case ATTACKER -> interaction.damage(dmg).knockback(kb).execute();
             case PULL -> interaction.damage(dmg).knockback(kb)
                     .direction(dir.clone().multiply(-1)).processDirection(false).execute();
-        }
+        };
+        if (accepted) applyHitStatus(attacker, victim);
     }
 
     /**
      * The sound for a direct hit. Subclasses override to SUBSTITUTE a different sound per hit
-     * (e.g. Railgunner's headshot) rather than layering a second one on top.
+     * (e.g. an empowered or critical hit) rather than layering a second one on top.
      */
     protected SoundEffect hitSoundFor(Hero attacker, LivingEntity victim, Location hitLoc) {
         return hitSound;

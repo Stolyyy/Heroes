@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.queue.AutoQueue;
@@ -16,8 +17,10 @@ import me.stolyy.heroes.physics.WallDetection;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -188,12 +191,39 @@ public class GameManager {
         return getEntityGame(entity.getUniqueId());
     }
 
+    /**
+     * Returns the map's inner bounding box ({@link GameMap#innerBoundaries()}) for {@code hero}'s
+     * current match, independent of whether kill walls are enabled, or {@code null} outside a match
+     * (practice arena).
+     */
+    public static @Nullable BoundingBox innerBoundariesOf(Hero hero) {
+        if (hero.getController() == null) return null;
+        UUID id = hero.getController().getUniqueId();
+        if (id == null) return null;
+        Game game = getEntityGame(id);
+        return game != null ? game.settings().map().innerBoundaries() : null;
+    }
+
+    /**
+     * True when {@code location} falls outside the map's inner box (the outer-wall band defined by
+     * {@link GameMap#OUTER_WALL_MARGIN}), regardless of whether kill walls are enabled. Always
+     * {@code false} outside a match (practice arena uses its own bounds).
+     */
+    public static boolean isOutsideInnerBounds(Hero hero, Location location) {
+        BoundingBox inner = innerBoundariesOf(hero);
+        if (inner == null) return false;
+        return !inner.contains(location.toVector());
+    }
+
     public static List<LivingEntity> getEnemies(LivingEntity entity) {
-        return getEntityGame(entity.getUniqueId()).getEnemies(entity.getUniqueId());
+        Game game = getEntityGame(entity.getUniqueId());
+        if (game != null) return game.getEnemies(entity.getUniqueId());
+        return PracticeManager.enemiesFor(entity);
     }
 
     public static boolean canTarget(LivingEntity attacker, LivingEntity victim, Boolean overrideFriendlyFire) {
         if (attacker == null || victim == null) return false;
+        if (MonsterGrab.isGrabbedVictim(victim.getUniqueId())) return false;
         if (PracticeManager.isPracticeHit(attacker, victim)) return true;
         Game attackerGame = getEntityGame(attacker);
         Game victimGame = getEntityGame(victim);
@@ -272,6 +302,11 @@ public class GameManager {
 
     public static Set<Game> getActiveGames() {
         return Collections.unmodifiableSet(activeGames);
+    }
+
+    /** Every live match whose world has not yet been deleted, including WAITING custom lobbies. */
+    public static Set<Game> getLiveGames() {
+        return Collections.unmodifiableSet(liveGames);
     }
 
     public static void addToActive(Game game) {

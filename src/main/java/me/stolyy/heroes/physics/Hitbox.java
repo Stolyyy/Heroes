@@ -1,8 +1,11 @@
 package me.stolyy.heroes.physics;
 
+import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.HeroManager;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -15,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,6 +61,12 @@ public class Hitbox {
     private boolean trackingHits = false;
     private long hitDelay = -1;  // -1 = never re-hit (default), >= 0 = ms before re-hit
     private Map<UUID, Long> hitHistory = new HashMap<>();
+
+    private @Nullable BaseAbility source = BaseAbility.current();
+    private @Nullable LivingEntity caster;
+    private @Nullable Map<UUID, Long> worldTargetHistory;
+    private double attackDamage = Double.NaN;  // NaN = the source ability's configured damage
+    private boolean harmless = false;
 
     // --- Static target validation ---
 
@@ -135,7 +145,39 @@ public class Hitbox {
         return filter(e -> !e.getUniqueId().equals(entity.getUniqueId()));
     }
 
+    /** Associates {@code caster} as the attacker for this hitbox (used by {@link HitboxTargets}). */
+    public Hitbox caster(LivingEntity caster) {
+        this.caster = caster;
+        return this;
+    }
+
+    /** Overrides the owning ability captured from {@link BaseAbility#current()}. */
+    public Hitbox source(BaseAbility source) {
+        this.source = Objects.requireNonNull(source, "source");
+        return this;
+    }
+
+    /**
+     * Damage one hit of this hitbox deals, as reported to {@link HitboxTargets}. Templates that
+     * know the real figure (a shot's own damage, an AoE's damage) set it; otherwise world targets
+     * are struck for the owning ability's configured {@code damage}.
+     */
+    public Hitbox attackDamage(double damage) {
+        this.attackDamage = damage;
+        return this;
+    }
+
+    /**
+     * Marks this hitbox as a query that deals no damage itself (target seeking, proximity
+     * triggers, planting a charge): it never strikes {@link HitboxTargets}.
+     */
+    public Hitbox harmless() {
+        this.harmless = true;
+        return this;
+    }
+
     public Hitbox excludeTeammates(LivingEntity caster) {
+        this.caster = caster;
         return filter(e -> GameManager.canTarget(caster, e));
     }
 
@@ -219,6 +261,17 @@ public class Hitbox {
 
     public Hitbox shareHitHistory(Map<UUID, Long> sharedHistory) {
         return shareHitHistory(sharedHistory, -1);
+    }
+
+    /** Shares a deduplication map for {@link HitboxTargets} checks (e.g. between a projectile and its AoE). */
+    public Hitbox shareWorldTargetHistory(Map<UUID, Long> sharedHistory) {
+        this.worldTargetHistory = Objects.requireNonNull(sharedHistory, "sharedHistory");
+        return this;
+    }
+
+    /** Live hit-history map owned by this hitbox, suitable for sharing with child {@link HitboxTargets} checks. */
+    public Map<UUID, Long> hitHistory() {
+        return hitHistory;
     }
 
     public boolean hasHit(UUID entityId) {
@@ -306,6 +359,12 @@ public class Hitbox {
             if (!pierce) break;
         }
 
+        // Notify registered non-living world targets before entity/wall callbacks run so any
+        // follow-up AoE sharing our target history sees hits already recorded on this sweep.
+        if (source != null && caster != null && !harmless && !HitboxTargets.isEmpty()) {
+            notifyWorldTargets(world, hits, hitLocations, maxDist);
+        }
+
         if (onHit != null) {
             hits.forEach(onHit);
         }
@@ -345,6 +404,47 @@ public class Hitbox {
 
     public Location getWallHitLocation() { return wallHitLocation; }
     public BlockFace getWallHitFace() { return wallHitFace; }
+
+    private void notifyWorldTargets(World world, Set<LivingEntity> hits,
+                                    Map<LivingEntity, Location> hitLocations, double maxDist) {
+        Hero casterHero = HeroManager.getHero(caster);
+        if (casterHero == null) return;
+        double damage = Double.isNaN(attackDamage) ? source.getDamage() : attackDamage;
+        if (damage <= 0) return;
+
+        double targetMaxDist = maxDist;
+        if (!pierce && !hits.isEmpty()) {
+            LivingEntity first = hits.iterator().next();
+            Location firstLoc = hitLocations.get(first);
+            if (firstLoc != null) {
+                targetMaxDist = Math.min(targetMaxDist, origin.distance(firstLoc));
+            }
+        }
+
+        long now = System.currentTimeMillis();
+        Map<UUID, Long> targetHistory = worldTargetHistory != null
+                ? worldTargetHistory
+                : (trackingHits ? hitHistory : null);
+        if (worldTargetHistory != null && worldTargetHistory != hitHistory && hitDelay >= 0) {
+            worldTargetHistory.entrySet().removeIf(entry -> now >= entry.getValue() + hitDelay);
+        }
+
+        for (HitboxTargets.WorldTarget target : HitboxTargets.snapshotIn(world)) {
+            if (!target.isTargetable()) continue;
+            if (targetHistory != null && targetHistory.containsKey(target.targetId())) continue;
+            Location hitPos = shape.getIntersectionPoint(origin, target.boundingBox(), targetMaxDist);
+            if (hitPos == null) continue;
+            if (checkWalls && (shape instanceof Sphere || shape instanceof Cone)
+                    && isLineOfSightBlocked(world, origin, hitPos, targetMaxDist)) {
+                continue;
+            }
+            if (!PracticeManager.isWithinPracticeBounds(casterHero, hitPos)) continue;
+            if (targetHistory != null) {
+                targetHistory.put(target.targetId(), now);
+            }
+            target.onAbilityHit(caster, damage);
+        }
+    }
 
     // True if a solid block lies between origin and hitPos — the point on the target that the
     // shape reported as struck, not the target's center. Aiming at the same point the hit test

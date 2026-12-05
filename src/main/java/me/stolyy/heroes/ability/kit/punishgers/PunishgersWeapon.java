@@ -2,13 +2,11 @@ package me.stolyy.heroes.ability.kit.punishgers;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.AbilityType;
-import me.stolyy.heroes.ability.Ammo;
-import me.stolyy.heroes.ability.Cooldown;
 import me.stolyy.heroes.ability.template.BaseAbility;
-import me.stolyy.heroes.ability.template.CompositeAbility;
 import me.stolyy.heroes.ability.template.Cone;
 import me.stolyy.heroes.ability.template.Hitscan;
 import me.stolyy.heroes.ability.template.Projectile;
+import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
@@ -17,70 +15,66 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
-public class PunishgersWeapon extends CompositeAbility {
-    public enum WeaponMode { MINIGUN, SHOTGUN }
-
-    private final MinigunMode minigun;
-    private final ShotgunMode shotgun;
+public class PunishgersWeapon extends ProteanAbility {
     private final double movementPenaltyMultiplier;
     private final int penaltyLingerTicks;
     private final int pulloutTicks;
     private final int swapReloadTicks;
 
-    private WeaponMode mode = WeaponMode.MINIGUN;
     private boolean penaltyActive;
     private int ticksSinceLastShot;
 
     private boolean unlimitedAmmo;
     private boolean penaltyDisabled;
+    private @Nullable String heldModelSkinOverride;
 
     public PunishgersWeapon(ConfigurationSection config, HeroSkin skin) {
-        super(config, skin);
-        this.minigun = addChild(new MinigunMode(Configs.requireSection(this.config, "minigun"), skin));
-        this.shotgun = addChild(new ShotgunMode(Configs.requireSection(this.config, "shotgun"), skin));
+        super(config, skin, true);
         this.movementPenaltyMultiplier = Configs.requireDouble(this.config, "movement_penalty_multiplier");
         this.penaltyLingerTicks = Configs.requireInt(this.config, "penalty_linger_ticks");
         this.pulloutTicks = Configs.requireInt(this.config, "pullout_ticks");
         this.swapReloadTicks = Configs.requireInt(this.config, "swap_reload_ticks");
+        loadForms(skin);
+    }
+
+    @Override
+    protected BaseAbility createForm(String key, ConfigurationSection section, HeroSkin skin) {
+        return switch (key) {
+            case "minigun" -> new MinigunMode(section, skin);
+            case "shotgun" -> new ShotgunMode(section, skin);
+            default -> super.createForm(key, section, skin);
+        };
+    }
+
+    @Override
+    protected boolean ticksInactiveChildAmmo() {
+        return false;
     }
 
     public boolean isShotgun() {
-        return mode == WeaponMode.SHOTGUN;
-    }
-
-    private BaseAbility activeGun() {
-        return isShotgun() ? shotgun : minigun;
+        return "shotgun".equals(currentFormKey(null));
     }
 
     @Override
-    public Ammo getAmmo() {
-        return activeGun().getAmmo();
-    }
-
-    @Override
-    public Cooldown getDisplayCooldown(Hero hero) {
-        return isSwapping() ? cooldown : activeGun().getCooldownObject();
+    public boolean isSwapping() {
+        return cooldown.isInUse();
     }
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (isSwapping() || isUltWindingUp(hero)) return false;
-        return activeGun().canExecute(hero);
+        if (isUltWindingUp(hero)) return false;
+        return super.canUse(hero);
     }
 
     private static boolean isUltWindingUp(Hero hero) {
         return hero.getSmashAbility() instanceof BaseAbility ult && ult.isWindingUp();
     }
 
-    /** True while the incoming gun is still being drawn after a weapon swap (cooldown active window). */
-    public boolean isSwapping() {
-        return cooldown.isInUse();
-    }
-
     @Override
     public void perform(Hero hero) {
-        BaseAbility gun = activeGun();
+        BaseAbility gun = activeForm(hero);
         if (unlimitedAmmo && gun.getAmmo() != null) {
             gun.getAmmo().setAmmo(gun.getAmmo().getMax());
         }
@@ -93,21 +87,39 @@ public class PunishgersWeapon extends CompositeAbility {
         }
     }
 
-    void swap(Hero hero) {
-        mode = isShotgun() ? WeaponMode.MINIGUN : WeaponMode.SHOTGUN;
-        Ammo incoming = activeGun().getAmmo();
-        int drawTicks = incoming.getCurrent() < incoming.getMax() ? swapReloadTicks : pulloutTicks;
-        incoming.refill();
-        cooldown.start(drawTicks * Heroes.MS_PER_TICK);
-        CosmeticManager.setHeldModel(hero, isShotgun()
-                ? "shotgun" : CosmeticManager.defaultHeldTexture(hero));
+    @Override
+    protected void onFormSwapped(Hero hero, BaseAbility previous, BaseAbility next) {
+        var incoming = next.getAmmo();
+        if (incoming != null) {
+            int drawTicks = incoming.getCurrent() < incoming.getMax() ? swapReloadTicks : pulloutTicks;
+            incoming.refill();
+            cooldown.start(drawTicks * Heroes.MS_PER_TICK);
+        }
+    }
+
+    void setHeldModelSkinOverride(Hero hero, @Nullable String skinOverride) {
+        this.heldModelSkinOverride = skinOverride;
+        syncHeldTexture(hero);
+    }
+
+    @Override
+    protected void syncHeldTexture(Hero hero) {
+        String texture = heldTextureForCurrentForm(hero);
+        if (heldModelSkinOverride != null) {
+            CosmeticManager.setHeldModel(hero, texture, heldModelSkinOverride);
+        } else {
+            CosmeticManager.setHeldModel(hero, texture);
+        }
     }
 
     void drainClips(Hero hero) {
-        minigun.getAmmo().drain();
-        shotgun.getAmmo().drain();
-        Ammo active = activeGun().getAmmo();
-        if (active.getReloadSound() != null) active.getReloadSound().play(hero.getController());
+        for (BaseAbility child : children()) {
+            if (child.getAmmo() != null) child.getAmmo().drain();
+        }
+        var active = activeForm(hero).getAmmo();
+        if (active != null && active.getReloadSound() != null) {
+            active.getReloadSound().play(hero.getController());
+        }
     }
 
     @Override
@@ -127,8 +139,9 @@ public class PunishgersWeapon extends CompositeAbility {
     public void setUnlimitedAmmo(boolean unlimited) {
         this.unlimitedAmmo = unlimited;
         if (unlimited) {
-            minigun.getAmmo().refill();
-            shotgun.getAmmo().refill();
+            for (BaseAbility child : children()) {
+                if (child.getAmmo() != null) child.getAmmo().refill();
+            }
         }
     }
 
@@ -140,19 +153,9 @@ public class PunishgersWeapon extends CompositeAbility {
         }
     }
 
-    public void addFireRateModifier(Object key, double multiplier) {
-        minigun.getCooldownObject().addDurationMultiplier(key, multiplier);
-        shotgun.getCooldownObject().addDurationMultiplier(key, multiplier);
-    }
-
-    public void removeFireRateModifier(Object key) {
-        minigun.getCooldownObject().removeDurationModifier(key);
-        shotgun.getCooldownObject().removeDurationModifier(key);
-    }
-
     @Override
     protected void onCompositeDeath(Hero hero) {
-        mode = WeaponMode.MINIGUN;
+        super.onCompositeDeath(hero);
         if (penaltyActive) {
             penaltyActive = false;
             hero.getAttributes().removeSpeedModifier(hero.getController(), this);
@@ -161,6 +164,7 @@ public class PunishgersWeapon extends CompositeAbility {
 
     @Override
     protected void onCompositeOwnerLost(Hero hero) {
+        super.onCompositeOwnerLost(hero);
         if (penaltyActive) {
             penaltyActive = false;
             hero.getAttributes().removeSpeedModifier(hero.getController(), this);

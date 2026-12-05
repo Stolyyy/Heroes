@@ -38,6 +38,7 @@ abilities:
   primary:
     type: marauderlightning
     name: Lightning
+    description: Spend energy to blast a short-range arc of dark lightning; landing jabs restores energy.
     energy_cost: 40
     damage: 8.0
     knockback: 2.0
@@ -63,13 +64,16 @@ abilities:
   secondary:
     type: maraudergrip
     name: Grip
+    description: Spend energy to seize enemies in front of you, briefly stunning and yanking them in.
     cooldown: 0.5
     energy_cost: 70
     damage: 6
     knockback: -3.0
     radius: 2.0
     range: 18
-    stun_duration: 0.6
+    status:
+      preset: pin
+      duration: 0.75
     pierces_players: true
     visuals:
       fire_sound:
@@ -88,12 +92,16 @@ abilities:
         spread: 0.5
   
   smash:
-    type: marauderultimate
+    type: buff
     name: The Dark Side
+    description: Channel the dark side — accelerating energy regeneration and slashing incoming damage.
     cooldown: 100.0
     active_duration: 12.0
-    damage_mitigation: 0.66
-    energy_regen_multiplier: 2.5
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.66
+    - target: ENERGY_REGEN_PER_SECOND
+      mult: 2.5
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:
@@ -111,10 +119,10 @@ abilities:
   passives:
   - type: maraudersaberthrow
     name: Saber Throw
-    description: null
+    description: Spend energy to hurl your lightsaber forward — recall it early or let it boomerang back through walls.
     activation: DROP
     energy_cost: 75
-    damage: 8.0
+    damage: 7.5
     knockback: 2.0
     radius: 1.6
     range: 30
@@ -146,6 +154,56 @@ skins:
       chest: 34,34,34
       legs: 34,34,34
       boots: 34,34,34
+
+  jedi: # Luke Skywalker - light-side Jedi (head + green saber from the Smash Heroes Assets pack)
+    rarity: legendary # new skin system: normal | rare | legendary (default/masterskin/hidden skins have none)
+    armor:
+      chest: 34,34,34 # black, same as Marauder - it's Luke
+      legs: 34,34,34
+      boots: 34,34,34
+    ability_visuals:
+      passive_drop: # Saber Throw throws the green saber (a skin override replaces the whole visuals section)
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: jedi
+
+  maul:
+    name: "Darth Mall"
+    rarity: legendary
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
+  opress:
+    name: "Savvy Opress"
+    rarity: rare
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
+  sion:
+    name: "Darth Scion"
+    rarity: legendary
+    armor:
+      chest: 200,198,200
+      legs: 25,25,25
+      boots: 25,25,25
+  nihlus:
+    name: "Darth Nihilist"
+    rarity: legendary
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
 
 # Unlock economy (B25)
 unlock:

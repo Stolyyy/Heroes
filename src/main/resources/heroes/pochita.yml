@@ -21,24 +21,24 @@ abilities:
     description: Rev forward with a whirling chainsaw hitbox.
     cooldown: 1.5
     active_duration: 2.5
-    speed: 0.8
-    grounded_speed: 0.8             # rev speed while on the ground (flat slide); speed is the airborne rev
+    speed: 1.0
+    grounded_speed: 1.15           # rev speed while on the ground (flat slide); speed is the airborne rev
     radius: 2.0
     damage: 1.5
-    hit_interval: 5                # FILL - ticks before the rev can re-hit the same target
+    hit_interval: 4                # FILL - ticks before the rev can re-hit the same target
     knockback: 2.0                  # airborne rev hit (static)
-    energy_cost_per_tick: 2.5         # drain while whiffing
-    energy_cost_per_tick_hitting: 1 # FILL - drain while a hit landed within the window below
+    energy_cost_per_tick: 3.0         # drain while whiffing
+    energy_cost_per_tick_hitting: 1.5 # FILL - drain while a hit landed within the window below
     hit_discount_window: 0.6        # FILL - seconds after a landed hit that the discount lasts
     # While Pochita has dealt damage within damage_window_ms, rev energy drain and damage taken are scaled.
-    damage_window_ms: 1500          # FILL - ms after dealing damage that the window stays open
-    energy_drain_mult: 0.6          # FILL - rev energy drain multiplier inside the window
-    damage_taken_mult: 0.85         # FILL - damage taken multiplier inside the window
+    damage_window_ms: 500          # FILL - ms after dealing damage that the window stays open
+    energy_drain_mult: 1.0          # FILL - rev energy drain multiplier inside the window
+    damage_taken_mult: 0.75         # FILL - damage taken multiplier inside the window
     # Grounded rev: victims get shoved ALONG the travel direction (staying in front of the saw)
     # with a downward pin, additively - stronger than airborne to keep up with the slide speed.
-    grounded_knockback: 2.5         # FILL
-    grounded_knockback_y: -0.6      # FILL - negative = pinned down
-    airborne_pitch: 35.0            # FILL - aim up more than this many degrees to lift off
+    grounded_knockback: 3.5         # FILL
+    grounded_knockback_y: -1.0      # FILL - negative = pinned down
+    airborne_pitch: 45.0            # FILL - aim up more than this many degrees to lift off
     loop_sound_interval: 8
     visuals:
       activation_sound:
@@ -87,10 +87,14 @@ abilities:
     description: Unleash the devil within.
     cooldown: 100.0
     active_duration: 8.0
-    hell_skin: hell
-    damage_taken_multiplier: 0.75
-    damage_dealt_multiplier: 1.5
-    energy_regen_multiplier: 1.5
+    active_skin: hell
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.75
+    - target: DAMAGE_DEALT
+      mult: 1.5
+    - target: ENERGY_REGEN_PER_SECOND
+      mult: 1.5
     visuals:
       activation_sound:
         sound: entity.ender_dragon.growl
@@ -105,7 +109,7 @@ abilities:
     cooldown: 2.5                   # paid ON HIT (wall or player), not on cast
     cooldown_starts: RESOLVE
     miss_cooldown: 1.0              # FILL - whiffs only cost this much
-    speed: 9.0                      # FILL - chain projectile speed (fast but dodgeable)
+    speed: 8.0                      # FILL - chain projectile speed (fast but dodgeable)
     range: 50
     radius: 0.5
     damage: 4                       # small on-hit chip - the incentive to hook players
@@ -117,6 +121,7 @@ abilities:
     max_pull_ticks_target: 50       # FILL - shorter cap on dragging players (displacement is scary)
     drift_strength: 0.35        # FILL - A/D lateral steering strength during the pull
     vertical_drift_strength: 0.25   # FILL - W/S up/down steering strength during the pull
+    drift_accel_per_tick: 0.05      # FILL - max steering velocity change per tick toward WASD target (>= drift_strength = instant)
     energy_cost_per_tick: 1
     messages:
       touch_ground: "&7Touch the ground to use Chain Hook again."

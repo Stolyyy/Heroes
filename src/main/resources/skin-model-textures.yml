@@ -1,0 +1,118 @@
+# Model textures each hero uses (from Hero4Pack item cases <asset>_<texture>_default) - /editskin tab completion only.
+botmon:
+  - botarang
+  - botbomb
+  - botmobile
+  - grapple
+  - head
+  - item
+bug:
+  - dash
+  - head
+  - item
+  - spirit
+bulk:
+  - car
+  - head
+  - item
+cakemonster:
+  - cake
+  - dash
+  - head
+  - item
+  - tnt
+crossbone:
+  - head
+cryomancer:
+  - head
+  - item
+flush:
+  - bolt
+  - head
+  - item
+  - punch
+gravyjones:
+  - cannonball
+  - head
+  - item
+  - keg
+greenhood:
+  - head
+  - item
+karakot:
+  - head
+  - item
+  - kame
+  - kametrail
+  - ki
+marauder:
+  - head
+  - item
+  - lightning
+mrmonster:
+  - head
+  - item
+pochita:
+  - head
+  - item
+pug:
+  - basher
+  - bite
+  - head
+  - item
+  - mini
+  - princess
+punishgers:
+  - head
+  - item
+  - shotgun
+railgunner:
+  - clusterbuck
+  - grenadelauncher
+  - head
+  - item
+  - rocket
+  - satchel
+redpool:
+  - head
+  - item
+  - itemdown
+  - katana
+  - knife
+sgt:
+  - dash
+  - head
+  - item
+  - shield
+shoop:
+  - head
+  - item
+  - laser
+  - rtl
+  - ult
+skullfire:
+  - grenade
+  - head
+  - item
+spooderman:
+  - dash
+  - head
+  - item
+  - spooderbuddy
+  - web
+tinman:
+  - head
+  - item
+  - laser
+  - overload
+  - punch
+tinmanator:
+  - bike
+  - fist
+  - head
+  - item
+  - minigun
+voidcrawler:
+  - dash
+  - head
+  - item

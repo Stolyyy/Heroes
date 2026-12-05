@@ -1,7 +1,6 @@
 package me.stolyy.heroes.ability.kit.sgt;
 
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -19,8 +18,7 @@ public class Parry extends BaseAbility {
 
     private final double parryDamageTakenMultiplier;
     private final double parryKnockbackTakenMultiplier;
-    private final double buffDamageDealtMultiplier;
-    private final double buffKnockbackDealtMultiplier;
+    private final double buffSpeedMultiplier;
     private final int energyRefund;
     private final Component chargedMessage;
     private final Component successTitle;
@@ -51,8 +49,7 @@ public class Parry extends BaseAbility {
         this.buffDurationMs = (long) (Configs.requireDouble(this.config, "buff_duration") * 1000);
         this.parryDamageTakenMultiplier = Configs.requireDouble(this.config, "parry_damage_taken_multiplier");
         this.parryKnockbackTakenMultiplier = Configs.requireDouble(this.config, "parry_knockback_taken_multiplier");
-        this.buffDamageDealtMultiplier = Configs.requireDouble(this.config, "buff_damage_dealt_multiplier");
-        this.buffKnockbackDealtMultiplier = Configs.requireDouble(this.config, "buff_knockback_dealt_multiplier");
+        this.buffSpeedMultiplier = Configs.requireDouble(this.config, "buff_speed_multiplier");
         this.energyRefund = Configs.requireInt(this.config, "energy_refund");
         this.chargedMessage = MiniMessage.miniMessage()
                 .deserialize(Configs.requireString(this.config, "charged_message"));
@@ -113,12 +110,6 @@ public class Parry extends BaseAbility {
         if (windowActive) blockSuccess(hero);
     }
 
-    @Override
-    public void onAbilityUse(Hero hero, Ability ability) {
-        if (ability == this) return;
-        clearBuff(hero);
-    }
-
     private void blockSuccess(Hero hero) {
         hero.getEnergy().changeEnergy(energyRefund);
         successSound.play(hero.getController().getLocation(), hero.getController());
@@ -135,15 +126,13 @@ public class Parry extends BaseAbility {
         buffEndMs = System.currentTimeMillis() + buffDurationMs;
         if (buffApplied) return;
         buffApplied = true;
-        hero.getAttributes().addDamageDealtMultiplier(buffKey, buffDamageDealtMultiplier);
-        hero.getAttributes().addKnockbackDealtMultiplier(buffKey, buffKnockbackDealtMultiplier);
+        hero.getAttributes().addSpeedMultiplier(hero.getController(), buffKey, buffSpeedMultiplier);
     }
 
     private void clearBuff(Hero hero) {
         if (!buffApplied) return;
         buffApplied = false;
-        hero.getAttributes().removeDamageDealtModifier(buffKey);
-        hero.getAttributes().removeKnockbackDealtModifier(buffKey);
+        hero.getAttributes().removeSpeedModifier(hero.getController(), buffKey);
     }
 
     private void closeWindow(Hero hero) {
@@ -162,8 +151,6 @@ public class Parry extends BaseAbility {
         hero.getAttributes().removeDamageTakenModifier(defenseKey);
         hero.getAttributes().removeKnockbackTakenModifier(defenseKey);
     }
-
-    public boolean isCharged() { return buffApplied; }
 
     @Override
     public void onDeath(Hero hero) {

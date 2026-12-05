@@ -61,8 +61,7 @@ public class GreenHoodListener implements Listener {
         long heldMs = drawHeldMs(p.getUniqueId());
         drawStart.remove(p.getUniqueId());
 
-        if (!GameManager.canUseAbility(p)
-                || (hero.getSmashAbility() instanceof SkyfallVolley volley && volley.isChanneling())) {
+        if (!GameManager.canUseAbility(p)) {
             event.setCancelled(true);
             return;
         }

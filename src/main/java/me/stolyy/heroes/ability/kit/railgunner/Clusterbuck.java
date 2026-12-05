@@ -31,8 +31,18 @@ public class Clusterbuck extends Projectile {
         this.kickY = Configs.requireDouble(this.config, "kick_y");
     }
 
+    public boolean isArmed() {
+        return armed;
+    }
+
+    @Override
+    protected void playActivationSound(Hero hero) {
+        // Activation sound plays when arming in perform(); suppress replay when fire() calls super.perform().
+    }
+
     @Override
     public void perform(Hero hero) {
+        hero.findAbility(Deadeye.class).ifPresent(deadeye -> deadeye.cancel(hero));
         activationSound.play(hero.getController().getLocation(), hero.getController());
         armed = true;
         CosmeticManager.setHeldModel(hero, armedItemTexture, armedItemSkin);

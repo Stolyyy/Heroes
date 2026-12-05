@@ -1,0 +1,292 @@
+name: Flush
+admin-only: true   # new hero — hidden from non-op players until playtested
+
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: MELEE
+  weight: 1.0 # super light - joint lightest in the roster
+  speed: 0.22 # FILL - a touch faster than the 0.2 default
+
+# Energy is Momentum's speedometer: it never refills on its own - only running fills it.
+energy:
+  starting_energy: 0
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: false
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: lightningblitz
+    name: Lightning Blitz
+    description: Fire a lightning bolt, then dash to where it stopped. Sneak while casting to throw it further without dashing. Press Q to phase-dash the full distance through walls.
+    cooldown: 3.0
+    # Bolt
+    bolt_speed: 2.5 # blocks per tick
+    bolt_range: 14.0
+    sneak_extra_range: 8.0 # extra bolt range when cast while sneaking (that cast never dashes)
+    bolt_damage: 4.0
+    bolt_knockback: 1.0
+    bolt_radius: 0.6
+    bolt_scale: 1.0
+    dash_delay: 0.12 # seconds after the bolt stops before the dash
+    max_dash_distance: 14.0 # the dash heads for the bolt but never travels further than this
+    max_phase_extension: 4.0 # phase dash: if it would end inside a wall, how much further it may go to come out
+    # Dash (to the bolt's stopping point)
+    damage: 4.0
+    knockback: 1.5
+    radius: 1.0
+    speed: 3.0 # dash speed, blocks per tick
+    visuals:
+      fire_sound:
+        sound: entity.lightning_bolt.thunder
+        volume: 0.4
+        pitch: 1.8
+      bolt_hit_sound:
+        sound: entity.lightning_bolt.impact
+        pitch: 1.5
+      activation_sound:
+        sound: entity.breeze.wind_burst
+        pitch: 1.4
+      hit_sound:
+        sound: entity.player.attack.strong
+      phase_sound:
+        sound: block.beacon.deactivate
+        pitch: 2.0
+      bolt_model:
+        hero: flush
+        texture: bolt
+    # Zig-zag lightning trail (top-level so a skin can override just the colour)
+    particle_color: 60,140,255 # R,G,B
+    particle_size: 0.9
+    zigzag_step: 0.8 # blocks between corners
+    zigzag_amplitude: 0.35 # how far each corner kicks sideways
+
+  secondary:
+    type: speedforcebarrage
+    name: Speed Force Barrage
+    description: Sprint at blinding speed for up to a second - the moment you reach someone, unleash a flurry of punches into a cone in front of you. At Speed Force II it cashes the Speed Force in - the flurry comes much faster and ends with a finisher that launches them.
+    cooldown: 7.0 # FILL
+    # Run-in (the gap closer)
+    windup_time: 1.0 # seconds you sprint before the barrage (it starts sooner if you reach someone)
+    windup_speed: 1.8 # your speed while sprinting in
+    start_in_range: true # start punching the moment an enemy is in the cone in front of you
+    # Barrage
+    punches: 11
+    barrage_duration: 1.4 # seconds
+    damage: 1.5 # per punch
+    knockback: 0.3 # per punch - small so targets stay in the cone
+    range: 5
+    cone_radius: 2.0 # width at the far end
+    self_speed_multiplier: 0.9 # your speed while punching
+    punch_scale: 0.8
+    punch_display_ticks: 3 # how long each fist flashes on screen
+    # Started at Speed Force II (spends it instead of the usual next-hit bonus)
+    speed_force_duration: 0.8 # the same punches come over this many seconds instead
+    finisher_damage: 4.0 # a big last punch to everyone in the cone...
+    finisher_knockback: 3.0 # ...that launches them the way you face
+    finisher_vertical_knockback: 0.6
+    finisher_scale: 1.8 # size of the finisher fist
+    visuals:
+      run_sound:
+        sounds:
+        - sound: entity.breeze.charge
+          pitch: 1.6
+          volume: 1.2
+        - sound: entity.lightning_bolt.thunder
+          pitch: 2.0
+          volume: 0.3
+      punch_sound:
+        sound: entity.player.attack.sweep
+        pitch: 1.8
+        volume: 0.6
+      hit_sound:
+        sound: entity.player.attack.crit
+      finisher_sound:
+        sounds:
+        - sound: entity.warden.sonic_boom
+          pitch: 1.6
+          volume: 0.8
+        - sound: entity.lightning_bolt.impact
+          pitch: 1.2
+      punch_model:
+        hero: flush
+        texture: punch
+
+  smash:
+    type: lightningrun
+    name: Lightning Run
+    description: Run twice as fast for 8 seconds, zapping lightning bolts at the nearest enemy - but only at ones within 3 blocks above or below you, so they can climb or drop a level to get away.
+    cooldown: 90.0 # FILL
+    active_duration: 8.0 # seconds
+    modifiers:
+    - target: SPEED
+      mult: 2.0
+    fire_interval: 0.25 # seconds between bolts
+    range: 14.0 # how far away it'll pick a target
+    vertical_range: 3.0 # only enemies within this many blocks up or down
+    bolt_speed: 1.6 # blocks per tick
+    bolt_range: 18.0
+    bolt_radius: 0.7 # how close it has to pass someone to hit
+    damage: 2.5 # per bolt
+    knockback: 0.6
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.lightning_bolt.thunder
+          pitch: 1.6
+          volume: 2.0
+        - sound: block.beacon.activate
+          pitch: 2.0
+        scope: GLOBAL
+      zap_sound:
+        sound: entity.evoker.cast_spell
+        pitch: 2.0
+        volume: 0.8
+      hit_sound:
+        sound: entity.lightning_bolt.impact
+        pitch: 1.8
+        volume: 0.8
+
+  passives:
+  - type: momentum
+    name: Speed Force
+    description: Sprint forward and keep going to fill your energy bar. At half you hit Speed Force I - a little faster, and your next hit lands harder (+25% damage and knockback). Full is Speed Force II - faster still, afterimages, and your next hit is hugely empowered (Speed Force Barrage uses it to go faster and finish with a launcher). Landing a hit spends it. Getting hit loses it (basic ranged shots don't count).
+    activation: TICK
+    min_speed: 0.3 # blocks per tick you have to be moving for it to fill
+    forward_only: 0.6 # how straight toward where you're looking you have to run (1 = dead ahead, 0 = any way but backwards)
+    max_counted_speed: 0.9 # blocks per tick counted at most - dashes can't fill it in one go
+    gain_per_block: 2 # bar gained per block run (out of 100)
+    drain_per_second: 45.0 # lost per second while you're not sprinting forward
+    drain_delay: 0.5 # seconds of not sprinting (a jump, a sharp turn) before it starts draining
+    stage1_at: 50
+    stage1_exit: 35 # Speed Force I only switches off below this (no flickering around 50)
+    stage1_speed: 1.08 # movement speed at Speed Force I
+    stage1_damage: 1.25 # damage multiplier of your next hit at Speed Force I
+    stage1_knockback: 1.25 # knockback multiplier of your next hit at Speed Force I
+    stage2_at: 100
+    stage2_exit: 75 # Speed Force II only switches off below this (no flickering around 100)
+    stage2_speed: 1.4 # movement speed at Speed Force II
+    stage2_damage: 1.7 # damage multiplier of your next hit at Speed Force II
+    stage2_knockback: 1.5 # knockback multiplier of your next hit at Speed Force II
+    hit_cancels: true # getting hit empties the bar...
+    ranged_primaries_dont_cancel: true # ...except primary shots from ranged heroes (Skullfire, Shoop...) and any projectile/hitscan primary
+    afterimage_interval: 8 # ticks between afterimages at Speed Force II
+    boom_radius: 3.0 # the sonic boom when you hit Speed Force II...
+    boom_knockback: 0.0 # ...can shove enemies this hard (0 = just the effect)
+    visuals:
+      stage1_sound:
+        sound: block.beacon.power_select
+        pitch: 1.8
+        scope: PLAYER
+      stage2_sound:
+        sounds:
+        - sound: entity.lightning_bolt.thunder
+          pitch: 1.8
+          volume: 0.8
+        - sound: entity.warden.sonic_boom
+          pitch: 1.6
+          volume: 0.7
+      spend_sound:
+        sounds:
+        - sound: entity.lightning_bolt.impact
+          pitch: 1.4
+        - sound: entity.player.attack.knockback
+          pitch: 0.8
+      lost_sound:
+        sound: block.beacon.deactivate
+        pitch: 1.6
+        scope: PLAYER
+  - type: lightningphase
+    name: Lightning Phase
+    description: Press Q to cast Lightning Blitz as a phase - the bolt still stops at walls, but you dash the full distance straight through them. Uses Lightning Blitz's cooldown too.
+    activation: DROP # Q key; set to SWAP for F
+    cooldown: 8.0 # its own cooldown, on top of Lightning Blitz's
+  - type: speedburst
+    name: Speed Burst
+    description: Every primary or secondary hit (and every 2nd jab) gives +7% movement speed, stacking up to 4 times. Stacks wear off one at a time.
+    activation: TICK
+    ability_hits_per_stack: 1 # primary/secondary hits (bolt, dash, barrage punch) per stack
+    jabs_per_stack: 2 # jabs per stack
+    speed_per_stack: 0.07
+    max_stacks: 4
+    decay_interval: 2 # seconds - a stack drops this long after the last gain, then one more every interval
+    visuals:
+      stack_sound:
+        sound: block.note_block.chime
+        scope: PLAYER
+        pitch: 1.6
+
+skins:
+  default:
+    armor:
+      chest: 190,20,20
+      legs: 190,20,20
+      boots: 230,190,30
+  masterskin: # Reverse-Flush
+    armor:
+      chest: 239,107,0 # #EF6B00
+      legs: 239,107,0 # #EF6B00
+      boots: 247,14,14 # #F70E0E
+    ability_visuals:
+      primary:
+        particle_color: 255,50,35 # red lightning trail (the bolt model is flush_bolt_masterskin)
+
+  zoomer:
+    name: "Zoomer"
+    rarity: rare
+    armor:
+      chest: 24,24,26
+      legs: 24,24,26
+      boots: 24,24,26
+  black_flush:
+    name: "Black Flush"
+    rarity: legendary
+    lore: "Wherever the Black Flush appears, a speedster falls soon after. It is not evil. It is the Speed Force collecting what it is owed, wearing the face of everyone it already took."
+    armor:
+      chest: 20,20,22
+      legs: 20,20,22
+      boots: 20,20,22
+    ability_visuals:
+      primary:
+        particle_color: 255,50,35 # red bolt like the chest emblem
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: primary # Lightning Blitz - bolt then dash
+    priority: 1
+    delay_after_ticks: 12 # FILL
+  - action: jump
+    priority: 2
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 3.0 # FILL
+  chase_range: 30 # FILL
+  can_double_jump: true
+  far_distance: 15 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 13.0 # FILL
+    secondary: 4.0 # FILL
+    smash: 14.0 # FILL

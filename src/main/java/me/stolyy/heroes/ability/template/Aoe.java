@@ -1,7 +1,10 @@
 package me.stolyy.heroes.ability.template;
 
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.ability.Ability;
+import me.stolyy.heroes.game.PracticeArena;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
@@ -14,6 +17,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /**
@@ -40,6 +45,7 @@ public class Aoe {
     private final SoundEffect hitSound;
     private final VisualEffect centerVisual;
     private final SoundEffect centerSound;
+    private final @Nullable StatusEffects.Spec status;
 
     public Aoe(ConfigurationSection section, Ability sourceAbility) {
         this.sourceAbility = sourceAbility;
@@ -66,6 +72,11 @@ public class Aoe {
         this.hitSound = SoundEffect.optional(section, "hit_sound");
         this.centerVisual = VisualEffect.optional(section, "center_visual");
         this.centerSound = SoundEffect.optional(section, "center_sound");
+        this.status = section.contains("status") ? StatusEffects.Spec.fromConfig(section) : null;
+    }
+
+    public boolean hasStatus() {
+        return status != null;
     }
 
     /**
@@ -84,23 +95,49 @@ public class Aoe {
                          @Nullable LivingEntity excludeVictim,
                          double fallbackDamage, double fallbackKnockback,
                          @Nullable BiConsumer<LivingEntity, Location> onHitCallback) {
+        detonate(rawCenter, trajectory, attacker, excludeVictim, fallbackDamage, fallbackKnockback, onHitCallback, null);
+    }
+
+    /**
+     * Detonates an AoE explosion at the given center location, optionally sharing a world-target
+     * deduplication history with the triggering shot so projectiles/hitscans with an AoE do not
+     * double-chip the same destructible target.
+     */
+    public void detonate(Location rawCenter, @Nullable Vector trajectory, Hero attacker,
+                         @Nullable LivingEntity excludeVictim,
+                         double fallbackDamage, double fallbackKnockback,
+                         @Nullable BiConsumer<LivingEntity, Location> onHitCallback,
+                         @Nullable Map<UUID, Long> worldTargetHistory) {
 
         Location center = resolveCenter(rawCenter, trajectory, attacker);
+        PracticeArena arena = PracticeManager.practiceArenaOf(attacker);
+        if (arena != null && !arena.contains(center)) {
+            return;
+        }
 
         centerVisual.play(center, attacker.getSkin().getId());
         centerSound.play(center, attacker.getController());
 
         final double effectiveDmg = damage;
         final double effectiveKb = knockback;
-        if (effectiveDmg == 0 && effectiveKb == 0 && onHitCallback == null) {
+        if (effectiveDmg == 0 && effectiveKb == 0 && status == null && onHitCallback == null) {
             return;
         }
 
         Hitbox hitbox = Hitbox.sphere(center, radius)
                 .exclude(attacker.getController().getEntity())
                 .excludeTeammates(attacker.getController().getEntity())
+                .filter(target -> arena == null || arena.contains(target.getLocation()))
                 .checkWalls(!piercesWalls)
-                .pierce(true);
+                .pierce(true)
+                .attackDamage(effectiveDmg);
+
+        if (sourceAbility instanceof BaseAbility base) {
+            hitbox.source(base);
+        }
+        if (worldTargetHistory != null) {
+            hitbox.shareWorldTargetHistory(worldTargetHistory);
+        }
 
         if (excludeVictim != null) {
             hitbox = hitbox.exclude(excludeVictim);
@@ -120,7 +157,11 @@ public class Aoe {
             // Default is POSITIONAL (attacker→victim by player positions); HIT_LOCATION opts a
             // blast into radiating from its center instead.
             if (kbFromCenter) interaction.fromLocation(center);
-            interaction.execute();
+            boolean accepted = interaction.execute();
+
+            if (accepted && status != null) {
+                StatusEffects.applyTo(target, status, sourceAbility != null ? sourceAbility : this, attacker, null);
+            }
 
             if (onHitCallback != null) {
                 onHitCallback.accept(target, hitLoc);

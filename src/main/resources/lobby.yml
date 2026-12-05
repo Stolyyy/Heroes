@@ -365,6 +365,74 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
+  tinmanator:
+    name: "<color:#9aa0aa>Tinmanator</color>"
+    hero: tinmanator
+    location:
+      world: world
+      x: 13.5
+      y: 0.5
+      z: 491.5
+      yaw: 72
+      pitch: 0
+    armor:
+      head:
+        hero: "Tinmanator"
+        texture: "Head"
+        skin: "Default"
+      color: "25,22,22"
+
+  flush:
+    name: "<color:#e02020>Flush</color>"
+    hero: flush
+    location:
+      world: world
+      x: 9.5
+      y: 0.5
+      z: 490.5
+      yaw: 50
+      pitch: 0
+    armor:
+      head:
+        hero: "Flush"
+        texture: "Head"
+        skin: "Default"
+      color: "190,20,20"
+
+  redpool:
+    name: "<color:#c8102e>Redpool</color>"
+    hero: redpool
+    location:
+      world: world
+      x: 15.5
+      y: 0.5
+      z: 511.5
+      yaw: 90
+      pitch: 0
+    armor:
+      head:
+        hero: "Redpool"
+        texture: "Head"
+        skin: "Default"
+      color: "150,12,22"
+
+  gravyjones:
+    name: "<color:#2e9b7a>Gravy Jones</color>"
+    hero: gravyjones
+    location:
+      world: world
+      x: 14.5
+      y: 0.5
+      z: 493.5
+      yaw: 80
+      pitch: 0
+    armor:
+      head:
+        hero: "GravyJones"
+        texture: "Head"
+        skin: "Default"
+      color: "40,50,65"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true
@@ -409,3 +477,13 @@ sidebar:
 #       - "<gold><bold>SEASON 1</bold></gold>"
 #       - "<yellow>#1</yellow> <white>PlayerName</white> <gray>2143 elo</gray>"
 memorials: []
+
+# Skin Museum / cosmetic hall: one row per non-admin hero, spawned on enable (not rebuilt on
+# /balance reload — a restart picks up newly added skins). Set enabled: true after fitting coordinates.
+museum:
+  enabled: false
+  world: world
+  origin: { x: 0.5, y: 0.0, z: 0.5 }   # FILL: first pedestal of the first hero row
+  yaw: 180.0                           # FILL: which way every stand faces
+  skin-step: { x: 2.0, z: 0.0 }        # FILL: offset from one skin to the next within a row
+  hero-step: { x: 0.0, z: 3.0 }        # FILL: offset from one hero's row to the next

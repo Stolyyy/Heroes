@@ -21,20 +21,21 @@ energy:
 
 abilities:
   primary:
-    type: tinlaser
+    type: projectile
     name: Pew Pew maker
-    cooldown: 0.105 # per-shot interval (cooldown now gates primaries) — FILL/tune
+    description: Rapid-fire laser bolts from your blaster clip.
+    cooldown: 0.13 # per-shot interval (cooldown now gates primaries) — FILL/tune
     active_duration: 0.0
     damage: 2.0
-    knockback: 0.8
+    knockback: 0.6
     radius: 1.0
     range: 75
     speed: 2.0
     spread_deg: 1
     ammo:
       mode: CLIP
-      max: 12
-      regen: 2.0 # reload time (was implicitly = old cooldown) — FILL/tune
+      max: 13
+      regen: 2.1 # reload time (was implicitly = old cooldown) — FILL/tune
     visuals:
       fire_sound:
         sound: tinman.blastershot
@@ -48,11 +49,12 @@ abilities:
           texture: laser
   
   secondary:
-    type: rocketpunch
+    type: projectile
     name: Rocket Punch
+    description: Charge by landing laser shots, then fire an explosive rocket straight ahead.
     charges: 5
     charge_on_primary_hit: true
-    damage: 12.0
+    damage: 10.0
     knockback: 3.0
     radius: 1.0
     range: 90
@@ -60,9 +62,9 @@ abilities:
     kb_type: HIT_LOCATION
     aoe:
       kb_type: HIT_LOCATION   # blast kb radiates from the hit point (default: player positions)
-      damage: 10.0
+      damage: 8.0
       knockback: 2.0
-      radius: 2.5
+      radius: 2.75
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the shot stops on the wall.
       pierces_walls: false
@@ -93,20 +95,22 @@ abilities:
   smash:
     type: nukeseekingmissiles
     name: Noob Seeking Missiles
+    description: Launch a salvo of homing missiles from above that rain down on enemies.
     cooldown: 100.0
     # Counted per enemy PLAYER only — enemy minions are still valid missile targets but do not
     # add to the salvo, or a summoner's minions would triple it.
     missiles_per_enemy: 3
-    max_missiles: 12 # hard cap on missiles launched per activation, regardless of enemy count
-    launch_height: 40
-    speed: 1.2
-    radius: 0.5
+    max_missiles: 9 # hard cap on missiles launched per activation, regardless of enemy count
+    salvo_order: SEQUENTIAL # SEQUENTIAL (all missiles per enemy in turn) or ALTERNATING
+    launch_height: 36
+    speed: 1.5
+    radius: 0.66
     range: 240.0
     max_ticks: 200
-    burst_delay_ms: 250
+    burst_delay_ms: 200
     aoe:
       radius: 1.5
-      damage: 9.0
+      damage: 8.0
       knockback: 2.0
       pierces_walls: true
       hit_sound:
@@ -131,17 +135,17 @@ abilities:
   passives:
   - type: overload
     name: Overload
-    description: null
+    description: Spend energy to launch yourself forward and upward with a shockwave around you.
     activation: SNEAK
-    energy_cost: 60
-    damage: 6.0
+    energy_cost: 65
+    damage: 5.0
     knockback: 2.0
     radius: 3.5
     height: 2.0
     pierces_walls: true
     show_block_wave: false
-    launch_x: 1.8
-    launch_y: 0.65
+    launch_x: 1.7
+    launch_y: 0.7
     visuals:
       activation_sound:
         sound: tinman.passive
@@ -165,6 +169,28 @@ skins:
       chest: 255,71,57
       legs: 255,213,61
       boots: 255,71,57
+
+  superior:
+    name: "Superior Tinman"
+    rarity: legendary
+    armor:
+      chest: 142,255,234
+      legs: 255,255,255
+      boots: 255,255,255
+  bulkbuster_mk2:
+    name: "Bulkbuster Mk2"
+    rarity: rare
+    armor:
+      chest: 255,210,48
+      legs: 255,59,45
+      boots: 255,59,45
+  tinpatriot:
+    name: "Tin Patriot"
+    rarity: legendary
+    armor:
+      chest: 0,60,133
+      legs: 188,15,26
+      boots: 0,60,133
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

@@ -1,0 +1,202 @@
+name: Crossbone
+admin-only: true   # new hero — hidden from non-op players until playtested
+
+stats:
+  type: RANGED
+  weight: 2.5      # FILL — light ranged hero
+
+energy:
+  starting_energy: 0
+  max_energy: 0
+  energy_per_tick: 0
+  can_increase_energy: false
+
+abilities:
+  primary:
+    type: barrage
+    name: Barrage
+    description: Load your crossbow to commit all Quiver arrows, then fire a rapid sequential stream.
+    cooldown: 0.0
+    damage: 2.2            # FILL — per arrow (up to 5 per volley)
+    knockback: 0.45        # FILL — additive per arrow
+    speed: 2.8             # FILL
+    hit_radius: 0.35       # FILL
+    spread_deg: 2.5        # FILL — slight stream spread
+    burst_delay_ms: 100    # FILL — 2 ticks between arrows in stream
+    quick_charge_level: 1  # hidden Quick Charge I by default
+    ult_charge_ms: 400     # FILL — 5 arrows = 2000ms (1 standard ranged hit)
+    visuals:
+      fire_sound:
+        sound: item.crossbow.shoot
+      hit_sound:
+        sound: entity.arrow.hit_player
+        scope: PLAYER
+
+  secondary:
+    type: fireworkshot
+    name: Firework
+    description: Arm before loading — next crossbow load commits the largest odd number of Quiver arrows (1/3/5) as a firework fan.
+    cooldown: 7.0          # FILL
+    cooldown_starts: RESOLVE
+    damage: 7.5            # FILL — per rocket (all rockets in fan can hit same target)
+    knockback: 2.5        # FILL — additive per rocket blast
+    speed: 1.6             # FILL — vanilla crossbow firework velocity
+    fuse_ticks: 18         # FILL — deterministic vanilla-like fuse (no RNG)
+    spread_deg: 7.5        # FILL — angle between adjacent rockets in fan
+    blast_radius: 3.0      # FILL
+    max_hits_per_victim: 0 # 0 = unlimited (multiple rockets in fan can hit same target)
+    ult_charge_ms: 200     # FILL — 5 rockets = 2000ms
+    visuals:
+      arm_sound:
+        sound: item.crossbow.loading_start
+        pitch: 1.3
+      fire_sound:
+        sound: entity.firework_rocket.launch
+      explode_sound:
+        sound: entity.firework_rocket.blast
+        volume: 1.2
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      explode_visual:
+        type: PARTICLE
+        particle: FIREWORK
+        count: 14
+        spread: 0.6
+      firework_colors:
+      - "255,60,60"
+      - "255,210,60"
+      - "240,240,255"
+
+  smash:
+    type: thundershot
+    name: Thundershot
+    description: Arm before loading — next 3 shots load at Quick Charge III for free and call instant lightning that heavily slows enemies.
+    cooldown: 100.0        # FILL
+    cooldown_starts: RESOLVE
+    shots: 3
+    armed_window: 12.0     # FILL — seconds before unused shots expire and start cooldown
+    quick_charge_level: 3  # hidden Quick Charge III while armed
+    speed: 3.2             # FILL
+    damage: 8.0            # FILL
+    knockback: 0.5         # FILL
+    aoe:
+      radius: 3.5          # FILL
+      damage: 7.0          # FILL
+      knockback: 3.2       # FILL
+      pierces_walls: true  # lightning strikes contact point through ceilings
+      kb_type: HIT_LOCATION
+      status:
+        preset: slow
+        duration: 0.4      # movement slow only (block_jump: false)
+        speed_multiplier: 0.25 # FILL
+      center_sound:
+        sound: entity.lightning_bolt.thunder
+        volume: 2.0
+        pitch: 1.15
+      center_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 24
+        spread: 1.0
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+    visuals:
+      activation_sound:
+        sound: entity.lightning_bolt.impact
+        scope: GLOBAL
+        volume: 3.0
+        pitch: 1.1
+      fire_sound:
+        sound: item.crossbow.shoot
+        pitch: 1.4
+
+  passives:
+  - type: quiver
+    name: Quiver
+    description: Holds up to 5 arrows. Regenerates while your crossbow is unloaded and idle; kept across respawn.
+    activation: PASSIVE
+    max_arrows: 5
+    starting_arrows: 5
+    regen_seconds: 2.0
+  - type: ropedarrow
+    name: Roped Arrow
+    description: Arm before loading (Q) — next crossbow shot (1 arrow) anchors to blocks or players and pulls you halfway there.
+    activation: DROP
+    cooldown: 10.0          # FILL
+    cooldown_starts: RESOLVE
+    miss_cooldown: 3.0     # FILL — applied on max_range, void, or barrier wall hit
+    speed: 3.0             # FILL
+    max_range: 40.0        # FILL
+    pull_fraction: 0.5     # pull 50% of the way toward anchor
+    pull_accel: 0.32       # FILL — softer additive acceleration per tick
+    pull_max_speed: 1.45   # FILL
+    arrival_threshold: 1.5 # FILL
+    max_pull_ticks: 35     # FILL — backstop so terrain cannot hold you indefinitely
+    exit_y_boost: 0.45     # FILL — small upward hop on arrival
+    exit_momentum_keep: 0.75 # FILL — fraction of pull velocity preserved on arrival
+    visuals:
+      arm_sound:
+        sound: item.crossbow.loading_start
+        pitch: 0.9
+      fire_sound:
+        sound: item.crossbow.shoot
+        pitch: 0.85
+      anchor_sound:
+        sound: block.chain.place
+        pitch: 1.2
+      line_visual:
+        type: PARTICLE
+        shape: LINE
+        particle: CRIT
+        step: 0.4
+        model_length: 1.0
+        model_origin: CENTER
+        anchor_y: 0.9
+
+skins:
+  default:
+    hand:
+      material: CROSSBOW
+      hero: crossbone
+    armor:
+      chest: 225,220,205
+      legs: 55,50,55
+      boots: 40,35,40
+  masterskin:
+    hand:
+      material: CROSSBOW
+      hero: crossbone
+    armor:
+      chest: 245,235,200
+      legs: 80,60,35
+      boots: 50,40,25
+
+# Bot config (placeholder — Crossbone is in bots.yml disabled_heroes because vanilla crossbow is player-packet-driven)
+bot:
+  strategy_type: DEFENSIVE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+strategy:
+  preferred_distance: 20.0
+  chase_range: 35
+  can_double_jump: true
+  panic_distance: 5.0
+  far_distance: 35
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 28.0
+    secondary: 20.0
+    smash: 30.0
+
+# Unlock economy
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

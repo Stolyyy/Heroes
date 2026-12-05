@@ -14,7 +14,7 @@ boss:
   non-boss-hp: 100.0
   # Decimals allowed. Boss lives = round(enemy count x this), minimum 1, rounded to the
   # NEAREST whole life with ties going up: 1.5 x 4 = 6, 1.5 x 3 = 4.5 -> 5.
-  boss-lives-per-enemy: 1.0  # FILL
+  boss-lives-per-enemy: 1.33  # FILL
   # Absolute starting/max HP the boss respawns with on EVERY life (not a total pool).
   boss-hp-per-life: 100.0  # FILL
   ultimates-enabled: true

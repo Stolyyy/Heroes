@@ -5,6 +5,8 @@ import me.stolyy.heroes.hero.HeroStats;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
+import org.bukkit.entity.Entity;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.Vector;
 
 /**
@@ -16,12 +18,11 @@ public class DoubleJump {
     protected int jumpsUsed;
     protected double xStrength;
     protected double yStrength;
+    protected double forwardMomentumKeep;
 
     // Effects
     protected SoundEffect sound;
     protected VisualEffect effect;
-
-    private long rootedUntil;
 
     public DoubleJump(HeroStats.JumpStats stats) {
         if (stats != null) {
@@ -34,23 +35,24 @@ public class DoubleJump {
         this.jumpsUsed = 0;
         this.xStrength = stats.xStrength();
         this.yStrength = stats.yStrength();
+        this.forwardMomentumKeep = stats.forwardMomentumKeep();
 
         this.sound = stats.jumpSound();
         this.effect = stats.jumpEffect();
     }
 
-    public boolean performJump(Hero hero) {
-        // Frozen at the respawn point means frozen — same gate as usePrimary/useSecondary.
-        // Variants that override performJump (SkullMobility, Botglide) carry their own copy.
+    public final boolean performJump(Hero hero) {
         if (hero.isRespawning()) return false;
-        if (isRooted()) return false;
+        if (hero.status().blocks(StatusEffects.Restriction.JUMP)) return false;
         if (!canJump(hero)) return false;
+        return executeJump(hero);
+    }
 
+    protected boolean executeJump(Hero hero) {
         applyVelocity(hero);
         playEffects(hero);
         payCost(hero);
         hero.triggerDoubleJump();
-
         return true;
     }
 
@@ -58,20 +60,18 @@ public class DoubleJump {
         return jumpsUsed < maxJumps;
     }
 
-    /** Root: no double jumps for {@code ms}. Time-based, so it needs no cleanup and death resets nothing extra. */
-    public void root(long ms) {
-        rootedUntil = Math.max(rootedUntil, System.currentTimeMillis() + ms);
-    }
-
-    public boolean isRooted() {
-        return System.currentTimeMillis() < rootedUntil;
-    }
-
     protected void applyVelocity(Hero hero) {
         Controller controller = hero.getController();
-        Vector direction = controller.getLocation().getDirection().multiply(xStrength);
-        direction.setY(yStrength);
-        controller.setVelocity(direction);
+        Vector horizontal = controller.getLocation().getDirection().multiply(xStrength).setY(0);
+        double hLen = horizontal.length();
+        if (hLen > 1e-6 && forwardMomentumKeep > 0) {
+            Vector heading = horizontal.clone().multiply(1.0 / hLen);
+            double along = hero.getMeasuredVelocity().setY(0).dot(heading);
+            double speed = Math.max(hLen, along * forwardMomentumKeep);
+            horizontal = heading.multiply(speed);
+        }
+        horizontal.setY(yStrength);
+        controller.setVelocity(horizontal);
     }
 
     protected void playEffects(Hero hero) {
@@ -101,10 +101,23 @@ public class DoubleJump {
     // still permitted when a double jump remains to get back onto stage with.
     public int getRemainingJumps() { return maxJumps - jumpsUsed; }
 
+    /**
+     * Handles {@link PlayerToggleFlightEvent} for this mobility. Standard double-jump mobilities
+     * cancel creative flight and launch; creative-flight mobilities override to allow or deny real flight.
+     */
+    public void onToggleFlight(Hero hero, PlayerToggleFlightEvent event) {
+        event.setCancelled(true);
+        performJump(hero);
+    }
+
     public void tick(Hero hero) { }
 
     /** Called while the hero is eliminated/dormant so independent sub-projectiles (e.g. Defecake) keep resolving. */
     public void tickDormant(Hero hero) { }
+
+    public void onDamageTaken(Hero hero, Entity source, double amount) { }
+
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) { }
 
     public void onDeath(Hero hero) { }
 

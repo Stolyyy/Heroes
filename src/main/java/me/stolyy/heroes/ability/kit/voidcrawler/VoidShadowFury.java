@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.physics.Hitbox;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -19,7 +20,6 @@ import java.util.UUID;
 public class VoidShadowFury extends ActiveAbility {
     private static final int DARKNESS_DURATION_TICKS = 60;
 
-    private final double speedBuff;
     private final int blinkPeriodTicks;
     private final int blinkOffTicks;
     private int blinkTick = 0;
@@ -28,7 +28,7 @@ public class VoidShadowFury extends ActiveAbility {
 
     public VoidShadowFury(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.speedBuff = Configs.requireDouble(this.config, "speed_buff"); // Base is 0.2
+        rejectLegacyKey("speed_buff", "'modifiers:' (SPEED add)");
         this.blinkPeriodTicks = Configs.requireInt(this.config, "blink_period_ticks");
         this.blinkOffTicks = Configs.requireInt(this.config, "blink_off_ticks");
     }
@@ -37,8 +37,6 @@ public class VoidShadowFury extends ActiveAbility {
     protected void onActivate(Hero hero) {
         hero.getEnergy().blockRegen(this);
         hero.getEnergy().setEnergy(hero.getEnergy().getMaxEnergy());
-        hero.getAttributes().addSpeedFlat(hero.getController(), this,
-                speedBuff - hero.getAttributes().getBaseMovementSpeed());
         blinkTick = 0;
     }
 
@@ -52,6 +50,7 @@ public class VoidShadowFury extends ActiveAbility {
             Hitbox.sphere(hero.getController().getLocation(), radius)
                     .exclude(hero.getController().getEntity())
                     .excludeTeammates(hero.getController().getEntity())
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .onHit(victim -> applyDarkness(hero, victim))
                     .check();
         }
@@ -69,7 +68,6 @@ public class VoidShadowFury extends ActiveAbility {
     protected void onDeactivate(Hero hero) {
         clearDarkness();
         hero.getEnergy().unblockRegen(this);
-        hero.getAttributes().removeSpeedModifier(hero.getController(), this);
     }
 
     private void clearDarkness() {

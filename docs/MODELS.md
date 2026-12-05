@@ -7,7 +7,8 @@ existing files; `src/main/resources/heroes/` holds fresh-install defaults).
 **Key convention:** `ItemBuilder.modelData(hero, texture, skin)` → string key
 `<hero>_<texture>_<skin>`, lowercased (`HeroConfig.assetKey` strips spaces from display names).
 `ItemBuilder.applyModelData(item, rawKey)` is the raw-key variant (map icons).
-The `resourcepack/*.json` files are item-model *select* definitions keyed on these strings —
+The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Its `assets/minecraft/items/*.json`
+files are item-model *select* definitions keyed on these strings —
 one file per **base material** (`stick.json` → `minecraft:stick`, etc.). A key only renders
 if the item's base material has a selector file containing a `when` case for it.
 
@@ -58,7 +59,7 @@ Keys: `<name>_item_<skinId>` for every skin id in the hero's `skins:` section.
 | bulk_item_default / _masterskin | item/bulkfist / item/abominationfist | EXISTS |
 | cakemonster_item_default / _masterskin | item/rollingpin / item/cakepan | EXISTS |
 | cryomancer_item_default / _masterskin | item/cryomancersword / item/cryomancerhammer | EXISTS |
-| **greenhood_item_default / _masterskin** | item/greenhoodbow / item/greenhoodbowms | **NO FILE** — hand override is `material: BOW`; create `resourcepack/bow.json` (same select structure, fallback item/bow). The kit also puts a plain ARROW named "Quiver" in slot 9 (no key; intentional) |
+| **greenhood_item_default / _masterskin** | item/greenhoodbow / item/greenhoodbowms | **NO FILE** — hand override is `material: BOW`; create `assets/minecraft/items/bow.json` in the pack (same select structure, fallback item/bow). The kit also puts a plain ARROW named "Quiver" in slot 9 (no key; intentional) |
 | karakot_item_default / _masterskin | item/karakotfist / item/karakotfistms | EXISTS |
 | marauder_item_default / _masterskin | item/lightsaber / item/unstablesabre | EXISTS |
 | pochita_item_default / _masterskin | item/pochita / item/pochitams | EXISTS |
@@ -121,6 +122,52 @@ material — no hero currently does).
 > `sgt_head_default`) on a **PLAYER_HEAD** item — NO FILE (no `player_head.json`). Note the
 > prefix here is the *file* key, so it disagrees with the worn-helmet prefix for sgt
 > (`sgt` vs `sgt shield`). Low priority — it's a settings-menu icon.
+
+---
+
+## 2.5. Worn armor — `equipment/*.json` (and optional item models)
+
+Chest, legs, and boots render on the player body (and on lobby hero display NPCs via
+`CosmeticManager.buildArmorEquipment`) through Minecraft's `equippable` data component rather
+than `custom_model_data`.
+
+**Hero YML syntax (optional, per piece under `skins.<skin>.armor.<chest|legs|boots>`):**
+```yaml
+chest:
+  material: CHAINMAIL_CHESTPLATE
+  equipment: cryomancer_masterskin   # sets equippable.asset_id (default namespace: minecraft)
+  model: true                        # optional: also sets custom_model_data <hero>_chest_<skin>
+```
+
+**Naming convention:** `<hero>_<skin>` (lowercase asset key, e.g. `cryomancer_masterskin`).
+Invalid keys throw an error at load/equip time naming the hero, skin, and piece.
+
+**Resource pack folder layout** (in [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack); default `minecraft` namespace, matching `sponge.json` / `stick.json` / `stone.json`):
+- Equipment definition: `assets/minecraft/equipment/<hero>_<skin>.json`
+  ```json
+  {
+    "layers": {
+      "humanoid": [
+        { "texture": "minecraft:<hero>_<skin>" }
+      ],
+      "humanoid_leggings": [
+        { "texture": "minecraft:<hero>_<skin>" }
+      ]
+    }
+  }
+  ```
+- Body layer texture (chest + boots): `assets/minecraft/textures/entity/equipment/humanoid/<hero>_<skin>.png`
+- Leggings layer texture (legs): `assets/minecraft/textures/entity/equipment/humanoid_leggings/<hero>_<skin>.png`
+- Optional inventory/item model (`model: true`): add `<hero>_chest_<skin>`, `<hero>_legs_<skin>`,
+  and `<hero>_boots_<skin>` cases to the pack's `assets/minecraft/items/<material>.json` (e.g. `chainmail_chestplate.json`).
+
+**Skins needing an equipment set:**
+
+| Key | Base armor | Status |
+|---|---|---|
+| **cryomancer_masterskin** (and/or `cryomancer_default`) | `CHAINMAIL_*` (live config; #19) | **MISSING** — both Cryomancer skins currently share vanilla chainmail |
+
+*(Add rows here as other non-leather or custom-patterned hero skins opt in to `equipment:`.)*
 
 ---
 
@@ -203,7 +250,7 @@ live by `CooldownManager`.
 ## 5. GUI keys — grouped by base material
 
 Only sponge/stick/stone selector files exist. Every key below on any other material is
-**NO FILE** until you create `resourcepack/<material>.json` (same select structure).
+**NO FILE** until you create `assets/minecraft/items/<material>.json` in the pack (same select structure).
 
 ### Already covered by sponge.json — EXISTS
 
@@ -347,10 +394,6 @@ material" simplification — one selector file instead of ~45.
   **bug → `bug_head_default` MISSING** — the Bug NPC currently shows a plain sponge.
 - **Announcer NPC**: holds a plain BOOK — no model key, nothing needed.
 - **Leaderboard**: TextDisplay entity stack — no models involved.
-- **`NpcCosmeticHelper` is dead code** (zero call sites). Its `buildWeapon` would emit the
-  legacy key shape `<hero>_hand_<skin>` (note `hand`, not the live `item` texture) on STICK,
-  and `buildHelmet` duplicates CosmeticManager's head logic. If NPC weapons ever get wired
-  up, update it to `_item_` first — do NOT create `hero_hand_*` pack entries.
 
 ---
 

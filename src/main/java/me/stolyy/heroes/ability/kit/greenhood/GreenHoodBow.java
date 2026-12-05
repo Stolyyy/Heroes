@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.greenhood;
 
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
@@ -91,13 +92,21 @@ public class GreenHoodBow extends BaseAbility {
     public void handleShoot(Hero hero, EntityShootBowEvent event, Vector aim, Vector carried,
                             double charge, int overchargeTicks, double force) {
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
+        ArmedShot chosen = null;
         for (Ability ability : hero.getAbilities()) {
             if (ability instanceof ArmedShot armed && armed.isArmed()) {
-                if (!armed.fireFromBow(hero, this, arrow, aim, carried, charge, overchargeTicks, force)) {
-                    event.setCancelled(true);
+                if (armed.hasPriority()) {
+                    chosen = armed;
+                    break;
                 }
-                return;
+                if (chosen == null) chosen = armed;
             }
+        }
+        if (chosen != null) {
+            if (!chosen.fireFromBow(hero, this, arrow, aim, carried, charge, overchargeTicks, force)) {
+                event.setCancelled(true);
+            }
+            return;
         }
 
         double dmg = overchargeDamage(minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
@@ -120,6 +129,11 @@ public class GreenHoodBow extends BaseAbility {
     public void handleEntityHit(Hero hero, AbstractArrow arrow, LivingEntity victim) {
         TrackedArrow tracked = activeArrows.remove(arrow.getUniqueId());
         if (tracked != null) {
+            if (!PracticeManager.isWithinPracticeBounds(hero, arrow.getLocation())
+                    || !PracticeManager.isWithinPracticeBounds(hero, victim.getLocation())) {
+                arrow.remove();
+                return;
+            }
             tracked.shot.onEntityHit(hero, victim, arrow);
         }
     }
@@ -127,6 +141,10 @@ public class GreenHoodBow extends BaseAbility {
     public void handleGroundHit(Hero hero, AbstractArrow arrow) {
         TrackedArrow tracked = activeArrows.remove(arrow.getUniqueId());
         if (tracked != null) {
+            if (!PracticeManager.isWithinPracticeBounds(hero, arrow.getLocation())) {
+                arrow.remove();
+                return;
+            }
             tracked.shot.onGroundHit(hero, arrow);
         }
     }
@@ -146,6 +164,11 @@ public class GreenHoodBow extends BaseAbility {
                 continue;
             }
             Location current = arrow.getLocation();
+            if (!PracticeManager.isWithinPracticeBounds(hero, current)) {
+                activeArrows.remove(arrow.getUniqueId());
+                arrow.remove();
+                continue;
+            }
             Vector delta = current.toVector().subtract(tracked.prevLoc.toVector());
             if (delta.lengthSquared() < 0.0001) {
                 tracked.prevLoc = current;
@@ -155,6 +178,7 @@ public class GreenHoodBow extends BaseAbility {
             Set<LivingEntity> victims = Hitbox.box(tracked.prevLoc, delta, hitRadius, hitRadius, delta.length())
                     .exclude(shooter)
                     .excludeTeammates(shooter)
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .pierce(false)
                     .get();
             tracked.prevLoc = current;

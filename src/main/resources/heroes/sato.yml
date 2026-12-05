@@ -1,0 +1,257 @@
+name: Sato
+admin-only: true   # new hero — hidden from non-op players until playtested
+
+stats:
+  type: RANGED
+  weight: 2.5
+
+combat:
+  jab_damage: 2.0
+
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.75    # FILL — 15 energy/sec (~3.3s per 50-energy flight)
+  can_increase_energy: true
+
+mobility:
+  type: satoflight
+  max_jumps: 0
+  energy_cost: 50
+  duration: 1.0            # seconds per activation (2.0s during Four Eyes)
+  fly_speed: 0.1           # vanilla creative flight speed
+  loop_sound_interval: 10  # FILL
+  visuals:
+    start_sound:
+      sound: entity.breeze.jump
+      volume: 0.8
+      pitch: 1.3
+    end_sound:
+      sound: entity.breeze.land
+      volume: 0.5
+      pitch: 1.1
+    flight_visual:
+      type: PARTICLE
+      particle: CLOUD
+      count: 1
+      spread: 0.2
+
+abilities:
+  primary:
+    type: bloo
+    name: Bloo
+    description: Launch a guided pulling orb that drags enemies inward; hold right click to speed it up.
+    cooldown: 1.5
+    cooldown_starts: RESOLVE
+    damage: 2.5            # FILL — per-hit damage (up to 5 hits per victim)
+    knockback: 0.0         # pull field acts as displacement
+    radius: 3.0
+    speed: 0.45            # FILL — constant forward travel speed (blocks/tick)
+    lateral_speed: 0.35    # FILL — max lateral tracking speed toward crosshair line (blocks/tick)
+    boost_multiplier: 1.5  # FILL — multiplier on forward & lateral speed while holding right click
+    lifetime_ticks: 60     # 3.0s
+    hit_interval_ticks: 12
+    max_hits: 5
+    hits_pierce_walls: true
+    pierces_players: true
+    pierces_walls: false
+    model_scale_per_radius: 2.0  # 1-block base orb model scaled to hitbox diameter (radius * 2)
+    pull_radius: 5.5       # FILL — scales proportionally with orb radius during Four Eyes
+    pull_strength_centre: 0.2    # FILL — per-tick additive pull at centre (before weight)
+    pull_strength_edge: 0.05     # FILL — per-tick additive pull at outer edge (before weight)
+    max_pull_speed: 0.55   # FILL — inward speed cap so targets aren't slung out the far side
+    pull_interval_ticks: 1
+    pull_weight_scale: 0.125     # matches Interactions weight scaling (0.125 * weight + 0.875)
+    ult_charge_ms: 150     # FILL — per hit (multi-hit orb)
+    visuals:
+      fire_sound:
+        sound: entity.illusioner.cast_spell
+        pitch: 1.3
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+        volume: 0.5
+        pitch: 1.2
+      wall_sound:
+        sound: block.amethyst_block.chime
+        volume: 0.7
+      trail_spacing: 4
+      projectile_visual:
+        type: PARTICLE
+        shape: SPHERE
+        particle: DUST
+        color: 40,140,255
+        size: 1.6
+        points: 20
+      hit_visual:
+        type: PARTICLE
+        particle: DUST
+        color: 80,175,255
+        count: 6
+        spread: 0.3
+
+  secondary:
+    type: radd
+    name: Radd
+    description: Launch a guided repelling orb that blasts enemies away without pushing them toward you.
+    cooldown: 1.5
+    cooldown_starts: RESOLVE
+    damage: 7.0            # FILL
+    knockback: 3.0         # FILL
+    radius: 3.0
+    speed: 0.45            # FILL — matches Bloo
+    lateral_speed: 0.35    # FILL — matches Bloo
+    lifetime_ticks: 60     # 3.0s
+    hit_interval_ticks: 12 # FILL
+    max_hits: 5            # FILL — safety cap on stalled wall chains
+    hits_pierce_walls: true
+    pierces_players: true
+    pierces_walls: false
+    model_scale_per_radius: 2.0
+    ult_charge_ms: 300     # FILL — per hit
+    visuals:
+      fire_sound:
+        sound: entity.blaze.shoot
+        pitch: 0.85
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      wall_sound:
+        sound: block.amethyst_block.hit
+        volume: 0.7
+      trail_spacing: 4
+      projectile_visual:
+        type: PARTICLE
+        shape: SPHERE
+        particle: DUST
+        color: 235,45,45
+        size: 1.6
+        points: 20
+      hit_visual:
+        type: PARTICLE
+        particle: DUST
+        color: 255,80,60
+        count: 8
+        spread: 0.35
+
+  smash:
+    type: foureyes
+    name: Four Eyes
+    description: Empower newly cast orbs with larger size and wall-piercing, halve orb cooldowns, and double flight time.
+    cooldown: 95.0        # FILL
+    active_duration: 11.0
+    orb_radius: 4.0
+    orbs_pierce_walls: true
+    flight_duration: 2.0
+    modifiers:
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5
+    - target: SECONDARY_COOLDOWN
+      mult: 0.5
+    visuals:
+      activation_sound:
+        sound: block.beacon.activate
+        scope: GLOBAL
+        volume: 3.0
+        pitch: 1.4
+      aura_visual:
+        type: PARTICLE
+        particle: END_ROD
+        count: 2
+        spread: 0.4
+        speed: 0.02
+      aura_interval: 8     # FILL
+
+  passives:
+  - type: combinatorics
+    name: Combinatorics
+    description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
+    merge_distance_factor: 1.0   # multiplied by (rBloo + rRadd) to trigger merge
+    visuals:
+      merge_sound:
+        sound: entity.warden.sonic_boom
+        volume: 1.5
+        pitch: 1.5
+      merge_visual:
+        type: PARTICLE
+        shape: SPHERE
+        particle: DUST
+        color: 160,40,240
+        size: 2.0
+        radius: 2.0
+        points: 24
+    blurple:
+      name: Blurple
+      damage: 14.0         # FILL — heavy damage, zero knockback
+      knockback: 0.0
+      radius: 3.0
+      speed: 0.60          # FILL — 1.33x Bloo/Radd forward speed
+      lateral_speed: 0.47  # FILL — 1.33x Bloo/Radd lateral speed
+      lifetime_ticks: 60   # 3.0s
+      hit_interval_ticks: 10 # FILL
+      max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
+      hits_pierce_walls: true
+      pierces_players: true
+      pierces_walls: true
+      model_scale_per_radius: 2.0
+      ult_charge_ms: 200   # FILL
+      visuals:
+        fire_sound:
+          sound: entity.wither.shoot
+          pitch: 1.2
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 0.8
+        trail_spacing: 3
+        projectile_visual:
+          type: PARTICLE
+          shape: SPHERE
+          particle: DUST
+          color: 155,35,235
+          size: 1.8
+          points: 24
+        hit_visual:
+          type: PARTICLE
+          particle: DUST
+          color: 190,70,255
+          count: 10
+          spread: 0.4
+
+skins:
+  default:
+    armor:
+      chest: 25,25,40
+      legs: 20,20,30
+      boots: 25,25,40
+  masterskin:
+    armor:
+      chest: 235,235,250
+      legs: 30,30,45
+      boots: 235,235,250
+
+# Bot config (placeholder — Sato is in bots.yml disabled_heroes)
+bot:
+  strategy_type: DEFENSIVE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+strategy:
+  preferred_distance: 18.0
+  chase_range: 40
+  can_double_jump: false
+  far_distance: 60
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 35.0
+    secondary: 35.0
+    smash: 35.0
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

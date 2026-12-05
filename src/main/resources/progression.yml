@@ -6,7 +6,7 @@ xp:
   game-reward: 40      # participation XP, everyone who finishes a game
   kill-reward: 20
   win-reward: 40       # bonus on top of game-reward for winners
-  assist-reward: 0
+  assist-reward: 5
   custom-multiplier: 0.5   # all XP in CUSTOM games is scaled by this
   curve: [60, 70, 80, 110, 160, 210, 280, 360, 450, 550,
           670, 790, 930, 1080, 1250, 1420, 1610, 1810, 2020, 2250,
@@ -26,3 +26,12 @@ unlocks:
     - tinman
     - cryomancer
   starting-tokens: 2
+
+shards:
+  enabled: false            # drops only; the menu, consuming and Broken Shards always work
+  broken-per-game: 1        # Broken Shards for playing a game to the end (bots/leavers get none); 10 forge a Rare Skin Shard
+  base-chance: 0.08
+  pity-step: 0.01           # added per rolled match without a drop
+  rarity-weights:           # no normal tier any more (2026-12-05): Broken Shards are the steady trickle
+    rare: 85                # FILL
+    legendary: 15           # FILL

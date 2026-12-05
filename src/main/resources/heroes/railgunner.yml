@@ -21,10 +21,11 @@ energy:
 
 abilities:
   primary:
-    type: railgun
+    type: projectile
     name: Railgun
-    cooldown: 1.5
-    damage: 8
+    description: Fire a fast piercing shot.
+    cooldown: 1.4
+    damage: 7.5
     knockback: 2.5
     radius: 0.7
     range: 100
@@ -32,20 +33,11 @@ abilities:
     pierces_players: true
     min_damage: 5
     dropoff_distance: 25
-    # Vertical distance from the victim's eye location that still counts as a headshot.
-    # hit_loc comes off the victim's AABB grown by `radius`, so this is looser than it reads.
-    headshot_tolerance: 0.25 # FILL — tune once the headshot sound makes false positives audible
-    headshot_damage_multiplier: 1.5
     visuals:
       fire_sound:
         sound: generalcluck.bazookafire
       hit_sound:
         sound: entity.experience_orb.pickup
-        scope: PLAYER
-      headshot_sound:
-        sound: entity.experience_orb.pickup
-        volume: 1.5
-        pitch: 2.0
         scope: PLAYER
       projectile_visual:
         type: ITEM_DISPLAY
@@ -56,8 +48,10 @@ abilities:
   secondary:
     type: satchel
     name: Satchel
+    description: Toss a sticky explosive charge — reactivate to detonate (or sneak-throw for an instant pop), blasting enemies or launching yourself.
     cooldown: 0.0 # throws are gated by STOCK charges only
-    sneak_pop_delay_ticks: 2 # FILL — sneak-thrown satchels auto-detonate after this many ticks
+    spawn_offset: 1.5 # FILL — blocks ahead of eye location where the satchel spawns (clamped at walls)
+    sneak_pop_delay_ticks: 0 # FILL — sneak-thrown satchels auto-detonate after this many ticks (0 = instant at spawn_offset)
     ammo:
       mode: STOCK
       max: 2
@@ -165,6 +159,35 @@ abilities:
         shape: POINT
         particle: CLOUD
 
+  passives:
+  - type: deadeye
+    name: Deadeye
+    description: "Hold sneak to raise the scope: three clicks, then a hitscan shot fires on its own. Hold right click to look through it."
+    activation: SNEAK
+    cooldown: 6.0 # FILL
+    click_count: 3
+    click_interval_ticks: 3
+    post_shot_lockout_ticks: 5 # FILL
+    damage: 9.5 # FILL
+    knockback: 3.0 # FILL
+    range: 100 # FILL
+    radius: 0.66 # FILL
+    scope_item_texture: spyglass # FILL — pack case railgunner_spyglass_default
+    scope_item_skin: default # FILL
+    visuals:
+      click_sound:
+        sound: block.lever.click # FILL
+        pitch: 1.6 # FILL
+      fire_sound:
+        sound: generalcluck.bazookafire # FILL
+        pitch: 1.6 # FILL
+      hit_sound:
+        sound: entity.experience_orb.pickup # FILL
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE # FILL
+        particle: END_ROD # FILL
+
 skins:
   default:
     armor:
@@ -176,6 +199,21 @@ skins:
       chest: 0,0,0
       legs: 0,0,0
       boots: 0,0,0
+
+  pheasant:
+    name: "Pheasant"
+    rarity: rare
+    armor:
+      chest: 249,214,87
+      legs: 141,167,194
+      boots: 141,167,194
+  babychick:
+    name: "Baby Chick"
+    rarity: rare
+    armor:
+      chest: 250,212,72
+      legs: 244,176,58
+      boots: 236,140,40
 
 # Unlock economy (B25)
 unlock:

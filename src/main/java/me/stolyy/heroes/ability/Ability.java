@@ -16,6 +16,8 @@ import java.util.List;
  */
 public interface Ability {
     String getName();
+    /** Display name shown on the hotbar item. Discrete protean slots override this to show the active form's name. */
+    default String getHotbarName(Hero hero) { return getName(); }
     String getDescription();
     AbilityType getType();
     long getCooldown(); // Configured duration in ms
@@ -81,8 +83,12 @@ public interface Ability {
      */
     default void onOwnerLost(Hero hero) {}
 
+    /** Called when {@link Hero#resetStats} restores base stats (e.g. match start, practice reset). */
+    default void onStatsReset(Hero hero) {}
+
     // Global Hooks
     default void onJabHit(Hero hero, LivingEntity victim) {}
+    default void onJabSwing(Hero hero) {}
     default void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {}
     default void onAbilityUse(Hero hero, Ability ability) {}
     default void onDamageTaken(Hero hero, Entity source, double amount) {}
@@ -109,6 +115,9 @@ public interface Ability {
     /** Extra lore lines appended to this passive's hotbar reference card. */
     default List<Component> passiveCardExtras(Controller controller) { return List.of(); }
 
+    /** Return true while this ability prevents manual Q-reloading the hero's primary clip. */
+    default boolean blocksManualReload(Hero hero) { return false; }
+
     /** Side-effect hook invoked when cosmetics are applied to a hero wearing this ability. */
     default void onCosmeticsApplied(Controller controller) {}
 
@@ -127,4 +136,8 @@ public interface Ability {
     default void addRadiusFlat(Object key, double delta) {}
     default void removeRadiusModifier(Object key) {}
     default double getRadius() { return 0; }
+
+    default void addCooldownMultiplier(Object key, double mult) {}
+    default void addCooldownFlat(Object key, double deltaMs) {}
+    default void removeCooldownModifier(Object key) {}
 }

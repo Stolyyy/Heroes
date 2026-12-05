@@ -1,0 +1,169 @@
+package me.stolyy.heroes.ability.kit.redpool;
+
+import me.stolyy.heroes.ability.template.Dash;
+import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.PracticeManager;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.SoundEffect;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.Vector;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Double Dash (PRIMARY katanas form). Right-click dashes along aim, cutting enemies along the path;
+ * a second dash is available within {@code recast_window} before cooldown begins. Hitting the same
+ * target with both dashes triggers a Double Slash for bonus damage and knockback.
+ */
+public class KatanaDash extends Dash {
+    private final int windowTicks;
+    private final int recastGapTicks;
+    private final double doubleBonus;
+    private final double doubleKbBonus;
+    private final SoundEffect doubleSound;
+    private final Set<UUID> firstHits = new HashSet<>();
+
+    private int dashesUsed;
+    private int windowEndsAt;
+    private int recastFrom;
+    private boolean doubleNow;
+
+    public KatanaDash(ConfigurationSection config, HeroSkin skin) {
+        super(config, skin);
+        this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_window") * 20);
+        this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
+        this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
+        this.doubleKbBonus = Configs.requireDouble(this.config, "double_slash_knockback_bonus");
+        this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
+    }
+
+    @Override
+    protected boolean canUse(Hero hero) {
+        return dashesUsed == 0 && !NotDeadYet.isHeadless(hero) && super.canUse(hero);
+    }
+
+    @Override
+    protected boolean canRecast(Hero hero) {
+        if (NotDeadYet.isHeadless(hero)) return false;
+        int now = Bukkit.getCurrentTick();
+        return dashesUsed == 1 && currentDash == null && now >= recastFrom && now <= windowEndsAt;
+    }
+
+    @Override
+    protected boolean tryRecast(Hero hero) {
+        dashesUsed = 2;
+        launch(hero, false);
+        return true;
+    }
+
+    @Override
+    public void perform(Hero hero) {
+        firstHits.clear();
+        dashesUsed = 1;
+        launch(hero, true);
+    }
+
+    private void launch(Hero hero, boolean right) {
+        super.perform(hero);
+        LivingEntity self = hero.getController().getEntity();
+        if (right) self.swingMainHand();
+        else self.swingOffHand();
+    }
+
+    @Override
+    protected void onDashEnd(Hero hero) {
+        int now = Bukkit.getCurrentTick();
+        if (dashesUsed == 1) {
+            recastFrom = now + recastGapTicks;
+            windowEndsAt = now + windowTicks;
+        } else if (dashesUsed == 2) {
+            finish(hero);
+        }
+    }
+
+    @Override
+    protected void onDashTick(Hero hero) {
+        if (dashesUsed == 1 && currentDash == null && Bukkit.getCurrentTick() > windowEndsAt) {
+            finish(hero);
+            return;
+        }
+        Controller c = hero.getController();
+        if (dashesUsed == 1 && currentDash == null && Bukkit.getCurrentTick() % 4 == 0) {
+            double left = Math.max(0, windowEndsAt - Bukkit.getCurrentTick()) / 20.0;
+            c.sendActionBar(GameConfigManager.getMessage("ability.redpool.dash-again",
+                    Map.of("seconds", String.format("%.1f", left))));
+        }
+    }
+
+    private void finish(Hero hero) {
+        dashesUsed = 0;
+        firstHits.clear();
+        resolveCooldown(hero);
+    }
+
+    @Override
+    protected void onHit(Hero hero, LivingEntity victim, Vector dashDir) {
+        if (!PracticeManager.isWithinPracticeBounds(hero, victim.getLocation())) return;
+        doubleNow = dashesUsed == 2 && firstHits.remove(victim.getUniqueId());
+        if (dashesUsed == 1) firstHits.add(victim.getUniqueId());
+        Location chest = victim.getLocation().add(0, victim.getHeight() * 0.6, 0);
+        chest.getWorld().spawnParticle(Particle.SWEEP_ATTACK, chest, 1, 0, 0, 0, 0);
+        chest.getWorld().spawnParticle(Particle.DUST, chest, 10, 0.2, 0.3, 0.2, 0, RedpoolVfx.BLOOD);
+        if (doubleNow) {
+            doubleSound.play(chest, hero.getController());
+            chest.getWorld().spawnParticle(Particle.DUST, chest, 14, 0.3, 0.3, 0.3, 0, RedpoolVfx.GOLD);
+            chest.getWorld().spawnParticle(Particle.CRIT, chest, 14, 0.25, 0.3, 0.25, 0.35);
+        } else {
+            hitSound.play(victim.getEyeLocation(), hero.getController());
+        }
+        applyInteraction(hero, victim, dashDir);
+        doubleNow = false;
+    }
+
+    @Override
+    protected double calcDamage(Hero hero, LivingEntity victim) {
+        return super.calcDamage(hero, victim) + (doubleNow ? doubleBonus : 0);
+    }
+
+    @Override
+    protected double calcKnockback(Hero hero, LivingEntity victim) {
+        return super.calcKnockback(hero, victim) + (doubleNow ? doubleKbBonus : 0);
+    }
+
+    @Override
+    public void onFormDeselected(Hero hero) {
+        if (currentDash != null) {
+            currentDash.cleanup();
+            currentDash = null;
+        }
+        if (dashesUsed > 0) {
+            finish(hero);
+        } else {
+            firstHits.clear();
+        }
+    }
+
+    @Override
+    public void onDeath(Hero hero) {
+        super.onDeath(hero);
+        dashesUsed = 0;
+        firstHits.clear();
+    }
+
+    @Override
+    public void onOwnerLost(Hero hero) {
+        super.onOwnerLost(hero);
+        dashesUsed = 0;
+        firstHits.clear();
+    }
+}

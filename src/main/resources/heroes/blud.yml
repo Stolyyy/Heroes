@@ -1,5 +1,5 @@
 name: Blud
-admin-only: true   # moveset still in design — hidden from non-op players for now
+admin-only: true   # new hero — hidden from non-op players until playtested
 
 stats:
   type: HYBRID
@@ -8,95 +8,219 @@ stats:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.15
+  energy_per_tick: 0.6     # FILL — 12 energy/sec passive regen
   can_increase_energy: true
 
 abilities:
   primary:
-    type: bludprimary
+    type: protean
     name: Bludgeon
-    description: Dash, boomerang, or tracking fire — F cycles, sneak+F cycles back.
+    description: Swap between Blud Slide and Blud Stream with F.
+    select: SELECTED
+    cooldown_mode: PER_FORM
+    reset_on_respawn: false
+    swap_ticks: 0
     cooldown: 0.0
-    dash:
-      name: Blud Dash
-      cooldown: 5.0
-      energy_cost: 15
-      speed: 1.7
-      duration: 7
-      damage: 4.0
-      knockback: 2.5
-      radius: 1.5
-      visuals:
-        activation_sound:
-          sound: entity.breeze.shoot
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-        trail_visual:
-          type: PARTICLE
-          particle: CRIMSON_SPORE
-    boomerang:
-      name: Blud Boomerang
-      cooldown: 7.0
-      energy_cost: 20
-      damage: 3.5
-      knockback: 2.0
-      range: 18
-      speed: 1.3
-      radius: 0.6
+    forms:
+      slide:
+        type: dash
+        name: Blud Slide
+        held_texture: item
+        cooldown: 0.75      # FILL
+        energy_cost: 25    # FILL
+        speed: 3.0         # FILL
+        duration: 4        # FILL
+        damage: 6.5        # FILL
+        knockback: 1.85     # FILL
+        radius: 1.5        # FILL
+        visuals:
+          activation_sound:
+            sound: entity.breeze.shoot
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          trail_visual:
+            type: PARTICLE
+            particle: CRIMSON_SPORE
+      stream:
+        type: bludstream
+        name: Blud Stream
+        held_texture: stream
+        cooldown: 1.0      # FILL — starts on beam release/end
+        cooldown_starts: RESOLVE
+        energy_cost: 0
+        energy_per_tick: 0.75     # FILL
+        pause_regen: true
+        slow_multiplier: 0.85    # FILL
+        damage: 1.0              # FILL
+        knockback: 0.35          # FILL
+        range: 35                # FILL
+        radius: 0.6              # FILL
+        pierces_players: true
+        pierces_walls: false
+        hit_interval_ticks: 4    # FILL — 5 hits/s
+        ult_charge_ms: 200       # FILL — ~1000ms/s on one target
+        falloff_start: 20.0      # FILL
+        falloff_end: 35.0        # FILL
+        falloff_min_mult: 0.8    # FILL
+        loop_sound_interval: 4
+        visuals:
+          trail_spacing: 0.8
+          activation_sound:
+            sound: entity.blaze.shoot
+            volume: 0.7
+            pitch: 1.4
+          fire_sound:
+            sound: entity.blaze.hurt
+            volume: 0.35
+            pitch: 1.9
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+            volume: 0.4
+          trail_visual:
+            type: PARTICLE
+            particle: DUST
+            color: 185,15,25
+
+  secondary:
+    type: bludsplash
+    name: Blud Splash
+    description: Launch a spinning blood disc that slows to a stop, cuts once on contact and explodes.
+    cooldown: 0.5          # FILL — anti-spam gate; energy is the real limiter
+    energy_cost: 35        # FILL
+    damage: 5.0            # FILL — contact hit: once per victim per disc (the explosion is a separate hit)
+    knockback: 1.5         # FILL — contact knockback (normal, not additive)
+    kb_type: HIT_LOCATION  # contact knockback points from the disc's centre to the victim's centre
+    range: 16              # FILL — the disc comes to rest exactly here (or at a wall)
+    speed: 2.5             # FILL — launch speed, blocks/tick
+    decel_start_distance: 8 # FILL — blocks flown at full speed; after that it slows evenly to a stop at range (0 = slows from launch)
+    gravity: 0.0
+    radius: 1.2            # FILL
+    pierces_players: true
+    pierces_walls: false
+    spin_deg_per_tick: 25
+    linger_ticks: 30       # FILL — 1.5s spin before detonation
+    max_active: 0          # 0 = unlimited concurrent discs
+    visuals:
+      fire_sound:
+        sound: item.trident.throw
+        pitch: 1.2
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+        volume: 0.4
+      wall_sound:
+        sound: block.slime_block.hit
+      trail_visual:
+        type: PARTICLE
+        particle: CRIMSON_SPORE
+      projectile_visual:
+        type: PARTICLE
+        particle: DUST
+        color: 170,10,20
+    explosion:
+      radius: 3.5          # FILL
+      damage: 6.0          # FILL
+      knockback: 3.0       # FILL
+      pierces_walls: false
+      kb_type: HIT_LOCATION
+      center_sound:
+        sound: entity.generic.explode
+        volume: 1.2
+        pitch: 1.3
+      center_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+
+  smash:
+    type: evilkitchen
+    name: Evil Kitchen
+    description: Every melee swing unleashes a long-range blood slash.
+    cooldown: 100.0        # FILL
+    active_duration: 10.0  # FILL
+    slash_cooldown: 0.35    # FILL — matches default jab cooldown
+    visuals:
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.0
+        pitch: 1.3
+      aura_visual:
+        type: PARTICLE
+        particle: CRIMSON_SPORE
+    slash:
+      cooldown: 0.0
+      damage: 4.0          # FILL — fixed damage (does not scale with Blud Doping)
+      knockback: 1.5       # FILL
+      range: 18.0          # FILL
+      speed: 2.5           # FILL
       gravity: 0.0
-      pierces_players: true
-      returns: true
+      radius: 1.0         # FILL — 1.5-block diameter width
+      pierces_players: false
+      pierces_walls: false
       visuals:
         fire_sound:
-          sound: item.trident.throw
+          sound: entity.player.attack.sweep
+          pitch: 0.85
         hit_sound:
           sound: entity.experience_orb.pickup
           scope: PLAYER
-        projectile_visual:
-          type: ITEM_DISPLAY
-          model:
-            hero: blud
-            texture: boomerang
         trail_visual:
           type: PARTICLE
-          particle: CRIMSON_SPORE
-    tracking:
-      name: Blud Tracker
-      cooldown: 0.25
-      energy_cost: 3
-      damage: 1.5
-      knockback: 0.5
-      range: 35
-      radius: 0.3
-      min_damage: 1.0
-      dropoff_distance: 20
-      visuals:
-        trail_spacing: 1.5
-        fire_sound:
-          sound: entity.blaze.hurt
-          volume: 0.4
-          pitch: 2.0
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-        trail_visual:
+          particle: SWEEP_ATTACK
+        projectile_visual:
           type: PARTICLE
           particle: DUST
-          color: 180,20,20
-
-  # secondary: TBD-open (user decision pending)
-  # smash: TBD-open (user decision pending)
+          color: 200,15,25
 
   passives:
-  - type: bludswap
+  - type: formswap
     name: Mode Swap
-    description: Cycle Bludgeon's mode. Sneak to cycle backward.
+    description: Swap between Blud Slide and Blud Stream.
     activation: SWAP
-    cooldown: 0.5
+    target: primary
+    cooldown: 0.5          # FILL
     visuals:
       swap_sound:
         sound: ui.button.click
+  - type: bluddoping
+    name: Blud Doping
+    description: Trade max energy for melee damage, knockback, speed, and weight.
+    activation: SNEAK
+    max_stacks: 3
+    stack_cooldown: 0.5    # FILL — shared cooldown for Shift (+1) and Q (-1)
+    per_stack_modifiers:
+    - target: JAB_DAMAGE
+      add: 0.75            # FILL
+    - target: JAB_KNOCKBACK
+      add: 0.2             # FILL
+    - target: SPEED
+      mult: 1.1            # FILL — +10% movement speed per stack
+    - target: WEIGHT
+      add: 0.35            # FILL
+    - target: MAX_ENERGY
+      add: -20             # FILL — 100 / 80 / 60 / 40 max energy
+    visuals:
+      gain_sound:
+        sound: entity.warden.heartbeat
+        pitch: 1.4
+      drop_sound:
+        sound: block.lava.extinguish
+        volume: 0.5
+        pitch: 1.6
+      aura_visual:
+        type: PARTICLE
+        particle: DUST
+        color: 180,10,20
+      aura_interval_ticks: 4
+      aura_count_per_stack: 3
+      aura_radius: 0.75
+  - type: bluddopingdrop
+    activation: DROP
 
 skins:
   default:
@@ -110,39 +234,36 @@ skins:
       legs: 40,10,12
       boots: 140,20,25
 
-# Bot config (B28.6) — placeholder values; tune for feel. NOTE: the bot won't intelligently
-# swap modes without a custom AI hook; it stays in whichever mode is active.
+# Bot config (placeholder — Blud is in bots.yml disabled_heroes while in playtest)
 bot:
   strategy_type: MIDRANGE
 ai:
-  min_target_duration: 40   # FILL — ticks a target is kept before re-evaluating
-  switch_threshold: 3.0     # FILL — how much closer a new target must be to switch
-  search_radius: 100         # FILL — blocks scanned for targets
-  speed_modifier: 1.3 # FILL - x the hero's own pace, now with CORRECT math (sqrt-inverted Citizens squaring): 1.0 = walk parity, 1.3 = always-sprinting
-  input_delay: 2            # FILL — ticks between bot "inputs"
-# Bot movement kit (shared by RECOVER and EVADE): input slots tried lowest-priority-number
-# first; delay_after_ticks is the commit window before the NEXT action.
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
 movement:
   actions:
-  - action: jump # first: primary's canExecute over-reports (mode cooldown unchecked), it must not starve jumps
+  - action: jump
     priority: 1
-    delay_after_ticks: 8 # FILL
-  - action: primary # mode dash, ~12 blocks along aim (DASH is the default mode)
+    delay_after_ticks: 8
+  - action: primary
     priority: 2
-    delay_after_ticks: 10 # FILL
+    delay_after_ticks: 10
 strategy:
-  preferred_distance: 8.0   # FILL — distance the bot tries to hold
-  chase_range: 35           # FILL — max distance it will chase
+  preferred_distance: 10.0
+  chase_range: 35
   can_double_jump: true
-  far_distance: 15          # FILL — beyond this counts as "far"
-  ult_min_target_hp_percent: 0.25  # don't ult a target already below this HP fraction
-  ult_min_self_hp_percent: 0.30    # don't ult below this own-HP fraction unless on last life
+  far_distance: 20
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
   ability_ranges:
-    primary: 15.0           # FILL
-    secondary: 0.0          # FILL — no secondary yet
-    smash: 0.0              # FILL — no smash yet
+    primary: 15.0
+    secondary: 22.0
+    smash: 18.0
 
-# Unlock economy (B25)
+# Unlock economy
 unlock:
   default-unlocked: false
   token-cost: 1

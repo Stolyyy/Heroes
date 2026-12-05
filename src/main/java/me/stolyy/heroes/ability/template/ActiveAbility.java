@@ -72,7 +72,12 @@ public class ActiveAbility extends BaseAbility {
             modifier.apply(hero, this);
         }
         if (activeSkinId != null) {
-            HeroSkin activeSkin = CosmeticManager.getSkinById(hero, activeSkinId);
+            // A skin can have its own form for this ability ("<active_skin>_<skin id>", e.g. ult_masterskin). Without
+            // one, default and masterskin share the plain form; any other skin (a shard skin) keeps its own look.
+            String current = hero.getSkin().getId();
+            HeroSkin perSkin = CosmeticManager.getSkinById(hero, activeSkinId + "_" + current);
+            boolean base = current.equalsIgnoreCase("default") || current.equalsIgnoreCase("masterskin");
+            HeroSkin activeSkin = perSkin != null ? perSkin : base ? CosmeticManager.getSkinById(hero, activeSkinId) : hero.getSkin();
             if (activeSkin == null) {
                 throw new IllegalStateException("Unknown active_skin '" + activeSkinId + "' on ability '"
                         + getName() + "' for hero '" + hero.getName() + "'");

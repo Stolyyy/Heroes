@@ -229,6 +229,7 @@ public class PlayerStatsManager {
             }
         }
         config.set("shard-pity", stats.getShardPity());
+        if (stats.getBrokenShards() > 0) config.set("broken-shards", stats.getBrokenShards());
 
         for (Map.Entry<GameMode, Integer> entry : stats.elo().entrySet()) {
             config.set("elo." + entry.getKey().name(), entry.getValue());
@@ -278,7 +279,9 @@ public class PlayerStatsManager {
         stats.setTokenBalance(config.getInt("token-balance", ProgressionConfig.getStartingTokens()));
         stats.setSeasonChampion(config.getBoolean("season-champion", false));
         stats.setVoidKills(config.getInt("void-kills", 0));
-        stats.setSelectedKillEffect(config.getString("selected-kill-effect"));
+        String killEffect = config.getString("selected-kill-effect");
+        // Freeze was replaced by Shattered Ice as Cryomancer's effect
+        stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
         List<String> unlocked = config.getStringList("unlocked-heroes");
         if (unlocked.isEmpty()) {
@@ -301,6 +304,7 @@ public class PlayerStatsManager {
             }
         }
         stats.setShardPity(config.getInt("shard-pity", 0));
+        stats.setBrokenShards(config.getInt("broken-shards", 0));
         ConfigurationSection shardsSection = config.getConfigurationSection("shards");
         if (shardsSection != null) {
             for (String kindKey : shardsSection.getKeys(false)) {
@@ -315,6 +319,23 @@ public class PlayerStatsManager {
                 ConfigurationSection raritySection = shardsSection.getConfigurationSection(kindKey);
                 if (raritySection == null) continue;
                 for (String rarityKey : raritySection.getKeys(false)) {
+                    if (rarityKey.equalsIgnoreCase("normal")) {
+                        // the normal tier was cut (2026-12-05): its shards become Broken Shards at the same value
+                        // (2 normal used to make 1 rare; now SkinShards.BROKEN_PER_RARE broken do). Saving drops the key.
+                        int count = raritySection.getInt(rarityKey, 0);
+                        if (count > 0) {
+                            int worth = switch (kind) { // in random shards: 2 random made 1 hero select, 2 of those 1 skin select
+                                case RANDOM -> 1;
+                                case HERO_SELECT -> 2;
+                                case SKIN_SELECT -> 4;
+                            };
+                            int broken = count * worth * SkinShards.BROKEN_PER_NORMAL;
+                            stats.addBrokenShards(broken);
+                            Heroes.getInstance().getLogger().info("Converted " + count + " normal " + kindKey
+                                    + " shards to " + broken + " Broken Shards for " + playerId);
+                        }
+                        continue;
+                    }
                     try {
                         HeroSkin.Rarity rarity = HeroSkin.Rarity.valueOf(rarityKey.toUpperCase(Locale.ROOT));
                         int count = raritySection.getInt(rarityKey, 0);

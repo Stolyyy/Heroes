@@ -56,7 +56,10 @@ final class PugKillEffects {
         private static final float SCALE = 0.85f;
         /** The model's feet (pixels, from its (8,8,8) centre, after the item display's 180-degree flip). */
         private static final Vector3f FEET = new Vector3f(0, -20f, 1f).div(16f).mul(SCALE);
-        private static final ItemStack MODEL = ItemBuilder.from(Material.STONE).modelData("pug", "mini", "default").build();
+        /** A mini pug from the killer's equipped Pug skin. */
+        private static ItemStack miniPug() {
+            return ItemBuilder.from(Material.STONE).modelData("pug", "mini", KillFx.ownerSkin("pug")).build();
+        }
 
         final ItemDisplay display;
         Location feet;
@@ -68,7 +71,7 @@ final class PugKillEffects {
             Location spot = AbstractDisplayBuilder.canonical(feet);
             this.display = feet.getWorld().spawn(spot, ItemDisplay.class, d -> {
                 KillFx.tag(d);
-                d.setItemStack(MODEL);
+                d.setItemStack(miniPug());
                 d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                 d.setTeleportDuration(1);
                 d.setBrightness(new Display.Brightness(12, 15));

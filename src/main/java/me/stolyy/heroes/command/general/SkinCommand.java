@@ -1,6 +1,8 @@
 package me.stolyy.heroes.command.general;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.command.HeroesCommand;
+import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
@@ -50,6 +52,14 @@ public class SkinCommand extends HeroesCommand {
 
     @Override
     protected void execute(CommandSender sender, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            if (!sender.hasPermission(ADMIN_PERMISSION)) {
+                sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
+                return;
+            }
+            reloadSkins(sender);
+            return;
+        }
         if (args.length >= 1 && (args[0].equalsIgnoreCase("grant") || args[0].equalsIgnoreCase("revoke"))) {
             if (!sender.hasPermission(ADMIN_PERMISSION)) {
                 sender.sendMessage(Component.text("You do not have permission to use this command.", NamedTextColor.RED));
@@ -134,6 +144,20 @@ public class SkinCommand extends HeroesCommand {
         }
 
         player.sendMessage(GameConfigManager.getMessage("skin.usage"));
+    }
+
+    /**
+     * {@code /skin reload}: re-reads every hero yml (skins, names, rarities, lore, armour, ability_visuals),
+     * re-validates that every skin still builds, and respawns the lobby skin displays. Heroes already
+     * in a game keep the skin they were built with; the next game uses the new yml.
+     */
+    private void reloadSkins(CommandSender sender) {
+        HeroConfig.load();
+        int failures = HeroBuilder.validateAll();
+        Heroes.refreshSkinDisplays();
+        sender.sendMessage(Component.text("Reloaded " + HeroConfig.getAvailableNames().size() + " hero ymls, "
+                + failures + " failed" + (failures > 0 ? " (see console)" : "") + ". Skins apply from the next game.",
+                failures > 0 ? NamedTextColor.RED : NamedTextColor.GREEN));
     }
 
     private void executeAdmin(CommandSender sender, String[] args) {
@@ -229,6 +253,7 @@ public class SkinCommand extends HeroesCommand {
             if (isAdmin) {
                 options.add("grant");
                 options.add("revoke");
+                options.add("reload");
             }
             if (canPreview) {
                 options.add("preview");

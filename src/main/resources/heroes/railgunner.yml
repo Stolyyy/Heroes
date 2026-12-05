@@ -200,6 +200,21 @@ skins:
       legs: 0,0,0
       boots: 0,0,0
 
+  pheasant:
+    name: "Pheasant"
+    rarity: rare
+    armor:
+      chest: 249,214,87
+      legs: 141,167,194
+      boots: 141,167,194
+  babychick:
+    name: "Baby Chick"
+    rarity: rare
+    armor:
+      chest: 250,212,72
+      legs: 244,176,58
+      boots: 236,140,40
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

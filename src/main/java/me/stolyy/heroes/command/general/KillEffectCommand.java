@@ -37,8 +37,8 @@ public class KillEffectCommand extends HeroesCommand {
         String arg = args[0].toLowerCase(Locale.ROOT);
         if (arg.equals("preview")) {
             String id = args.length >= 2 && !args[1].equalsIgnoreCase("air") ? args[1] : current;
-            if (id == null) id = "freeze";
-            KillEffects.KillEffect effect = KillEffects.get(id);
+            if (id == null) id = "shatteredice";
+            KillEffects.KillEffect effect = KillEffects.AUTO.equals(id) ? KillEffects.autoPick(player) : KillEffects.get(id);
             if (effect == null || !KillEffects.isVisibleTo(player, effect)) {
                 player.sendMessage(GameConfigManager.getMessage("killeffect.unknown", Map.of("effect", id)));
                 return;

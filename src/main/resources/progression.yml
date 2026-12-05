@@ -28,10 +28,10 @@ unlocks:
   starting-tokens: 2
 
 shards:
-  enabled: false            # drops only; the menu and consuming always work
+  enabled: false            # drops only; the menu, consuming and Broken Shards always work
+  broken-per-game: 1        # Broken Shards for playing a game to the end (bots/leavers get none); 10 forge a Rare Skin Shard
   base-chance: 0.08
   pity-step: 0.01           # added per rolled match without a drop
-  rarity-weights:
-    normal: 75              # FILL
-    rare: 20                # FILL
-    legendary: 5            # FILL
+  rarity-weights:           # no normal tier any more (2026-12-05): Broken Shards are the steady trickle
+    rare: 85                # FILL
+    legendary: 15           # FILL

@@ -14,15 +14,17 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 public class HeroSkin {
+    /**
+     * Skins are rare or legendary. There's no normal tier (2026-12-05): the bottom of the shard economy is
+     * Broken Shards instead (one per finished game, {@code PlayerStats#getBrokenShards}), forged into rare shards.
+     */
     public enum Rarity {
-        NORMAL,
         RARE,
         LEGENDARY;
 
         /** Next rarity tier for shard upgrades, or {@code null} for {@link #LEGENDARY}. */
         public @Nullable Rarity next() {
             return switch (this) {
-                case NORMAL -> RARE;
                 case RARE -> LEGENDARY;
                 case LEGENDARY -> null;
             };
@@ -33,7 +35,7 @@ public class HeroSkin {
                 return Rarity.valueOf(raw.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 throw new IllegalStateException("Unknown rarity '" + raw + "' on skin '" + skinId
-                        + "' (expected normal, rare, or legendary)");
+                        + "' (expected rare or legendary)");
             }
         }
     }
@@ -43,6 +45,8 @@ public class HeroSkin {
     private final boolean hidden;
     private final @Nullable Rarity rarity;
     private final @Nullable String configuredName;
+    /** Short card lore ({@code skins.<id>.lore}), shown under the card in shard pulls / gallery previews. */
+    private final @Nullable String lore;
     private final Map<String, ConfigurationSection> abilityOverrides = new HashMap<>();
     // Named per-piece cosmetic slots so sub-entities re-texture with the owner's skin.
     private final Map<String, ConfigurationSection> pieceOverrides = new HashMap<>();
@@ -52,6 +56,8 @@ public class HeroSkin {
         this.config = config;
         this.hidden = config.getBoolean("hidden", false);
         this.configuredName = config.getString("name");
+        String l = config.getString("lore");
+        this.lore = l == null || l.isBlank() ? null : l.trim();
 
         boolean exemptFromRarity = id.equalsIgnoreCase("default")
                 || id.equalsIgnoreCase("masterskin")
@@ -65,7 +71,7 @@ public class HeroSkin {
         } else {
             if (!config.contains("rarity")) {
                 throw new IllegalStateException("Skin '" + id + "' is missing required 'rarity' "
-                        + "(normal, rare, or legendary)");
+                        + "(rare or legendary)");
             }
             this.rarity = Rarity.parse(Configs.requireString(config, "rarity"), id);
         }
@@ -92,6 +98,8 @@ public class HeroSkin {
     public @Nullable Rarity getRarity() { return rarity; }
 
     /** Configured display name ({@code skins.<id>.name}), or the prettified id (with master-name for masterskin). */
+    public @Nullable String getLore() { return lore; }
+
     public String getDisplayName() {
         if (configuredName != null && !configuredName.isEmpty()) return configuredName;
         if (id.equalsIgnoreCase("masterskin")) return GuiText.raw("gui.skins.master-name");
@@ -112,6 +120,12 @@ public class HeroSkin {
 
     public ConfigurationSection getArmor() { return config.getConfigurationSection("armor"); }
     public ConfigurationSection getHeadOverride() { return config.getConfigurationSection("head"); }
+
+    /** Twin Deagles: whether the gun that fires next glints on this skin ({@code deagle_glint}, default on). */
+    public boolean deagleGlint() { return config.getBoolean("deagle_glint", true); }
+
+    /** Whether the wearer's own body is hidden under this skin's models ({@code hide_body}, default off). */
+    public boolean hidesBody() { return config.getBoolean("hide_body", false); }
     public ConfigurationSection getHandOverride() { return config.getConfigurationSection("hand"); }
     /** Minion full-body display config; null keeps the worn-helmet path. */
     public ConfigurationSection getBodyOverride() { return config.getConfigurationSection("body"); }
@@ -122,6 +136,8 @@ public class HeroSkin {
      */
     public static ItemBuilder modelItem(@Nullable ConfigurationSection override, Material defaultMaterial,
                                         String defaultHero, String defaultTexture, String defaultSkin) {
+        org.bukkit.inventory.ItemStack stored = override != null ? override.getItemStack("item") : null;
+        if (stored != null && !stored.getType().isAir()) return ItemBuilder.from(stored).unbreakable(true); // /addskin: the exact item
         Material material = defaultMaterial;
         String hero = defaultHero;
         String texture = defaultTexture;

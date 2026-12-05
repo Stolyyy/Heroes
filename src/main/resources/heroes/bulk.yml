@@ -154,6 +154,31 @@ skins:
       legs: 49,22,81
       boots: 138,165,147
 
+  gold:
+    name: "Golden Bulk"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:skin_copper"
+      legs:
+        equipment: "minecraft:skin_copper"
+      boots:
+        equipment: "minecraft:skin_copper"
+  redbulk:
+    name: "Red Bulk"
+    rarity: rare
+    armor:
+      chest: 184,42,52
+      legs: 30,28,34
+      boots: 184,42,52
+  theguy:
+    name: "The Guy"
+    rarity: legendary
+    armor:
+      chest: 255,137,28
+      legs: 58,179,218
+      boots: 255,137,28
+
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

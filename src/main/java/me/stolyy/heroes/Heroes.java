@@ -121,6 +121,12 @@ public final class Heroes extends JavaPlugin {
         return lobbyLocation;
     }
 
+    /** After a hero yml reload: re-dress the lobby hero NPCs and rebuild the skin museum from the new skins. */
+    public static void refreshSkinDisplays() {
+        HeroNpcSkins.refreshAll();
+        if (skinMuseum != null) skinMuseum.spawn();
+    }
+
     @Override
     public void onEnable() {
         instance = this;
@@ -252,12 +258,15 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new PracticeCommand());
         registerCommand(new SettingsCommand());
         registerCommand(new ShardsCommand());
+        registerCommand(new me.stolyy.heroes.command.general.SkinGalleryCommand());
         registerCommand(new SkinCommand());
         registerCommand(new KillEffectCommand());
         registerCommand(new VersionCommand());
         registerCommand(new RestartCommand());
         registerCommand(new SkipMapCommand());
         registerCommand(new LeaderboardCommand());
+        registerCommand(new me.stolyy.heroes.command.admin.AddSkinCommand());
+        registerCommand(new me.stolyy.heroes.command.admin.EditSkinCommand());
     }
 
     private void registerCommand(HeroesCommand command) {

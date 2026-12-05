@@ -424,7 +424,7 @@ public class HeroBuilder {
      * Builds every hero archetype (and every skin of it) once at startup so a missing or malformed
      * yml key is a boot-time SEVERE naming the hero, not a surprise when a player picks it.
      */
-    public static void validateAll() {
+    public static int validateAll() {
         int failures = 0;
         try {
             StatusEffects.validatePresets();
@@ -466,6 +466,7 @@ public class HeroBuilder {
         }
         Heroes.getInstance().getLogger().info(
                 "Validated " + HeroConfig.getAvailableNames().size() + " heroes, " + failures + " failed");
+        return failures;
     }
 
     private static void validateBotConfig(String heroName, ConfigurationSection config) {

@@ -116,12 +116,16 @@ public class ItemBuilder {
     }
 
     public ItemBuilder modelData(String hero, String texture, String skin) {
-        String key = (hero + "_" + texture + "_" + skin).toLowerCase();
+        var swap = me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.model(hero, texture, skin);
+        String key = swap != null && swap.key() != null ? swap.key()
+                : (hero + "_" + texture + "_" + me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.map(hero, skin)).toLowerCase();
         componentModifiers.add(i -> {
             CustomModelData modelData = CustomModelData.customModelData()
                     .addString(key)
                     .build();
             i.setData(DataComponentTypes.CUSTOM_MODEL_DATA, modelData);
+            if (swap != null && swap.itemModel() != null) // /editskin model: render through the held item's model
+                i.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key(swap.itemModel()));
         });
         return this;
     }
@@ -160,7 +164,11 @@ public class ItemBuilder {
     }
 
     public static void applyModelData(ItemStack item, String hero, String texture, String skin) {
-        applyModelData(item, hero + "_" + texture + "_" + skin);
+        var swap = me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.model(hero, texture, skin);
+        applyModelData(item, swap != null && swap.key() != null ? swap.key()
+                : hero + "_" + texture + "_" + me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.map(hero, skin));
+        if (swap != null && swap.itemModel() != null)
+            item.setData(DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key(swap.itemModel()));
     }
 
     /** Raw-key variant for keys that don't follow the hero_texture_skin convention (map icons). */

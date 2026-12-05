@@ -2,9 +2,11 @@ package me.stolyy.heroes.vfx.killeffect;
 
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
@@ -19,13 +21,25 @@ import java.util.concurrent.ThreadLocalRandom;
  * Snap (general, unlocks at Smash level 80): a snap of the fingers, a beat of silence - then they crumble away into dust from the head down,
  * the dust drifting off on the wind, piece by piece, until nothing's left.
  */
-final class SnapKillEffect extends AbstractKillEffect {
+final class SnapKillEffect implements KillEffects.KillEffect {
     private static final int BEAT = 22, CRUMBLE = 46, HEIGHT_TOP = 2;
+    private static final Particle.DustOptions[] DUST = {
+            new Particle.DustOptions(Color.fromRGB(92, 74, 60), 1.3f),
+            new Particle.DustOptions(Color.fromRGB(120, 100, 82), 1.1f),
+            new Particle.DustOptions(Color.fromRGB(70, 58, 50), 0.9f),
+    };
     /** What dust fades toward as it drifts off. */
     private static final Color ASH_GREY = Color.fromRGB(88, 80, 74);
+    private static final BlockData ASH = Material.BROWN_CONCRETE_POWDER.createBlockData();
 
-    SnapKillEffect() {
-        super("snap");
+    @Override
+    public String id() {
+        return "snap";
+    }
+
+    @Override
+    public String displayName() {
+        return "Snap";
     }
 
     @Override
@@ -52,10 +66,7 @@ final class SnapKillEffect extends AbstractKillEffect {
         KillFx.sound(feet, Sound.BLOCK_NOTE_BLOCK_HAT, 2.0f, 1.9f);
         KillFx.sound(feet, Sound.ENTITY_ITEM_FRAME_REMOVE_ITEM, 1.4f, 1.6f);
         KillFx.sound(feet, Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 0.6f);
-        Runnable cleanup = () -> {
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
+        KillFx.loop(age -> {
             if (!body.isValid()) return false;
             if (age < BEAT) { // a beat: they look at their hands
                 if (age == 8) {
@@ -98,7 +109,7 @@ final class SnapKillEffect extends AbstractKillEffect {
                 return false;
             }
             return true;
-        }, cleanup);
+        });
     }
 
     /** The dye of a leather piece, else {@code fallback} (hero heads are models - they take the chest colour). */

@@ -202,6 +202,38 @@ skins:
       chest: 60,19,98
       legs: 32,28,29
       boots: 0,158,16
+  cyborg:
+    name: "Cyborg Shoop"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:shoop_cyborg"
+      legs:
+        equipment: "minecraft:shoop_cyborg"
+      boots:
+        equipment: "minecraft:shoop_cyborg"
+    ability_visuals: # every charge level is the cyborg's cyan
+      secondary:
+        charge_levels:
+          "1":
+            trail_visual:
+              color: 0,229,255
+          "2":
+            trail_visual:
+              color: 0,229,255
+          "3":
+            trail_visual:
+              color: 0,229,255
+          "4":
+            trail_visual:
+              color: 0,229,255
+          "5":
+            trail_visual:
+              particles:
+                - particle: DUST
+                  color: 0,229,255
+                - particle: DUST
+                  color: 0,229,255
 
 # Unlock economy (B25): starting-roster hero
 unlock:

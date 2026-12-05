@@ -253,6 +253,23 @@ skins:
       legs: 190,141,89
       boots: 190,141,89
 
+  shiba:
+    name: "Shiba"
+    rarity: rare
+    lore: "Pug's rival from across the street. Unlike Pug, he loves belly rubs, and Pug finds it disgusting."
+    armor:
+      chest: 255,197,91
+      legs: 255,197,91
+      boots: 255,197,91
+  mob_boss:
+    name: "Mob Boss Pug"
+    rarity: legendary
+    lore: "Nobody crosses the Pug."
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 131,84,50
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

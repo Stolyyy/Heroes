@@ -7,11 +7,15 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -20,7 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * a rail slug takes their head clean off. The head goes spinning away (and bounces), the neck spurts, and the
  * headless body stands there a second before its knees give out.
  */
-final class ScopedKillEffect extends AbstractKillEffect {
+final class ScopedKillEffect implements KillEffects.KillEffect {
     private static final int AIM = 20, STAND = 18, CRUMPLE = 6, LINGER = 16;
     private static final double HEAD_Y = 1.75;
     private static final Particle.DustOptions LASER = new Particle.DustOptions(Color.fromRGB(255, 30, 30), 0.7f);
@@ -28,8 +32,14 @@ final class ScopedKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions RAIL = new Particle.DustOptions(Color.fromRGB(90, 230, 255), 1.3f);
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.4f);
 
-    ScopedKillEffect() {
-        super("scoped");
+    @Override
+    public String id() {
+        return "scoped";
+    }
+
+    @Override
+    public String displayName() {
+        return "Scoped";
     }
 
     @Override
@@ -48,10 +58,7 @@ final class ScopedKillEffect extends AbstractKillEffect {
         Vector shot = head.toVector().subtract(sniper.toVector()).normalize();
         KillFx.sound(head, Sound.BLOCK_BEACON_POWER_SELECT, 0.6f, 2.0f);
 
-        Runnable cleanup = () -> {
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
+        KillFx.loop(age -> {
             if (!body.isValid()) return false;
             if (age <= AIM) {
                 // The dot wanders, then settles on the forehead.
@@ -96,7 +103,7 @@ final class ScopedKillEffect extends AbstractKillEffect {
             w.spawnParticle(Particle.CLOUD, KillFx.chest(body), 12, 0.3, 0.4, 0.3, 0.02);
             body.remove();
             return false;
-        }, cleanup);
+        });
     }
 
     /** Crack: the slug, the rail trail, and the head off. */

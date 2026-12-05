@@ -28,19 +28,39 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** One-row skin picker populated from non-hidden entries under the hero's {@code skins:} YML section. */
+/**
+ * Skin picker populated from non-hidden entries under the hero's {@code skins:} YML section. The inventory grows a row
+ * per 9 skins (up to {@link #PAGE_CAP}) above a navigation row; past that it pages, like the shard skin picker.
+ */
 public class SkinSelectGUI extends GUI {
-    private static final int SLOT_BACK = 8;
+    private static final int PAGE_CAP = 45;
 
     private final String heroName;
+    private final int navRow;
+    private final int slotPrev;
+    private final int slotBack;
+    private final int slotNext;
+    private final Pager pager = new Pager(PAGE_CAP);
+    private int totalSkins;
     private final @Nullable GUI returnTo;
     private final Map<Integer, HeroSkin> slotToSkin = new HashMap<>();
     private final Set<Integer> lockedSlots = new HashSet<>();
 
     public SkinSelectGUI(Player player, String heroName, @Nullable GUI returnTo) {
-        super(player, 9, GuiText.raw("gui.skins.title", "hero", HeroConfig.formatName(heroName)));
+        super(player, sizeFor(heroName), GuiText.raw("gui.skins.title", "hero", HeroConfig.formatName(heroName)));
         this.heroName = heroName;
+        this.navRow = size - 9;
+        this.slotPrev = navRow;
+        this.slotBack = navRow + 4;
+        this.slotNext = navRow + 8;
         this.returnTo = returnTo;
+    }
+
+    /** Skin rows (one per 9 skins, 1..5) plus the navigation row. */
+    private static int sizeFor(String heroName) {
+        int skins = CosmeticManager.selectableSkins(heroName).size();
+        int rows = Math.max(1, Math.min(PAGE_CAP / 9, (skins + 8) / 9));
+        return (rows + 1) * 9;
     }
 
     /** Clears any session preview for {@code heroName}, persists the owned selection, refreshes NPCs, and plays feedback. */
@@ -78,6 +98,7 @@ public class SkinSelectGUI extends GUI {
 
     @Override
     protected void populate() {
+        inventoryItems.clear();
         slotToSkin.clear();
         lockedSlots.clear();
 
@@ -88,9 +109,11 @@ public class SkinSelectGUI extends GUI {
         boolean canPreview = player.hasPermission(SkinCommand.PREVIEW_PERMISSION);
         int masterLevel = ProgressionConfig.getMasterSkinLevel();
 
+        List<HeroSkin> skins = CosmeticManager.selectableSkins(heroName);
+        totalSkins = skins.size();
         int slot = 0;
-        for (HeroSkin skin : CosmeticManager.selectableSkins(heroName)) {
-            if (slot >= SLOT_BACK) break;
+        for (HeroSkin skin : pager.slice(skins)) {
+            if (slot >= navRow) break;
 
             String skinId = skin.getId();
             boolean owned = stats.ownsSkin(heroName, skinId);
@@ -134,15 +157,35 @@ public class SkinSelectGUI extends GUI {
             slot++;
         }
 
-        inventoryItems.put(SLOT_BACK, backItem());
+        ItemStack filler = fillerItem();
+        for (int i = navRow; i < size; i++) inventoryItems.put(i, filler);
+        if (pager.hasPrev()) {
+            inventoryItems.put(slotPrev, ItemBuilder.from(Material.ARROW)
+                    .name(GuiText.component("gui.nav.prev-page"))
+                    .build());
+        }
+        inventoryItems.put(slotBack, backItem());
+        if (pager.hasNext(totalSkins)) {
+            inventoryItems.put(slotNext, ItemBuilder.from(Material.ARROW)
+                    .name(GuiText.component("gui.nav.next-page"))
+                    .build());
+        }
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
         int slot = event.getSlot();
-        if (slot == SLOT_BACK) {
+        if (slot == slotBack) {
             if (returnTo != null) GUIManager.open(player, returnTo);
             else GUIManager.close(player);
+            return;
+        }
+        if (slot == slotPrev || slot == slotNext) {
+            if (slot == slotPrev ? pager.prev() : pager.next(totalSkins)) {
+                playClick();
+                populate();
+                update();
+            }
             return;
         }
 

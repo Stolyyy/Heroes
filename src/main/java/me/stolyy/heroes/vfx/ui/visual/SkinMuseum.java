@@ -42,8 +42,8 @@ import java.util.Map;
  * non-persistent {@link ArmorStand} per non-hidden skin ({@code default} first, collectible skins
  * ordered normal/rare/legendary then by display name, {@code masterskin} last).
  *
- * <p>Note: reloading hero configs via {@code /balance reload} does not rebuild the museum; a
- * server restart picks up newly added skins.
+ * <p>Note: {@code /balance reload} does not rebuild the museum; {@code /skin reload} does
+ * (via {@code Heroes.refreshSkinDisplays()}).
  */
 public final class SkinMuseum {
     private static final double LABEL_Y_OFFSET = 2.35;
@@ -169,7 +169,6 @@ public final class SkinMuseum {
         HeroSkin.Rarity rarity = skin.getRarity();
         if (rarity == null) return 1;
         return switch (rarity) {
-            case NORMAL -> 1;
             case RARE -> 2;
             case LEGENDARY -> 3;
         };

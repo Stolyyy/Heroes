@@ -186,6 +186,29 @@ skins:
       legs: 26,42,52
       boots: 255,255,0
 
+  beyond:
+    name: "Botmon Beyond"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:beyond"
+      legs: 25,25,25
+      boots: 29,29,33
+  racer:
+    name: "Racer"
+    rarity: legendary
+    armor:
+      chest: 121,93,234
+      legs: 25,25,25
+      boots: 25,25,25
+  botmonwholaughs:
+    name: "Botmon Who Laughs"
+    rarity: legendary
+    armor:
+      chest: 30,30,34
+      legs: 30,30,34
+      boots: 30,30,34
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

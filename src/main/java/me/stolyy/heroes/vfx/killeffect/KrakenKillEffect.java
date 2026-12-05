@@ -1,10 +1,5 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import net.kyori.adventure.key.Key;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -13,15 +8,14 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.EulerAngle;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -36,7 +30,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * {@code killeffect_tentaclegrasp_0..4}, converted from their model) laid along a curve that bows up from the base and
  * sways, as his ult's tentacle does - each segment turned to follow the curve, suckers toward the victim.
  */
-final class KrakenKillEffect extends AbstractKillEffect {
+final class KrakenKillEffect implements KillEffects.KillEffect {
     private static final double LENGTH = 8.0;
     /** Their tentacle: each segment's base height (pixels) up its 74px length; geometry k = 0.5, 7px behind the axis. */
     private static final double[] SEG_BASE = {0.1, 16.96, 32.01, 46.95, 61.97};
@@ -45,8 +39,14 @@ final class KrakenKillEffect extends AbstractKillEffect {
     private static final double BASE_DIST = 3.0, LIFT_HEIGHT = 6.5, SLAM_DIST = 3.2;
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.5f);
 
-    KrakenKillEffect() {
-        super("kraken");
+    @Override
+    public String id() {
+        return "kraken";
+    }
+
+    @Override
+    public String displayName() {
+        return "Kraken's Grip";
     }
 
     @Override
@@ -63,24 +63,27 @@ final class KrakenKillEffect extends AbstractKillEffect {
         Vector out = new Vector(Math.cos(a), 0, Math.sin(a));
         Vector base = feet.toVector().add(out.clone().multiply(BASE_DIST)).add(new Vector(0, -0.4, 0));
         Location baseLoc = base.toLocation(w);
-        BlockData ground = KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0));
+        BlockData ground = feet.clone().subtract(0, 0.5, 0).getBlock().getBlockData();
         Location slamAt = feet.clone().subtract(out.clone().multiply(SLAM_DIST)); // the far side, over its "head"
 
-        ItemDisplay[] segs = new ItemDisplay[SEG_BASE.length];
-        Location baseSpot = AbstractDisplayBuilder.canonical(baseLoc);
+        org.bukkit.entity.ItemDisplay[] segs = new org.bukkit.entity.ItemDisplay[SEG_BASE.length];
         for (int i = 0; i < segs.length; i++) {
             ItemStack item = new ItemStack(Material.STICK);
-            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "killeffect_tentaclegrasp_" + i));
-            segs[i] = w.spawn(baseSpot, ItemDisplay.class, d -> {
+            item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL,
+                    net.kyori.adventure.key.Key.key("minecraft", "killeffect_tentaclegrasp_" + i));
+            Location spot = baseLoc.clone();
+            spot.setYaw(0);
+            spot.setPitch(0);
+            segs[i] = w.spawn(spot, org.bukkit.entity.ItemDisplay.class, d -> {
                 KillFx.tag(d);
                 d.setItemStack(item);
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE);
                 d.setTeleportDuration(1);
                 d.setBrightness(new Display.Brightness(12, 15));
-                d.setTransformationMatrix(new Matrix4f().scale(0.001f));
+                d.setTransformationMatrix(new org.joml.Matrix4f().scale(0.001f));
             });
         }
-        KillFx.debris(baseLoc.clone().add(0, 0.7, 0), 40, 0.8, 0.2, 0.8, 0.25, ground);
+        w.spawnParticle(Particle.BLOCK, baseLoc.clone().add(0, 0.7, 0), 40, 0.8, 0.2, 0.8, 0.25, ground);
         w.spawnParticle(Particle.SPLASH, baseLoc.clone().add(0, 0.9, 0), 40, 0.6, 0.3, 0.6, 0);
         KillFx.sound(baseLoc, Sound.ENTITY_WARDEN_EMERGE, 1.6f, 1.0f);
         KillFx.sound(baseLoc, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.6f, 0.6f);
@@ -93,15 +96,8 @@ final class KrakenKillEffect extends AbstractKillEffect {
         Vector tip = base.clone();
         int grabAt = RISE + REACH, slamStart = grabAt + LIFT, impact = slamStart + SLAM, sinkStart = impact + HOLD;
 
-        Runnable cleanup = () -> {
-            for (ItemDisplay d : segs) if (d != null && d.isValid()) d.remove();
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
-            if (!segs[0].isValid()) {
-                cleanup.run();
-                return false;
-            }
+        KillFx.loop(age -> {
+            if (!segs[0].isValid()) return false;
             if (age <= RISE) { // bursts out of the ground
                 grown[0] = Math.min(1, age / (double) RISE);
                 tip.copy(idle);
@@ -133,9 +129,9 @@ final class KrakenKillEffect extends AbstractKillEffect {
                 grown[0] = 1 - t;
                 tip.copy(lerp(slam, base, t));
                 if (age == sinkStart + 1) KillFx.sound(baseLoc, Sound.ENTITY_WARDEN_DIG, 1.6f, 1.0f);
-                if (age % 2 == 0) KillFx.debris(baseLoc.clone().add(0, 0.7, 0), 15, 0.7, 0.2, 0.7, 0.1, ground);
+                if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, baseLoc.clone().add(0, 0.7, 0), 15, 0.7, 0.2, 0.7, 0.1, ground);
             } else {
-                for (ItemDisplay d : segs) if (d.isValid()) d.remove();
+                for (org.bukkit.entity.ItemDisplay d : segs) d.remove();
                 return false;
             }
             render(segs, base, tip, grown[0], age, out, feet.toVector());
@@ -144,7 +140,7 @@ final class KrakenKillEffect extends AbstractKillEffect {
                 w.spawnParticle(Particle.FALLING_WATER, drip, 2, 0.2, 0.2, 0.2, 0);
             }
             return true;
-        }, cleanup);
+        });
     }
 
     private static Vector lerp(Vector a, Vector b, double t) {
@@ -158,19 +154,19 @@ final class KrakenKillEffect extends AbstractKillEffect {
         l.setYaw(yaw);
         body.teleport(l);
         double s = age * 0.9;
-        body.setRightArmPose(new EulerAngle(Math.toRadians(-140 + Math.sin(s) * 60), 0, Math.toRadians(25 + Math.sin(s * 1.3) * 20)));
-        body.setLeftArmPose(new EulerAngle(Math.toRadians(-140 + Math.sin(s + 2.1) * 60), 0, Math.toRadians(-25 - Math.sin(s * 1.1) * 20)));
-        body.setRightLegPose(new EulerAngle(Math.toRadians(Math.sin(s * 1.2 + 1) * 45), 0, Math.toRadians(8)));
-        body.setLeftLegPose(new EulerAngle(Math.toRadians(Math.sin(s * 1.2 + 3.4) * 45), 0, Math.toRadians(-8)));
-        body.setHeadPose(new EulerAngle(Math.toRadians(-20 + Math.sin(s * 1.7) * 20), Math.toRadians(Math.sin(s * 0.8) * 30), 0));
-        body.setBodyPose(new EulerAngle(Math.toRadians(Math.sin(s * 0.7) * 8), 0, Math.toRadians(Math.sin(s * 0.9) * 6)));
+        body.setRightArmPose(new org.bukkit.util.EulerAngle(Math.toRadians(-140 + Math.sin(s) * 60), 0, Math.toRadians(25 + Math.sin(s * 1.3) * 20)));
+        body.setLeftArmPose(new org.bukkit.util.EulerAngle(Math.toRadians(-140 + Math.sin(s + 2.1) * 60), 0, Math.toRadians(-25 - Math.sin(s * 1.1) * 20)));
+        body.setRightLegPose(new org.bukkit.util.EulerAngle(Math.toRadians(Math.sin(s * 1.2 + 1) * 45), 0, Math.toRadians(8)));
+        body.setLeftLegPose(new org.bukkit.util.EulerAngle(Math.toRadians(Math.sin(s * 1.2 + 3.4) * 45), 0, Math.toRadians(-8)));
+        body.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(-20 + Math.sin(s * 1.7) * 20), Math.toRadians(Math.sin(s * 0.8) * 30), 0));
+        body.setBodyPose(new org.bukkit.util.EulerAngle(Math.toRadians(Math.sin(s * 0.7) * 8), 0, Math.toRadians(Math.sin(s * 0.9) * 6)));
     }
 
     /**
      * Lays their segments along a curve that bows up from the base and sways (as his ult does): each at its share of
      * the length, turned to follow the curve, suckers toward the victim, scaled so the five fill the tentacle.
      */
-    private static void render(ItemDisplay[] segs, Vector base, Vector tip, double grown, int age, Vector out, Vector victim) {
+    private static void render(org.bukkit.entity.ItemDisplay[] segs, Vector base, Vector tip, double grown, int age, Vector out, Vector victim) {
         double g = Math.max(0.02, grown);
         Vector up = new Vector(0, 1, 0);
         Vector reach = tip.clone().subtract(base);
@@ -213,35 +209,36 @@ final class KrakenKillEffect extends AbstractKillEffect {
             float along = (float) (Math.max(dist, 1e-3) * 16 / hPx * 1.12); // its height to reach the next, plus overlap
             Vector3f dir = new Vector3f((float) ahead.getX(), (float) ahead.getY(), (float) ahead.getZ()).normalize();
             Quaternionf rot = new Quaternionf().rotationTo(new Vector3f(0, 1, 0), dir).mul(new Quaternionf().rotationY(face));
-            Matrix4f m = new Matrix4f().rotate(rot).scale(thick / 16f, along / 16f, thick / 16f)
+            org.joml.Matrix4f m = new org.joml.Matrix4f().rotate(rot).scale(thick / 16f, along / 16f, thick / 16f)
                     .translate(0, 0, (float) AXIS_Z).scale((float) (16 / K)).scale(-1, 1, -1);
-            ItemDisplay d = segs[i];
+            org.bukkit.entity.ItemDisplay d = segs[i];
             if (!d.isValid()) continue;
-            d.teleport(AbstractDisplayBuilder.canonical(p.toLocation(w)));
+            Location spot = p.toLocation(w);
+            spot.setYaw(0);
+            spot.setPitch(0);
+            d.teleport(spot);
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(1);
             d.setTransformationMatrix(m);
         }
     }
-
     private static Vector curve(Vector base, Vector p1, Vector p2, Vector bend, double t, int age) {
         double u = 1 - t;
         Vector p = base.clone().multiply(u * u).add(p1.clone().multiply(2 * u * t)).add(p2.clone().multiply(t * t));
         return p.add(bend.clone().multiply(Math.sin(age * 0.22 + t * 5.5) * 0.45 * t));
     }
-
     /** BOOM - into the ground. The head pops off; the body's driven into the dirt. */
-    private static void slammed(ArmorStand body, Location at, @Nullable BlockData ground) {
+    private static void slammed(ArmorStand body, Location at, BlockData ground) {
         World w = at.getWorld();
         Location l = at.clone().add(0, 0.3, 0);
         w.spawnParticle(Particle.EXPLOSION, l, 2, 0.5, 0.2, 0.5, 0);
-        KillFx.debris(l, 120, 1.4, 0.3, 1.4, 0.3, ground);
+        w.spawnParticle(Particle.BLOCK, l, 120, 1.4, 0.3, 1.4, 0.3, ground);
         w.spawnParticle(Particle.SPLASH, l, 80, 1.4, 0.4, 1.4, 0.2);
         w.spawnParticle(Particle.DUST, l.clone().add(0, 0.5, 0), 60, 0.6, 0.4, 0.6, 0, BLOOD);
         KillFx.sound(l, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
         KillFx.sound(l, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.7f);
         KillFx.sound(l, Sound.ENTITY_SLIME_SQUISH, 1.6f, 0.5f);
-        KillFx.chunks(l, 6, new Material[]{ground != null && ground.getMaterial().isSolid() ? ground.getMaterial() : Material.DIRT}, 0.25, 0.45, 0.5);
+        KillFx.chunks(l, 6, new Material[]{ground.getMaterial().isSolid() ? ground.getMaterial() : Material.DIRT}, 0.25, 0.45, 0.5);
         if (!body.isValid()) return;
         EntityEquipment eq = body.getEquipment();
         ItemStack head = eq != null ? eq.getHelmet() : null;
@@ -252,7 +249,7 @@ final class KrakenKillEffect extends AbstractKillEffect {
         Location sunk = at.clone().subtract(0, 1.3, 0);
         sunk.setYaw(body.getLocation().getYaw());
         body.teleport(sunk);
-        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
             if (body.isValid()) body.remove();
         }, 24L);
     }

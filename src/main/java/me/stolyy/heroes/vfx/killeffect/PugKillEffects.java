@@ -1,9 +1,7 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -41,7 +39,7 @@ final class PugKillEffects {
     private PugKillEffects() {}
 
     static List<KillEffects.KillEffect> all() {
-        return List.of(new Dogpile()); // walkies, funeral and fetch are kept in code but unregistered
+        return List.of(new Dogpile()); // walkies, funeral and fetch were cut (code kept, unregistered)
     }
 
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.4f);
@@ -56,7 +54,10 @@ final class PugKillEffects {
         private static final float SCALE = 0.85f;
         /** The model's feet (pixels, from its (8,8,8) centre, after the item display's 180-degree flip). */
         private static final Vector3f FEET = new Vector3f(0, -20f, 1f).div(16f).mul(SCALE);
-        private static final ItemStack MODEL = ItemBuilder.from(Material.STONE).modelData("pug", "mini", "default").build();
+        /** A mini pug from the killer's equipped Pug skin. */
+        private static ItemStack miniPug() {
+            return ItemBuilder.from(Material.STONE).modelData("pug", "mini", KillFx.ownerSkin("pug")).build();
+        }
 
         final ItemDisplay display;
         Location feet;
@@ -65,10 +66,10 @@ final class PugKillEffects {
         MiniPug(Location feet, Vector facing) {
             this.feet = feet.clone();
             this.facing = flat(facing);
-            Location spot = AbstractDisplayBuilder.canonical(feet);
+            Location spot = canonical(feet);
             this.display = feet.getWorld().spawn(spot, ItemDisplay.class, d -> {
                 KillFx.tag(d);
-                d.setItemStack(MODEL);
+                d.setItemStack(miniPug());
                 d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                 d.setTeleportDuration(1);
                 d.setBrightness(new Display.Brightness(12, 15));
@@ -79,6 +80,13 @@ final class PugKillEffects {
         private static Vector flat(Vector v) {
             Vector f = v.clone().setY(0);
             return f.lengthSquared() < 1.0E-6 ? new Vector(0, 0, 1) : f.normalize();
+        }
+
+        private static Location canonical(Location l) {
+            Location c = l.clone();
+            c.setYaw(0);
+            c.setPitch(0);
+            return c;
         }
 
         /** The model faces -Z after the display's flip; point that along {@code facing}. */
@@ -94,7 +102,7 @@ final class PugKillEffects {
             if (!display.isValid()) return;
             this.feet = to.clone();
             this.facing = flat(facing);
-            display.teleport(AbstractDisplayBuilder.canonical(to));
+            display.teleport(canonical(to));
             display.setInterpolationDelay(0);
             display.setInterpolationDuration(1);
             display.setTransformation(transform(this.facing, hop, tilt, roll));
@@ -122,9 +130,7 @@ final class PugKillEffects {
 
         void remove() {
             if (display.isValid()) {
-                if (KillFx.isWorldLoaded(display.getWorld())) {
-                    display.getWorld().spawnParticle(Particle.CLOUD, display.getLocation().add(0, 0.3, 0), 3, 0.1, 0.1, 0.1, 0.01);
-                }
+                display.getWorld().spawnParticle(Particle.CLOUD, display.getLocation().add(0, 0.3, 0), 3, 0.1, 0.1, 0.1, 0.01);
                 display.remove();
             }
         }
@@ -132,7 +138,10 @@ final class PugKillEffects {
 
     /** Something carried in a mini pug's mouth (a head). */
     private static ItemDisplay carried(Location at, ItemStack item) {
-        return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, d -> {
+        Location spot = at.clone();
+        spot.setYaw(0);
+        spot.setPitch(0);
+        return at.getWorld().spawn(spot, ItemDisplay.class, d -> {
             KillFx.tag(d);
             d.setItemStack(item);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD);
@@ -143,7 +152,10 @@ final class PugKillEffects {
 
     /** A held item (a weapon) carried crosswise in a mini pug's mouth. */
     private static ItemDisplay carriedItem(Location at, ItemStack item) {
-        return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, d -> {
+        Location spot = at.clone();
+        spot.setYaw(0);
+        spot.setPitch(0);
+        return at.getWorld().spawn(spot, ItemDisplay.class, d -> {
             KillFx.tag(d);
             d.setItemStack(item.clone());
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
@@ -154,7 +166,10 @@ final class PugKillEffects {
 
     /** Keeps a carried item in a pug's mouth, held sideways across its jaws. */
     private static void holdItem(ItemDisplay d, MiniPug pug) {
-        d.teleport(AbstractDisplayBuilder.canonical(pug.mouth()));
+        Location m = pug.mouth();
+        m.setYaw(0);
+        m.setPitch(0);
+        d.teleport(m);
         Quaternionf across = AbstractDisplayBuilder.calculateRotation(new Vector(-pug.facing.getZ(), 0, pug.facing.getX()))
                 .rotateZ((float) Math.toRadians(90));
         d.setInterpolationDelay(0);
@@ -180,15 +195,34 @@ final class PugKillEffects {
         return head == null || head.getType().isAir() ? null : head;
     }
 
+    private abstract static class Base implements KillEffects.KillEffect {
+        private final String id, name;
+
+        Base(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public String displayName() {
+            return name;
+        }
+    }
+
     // =====================================================================================================
     /** Dogpile: mini pugs swarm in and bury them under a wriggling heap - then scatter; one runs off with the head. */
-    static final class Dogpile extends AbstractKillEffect {
+    static final class Dogpile extends Base {
         private static final int[] LEVEL = {0, 0, 0, 0, 1, 1, 1, 2, 2, 3};
         private static final int ARRIVE = 24, WRIGGLE = 28, SCATTER = 24;
         private static final double SINK_DEPTH = 1.4; // how far the pile's weight presses the body into the ground
 
         Dogpile() {
-            super("dogpile");
+            super("dogpile", "Dogpile");
         }
 
         @Override
@@ -219,14 +253,8 @@ final class PugKillEffects {
             ItemStack[] head = {null};
             ItemDisplay[] headDisplay = {null};
             ItemDisplay[] weaponDisplay = {null};
-            BlockData ground = KillFx.groundBlockData(centre.clone().subtract(0, 0.5, 0));
-            Runnable cleanup = () -> {
-                pugs.forEach(MiniPug::remove);
-                if (headDisplay[0] != null && headDisplay[0].isValid()) headDisplay[0].remove();
-                if (weaponDisplay[0] != null && weaponDisplay[0].isValid()) weaponDisplay[0].remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
+            BlockData ground = centre.clone().subtract(0, 0.5, 0).getBlock().getBlockData();
+            KillFx.loop(age -> {
                 if (age <= ARRIVE + 8) { // run in and climb on
                     for (int i = 0; i < n; i++) {
                         if (age < delay[i]) continue;
@@ -246,7 +274,7 @@ final class PugKillEffects {
                         Location b = centre.clone().subtract(0, sink, 0);
                         b.setYaw(centre.getYaw() + (float) r.nextGaussian() * 3); // shoved about under there
                         body.teleport(b);
-                        if (age % 3 == 0) KillFx.debris(centre.clone().add(0, 0.1, 0), 8, 0.5, 0.05, 0.5, 0.05, ground);
+                        if (age % 3 == 0) w.spawnParticle(Particle.BLOCK, centre.clone().add(0, 0.1, 0), 8, 0.5, 0.05, 0.5, 0.05, ground);
                         if (age % 8 == 0) KillFx.sound(centre, Sound.BLOCK_GRAVEL_STEP, 1.0f, 0.7f);
                     }
                     for (int i = 0; i < n; i++) {
@@ -276,7 +304,7 @@ final class PugKillEffects {
                         EntityEquipment eq = body.getEquipment();
                         ItemStack held = eq != null ? eq.getItemInMainHand() : null;
                         if (held != null && !held.getType().isAir()) weaponDisplay[0] = carriedItem(pugs.get(1).mouth(), held);
-                        KillFx.debris(centre.clone().add(0, 0.1, 0), 30, 0.5, 0.1, 0.5, 0.1, ground);
+                        w.spawnParticle(Particle.BLOCK, centre.clone().add(0, 0.1, 0), 30, 0.5, 0.1, 0.5, 0.1, ground);
                         body.remove();
                     }
                     if (head[0] != null) headDisplay[0] = carried(pugs.get(0).mouth(), head[0]);
@@ -296,26 +324,31 @@ final class PugKillEffects {
                     p.place(next, v, next.getY() > centre.getY() ? 0 : Math.abs(Math.sin((age + i) * 0.9)) * 0.15, 0, 0);
                 }
                 if (headDisplay[0] != null && headDisplay[0].isValid()) {
-                    headDisplay[0].teleport(AbstractDisplayBuilder.canonical(pugs.get(0).mouth()));
+                    Location m = pugs.get(0).mouth();
+                    m.setYaw(0);
+                    m.setPitch(0);
+                    headDisplay[0].teleport(m);
                 }
                 if (weaponDisplay[0] != null && weaponDisplay[0].isValid()) holdItem(weaponDisplay[0], pugs.get(1));
                 if (t % 5 == 0) yap(centre);
                 if (t >= SCATTER) {
-                    cleanup.run();
+                    pugs.forEach(MiniPug::remove);
+                    if (headDisplay[0] != null) headDisplay[0].remove();
+                    if (weaponDisplay[0] != null) weaponDisplay[0].remove();
                     return false;
                 }
                 return true;
-            }, cleanup);
+            });
         }
     }
 
     // =====================================================================================================
     /** Walkies: mini pugs grab them by the arms and drag the body off - then they all hop down a hole together. */
-    static final class Walkies extends AbstractKillEffect {
+    static final class Walkies extends Base {
         private static final int ARRIVE = 18, DRAG = 40, DROP = 16;
 
         Walkies() {
-            super("walkies");
+            super("walkies", "Walkies");
         }
 
         @Override
@@ -338,16 +371,11 @@ final class PugKillEffects {
                 Location from = start.clone().add(f.clone().multiply(8)).add(side.clone().multiply(s[0] * 4));
                 pugs.add(new MiniPug(from, f.clone().multiply(-1)));
             }
-            BlockData ground = KillFx.groundBlockData(start.clone().subtract(0, 0.5, 0));
+            BlockData ground = start.clone().subtract(0, 0.5, 0).getBlock().getBlockData();
             w.playSound(start, "pug.intruders.activation", 1.4f, 1.2f);
             Location[] bodyAt = {start.clone()};
             BlockDisplay[] hole = {null};
-            Runnable cleanup = () -> {
-                if (body.isValid()) body.remove();
-                pugs.forEach(MiniPug::remove);
-                if (hole[0] != null && hole[0].isValid()) hole[0].remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (age <= ARRIVE) { // run up to their spots
                     for (int i = 0; i < pugs.size(); i++) {
                         Location target = bodyAt[0].clone().add(f.clone().multiply(slots[i][1])).add(side.clone().multiply(slots[i][0]));
@@ -379,7 +407,7 @@ final class PugKillEffects {
                         Location target = bodyAt[0].clone().add(f.clone().multiply(slots[i][1])).add(side.clone().multiply(slots[i][0]));
                         pugs.get(i).place(target, f, Math.abs(Math.sin((age + i * 2) * 0.9)) * 0.16, -8, 0);
                     }
-                    if (age % 2 == 0) KillFx.debris(bodyAt[0], 4, 0.25, 0.05, 0.25, 0, ground);
+                    if (age % 2 == 0) w.spawnParticle(Particle.BLOCK, bodyAt[0], 4, 0.25, 0.05, 0.25, 0, ground);
                     if (age % 6 == 0) yap(bodyAt[0]);
                     if (age % 8 == 0) KillFx.sound(bodyAt[0], Sound.ENTITY_WOLF_PUGLIN_PANT, 1.0f, 1.6f);
                     if (age == ARRIVE + DRAG - 8) { // a hole opens just ahead
@@ -409,20 +437,22 @@ final class PugKillEffects {
                 pugs.forEach(MiniPug::remove);
                 if (hole[0] != null) close(hole[0]);
                 return false;
-            }, cleanup);
+            });
         }
     }
 
     /** A dark hole in the ground that opens from nothing. */
     private static BlockDisplay hole(Location at) {
-        Location spot = AbstractDisplayBuilder.canonical(at.clone().add(0, 0.02, 0));
+        Location spot = at.clone().add(0, 0.02, 0);
+        spot.setYaw(0);
+        spot.setPitch(0);
         BlockDisplay d = at.getWorld().spawn(spot, BlockDisplay.class, bd -> {
             KillFx.tag(bd);
             bd.setBlock(Material.BLACK_CONCRETE.createBlockData());
             bd.setBrightness(new Display.Brightness(0, 0));
             bd.setTransformation(flatDisc(0.02f));
         });
-        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
             if (!d.isValid()) return;
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(6);
@@ -436,9 +466,7 @@ final class PugKillEffects {
         d.setInterpolationDelay(0);
         d.setInterpolationDuration(5);
         d.setTransformation(flatDisc(0.02f));
-        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
-            if (d.isValid()) d.remove();
-        }, 6L);
+        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), d::remove, 6L);
     }
 
     private static Transformation flatDisc(float size) {
@@ -449,11 +477,11 @@ final class PugKillEffects {
 
     // =====================================================================================================
     /** Funeral: mini pugs dig a grave, the body sinks in, a mound and a little cross - and one howls on top. */
-    static final class Funeral extends AbstractKillEffect {
+    static final class Funeral extends Base {
         private static final int ARRIVE = 16, DIG = 30, MOURN = 50;
 
         Funeral() {
-            super("funeral");
+            super("funeral", "Good Boy Funeral");
         }
 
         @Override
@@ -466,7 +494,7 @@ final class PugKillEffects {
             World w = body.getWorld();
             Location centre = body.getLocation();
             float yaw = centre.getYaw();
-            BlockData ground = KillFx.groundBlockData(centre.clone().subtract(0, 0.5, 0));
+            BlockData ground = centre.clone().subtract(0, 0.5, 0).getBlock().getBlockData();
             ThreadLocalRandom r = ThreadLocalRandom.current();
             List<MiniPug> pugs = new ArrayList<>();
             Location[] spots = new Location[3];
@@ -477,12 +505,7 @@ final class PugKillEffects {
                 pugs.add(new MiniPug(from, flatDir(from, centre)));
             }
             KillFx.Rig[] grave = {null};
-            Runnable cleanup = () -> {
-                if (body.isValid()) body.remove();
-                pugs.forEach(MiniPug::remove);
-                if (grave[0] != null) grave[0].remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (age <= ARRIVE) {
                     for (int i = 0; i < 3; i++) {
                         if (pugs.get(i).runTo(spots[i], 0.55, age)) pugs.get(i).place(spots[i], flatDir(spots[i], centre), 0, 0, 0);
@@ -495,7 +518,7 @@ final class PugKillEffects {
                     for (int i = 0; i < 3; i++) {
                         MiniPug p = pugs.get(i);
                         p.place(spots[i], flatDir(spots[i], centre), 0, -25 + Math.sin((t + i) * 1.4) * 10, 0);
-                        if ((t + i) % 2 == 0) KillFx.debris(p.mouth().subtract(0, 0.3, 0), 6, 0.15, 0.1, 0.15, 0.1, ground);
+                        if ((t + i) % 2 == 0) w.spawnParticle(Particle.BLOCK, p.mouth().subtract(0, 0.3, 0), 6, 0.15, 0.1, 0.15, 0.1, ground);
                     }
                     if (t % 3 == 0) KillFx.sound(centre, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.0f, (float) r.nextDouble(0.9, 1.3));
                     if (body.isValid()) { // it sinks into the hole
@@ -512,7 +535,7 @@ final class PugKillEffects {
                                 .part(Material.DARK_OAK_PLANKS, -0.05f, 0, 0.85f, 0.1f, 0.95f, 0.1f)
                                 .part(Material.DARK_OAK_PLANKS, -0.28f, 0.58f, 0.85f, 0.56f, 0.1f, 0.1f)
                                 .spawn(centre, rot);
-                        KillFx.debris(centre, 40, 0.6, 0.2, 0.9, 0.1, ground);
+                        w.spawnParticle(Particle.BLOCK, centre, 40, 0.6, 0.2, 0.9, 0.1, ground);
                         KillFx.sound(centre, Sound.BLOCK_GRAVEL_PLACE, 1.4f, 0.8f);
                     }
                     return true;
@@ -535,17 +558,17 @@ final class PugKillEffects {
                     return false;
                 }
                 return true;
-            }, cleanup);
+            });
         }
     }
 
     // =====================================================================================================
     /** Fetch: a mini pug leaps up, bites their head off and runs laps with it, the others chasing - the body just stands there. */
-    static final class Fetch extends AbstractKillEffect {
+    static final class Fetch extends Base {
         private static final int ARRIVE = 14, LAPS = 54, LEAVE = 18;
 
         Fetch() {
-            super("fetch");
+            super("fetch", "Fetch");
         }
 
         @Override
@@ -568,13 +591,7 @@ final class PugKillEffects {
             }
             ItemDisplay[] head = {null};
             double radius = 2.6;
-            Runnable cleanup = () -> {
-                fetcher.remove();
-                chasers.forEach(MiniPug::remove);
-                if (head[0] != null && head[0].isValid()) head[0].remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 Location neck = centre.clone().add(0, 1.45, 0);
                 if (age <= ARRIVE) { // runs in and leaps for the head
                     Location stop = centre.clone().add(flatDir(centre, from).multiply(0.6));
@@ -617,15 +634,21 @@ final class PugKillEffects {
                         body.remove();
                     }
                     if (t >= LAPS + LEAVE) {
-                        cleanup.run();
+                        fetcher.remove();
+                        chasers.forEach(MiniPug::remove);
+                        if (head[0] != null) head[0].remove();
+                        if (body.isValid()) body.remove();
                         return false;
                     }
                 }
                 if (head[0] != null && head[0].isValid()) {
-                    head[0].teleport(AbstractDisplayBuilder.canonical(fetcher.mouth()));
+                    Location m = fetcher.mouth();
+                    m.setYaw(0);
+                    m.setPitch(0);
+                    head[0].teleport(m);
                 }
                 return true;
-            }, cleanup);
+            });
         }
     }
 }

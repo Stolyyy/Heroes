@@ -316,6 +316,21 @@ public class PlayerStats {
     public void incrementShardPity() { this.shardPity++; }
     public void resetShardPity() { this.shardPity = 0; }
 
+    // ---- Broken Shards: one per finished game; SkinShards.BROKEN_PER_RARE of them forge a Rare Skin Shard.
+    private int brokenShards;
+
+    public int getBrokenShards() { return brokenShards; }
+    public void setBrokenShards(int count) { this.brokenShards = Math.max(0, count); }
+    public void addBrokenShards(int amount) { if (amount > 0) this.brokenShards += amount; }
+
+    /** Atomically spends {@code cost} Broken Shards for {@code gain} Random shards of {@code toRarity}. */
+    public synchronized boolean forgeBrokenShards(int cost, HeroSkin.Rarity toRarity, int gain) {
+        if (cost <= 0 || brokenShards < cost) return false;
+        brokenShards -= cost;
+        setShardCount(ShardKind.RANDOM, toRarity, getShardCount(ShardKind.RANDOM, toRarity) + gain);
+        return true;
+    }
+
     public int getElo(GameMode mode) {
         return elo.getOrDefault(mode, GameConfigManager.getStartingElo());
     }

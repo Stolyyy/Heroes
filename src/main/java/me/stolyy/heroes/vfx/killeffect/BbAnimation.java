@@ -4,9 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -17,7 +15,6 @@ import org.bukkit.inventory.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +22,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Plays a Blockbench / ModelEngine animated model without ModelEngine. The model was converted offline: each bone
@@ -46,17 +42,11 @@ final class BbAnimation {
     private final List<String> names = new ArrayList<>();
     private final Map<String, Map<String, List<Key3>>> tracks = new HashMap<>(); // bone uuid -> channel -> keys
     private final double length;
-    /** When the last keyframe of the clip is (seconds). */
-    private final double lastKey;
 
     private static final Map<String, BbAnimation> CACHE = new HashMap<>();
 
     static BbAnimation load(String name) {
         return CACHE.computeIfAbsent(name, BbAnimation::new);
-    }
-
-    static void clearCache() {
-        CACHE.clear();
     }
 
     private BbAnimation(String name) {
@@ -65,8 +55,8 @@ final class BbAnimation {
         try (InputStream in = Heroes.getInstance().getResource("killeffects/" + name + ".json")) {
             if (in == null) throw new IllegalStateException("missing killeffects/" + name + ".json");
             root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to load killeffects/" + name + ".json", e);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
         }
         this.k = root.get("k").getAsFloat();
         for (JsonElement e : root.getAsJsonArray("bones")) {
@@ -87,6 +77,20 @@ final class BbAnimation {
                                 "step".equals(kf.get("i").getAsString()), "catmullrom".equals(kf.get("i").getAsString())));
             }
             byChannel.values().forEach(l -> l.sort((a, b) -> Double.compare(a.t, b.t)));
+            // "reverse": a join animation played backwards becomes an exit (time t -> length - t). A step key holds
+            // its value until the next key, so in reverse that hold belongs to the key on the other end of the gap.
+            if (root.has("reverse") && root.get("reverse").getAsBoolean()) {
+                for (Map.Entry<String, List<Key3>> ch : byChannel.entrySet()) {
+                    List<Key3> fwd = ch.getValue();
+                    List<Key3> rev = new ArrayList<>(fwd.size());
+                    for (int i = fwd.size() - 1; i >= 0; i--) {
+                        Key3 key = fwd.get(i);
+                        boolean step = i > 0 && fwd.get(i - 1).step;
+                        rev.add(new Key3(length - key.t, key.x, key.y, key.z, step, key.smooth));
+                    }
+                    ch.setValue(rev);
+                }
+            }
             tracks.put(t.getKey(), byChannel);
         }
         double last = 0;
@@ -96,8 +100,15 @@ final class BbAnimation {
         this.lastKey = last > 0 ? last : length;
     }
 
+    /** When the last keyframe of the clip is (seconds). */
+    private final double lastKey;
+
     private static Vector3f vec(JsonArray a) {
         return new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
+    }
+
+    double length() {
+        return length;
     }
 
     /** The value of one channel at time {@code t} (linear between keys; {@code def} with no keys). */
@@ -123,7 +134,7 @@ final class BbAnimation {
     }
 
     /** Whether bone {@code i} or any bone above it has a name containing one of {@code skip}. */
-    private boolean skipped(int i, Set<String> skip) {
+    private boolean skipped(int i, java.util.Set<String> skip) {
         if (skip.isEmpty()) return false;
         for (int b = i; b >= 0; b = bones.get(b).parent) {
             String n = names.get(b);
@@ -169,7 +180,7 @@ final class BbAnimation {
      * (16 model pixels = a block). Removes itself when it's done.
      */
     Playback play(Location at, float yaw, float scale) {
-        return play(at, yaw, scale, Set.of());
+        return play(at, yaw, scale, java.util.Set.of());
     }
 
     /** A model that's playing: where its parts are right now (for effects that fire from a moving part). */
@@ -196,19 +207,27 @@ final class BbAnimation {
     }
 
     /** As above, leaving out any bone whose name contains one of {@code skip} (and so everything under it). */
-    Playback play(Location at, float yaw, float scale, Set<String> skip) {
+    Playback play(Location at, float yaw, float scale, java.util.Set<String> skip) {
+        return play(at, yaw, scale, skip, 0);
+    }
+
+    /** As above, starting {@code fromSec} seconds into the clip (to borrow just the end of one). */
+    Playback play(Location at, float yaw, float scale, java.util.Set<String> skip, double fromSec) {
+        final int from = (int) Math.round(fromSec * 20);
         Playback playback = new Playback(at.clone(), yaw, scale);
+        playback.age = from;
         World w = at.getWorld();
-        if (!KillFx.isWorldLoaded(w)) return playback;
-        Location spot = AbstractDisplayBuilder.canonical(at);
+        Location spot = at.clone();
+        spot.setYaw(0);
+        spot.setPitch(0);
         List<ItemDisplay> displays = new ArrayList<>();
         List<Integer> boneOf = new ArrayList<>();
-        Matrix4f[] start = pose(0);
+        Matrix4f[] start = pose(from / 20.0);
         for (int i = 0; i < bones.size(); i++) {
             Bone b = bones.get(i);
             if (b.model < 0 || skipped(i, skip)) continue;
             ItemStack item = new ItemStack(Material.STICK);
-            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "killeffect_" + name + "_" + b.model));
+            item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "killeffect_" + name + "_" + b.model));
             Matrix4f m = matrix(start[i], b, yaw, scale);
             displays.add(w.spawn(spot, ItemDisplay.class, d -> {
                 KillFx.tag(d);
@@ -219,6 +238,8 @@ final class BbAnimation {
             }));
             boneOf.add(i);
         }
+        // The clip may be longer than what's in it (ModelEngine models are cut off by their mob's removal): once the
+        // last keyframe has played, everything left shrinks out and goes, instead of sitting frozen.
         Matrix4f[] last = new Matrix4f[displays.size()];
         for (int j = 0; j < last.length; j++) last[j] = matrix(start[boneOf.get(j)], bones.get(boneOf.get(j)), yaw, scale);
         // Tick each piece's animation ends (its own keys and its parents'); -1 for a piece that's never animated.
@@ -233,24 +254,21 @@ final class BbAnimation {
             doneAt[j] = end < 0 ? -1 : (int) Math.ceil(end * 20) + 1;
         }
         int ticks = Math.min((int) Math.ceil(length * 20), (int) Math.ceil(lastKey * 20) + 2);
-        Runnable cleanup = () -> {
-            for (ItemDisplay d : displays) {
-                if (!d.isValid()) continue;
-                d.setInterpolationDuration(0);
-                d.setViewRange(0f);
-                d.remove();
-            }
-        };
-        KillFx.loop(w, age -> {
+        KillFx.loop(tick -> {
+            int age = tick + from; // where in the clip we are
             if (age > ticks) {
                 // Snap them away: interpolating a sheared bone matrix toward a tiny scale makes the client
                 // decompose it badly, and pieces stretch and jitter on their way out.
-                cleanup.run();
+                for (ItemDisplay d : displays) {
+                    if (!d.isValid()) continue;
+                    d.setInterpolationDuration(0);
+                    d.setViewRange(0f);
+                    d.remove();
+                }
                 return false;
             }
             playback.age = age;
             Matrix4f[] now = pose(age / 20.0);
-            boolean anyValid = false;
             for (int j = 0; j < displays.size(); j++) {
                 ItemDisplay d = displays.get(j);
                 if (!d.isValid()) continue;
@@ -260,7 +278,6 @@ final class BbAnimation {
                     d.remove();
                     continue;
                 }
-                anyValid = true;
                 Matrix4f m = matrix(now[i], bones.get(i), yaw, scale);
                 if (m.equals(last[j], 1.0E-5f)) continue; // never resend an unchanged matrix
                 last[j] = m;
@@ -268,8 +285,8 @@ final class BbAnimation {
                 d.setInterpolationDuration(1);
                 d.setTransformationMatrix(m);
             }
-            return anyValid;
-        }, cleanup);
+            return true;
+        });
         return playback;
     }
 

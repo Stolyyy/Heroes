@@ -191,6 +191,101 @@ skins:
           # from 1.45. Must be dialed in-game until the legs actually touch the ground.
           anchor_y: 0.75
           model_yaw: 0    # FILL - degrees; set 180 if the model faces backwards in testing
+
+  "2099":
+    name: "Spooderman 2099"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:2099"
+      legs: 17,43,119
+      boots: 17,43,119
+    piece_visuals: # 2099 Spooder Buddies (blue and red, in the suit's colours)
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "2099"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "2099"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  "2099_classic":
+    name: "Spooderman 2099 (Classic)"
+    rarity: rare
+    armor:
+      chest: 4,39,55
+      legs: 4,39,55
+      boots: 4,39,55
+  symbiote:
+    name: "Symbiote"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:skin_gold"
+      legs: 45,40,63
+      boots: 45,40,63
+    piece_visuals: # symbiote Spooder Buddies
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "symbiote"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "symbiote"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  comic_symbiote:
+    name: "Comic Symbiote"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:symbiote"
+      legs: 0,3,42
+      boots: 0,3,42
+    piece_visuals: # comic_symbiote Spooder Buddies
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "comic_symbiote"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "comic_symbiote"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  noir:
+    name: "Spooder-Noir"
+    rarity: rare
+    armor:
+      chest:
+        equipment: "minecraft:skin_netherite"
+      legs:
+        equipment: "minecraft:skin_netherite"
+      boots: 25,25,25
+  zombie:
+    name: "Zombie Spooderman"
+    rarity: rare
+    armor:
+      chest: 63,81,53
+      legs: 130,136,165
+      boots: 63,81,53
+  coornege:
+    name: "Coornege"
+    rarity: legendary
+    armor:
+      chest: 232,39,32
+      legs: 29,29,33
+      boots: 232,39,32
+
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

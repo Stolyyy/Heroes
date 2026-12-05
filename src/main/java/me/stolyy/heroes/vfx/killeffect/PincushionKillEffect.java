@@ -6,8 +6,8 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.AbstractArrow;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Vector;
@@ -26,14 +26,20 @@ import java.util.concurrent.ThreadLocalRandom;
  * one bound for the body is caught on its mark and held there by a tiny velocity along its flight, which keeps it
  * pointing the way it flew (an arrow at rest with no velocity snaps to facing straight ahead).
  */
-final class PincushionKillEffect extends AbstractKillEffect {
+final class PincushionKillEffect implements KillEffects.KillEffect {
     private static final int WAVES = 3, PER_WAVE = 8, WAVE_GAP = 7, FLIGHT = 12, KNEEL = 6, LINGER = 40;
     /** Vanilla arrow physics per tick. */
     private static final double GRAVITY = 0.05, DRAG = 0.99;
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.2f);
 
-    PincushionKillEffect() {
-        super("pincushion");
+    @Override
+    public String id() {
+        return "pincushion";
+    }
+
+    @Override
+    public String displayName() {
+        return "Pincushion";
     }
 
     @Override
@@ -92,17 +98,12 @@ final class PincushionKillEffect extends AbstractKillEffect {
                         ? feet.toVector().add(new Vector(r.nextDouble(-0.25, 0.25), r.nextDouble(0.4, 1.7), r.nextDouble(-0.25, 0.25)))
                         : feet.toVector().add(new Vector(r.nextDouble(-2.6, 2.6), -0.3, r.nextDouble(-2.6, 2.6))); // a little into the ground
                 Vector start = feet.toVector().add(side).add(new Vector(r.nextDouble(-3, 3), r.nextDouble(-1, 2), r.nextDouble(-3, 3)));
-                // 1-indexed launch tick matches KillFx.loop age (1, 2, 3...) so every wave-0 arrow fires.
-                shots.add(new Shot(start, to, wave * WAVE_GAP + i % 3 + 1, inBody));
+                shots.add(new Shot(start, to, wave * WAVE_GAP + i % 3, inBody));
             }
         }
-        int lastLand = (WAVES - 1) * WAVE_GAP + 3 + FLIGHT;
+        int lastLand = (WAVES - 1) * WAVE_GAP + 2 + FLIGHT;
         double[] sink = {0};
-        Runnable cleanup = () -> {
-            if (body.isValid()) body.remove();
-            for (Shot s : shots) if (s.arrow != null && s.arrow.isValid()) s.arrow.remove();
-        };
-        KillFx.loop(w, age -> {
+        KillFx.loop(age -> {
             for (Shot s : shots) {
                 int t = age - s.launch;
                 if (t == 0) {
@@ -169,11 +170,12 @@ final class PincushionKillEffect extends AbstractKillEffect {
             if (after >= 4 + KNEEL + LINGER) {
                 if (body.isValid()) {
                     w.spawnParticle(Particle.CLOUD, KillFx.chest(body), 12, 0.3, 0.4, 0.3, 0.02);
+                    body.remove();
                 }
-                cleanup.run();
+                for (Shot s : shots) if (s.arrow != null && s.arrow.isValid()) s.arrow.remove();
                 return false;
             }
             return true;
-        }, cleanup);
+        });
     }
 }

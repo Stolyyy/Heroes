@@ -24,20 +24,18 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Skin Shard hub: row 1 redeems {@link ShardKind#RANDOM} shards directly, row 2 opens hero pickers
+ * Skin Shard hub: row 1 forges Broken Shards and redeems {@link ShardKind#RANDOM} shards directly, row 2 opens hero pickers
  * for {@link ShardKind#HERO_SELECT}, row 3 opens skin pickers for {@link ShardKind#SKIN_SELECT},
  * and the bottom bar opens {@link ShardCombineGUI}.
  */
 public class ShardsGUI extends GUI {
-    private static final int SLOT_RANDOM_NORMAL = 2;
+    private static final int SLOT_BROKEN = 2;
     private static final int SLOT_RANDOM_RARE = 4;
     private static final int SLOT_RANDOM_LEGENDARY = 6;
 
-    private static final int SLOT_HERO_NORMAL = 11;
     private static final int SLOT_HERO_RARE = 13;
     private static final int SLOT_HERO_LEGENDARY = 15;
 
-    private static final int SLOT_SKIN_NORMAL = 20;
     private static final int SLOT_SKIN_RARE = 22;
     private static final int SLOT_SKIN_LEGENDARY = 24;
 
@@ -52,12 +50,14 @@ public class ShardsGUI extends GUI {
     }
 
     /** Shared post-redemption announcement and sound used by all three shard kinds. */
+    /** Closes the menu and plays Crack the Shard; the chat line lands when the card is revealed (or it's skipped). */
     static void announceWon(Player player, SkinShards.PoolEntry won, Rarity rarity) {
-        SoundBuilder.of(Sound.UI_TOAST_CHALLENGE_COMPLETE).pitch(1.1f).play(player);
-        player.sendMessage(GameConfigManager.getMessage("shards.consumed", Map.of(
-                "skin", won.skin().getDisplayName(),
-                "hero", HeroConfig.formatName(won.heroId()),
-                "rarity", SkinShards.formatRarity(rarity))));
+        GUIManager.close(player);
+        me.stolyy.heroes.vfx.killeffect.ShardPullAnimation.play(player, won.heroId(), won.skin(), rarity,
+                () -> player.sendMessage(GameConfigManager.getMessage("shards.consumed", Map.of(
+                        "skin", won.skin().getDisplayName(),
+                        "hero", HeroConfig.formatName(won.heroId()),
+                        "rarity", SkinShards.formatRarity(rarity)))));
     }
 
     @Override
@@ -65,19 +65,16 @@ public class ShardsGUI extends GUI {
         inventoryItems.clear();
         PlayerStats stats = PlayerStatsManager.getStats(player);
 
-        int normalPool = SkinShards.eligiblePool(player, Rarity.NORMAL).size();
         int rarePool = SkinShards.eligiblePool(player, Rarity.RARE).size();
         int legendaryPool = SkinShards.eligiblePool(player, Rarity.LEGENDARY).size();
 
-        inventoryItems.put(SLOT_RANDOM_NORMAL, shardItem(stats, ShardKind.RANDOM, Rarity.NORMAL, Material.QUARTZ, normalPool));
+        inventoryItems.put(SLOT_BROKEN, brokenItem(stats));
         inventoryItems.put(SLOT_RANDOM_RARE, shardItem(stats, ShardKind.RANDOM, Rarity.RARE, Material.PRISMARINE_SHARD, rarePool));
         inventoryItems.put(SLOT_RANDOM_LEGENDARY, shardItem(stats, ShardKind.RANDOM, Rarity.LEGENDARY, Material.AMETHYST_SHARD, legendaryPool));
 
-        inventoryItems.put(SLOT_HERO_NORMAL, shardItem(stats, ShardKind.HERO_SELECT, Rarity.NORMAL, Material.IRON_INGOT, normalPool));
         inventoryItems.put(SLOT_HERO_RARE, shardItem(stats, ShardKind.HERO_SELECT, Rarity.RARE, Material.DIAMOND, rarePool));
         inventoryItems.put(SLOT_HERO_LEGENDARY, shardItem(stats, ShardKind.HERO_SELECT, Rarity.LEGENDARY, Material.NETHER_STAR, legendaryPool));
 
-        inventoryItems.put(SLOT_SKIN_NORMAL, shardItem(stats, ShardKind.SKIN_SELECT, Rarity.NORMAL, Material.PAPER, normalPool));
         inventoryItems.put(SLOT_SKIN_RARE, shardItem(stats, ShardKind.SKIN_SELECT, Rarity.RARE, Material.ENCHANTED_BOOK, rarePool));
         inventoryItems.put(SLOT_SKIN_LEGENDARY, shardItem(stats, ShardKind.SKIN_SELECT, Rarity.LEGENDARY, Material.TOTEM_OF_UNDYING, legendaryPool));
 
@@ -116,25 +113,27 @@ public class ShardsGUI extends GUI {
             lore.add(GuiText.component(actionKey));
         }
 
-        return ItemBuilder.from(material)
+        ItemStack item = ItemBuilder.from(material)
                 .amount(Math.max(1, Math.min(64, count)))
                 .name(GuiText.component(nameKey))
                 .lore(lore)
                 .build();
+        // shown as the 3D Smash crystal from Crack the Shard, in the rarity's colour (Hero4Pack shards_crystal_<rarity>)
+        item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL,
+                net.kyori.adventure.key.Key.key("minecraft", "shards_crystal_" + rarityKey));
+        return item;
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
         switch (event.getSlot()) {
-            case SLOT_RANDOM_NORMAL -> consumeRandom(Rarity.NORMAL);
+            case SLOT_BROKEN -> forgeBroken();
             case SLOT_RANDOM_RARE -> consumeRandom(Rarity.RARE);
             case SLOT_RANDOM_LEGENDARY -> consumeRandom(Rarity.LEGENDARY);
 
-            case SLOT_HERO_NORMAL -> openSelection(ShardKind.HERO_SELECT, Rarity.NORMAL);
             case SLOT_HERO_RARE -> openSelection(ShardKind.HERO_SELECT, Rarity.RARE);
             case SLOT_HERO_LEGENDARY -> openSelection(ShardKind.HERO_SELECT, Rarity.LEGENDARY);
 
-            case SLOT_SKIN_NORMAL -> openSelection(ShardKind.SKIN_SELECT, Rarity.NORMAL);
             case SLOT_SKIN_RARE -> openSelection(ShardKind.SKIN_SELECT, Rarity.RARE);
             case SLOT_SKIN_LEGENDARY -> openSelection(ShardKind.SKIN_SELECT, Rarity.LEGENDARY);
 
@@ -144,6 +143,40 @@ public class ShardsGUI extends GUI {
                 else GUIManager.close(player);
             }
         }
+    }
+
+    /** Broken Shards: one per finished game; click to forge 10 into a Rare Skin Shard (the white crystal). */
+    private ItemStack brokenItem(PlayerStats stats) {
+        int count = stats.getBrokenShards();
+        int need = SkinShards.BROKEN_PER_RARE;
+        List<Component> lore = new ArrayList<>();
+        lore.add(GuiText.component("gui.shards.owned-lore", "count", count));
+        lore.addAll(GuiText.lore("gui.shards.broken-lore", "need", need));
+        lore.add(Component.empty());
+        lore.add(GuiText.component(count >= need ? "gui.shards.broken-forge-lore" : "gui.shards.broken-progress-lore",
+                "have", count % need, "need", need));
+        ItemStack item = ItemBuilder.from(Material.ECHO_SHARD)
+                .amount(Math.max(1, Math.min(64, count)))
+                .name(GuiText.component("gui.shards.broken-name"))
+                .lore(lore)
+                .build();
+        item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL,
+                net.kyori.adventure.key.Key.key("minecraft", "shards_crystal_normal"));
+        return item;
+    }
+
+    private void forgeBroken() {
+        if (!SkinShards.forgeBroken(player)) {
+            playError();
+            player.sendMessage(GameConfigManager.getMessage("shards.broken-not-enough",
+                    Map.of("need", String.valueOf(SkinShards.BROKEN_PER_RARE))));
+            return;
+        }
+        playConfirm();
+        player.sendMessage(GameConfigManager.getMessage("shards.broken-forged",
+                Map.of("need", String.valueOf(SkinShards.BROKEN_PER_RARE))));
+        populate();
+        update();
     }
 
     private void consumeRandom(Rarity rarity) {
@@ -160,8 +193,6 @@ public class ShardsGUI extends GUI {
             }
             case NONE -> {
                 announceWon(player, result.won(), rarity);
-                populate();
-                update();
             }
         }
     }

@@ -1,65 +1,40 @@
 package me.stolyy.heroes.vfx.killeffect;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.game.GameManager;
-import me.stolyy.heroes.hero.HeroConfig;
-import me.stolyy.heroes.physics.Interactions;
-import me.stolyy.heroes.progression.PlayerStats;
-import me.stolyy.heroes.progression.PlayerStatsManager;
-import me.stolyy.heroes.util.ErrorReporter;
-import me.stolyy.heroes.util.GameConfigManager;
-import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
-import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.ItemBuilder;
-import me.stolyy.heroes.vfx.ui.GuiText;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.entity.ProjectileHitEvent;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collection;
+import java.io.File;
+import java.io.IOException;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.function.ToDoubleFunction;
 
 /**
- * Kill effects: cosmetic death animations players pick ({@code /killeffect}) that play on final-stock eliminations
- * and match-ending kills. Choices persist in {@link PlayerStats} via {@link PlayerStatsManager}.
+ * Kill effects: a cosmetic each player picks ({@code /killeffect}) that plays on whoever they kill. Choices are
+ * saved to {@code plugins/Heroes/kill-effects.yml}. No unlocks yet - every effect is available to everyone.
  *
- * <p>Void/OOB kills, and kills landed mid-fall over nothing, play at the victim's last solid ground location in the
- * same world so the animation is visible.
+ * <p>The effect plays where the victim died. A void kill (they fell off the map) plays at the last spot they were
+ * standing on instead, so it's actually seen.
  */
 public final class KillEffects {
-    /** Hero kill effects unlock at this hero level; general effects are open unless gated by Smash level or a rule. */
-    public static final int HERO_UNLOCK_LEVEL = 10;
-
-    private static final long PREVIEW_COOLDOWN_MS = 5_000L;
-
-    /** Every registered effect, in menu order, keyed by lowercase id. */
+    /** Every effect, by id. */
     private static final Map<String, KillEffect> EFFECTS = new LinkedHashMap<>();
-    /** Where each active-match participant (player or bot) last stood on solid ground, for void-kill placement. */
+    private static final Map<UUID, String> selected = new ConcurrentHashMap<>();
+    /** Where each player last stood on solid ground (for void kills). */
     private static final Map<UUID, Location> lastGround = new ConcurrentHashMap<>();
-    /** Per-player preview cooldown expiry epoch ms. */
-    private static final Map<UUID, Long> previewCooldowns = new ConcurrentHashMap<>();
+    private static File file;
 
     /** A kill effect: plays on a copy of the victim at {@code at}; {@code velocity} is how they were moving. */
     public interface KillEffect {
@@ -68,122 +43,61 @@ public final class KillEffects {
         void play(LivingEntity victim, Location at, Vector velocity);
     }
 
-    /** Effect id -> the hero id ({@code heroes/<id>.yml}) tied to this effect. */
-    private static final Map<String, String> HERO_OF = Map.ofEntries(
-            Map.entry("freeze", "cryomancer"), Map.entry("missile", "tinman"), Map.entry("webbed", "spooderman"),
-            Map.entry("fragout", "skullfire"), Map.entry("hellfire", "skullfire"), Map.entry("swallowed", "voidcrawler"),
-            Map.entry("markofdeath", "voidcrawler"), Map.entry("vaporized", "karakot"), Map.entry("kon", "pochita"),
-            Map.entry("scoped", "railgunner"), Map.entry("shieldguillotine", "sgt"),
-            Map.entry("hitandrun", "botmon"), Map.entry("carcrush", "bulk"), Map.entry("masspunch", "flush"),
-            Map.entry("sabertoss", "marauder"), Map.entry("monsterdoor", "mrmonster"), Map.entry("immafirin", "shoop"),
-            Map.entry("pincushion", "greenhood"), Map.entry("partysover", "cakemonster"), Map.entry("comicpanel", "redpool"),
-            Map.entry("timedisplacement", "tinmanator"), Map.entry("liquidmetal", "tinmanator"), Map.entry("ashestoashes", "tinmanator"),
-            Map.entry("sentry", "punishgers"), Map.entry("kraken", "gravyjones"), Map.entry("tentaclegrasp", "gravyjones"),
-            Map.entry("soulburst", "bug"), Map.entry("dogpile", "pug"), Map.entry("walkies", "pug"),
-            Map.entry("funeral", "pug"), Map.entry("fetch", "pug"));
-
-    /** General effects that require a Smash level (effect id -> level). */
-    private static final Map<String, Integer> SMASH_LEVEL = Map.of("snap", 80, "unworthy", 100, "northstarrecalls", 150);
-
-    /** Effects that require every non-admin hero at a level (effect id -> level). */
-    private static final Map<String, Integer> ALL_HEROES_LEVEL = Map.of("colorsplash", 5);
-
-    /**
-     * A special unlock: the check, and its "Locked - reach ..." text for the effect id (built from
-     * {@code kill-effects.requirements.*} in messages.yml when shown, so a reload picks up new wording).
-     */
-    private record Rule(Predicate<PlayerStats> test, Function<String, String> text) {}
-
-    private static final int DISINTEGRATION_DAMAGE = 100_000;
-
-    /** Special-unlock showpieces. */
-    private static final Map<String, Rule> RULES = Map.ofEntries(
-            Map.entry("knockoutko", atLeast(PlayerStats::totalKills, 300, "kills")),
-            Map.entry("quillink", atLeast(PlayerStats::totalKills, 1000, "kills")),
-            Map.entry("plantfoodfeasting", atLeast(PlayerStats::totalKills, 1000, "kills")),
-            Map.entry("fogenvelop", atLeast(PlayerStats::totalKills, 500, "kills")),
-            Map.entry("quicksand", atLeast(PlayerStats::voidKills, 100, "void-kills")),
-            Map.entry("bubblybubble", atLeast(PlayerStats::totalDeaths, 400, "deaths")),
-            Map.entry("arcadegameover", atLeast(PlayerStats::totalDeaths, 600, "deaths")),
-            Map.entry("shark", atLeast(PlayerStats::totalWins, 150, "wins")),
-            Map.entry("sharkattack", atLeast(PlayerStats::totalWins, 75, "wins")),
-            Map.entry("disintegration", new Rule(s -> s.totalDamage() >= DISINTEGRATION_DAMAGE,
-                    id -> requirementText("damage", Map.of("count", String.format(Locale.US, "%,d", DISINTEGRATION_DAMAGE))))),
-            Map.entry("featherscatter", new Rule(s -> heroesAt(s, 20) >= 1,
-                    id -> requirementText("any-hero-level", Map.of("level", "20")))),
-            Map.entry("constellation", onHeroes(4, 10)),
-            Map.entry("tentaclegrasp", heroLevel("gravyjones", 5)),
-            Map.entry("ashestoashes", heroLevel("tinmanator", 15)),
-            Map.entry("prismaticlight", onHeroes(5, 15)),
-            Map.entry("jadecrystallize", new Rule(KillEffects::rankOne, id -> requirementText("rank-one", Map.of()))));
-
-    private static Rule atLeast(ToDoubleFunction<PlayerStats> stat, int min, String key) {
-        return new Rule(s -> stat.applyAsDouble(s) >= min, id -> requirementText(key, Map.of("count", String.valueOf(min))));
-    }
-
-    private static Rule onHeroes(int count, int level) {
-        return new Rule(s -> heroesAt(s, level) >= count,
-                id -> requirementText("heroes-level", Map.of("count", String.valueOf(count), "level", String.valueOf(level))));
-    }
-
-    /** A level on the effect's own hero, named by its {@link #heroLabel} (the hero may not be loaded). */
-    private static Rule heroLevel(String hero, int level) {
-        return new Rule(s -> s.getHeroLevelValue(hero) >= level,
-                id -> requirementText("hero-level", Map.of("hero", heroLabel(id), "level", String.valueOf(level))));
-    }
-
-    private static String requirementText(String key, Map<String, String> vars) {
-        return GuiText.raw("kill-effects.requirements." + key, vars);
-    }
-
     private KillEffects() {}
 
     public static void init(Heroes plugin) {
-        EFFECTS.clear();
         // Kill-effect arrows (Pincushion) fly for real: they pass through bodies and players instead of hitting them.
-        plugin.getServer().getPluginManager().registerEvents(new Listener() {
-            @EventHandler(ignoreCancelled = true)
-            public void onHit(ProjectileHitEvent e) {
-                if (e.getHitEntity() != null && e.getEntity().getPersistentDataContainer().has(KillFx.TAG)) {
-                    e.setCancelled(true);
-                }
+        plugin.getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler(ignoreCancelled = true)
+            public void onHit(org.bukkit.event.entity.ProjectileHitEvent e) {
+                if (e.getHitEntity() != null && e.getEntity().getPersistentDataContainer().has(KillFx.TAG)) e.setCancelled(true);
             }
         }, plugin);
-
-        register(new FreezeKillEffect());   // Cryomancer
         register(new MissileKillEffect());  // Tinman
         register(new WebbedKillEffect());   // Spooderman
         register(new FragOutKillEffect());  // Skullfire (replaced Hellfire, which is kept in the code)
-        register(new SwallowedKillEffect()); // Voidcrawler
+        register(new ShiverMeBonesKillEffect()); // Skullfire's Crossbones skin (dynamite, blown into bones)
+        register(new ThinAirKillEffect());   // Voidcrawler (his weapon, out of a tear in reality)
         register(new KonKillEffect());      // Pokita (Chainsaw Man)
         register(new ScopedKillEffect());   // Railgunner
         register(new KrakenKillEffect());   // Gravy Jones
-        register(new MarkOfDeathKillEffect()); // Voidcrawler
         register(new PincushionKillEffect());  // GreenHood
         register(new SoulBurstKillEffect());   // Bug (Hollow Knight)
         register(new PartysOverKillEffect());  // Cake Monster
         register(new TurretKillEffect());      // Punishgers
         register(new SnapKillEffect());        // general, unlocks at Smash level 80
         register(new UnworthyKillEffect());    // general, unlocks at Smash level 100
-        TerminatorKillEffects.all().forEach(KillEffects::register); // Tinmanator
-        RosterKillEffects.all().forEach(KillEffects::register);     // Botmon, Bulk, Flush, Marauder, Mr Monster, Shoop, Redpool
-        register(new ShieldGuillotineKillEffect());                 // Sgt
-        PugKillEffects.all().forEach(KillEffects::register);        // Pug
-        BasicKillEffects.all().forEach(KillEffects::register);      // general
-        FunKillEffects.all().forEach(KillEffects::register);        // wrecking ball, fireworks, color splash, ...
-        ModelKillEffects.all().forEach(KillEffects::register);      // animated-model effects
-
+        register(new TradingCardKillEffect()); // general showpiece (special unlock TBD)
+        register(new PopUpBookKillEffect());   // general showpiece (special unlock TBD)
+        register(new CurtainCallKillEffect()); // general showpiece (special unlock TBD)
+        register(new WantedPosterKillEffect()); // general showpiece (special unlock TBD)
+        register(new ShenronKillEffect());      // the Eternal Dragon (special unlock TBD)
+        TerminatorKillEffects.all().forEach(KillEffects::register); // Tinmanator (time displacement, liquid metal)
+        RosterKillEffects.all().forEach(KillEffects::register); // Botmon, Bulk, Flush, Marauder, Mr Monster, Shoop
+        register(new ShieldGuillotineKillEffect()); // Sgt
+        PugKillEffects.all().forEach(KillEffects::register); // Pug (dogpile, walkies, funeral, fetch)
+        BasicKillEffects.all().forEach(KillEffects::register); // the general ones
+        FunKillEffects.all().forEach(KillEffects::register);   // wrecking ball, fireworks, color splash, ...
+        ModelKillEffects.all().forEach(KillEffects::register); // animated-model effects
+        file = new File(plugin.getDataFolder(), "kill-effects.yml");
+        YamlConfiguration yml = YamlConfiguration.loadConfiguration(file);
+        for (String key : yml.getKeys(false)) {
+            try {
+                String id = yml.getString(key);
+                if ("freeze".equals(id)) id = "shatteredice"; // Freeze was removed: Shattered Ice is Cryomancer's effect now
+                if (id != null && (EFFECTS.containsKey(id) || AUTO.equals(id))) selected.put(UUID.fromString(key), id);
+            } catch (IllegalArgumentException ignored) {
+                // not a UUID
+            }
+        }
+        // Track where everyone last stood on the ground (cheap: every 5 ticks).
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (p.getGameMode() == GameMode.SPECTATOR || p.isDead()) continue;
+                if (p.isOnGround()) lastGround.put(p.getUniqueId(), p.getLocation().clone());
+            }
+        }, 20L, 5L);
         KillFx.cleanupLeftovers();
-    }
-
-    /** Clears caches, tracked ground state, active model mannequins, and lingering kill-effect entities on disable. */
-    public static void shutdown() {
-        lastGround.clear();
-        previewCooldowns.clear();
-        ModelKillEffects.clear();
-        BbAnimation.clearCache();
-        KillFx.cleanupLeftovers();
-        EFFECTS.clear();
     }
 
     private static void register(KillEffect effect) {
@@ -194,271 +108,341 @@ public final class KillEffects {
         return EFFECTS.keySet();
     }
 
-    /** All registered effects, in menu order. */
-    public static Collection<KillEffect> all() {
-        return EFFECTS.values();
-    }
-
-    public static @Nullable KillEffect get(@Nullable String id) {
+    public static @Nullable KillEffect get(String id) {
         return id == null ? null : EFFECTS.get(id.toLowerCase(Locale.ROOT));
     }
 
+    /** The "Auto" pick: the effect that goes with your hero or skin, else a random one you own. */
+    public static final String AUTO = "auto";
+
+    /** Skin -> the effect owning it unlocks (hero, skin id, effect). */
+    private record SkinEffect(String hero, java.util.function.Predicate<String> skin, String effect) {}
+    private static final java.util.List<SkinEffect> SKIN_EFFECTS = java.util.List.of(
+            new SkinEffect("skullfire", "crossbones"::equals, "shivermebones"),
+            new SkinEffect("cryomancer", "sakuramancer"::equals, "springbloom"),
+            new SkinEffect("spooderman", id -> {
+                var s = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveSkin("spooderman", id);
+                return s != null && s.getRarity() == me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity.LEGENDARY;
+            }, "spiderverseportal"));
+
     /**
-     * The player's currently equipped registered kill effect id, or null if none is equipped. An equipped effect the
-     * player may not see (its hero went admin-only or was removed, or they lost op) reads as none; the stored choice
-     * is kept so it returns if the effect becomes visible again.
+     * What Auto plays for {@code player} right now: the effect their equipped skin unlocks, else one of their hero's
+     * own effects, else a random effect they have unlocked (null if they have none).
      */
-    public static @Nullable String selectedId(Player player) {
-        if (!Interactions.isRealPlayer(player)) return null;
-        KillEffect effect = get(PlayerStatsManager.getStats(player).selectedKillEffect());
-        return effect != null && isVisibleTo(player, effect) ? effect.id() : null;
+    public static @Nullable KillEffect autoPick(Player player) {
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        String hero = me.stolyy.heroes.hero.HeroManager.getHeroName(player);
+        if (hero != null) {
+            hero = hero.toLowerCase(Locale.ROOT);
+            var skin = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveEffectiveSkin(player, hero);
+            String skinId = skin != null ? skin.getId() : "default";
+            for (SkinEffect se : SKIN_EFFECTS) {
+                if (!se.hero().equals(hero) || !se.skin().test(skinId)) continue;
+                KillEffect e = EFFECTS.get(se.effect());
+                if (e != null && isUnlocked(player, e)) return e;
+            }
+            java.util.List<KillEffect> own = new java.util.ArrayList<>();
+            for (Map.Entry<String, String> h : HERO_OF.entrySet()) {
+                KillEffect e = EFFECTS.get(h.getKey());
+                if (h.getValue().equals(hero) && e != null && isUnlocked(player, e)) own.add(e);
+            }
+            if (!own.isEmpty()) return own.get(r.nextInt(own.size()));
+        }
+        java.util.List<KillEffect> any = new java.util.ArrayList<>();
+        for (KillEffect e : EFFECTS.values()) if (isUnlocked(player, e)) any.add(e);
+        return any.isEmpty() ? null : any.get(r.nextInt(any.size()));
     }
 
-    /** Picks a kill effect ({@code null} = none) and stores it on the player's {@link PlayerStats}. */
-    public static void select(Player player, @Nullable String id) {
-        if (!Interactions.isRealPlayer(player)) return;
-        PlayerStatsManager.getStats(player).setSelectedKillEffect(id == null ? null : id.toLowerCase(Locale.ROOT));
+    public static @Nullable String selectedId(UUID player) {
+        return selected.get(player);
     }
 
-    /** The hero id tied to {@code effect}, or null for a general effect. */
+    /** Picks an effect (null = none) and saves it. */
+    public static void select(UUID player, @Nullable String id) {
+        if (id == null) selected.remove(player);
+        else selected.put(player, id.toLowerCase(Locale.ROOT));
+        save();
+    }
+
+    private static void save() {
+        if (file == null) return;
+        YamlConfiguration yml = new YamlConfiguration();
+        selected.forEach((uuid, id) -> yml.set(uuid.toString(), id));
+        try {
+            yml.save(file);
+        } catch (IOException e) {
+            Heroes.getInstance().getLogger().warning("Couldn't save kill-effects.yml: " + e.getMessage());
+        }
+    }
+
+    /** A kill was credited: play the killer's effect on the victim, if they picked one. */
+    /** Hero kill effects unlock at this hero level; the general ones are open to everyone. */
+    public static final int HERO_UNLOCK_LEVEL = 10;
+    /** Effect id -> the hero id (heroes/&lt;id&gt;.yml) whose level unlocks it. */
+    private static final Map<String, String> HERO_OF = Map.ofEntries(
+            Map.entry("shatteredice", "cryomancer"), Map.entry("missile", "tinman"), Map.entry("webbed", "spooderman"),
+            Map.entry("fragout", "skullfire"), Map.entry("hellfire", "skullfire"),
+            Map.entry("outofthinair", "voidcrawler"),
+            Map.entry("vaporized", "karakot"), Map.entry("kon", "pochita"),
+            Map.entry("scoped", "railgunner"), Map.entry("shieldguillotine", "sgt"),
+            Map.entry("hitandrun", "botmon"), Map.entry("carcrush", "bulk"), Map.entry("masspunch", "flush"),
+            Map.entry("sabertoss", "marauder"), Map.entry("monsterdoor", "mrmonster"), Map.entry("immafirin", "shoop"),
+            Map.entry("pincushion", "greenhood"), Map.entry("partysover", "cakemonster"), Map.entry("comicpanel", "redpool"),
+            Map.entry("timedisplacement", "tinmanator"), Map.entry("liquidmetal", "tinmanator"), Map.entry("sentry", "punishgers"),
+            Map.entry("kraken", "gravyjones"), Map.entry("soulburst", "bug"), Map.entry("dogpile", "pug"), Map.entry("walkies", "pug"),
+            Map.entry("funeral", "pug"), Map.entry("fetch", "pug"));
+
+    /** The hero id whose level unlocks this effect, or null for a general effect. */
     public static @Nullable String heroOf(KillEffect effect) {
         return HERO_OF.get(effect.id());
     }
 
-    /** True when {@code effect} belongs to a hero that is admin-only or not loaded in the current roster. */
-    public static boolean isAdminOnly(KillEffect effect) {
-        String hero = heroOf(effect);
-        return hero != null && (!HeroConfig.exists(hero) || HeroConfig.isAdminOnly(hero));
+    /** General effects that need a Smash level instead (effect id -> level). */
+    private static final Map<String, Integer> SMASH_LEVEL = Map.of("snap", 80, "unworthy", 100, "northstarrecalls", 150);
+
+    /** A special unlock: the check and its "Locked - reach ..." text. */
+    private record Rule(java.util.function.Predicate<me.stolyy.heroes.progression.PlayerStats> test, String text) {}
+
+    /** The 3D-model showpieces' special unlocks. */
+    private static final Map<String, Rule> RULES = Map.ofEntries(
+            Map.entry("knockoutko", new Rule(s -> s.totalKills() >= 300, "300 kills")),
+            Map.entry("quillink", new Rule(s -> s.totalKills() >= 1000, "1000 kills")),
+            Map.entry("plantfoodfeasting", new Rule(s -> s.totalKills() >= 1000, "1000 kills")),
+            Map.entry("fogenvelop", new Rule(s -> s.totalKills() >= 500, "500 kills")),
+            Map.entry("decimation", new Rule(s -> s.totalKills() >= 2000, "2000 kills")), // 1000 past the top kill unlock
+            Map.entry("wantedposter", new Rule(s -> s.totalKills() >= 750, "750 kills")),
+            Map.entry("abducted", new Rule(s -> s.voidKills() >= 50, "50 void kills")),
+            Map.entry("tradingcard", new Rule(s -> shardSkins(s) >= 10, "own 10 skins from Skin Shards")),
+            Map.entry("popupbook", new Rule(s -> s.totalWins() + s.totalLosses() >= 250, "250 games played")),
+            Map.entry("curtaincall", new Rule(s -> s.totalWins() + s.totalLosses() >= 500, "500 games played")),
+            Map.entry("solarember", new Rule(s -> s.totalWins() >= 150, "150 wins")),
+            Map.entry("midnightlord", new Rule(s -> s.totalDamage() >= 200_000, "200,000 damage dealt")),
+            Map.entry("cultistritual", new Rule(s -> s.totalDeaths() >= 1000, "1000 deaths")),
+            Map.entry("ascendant", new Rule(s -> heroesAt(s, 20) >= 3, "level 20 on 3 heroes")),
+            Map.entry("springbloom", new Rule(s -> s.ownsSkin("cryomancer", "sakuramancer"), "own the Blossomancer skin (Cryomancer)")),
+            Map.entry("quicksand", new Rule(s -> s.voidKills() >= 100, "100 void kills")),
+            Map.entry("bubblybubble", new Rule(s -> s.totalDeaths() >= 400, "400 deaths")),
+            Map.entry("arcadegameover", new Rule(s -> s.totalDeaths() >= 600, "600 deaths")),
+            Map.entry("sharkattack", new Rule(s -> s.totalWins() >= 75, "75 wins")),
+            Map.entry("disintegration", new Rule(s -> s.totalDamage() >= 100_000, "100,000 damage dealt")),
+            Map.entry("featherscatter", new Rule(s -> heroesAt(s, 20) >= 1, "level 20 on any hero")),
+            Map.entry("constellation", new Rule(s -> heroesAt(s, 10) >= 4, "level 10 on 4 heroes")),
+            Map.entry("tentaclegrasp", new Rule(s -> s.getHeroLevel("gravyjones").level() >= 5, "Gravy Jones level 5")),
+            Map.entry("ashestoashes", new Rule(s -> s.getHeroLevel("tinmanator").level() >= 15, "Tinmanator level 15")),
+            Map.entry("prismaticlight", new Rule(s -> heroesAt(s, 15) >= 5, "level 15 on 5 heroes")),
+            Map.entry("jadecrystallize", new Rule(KillEffects::rankOne, "rank #1 in any mode")),
+            // Skin-unlocked effects: owning the skin unlocks the effect (usable on any hero).
+            Map.entry("shivermebones", new Rule(s -> s.ownsSkin("skullfire", "crossbones"), "own the Rattle Me Bones skin (Skullfire)")),
+            Map.entry("spiderverseportal", new Rule(KillEffects::ownsLegendarySpooderman, "own any legendary Spooderman skin")),
+            Map.entry("comicpanel", new Rule(s -> s.getHeroLevel("redpool").level() >= 20, "Redpool level 20")),
+            Map.entry("outofthinair", new Rule(s -> s.getHeroLevel("voidcrawler").level() >= 20, "Voidcrawler level 20")));
+    /** Showpieces whose unlock isn't decided yet: ops only (for testing). */
+    private static final java.util.Set<String> SPECIAL_TBD = java.util.Set.of(
+            "shenron"); // the Eternal Dragon: unlock TBD
+
+    /** Owns at least one legendary Spooderman skin (Spider-Verse Portal's unlock). */
+    private static boolean ownsLegendarySpooderman(me.stolyy.heroes.progression.PlayerStats s) {
+        for (var skin : me.stolyy.heroes.vfx.cosmetic.CosmeticManager.selectableSkins("spooderman")) {
+            if (skin.getRarity() == me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity.LEGENDARY && s.ownsSkin("spooderman", skin.getId())) return true;
+        }
+        return false;
     }
 
-    /** True when {@code player} should see {@code effect} in the menu and command completions. */
-    public static boolean isVisibleTo(Player player, KillEffect effect) {
-        return !isAdminOnly(effect) || player.isOp();
-    }
-
-    private static int heroesAt(PlayerStats s, int level) {
+    /** How many rare/legendary skins (the ones Skin Shards give) they own, over every hero. */
+    private static int shardSkins(me.stolyy.heroes.progression.PlayerStats s) {
         int n = 0;
-        for (String h : roster()) if (s.getHeroLevelValue(h) >= level) n++;
+        for (String h : me.stolyy.heroes.hero.HeroConfig.getAvailableNames()) {
+            for (var skin : me.stolyy.heroes.vfx.cosmetic.CosmeticManager.selectableSkins(h)) {
+                if (skin.getRarity() != null && s.ownsSkin(h, skin.getId())) n++;
+            }
+        }
         return n;
     }
 
-    private static boolean rankOne(PlayerStats s) {
-        String name = s.lastKnownName();
-        return name != null && PlayerStatsManager.isRankOneInAnyRankedMode(name);
+    private static int heroesAt(me.stolyy.heroes.progression.PlayerStats s, int level) {
+        int n = 0;
+        for (String h : roster()) if (s.getHeroLevel(h).level() >= level) n++;
+        return n;
     }
 
-    /** Non-admin-only heroes loaded in {@link HeroConfig}. */
-    private static List<String> roster() {
-        List<String> out = new ArrayList<>();
-        for (String h : HeroConfig.getAvailableNames()) {
-            if (!h.equals("default") && !HeroConfig.isAdminOnly(h)) out.add(h);
+    private static boolean rankOne(me.stolyy.heroes.progression.PlayerStats s) {
+        for (me.stolyy.heroes.game.GameMode mode : me.stolyy.heroes.game.GameMode.values()) {
+            var top = me.stolyy.heroes.progression.PlayerStatsManager.getTopPlayers(mode, 1);
+            if (!top.isEmpty() && top.get(0).name().equalsIgnoreCase(s.lastKnownName())) return true;
+        }
+        return false;
+    }
+    /** Effects that need EVERY hero at a level (effect id -> level): the big flex ones. */
+    private static final Map<String, Integer> ALL_HEROES_LEVEL = Map.of("colorsplash", 5);
+
+    /** The heroes that count for "every hero" (not the template or admin-only ones). */
+    private static java.util.List<String> roster() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String h : me.stolyy.heroes.hero.HeroConfig.getAvailableNames()) {
+            if (!h.equals("default") && !me.stolyy.heroes.hero.HeroConfig.isAdminOnly(h)) out.add(h);
         }
         return out;
     }
 
     /**
-     * Checks whether {@code player} meets the unlock requirement for {@code effect}.
-     * Uses read-only hero level lookups to avoid mutating {@link PlayerStats#heroLevels()} during GUI/tick reads.
+     * A hero's effect needs that hero at {@link #HERO_UNLOCK_LEVEL}; some general ones need a Smash level; the rest
+     * are always open.
      */
     public static boolean isUnlocked(Player player, KillEffect effect) {
-        if (isAdminOnly(effect) && !player.isOp()) return false;
-        PlayerStats stats = PlayerStatsManager.getStats(player);
+        if (player.isOp()) return true; // ops can try every effect (testing)
+        var stats = me.stolyy.heroes.progression.PlayerStatsManager.getStats(player);
         Integer all = ALL_HEROES_LEVEL.get(effect.id());
         if (all != null) {
-            List<String> publicRoster = roster();
-            if (publicRoster.isEmpty()) return false;
-            for (String h : publicRoster) {
-                if (stats.getHeroLevelValue(h) < all) return false;
-            }
+            for (String h : roster()) if (stats.getHeroLevel(h).level() < all) return false;
             return true;
         }
         Integer smash = SMASH_LEVEL.get(effect.id());
         if (smash != null) return stats.smashLevel() >= smash;
         Rule rule = RULES.get(effect.id());
         if (rule != null) return rule.test().test(stats);
+        if (SPECIAL_TBD.contains(effect.id())) return player.isOp();
         String hero = heroOf(effect);
         if (hero == null) return true;
-        return stats.getHeroLevelValue(hero) >= HERO_UNLOCK_LEVEL;
+        return stats.getHeroLevel(hero).level() >= HERO_UNLOCK_LEVEL;
     }
 
-    /** What unlocks {@code effect}, for "Locked - reach ..." text, or null if always open. */
+    /** What unlocks it, for "Locked - reach ..." text: "Smash level 80", "Pug level 10", or null if it's open. */
     public static @Nullable String requirement(KillEffect effect) {
         Integer all = ALL_HEROES_LEVEL.get(effect.id());
-        if (all != null) return requirementText("every-hero-level", Map.of("level", String.valueOf(all)));
+        if (all != null) return "level " + all + " on every hero";
         Integer smash = SMASH_LEVEL.get(effect.id());
-        if (smash != null) return requirementText("smash-level", Map.of("level", String.valueOf(smash)));
+        if (smash != null) return "Smash level " + smash;
         Rule rule = RULES.get(effect.id());
-        if (rule != null) return rule.text().apply(effect.id());
+        if (rule != null) return rule.text();
+        if (SPECIAL_TBD.contains(effect.id())) return "a special unlock (coming soon)";
         String hero = heroOf(effect);
-        if (hero == null) return null;
-        return requirementText("hero-level", Map.of("hero", HeroConfig.formatName(hero), "level", String.valueOf(HERO_UNLOCK_LEVEL)));
+        return hero == null ? null : me.stolyy.heroes.hero.HeroConfig.formatName(hero) + " level " + HERO_UNLOCK_LEVEL;
     }
 
-    /** The hero label a hero effect is grouped and introduced under ({@code kill-effects.effects.<id>.hero}). */
-    public static String heroLabel(KillEffect effect) {
-        return heroLabel(effect.id());
-    }
-
-    private static String heroLabel(String effectId) {
-        return GameConfigManager.getMessageString("kill-effects.effects." + effectId + ".hero");
-    }
-
-    /** Records an active-match participant's solid ground spot (players and bots alike) for void-kill placement. */
-    public static void recordGround(LivingEntity entity) {
-        if (entity.isDead()) return;
-        if (entity instanceof Player p && p.getGameMode() == GameMode.SPECTATOR) return;
-        Location loc = entity.getLocation();
-        if (!loc.isWorldLoaded()) return;
-        if (entity.isOnGround() && KillFx.onSolid(loc)) {
-            lastGround.put(entity.getUniqueId(), loc.clone());
-        }
-    }
-
-    /** Drops cached ground position for a participant leaving or finishing a match. */
-    public static void clearGround(UUID entityId) {
-        lastGround.remove(entityId);
-    }
-
-    /** Drops all transient per-player state on disconnect. */
-    public static void clearPlayer(UUID playerId) {
-        lastGround.remove(playerId);
-        previewCooldowns.remove(playerId);
-    }
-
-    /**
-     * Plays the killer's equipped kill effect on {@code victim} if unlocked and valid. Runs inside death handling
-     * before elimination, so any failure is reported through {@link ErrorReporter} and never propagates: a broken
-     * cosmetic must not leave the victim un-eliminated.
-     */
-    public static void onKill(@Nullable Entity killer, LivingEntity victim, boolean isVoidKill) {
-        String effectId = null;
+    public static void onKill(@Nullable Entity killer, LivingEntity victim) {
+        if (!(killer instanceof Player p)) return;
+        String id = selected.get(killer.getUniqueId());
+        KillEffect effect = AUTO.equals(id) ? autoPick(p) : get(id);
+        if (effect == null || !isUnlocked(p, effect)) return;
+        KillFx.owner = p;
         try {
-            if (!(killer instanceof Player p) || !Interactions.isRealPlayer(p)) return;
-            effectId = selectedId(p);
-            KillEffect effect = get(effectId);
-            if (effect == null || !isUnlocked(p, effect)) return;
-            play(effect, victim, isVoidKill);
-        } catch (RuntimeException e) {
-            ErrorReporter.report("Kill effect '" + effectId + "' failed on " + victim.getName(), e);
+            play(effect, victim);
+        } finally {
+            KillFx.owner = null;
         }
     }
 
-    /**
-     * Plays {@code effect} on {@code victim} at their position, or at their last solid ground spot when they died in
-     * the void ({@code isVoidKill}, the authoritative out-of-bounds flag) or were finished mid-fall over nothing.
-     */
-    private static void play(KillEffect effect, LivingEntity victim, boolean isVoidKill) {
+    /** Plays an effect on {@code victim} where they are now (or their last ground spot after a void fall). */
+    public static void play(KillEffect effect, LivingEntity victim) {
         Location at = victim.getLocation().clone();
-        if (!at.isWorldLoaded()) return;
         Vector velocity = victim.getVelocity().clone();
-        if (isVoidKill || fellIntoVoid(victim.getUniqueId(), at)) {
+        if (fellIntoVoid(victim)) {
             Location ground = lastGround.get(victim.getUniqueId());
-            if (ground == null || !ground.isWorldLoaded() || !ground.getWorld().equals(at.getWorld())) return;
+            if (ground == null || ground.getWorld() != at.getWorld()) return; // nowhere sensible to show it
             at = ground.clone();
             velocity = new Vector();
         }
-        effect.play(victim, at, velocity);
+        try {
+            effect.play(victim, at, velocity);
+        } catch (RuntimeException e) {
+            Heroes.getInstance().getLogger().warning("Kill effect '" + effect.id() + "' failed: " + e);
+        }
     }
 
     /**
-     * Placement only (the void-kill statistic uses the authoritative flag): below the world floor, or more than 6
-     * blocks under their last ground spot with nothing solid anywhere beneath them. {@code at} must be in a loaded world.
-     */
-    private static boolean fellIntoVoid(UUID victimId, Location at) {
-        World world = at.getWorld();
-        int floor = world.getMinHeight();
-        if (at.getY() < floor) return true;
-        Location ground = lastGround.get(victimId);
-        if (ground != null && ground.isWorldLoaded() && ground.getWorld().equals(world) && at.getY() > ground.getY() - 6) {
-            return false;
-        }
-        for (int y = Math.min(at.getBlockY(), world.getMaxHeight() - 1); y >= floor; y--) {
-            if (world.getBlockAt(at.getBlockX(), y, at.getBlockZ()).getType().isSolid()) return false;
-        }
-        return true;
-    }
-
-    /**
-     * Whether {@code player} may preview right now (not in a match, not on preview cooldown). Sends the refusal
-     * message and returns false when blocked; starts no cooldown.
-     */
-    public static boolean canPreview(Player player) {
-        if (GameManager.isPlayerInGame(player)) {
-            player.sendMessage(GameConfigManager.getMessage("kill-effects.preview.in-match"));
-            return false;
-        }
-        long now = System.currentTimeMillis();
-        Long until = previewCooldowns.get(player.getUniqueId());
-        if (until != null && now < until) {
-            long secs = Math.max(1, (until - now + 999) / 1000);
-            player.sendMessage(GameConfigManager.getMessage("kill-effects.preview.cooldown", Map.of("seconds", String.valueOf(secs))));
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * Checks {@link #canPreview} before playing a preview 3 blocks in front of {@code player} and starting the cooldown.
-     * Returns {@code null} when blocked; otherwise returns the previewed hero's display name.
-     */
-    public static @Nullable String tryPreviewInFront(Player player, KillEffect effect, boolean air) {
-        if (!canPreview(player)) return null;
-        previewCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + PREVIEW_COOLDOWN_MS);
-        return previewInFront(player, effect, air);
-    }
-
-    /**
-     * Plays {@code effect} at {@code at} for a preview on a body dressed as a random public hero from cached
-     * {@link HeroConfig}. Returns the previewed hero's display name.
+     * Plays {@code effect} at {@code at} for a preview, on a body dressed as a random hero from the live roster
+     * ({@code plugins/Heroes/heroes/*.yml}) - so you see it on real heroes, not on yourself. Returns the hero's id.
      */
     public static String preview(KillEffect effect, Player viewer, Location at, Vector velocity) {
         String hero = randomHero();
         KillFx.previewGear = heroGear(hero);
+        KillFx.owner = viewer;
+        KillFx.previewHero = hero;
         try {
             effect.play(viewer, at, velocity);
         } finally {
             KillFx.previewGear = null;
+            KillFx.owner = null;
+            KillFx.previewHero = null;
         }
-        return HeroConfig.formatName(hero);
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(new File(Heroes.getInstance().getDataFolder(), "heroes/" + hero + ".yml"));
+        return cfg.getString("name", hero);
     }
 
     private static String randomHero() {
-        List<String> publicRoster = roster();
-        if (publicRoster.isEmpty()) return "bulk";
-        return publicRoster.get(ThreadLocalRandom.current().nextInt(publicRoster.size()));
+        File dir = new File(Heroes.getInstance().getDataFolder(), "heroes");
+        File[] ymls = dir.listFiles((d, name) -> name.endsWith(".yml") && !name.equals("default.yml"));
+        if (ymls == null || ymls.length == 0) return "bulk";
+        String name = ymls[java.util.concurrent.ThreadLocalRandom.current().nextInt(ymls.length)].getName();
+        return name.substring(0, name.length() - 4).toLowerCase(Locale.ROOT);
     }
 
     /** Previews {@code effect} 3 blocks in front of {@code player}, facing them (from {@code air}: 6 blocks up). */
     public static String previewInFront(Player player, KillEffect effect, boolean air) {
-        Location loc = player.getLocation();
-        double yawRad = Math.toRadians(loc.getYaw());
-        Vector forward = new Vector(-Math.sin(yawRad), 0, Math.cos(yawRad));
-        Location at = loc.clone().add(forward.multiply(3));
-        at.setYaw(loc.getYaw() + 180f);
-        at.setPitch(0f);
+        Location at = player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(3));
+        at.setYaw(player.getLocation().getYaw() + 180);
         if (air) at.add(0, 6, 0);
         return preview(effect, player, at, air ? new Vector(0, 0.2, 0) : new Vector());
     }
 
-    /** A hero's default look from cached {@link HeroConfig} via {@link CosmeticManager} (no disk I/O). */
-    static ItemStack[] heroGear(String hero) {
-        ItemStack[] gear = new ItemStack[6];
-        HeroSkin skin = CosmeticManager.findSkin(hero, "default");
-        if (skin != null) {
-            Map<EquipmentSlot, ItemStack> armor = CosmeticManager.buildArmorEquipment(hero, skin);
-            gear[0] = armor.get(EquipmentSlot.HEAD);
-            gear[1] = armor.get(EquipmentSlot.CHEST);
-            gear[2] = armor.get(EquipmentSlot.LEGS);
-            gear[3] = armor.get(EquipmentSlot.FEET);
-            gear[4] = CosmeticManager.buildPrimaryItem(hero, skin);
-            return gear;
+    /** All effects, in menu order (as registered). */
+    public static java.util.Collection<KillEffect> all() {
+        return EFFECTS.values();
+    }
+
+    /** A hero's default look: head model, dyed armor from its yml, held item. */
+    static org.bukkit.inventory.ItemStack[] heroGear(String hero) {
+        org.bukkit.inventory.ItemStack[] gear = new org.bukkit.inventory.ItemStack[6];
+        File yml = new File(Heroes.getInstance().getDataFolder(), "heroes/" + hero + ".yml");
+        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(yml);
+        String asset = cfg.getString("name", hero); // pack keys use the hero's name (pochita.yml is "Pokita")
+        gear[0] = me.stolyy.heroes.vfx.effect.ItemBuilder.from(org.bukkit.Material.SPONGE).modelData(asset, "head", "default").build();
+        gear[4] = me.stolyy.heroes.vfx.effect.ItemBuilder.from(org.bukkit.Material.STICK).modelData(asset, "item", "default").build();
+        String[] keys = {"chest", "legs", "boots"};
+        org.bukkit.Material[] mats = {org.bukkit.Material.LEATHER_CHESTPLATE, org.bukkit.Material.LEATHER_LEGGINGS, org.bukkit.Material.LEATHER_BOOTS};
+        for (int i = 0; i < 3; i++) {
+            org.bukkit.inventory.ItemStack piece = new org.bukkit.inventory.ItemStack(mats[i]);
+            String rgb = cfg.getString("skins.default.armor." + keys[i]);
+            if (rgb != null && piece.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta meta) {
+                String[] p = rgb.split(",");
+                try {
+                    meta.setColor(org.bukkit.Color.fromRGB(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()), Integer.parseInt(p[2].trim())));
+                    piece.setItemMeta(meta);
+                } catch (RuntimeException ignored) {
+                    // bad colour in the yml: plain leather
+                }
+            }
+            gear[1 + i] = piece;
         }
-        String asset = HeroConfig.assetKey(hero);
-        gear[0] = ItemBuilder.from(Material.SPONGE).modelData(asset, "head", "default").build();
-        gear[1] = new ItemStack(Material.LEATHER_CHESTPLATE);
-        gear[2] = new ItemStack(Material.LEATHER_LEGGINGS);
-        gear[3] = new ItemStack(Material.LEATHER_BOOTS);
-        gear[4] = ItemBuilder.from(Material.STICK).modelData(asset, "item", "default").build();
         return gear;
     }
-}
+
+    /** Nothing solid anywhere below them (and they're under their last ground spot): they went off the map. */
+    public static boolean fellIntoVoid(LivingEntity victim) {
+        Location at = victim.getLocation();
+        if (at.getY() < at.getWorld().getMinHeight()) return true;
+        Location ground = lastGround.get(victim.getUniqueId());
+        if (ground != null && ground.getWorld() == at.getWorld() && at.getY() > ground.getY() - 6) return false;
+        int floor = at.getWorld().getMinHeight();
+        for (int y = at.getBlockY(); y >= floor; y--) {
+            Block b = at.getWorld().getBlockAt(at.getBlockX(), y, at.getBlockZ());
+            if (b.getType().isSolid()) return false;
+        }
+        return true;
+    }
+
+    // ---- calls from the game loop (playtest/4.0.1b API) ----
+
+    /** Kill placement uses {@link #fellIntoVoid}; nothing to remember per tick. */
+    public static void recordGround(Player player) {}
+
+    public static void clearGround(UUID entity) {}
+
+    public static void clearPlayer(UUID player) {}
+
+    public static void shutdown() {}
+
+    /** The game already knows whether it was a void death; the effect works that out from the victim itself. */
+    public static void onKill(@Nullable Entity killer, LivingEntity victim, boolean voidDeath) {
+        onKill(killer, victim);
+    }}

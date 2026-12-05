@@ -240,6 +240,24 @@ skins:
       primary:
         particle_color: 255,50,35 # red lightning trail (the bolt model is flush_bolt_masterskin)
 
+  zoomer:
+    name: "Zoomer"
+    rarity: rare
+    armor:
+      chest: 24,24,26
+      legs: 24,24,26
+      boots: 24,24,26
+  black_flush:
+    name: "Black Flush"
+    rarity: legendary
+    lore: "Wherever the Black Flush appears, a speedster falls soon after. It is not evil. It is the Speed Force collecting what it is owed, wearing the face of everyone it already took."
+    armor:
+      chest: 20,20,22
+      legs: 20,20,22
+      boots: 20,20,22
+    ability_visuals:
+      primary:
+        particle_color: 255,50,35 # red bolt like the chest emblem
 unlock:
   default-unlocked: false
   token-cost: 1

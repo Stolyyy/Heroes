@@ -90,7 +90,15 @@ public class HeroManager {
         CharmConfig.load();
 
         YamlConfiguration config = HeroConfig.getConfig(heroName);
-        Hero hero = HeroBuilder.buildHero(config);
+        // Build with the player's chosen skin so its ability_visuals overrides (e.g. Pyromancer's fire) apply -
+        // building with the default and swapping the skin on afterwards only changed the worn models.
+        String skinId = "default";
+        if (controller instanceof me.stolyy.heroes.control.PlayerController pc) {
+            me.stolyy.heroes.vfx.cosmetic.HeroSkin chosen = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveEffectiveSkin(
+                    pc.getPlayer(), me.stolyy.heroes.vfx.cosmetic.CosmeticManager.heroConfigKey(heroName));
+            if (chosen != null) skinId = chosen.getId();
+        }
+        Hero hero = HeroBuilder.buildHero(config, skinId);
         hero.setController(controller);
         hero.resetStats(controller);
         hero.applyAttributes(controller);

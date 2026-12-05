@@ -52,6 +52,8 @@ public class ProgressionConfig {
     public static boolean isShardsEnabled() { return Configs.requireBoolean(config, "shards.enabled"); }
     public static double getShardBaseChance() { return Configs.requireDouble(config, "shards.base-chance"); }
     public static double getShardPityStep() { return Configs.requireDouble(config, "shards.pity-step"); }
+    /** Broken Shards for playing a game to the end (always on, unlike the drops). */
+    public static int getBrokenShardsPerGame() { return config.getInt("shards.broken-per-game", 1); }
     public static int getShardRarityWeight(HeroSkin.Rarity rarity) {
         return Configs.requireInt(config, "shards.rarity-weights." + rarity.name().toLowerCase(Locale.ROOT));
     }

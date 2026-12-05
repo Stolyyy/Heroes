@@ -1,10 +1,6 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import net.kyori.adventure.key.Key;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -12,7 +8,6 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
@@ -20,7 +15,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -36,8 +30,26 @@ final class BasicKillEffects {
     private BasicKillEffects() {}
 
     static List<KillEffects.KillEffect> all() {
-        return List.of(new Anvil(), new Vaporized(),
-                new Abducted(), new ShrinkRay(), new Shark(), new StarKo());
+        return List.of(new Vaporized(), new Abducted(), new StarKo());
+    }
+
+    private abstract static class Base implements KillEffects.KillEffect {
+        private final String id, name;
+
+        Base(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public String displayName() {
+            return name;
+        }
     }
 
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.6f);
@@ -62,7 +74,10 @@ final class BasicKillEffects {
     }
 
     private static ItemDisplay itemDisplay(Location at, ItemStack item, ItemDisplay.ItemDisplayTransform mode, Transformation t) {
-        return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, d -> {
+        Location spot = at.clone();
+        spot.setPitch(0);
+        spot.setYaw(0);
+        return at.getWorld().spawn(spot, ItemDisplay.class, d -> {
             KillFx.tag(d);
             d.setItemStack(item);
             d.setItemDisplayTransform(mode);
@@ -70,102 +85,22 @@ final class BasicKillEffects {
         });
     }
 
-    // =====================================================================================================
-    /** An anvil drops out of the sky and flattens them into a pancake, with stars spinning over it. */
-    static final class Anvil extends AbstractKillEffect {
-        Anvil() {
-            super("anvil");
-        }
-
-        @Override
-        public void play(LivingEntity victim, Location at, Vector velocity) {
-            ArmorStand body = KillFx.body(victim, at, as -> {
-                KillFx.stiff(as);
-                as.setHeadPose(new EulerAngle(Math.toRadians(-60), 0, 0)); // looking up at it
-            });
-            KillFx.afterLanding(body, at, velocity, 60, this::drop);
-        }
-
-        private void drop(ArmorStand body) {
-            World w = body.getWorld();
-            Location feet = body.getLocation();
-            Quaternionf rot = KillFx.facing(feet.getYaw());
-            KillFx.Rig anvil = new KillFx.Rig().part(Material.ANVIL, -0.5f, 0, -0.5f, 1, 1, 1).spawn(feet.clone().add(0, 14, 0), rot);
-            KillFx.sound(feet, Sound.ENTITY_ARROW_SHOOT, 1.2f, 0.5f); // the whistle on the way down
-            double[] y = {14}, vy = {0};
-            ItemDisplay[] cake = new ItemDisplay[2];
-            int[] landedAt = {-1};
-            Runnable cleanup = () -> {
-                anvil.remove();
-                if (body.isValid()) body.remove();
-                for (ItemDisplay d : cake) if (d != null && d.isValid()) d.remove();
-            };
-            KillFx.loop(w, age -> {
-                if (landedAt[0] < 0) {
-                    vy[0] += 0.09;
-                    y[0] = Math.max(0, y[0] - vy[0]);
-                    anvil.place(feet.clone().add(0, y[0], 0), rot, 1f);
-                    if (body.isValid() && y[0] <= 1.9) squash(body, cake);
-                    if (y[0] <= 0) {
-                        landedAt[0] = age;
-                        w.spawnParticle(Particle.BLOCK, feet.clone().add(0, 0.1, 0), 50, 0.6, 0.1, 0.6, 0, Material.STONE.createBlockData());
-                        KillFx.sound(feet, Sound.BLOCK_ANVIL_LAND, 1.6f, 0.7f);
-                    }
-                    if (age >= 80) {
-                        cleanup.run();
-                        return false;
-                    }
-                    return true;
-                }
-                int since = age - landedAt[0];
-                if (since < 30 && since % 2 == 0) { // dizzy stars over the pancake
-                    double a = since * 0.5;
-                    for (int k = 0; k < 3; k++) {
-                        double b = a + k * Math.PI * 2 / 3;
-                        w.spawnParticle(Particle.WAX_OFF, feet.clone().add(Math.cos(b) * 0.8, 1.3, Math.sin(b) * 0.8), 1, 0, 0, 0, 0);
-                    }
-                }
-                if (since == 34) {
-                    anvil.shrinkAway(6);
-                    for (ItemDisplay d : cake) if (d != null) KillFx.shrinkOut(d, 6);
-                    return false;
-                }
-                return true;
-            }, cleanup);
-        }
-
-        /** The body's gone; what's left is a flat pancake of their head and chest under the anvil. */
-        private void squash(ArmorStand body, ItemDisplay[] cake) {
-            Location feet = body.getLocation();
-            EntityEquipment eq = body.getEquipment();
-            ItemStack head = eq != null ? eq.getHelmet() : null;
-            ItemStack chest = eq != null ? eq.getChestplate() : null;
-            body.remove();
-            Quaternionf yaw = KillFx.facing(feet.getYaw());
-            if (chest != null && !chest.getType().isAir()) {
-                cake[0] = itemDisplay(feet.clone().add(0, 0.03, 0), chest, ItemDisplay.ItemDisplayTransform.FIXED,
-                        new Transformation(new Vector3f(), new Quaternionf(yaw).rotateX((float) Math.toRadians(-90)), new Vector3f(1.5f, 1.5f, 1.5f), new Quaternionf()));
-            }
-            if (head != null && !head.getType().isAir()) {
-                cake[1] = itemDisplay(feet.clone().add(0, 0.1, 0), head, ItemDisplay.ItemDisplayTransform.HEAD,
-                        new Transformation(new Vector3f(), yaw, new Vector3f(1.3f, 0.18f, 1.3f), new Quaternionf()));
-            }
-            World w = feet.getWorld();
-            w.spawnParticle(Particle.DUST, feet.clone().add(0, 0.3, 0), 40, 0.6, 0.1, 0.6, 0, BLOOD);
-            w.spawnParticle(Particle.CLOUD, feet.clone().add(0, 0.3, 0), 20, 0.6, 0.1, 0.6, 0.08);
-            KillFx.sound(feet, Sound.BLOCK_ANVIL_LAND, 2.0f, 0.5f);
-            KillFx.sound(feet, Sound.ENTITY_SLIME_SQUISH, 1.5f, 0.6f);
-            KillFx.sound(feet, Sound.ENTITY_ITEM_BREAK, 1.0f, 0.7f);
-        }
+    private static void shrinkOut(ItemDisplay d, int ticks) {
+        if (!d.isValid()) return;
+        Transformation t = d.getTransformation();
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), new Vector3f(0.01f), t.getRightRotation()));
+        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), d::remove, ticks + 1L);
     }
 
     // =====================================================================================================
     /** A guillotine builds itself around them; a drum roll, the blade drops, and their head rolls away. */
-    static final class Guillotine extends AbstractKillEffect {
+    static final class Guillotine extends Base {
         private static final float NECK = 1.42f, TOP = 2.55f;
 
         Guillotine() {
-            super("guillotine");
+            super("guillotine", "Guillotine");
         }
 
         @Override
@@ -191,12 +126,7 @@ final class BasicKillEffects {
             KillFx.sound(feet, Sound.BLOCK_WOOD_PLACE, 1.4f, 0.7f);
             double[] y = {TOP};
             int[] cutAt = {-1};
-            Runnable cleanup = () -> {
-                if (body.isValid()) body.remove();
-                frame.remove();
-                blade.remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (age < 26) { // drum roll
                     if (age % 2 == 0) KillFx.sound(feet, Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0f, 0.8f + age * 0.01f);
                     return true;
@@ -225,7 +155,7 @@ final class BasicKillEffects {
                     return false;
                 }
                 return true;
-            }, cleanup);
+            });
         }
 
         private void chop(ArmorStand body) {
@@ -245,15 +175,15 @@ final class BasicKillEffects {
 
     // =====================================================================================================
     /** They rattle, then collapse into a heap of bones with their skull on top. */
-    static final class BonePile extends AbstractKillEffect {
+    static final class BonePile extends Base {
         BonePile() {
-            super("bonepile");
+            super("bonepile", "Bone Pile");
         }
 
         @Override
         public void play(LivingEntity victim, Location at, Vector velocity) {
             ArmorStand body = KillFx.body(victim, at, KillFx::slump);
-            KillFx.afterLanding(body, at, velocity, 60, b -> KillFx.loop(b.getWorld(), age -> {
+            KillFx.afterLanding(body, at, velocity, 60, b -> KillFx.loop(age -> {
                 if (!b.isValid()) return false;
                 if (age < 10) { // the rattle
                     Location l = b.getLocation();
@@ -264,8 +194,6 @@ final class BasicKillEffects {
                 }
                 collapse(b);
                 return false;
-            }, () -> {
-                if (b.isValid()) b.remove();
             }));
         }
 
@@ -286,17 +214,17 @@ final class BasicKillEffects {
                     ItemDisplay.ItemDisplayTransform.FIXED,
                     new Transformation(new Vector3f(), new Quaternionf(KillFx.facing(feet.getYaw())).rotateZ((float) Math.toRadians(12)),
                             new Vector3f(0.75f), new Quaternionf()));
-            Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> KillFx.shrinkOut(skull, 8), 72L);
+            org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> shrinkOut(skull, 8), 72L);
         }
     }
 
     // =====================================================================================================
     /** A white flash and they're gone - just a glowing outline of them left hanging in the air, fading. */
-    static final class Vaporized extends AbstractKillEffect {
+    static final class Vaporized extends Base {
         private static final int FADE_TICKS = 40;
 
         Vaporized() {
-            super("vaporized");
+            super("vaporized", "Vaporized");
         }
 
         @Override
@@ -336,7 +264,7 @@ final class BasicKillEffects {
             KillFx.sound(mid, Sound.BLOCK_BEACON_DEACTIVATE, 1.6f, 1.8f);
             KillFx.sound(mid, Sound.ENTITY_GENERIC_EXTINGUISH_FIRE, 1.4f, 0.6f);
             KillFx.sound(mid, Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1.2f, 1.2f);
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 double fade = 1.0 - (double) age / FADE_TICKS;
                 if (fade <= 0) {
                     for (int i = 0; i < outline.size(); i += 4) w.spawnParticle(Particle.WHITE_ASH, outline.get(i), 2, 0.05, 0.05, 0.05, 0);
@@ -355,9 +283,9 @@ final class BasicKillEffects {
 
     // =====================================================================================================
     /** A black hole opens over them and sucks the body in, spinning and stretching smaller, then collapses. */
-    static final class BlackHole extends AbstractKillEffect {
+    static final class BlackHole extends Base {
         BlackHole() {
-            super("blackhole");
+            super("blackhole", "Black Hole");
         }
 
         @Override
@@ -378,11 +306,7 @@ final class BasicKillEffects {
             KillFx.sound(centre, Sound.BLOCK_END_PORTAL_SPAWN, 1.0f, 0.5f);
             KillFx.sound(centre, Sound.BLOCK_BEACON_ACTIVATE, 1.0f, 0.5f);
             double startDist = KillFx.chest(body).distance(centre);
-            Runnable cleanup = () -> {
-                hole.remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 float grow = (float) Math.min(1.0, age / 10.0);
                 Quaternionf spin = new Quaternionf().rotateZ((float) Math.toRadians(20)).rotateY(age * 0.35f);
                 hole.place(centre, spin, Math.max(0.01f, grow));
@@ -411,15 +335,15 @@ final class BasicKillEffects {
                 KillFx.sound(centre, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.8f);
                 KillFx.sound(centre, Sound.BLOCK_BEACON_DEACTIVATE, 1.4f, 0.5f);
                 return false;
-            }, cleanup);
+            });
         }
     }
 
     // =====================================================================================================
     /** A UFO flies in, beams the body up, and zooms off with it. */
-    static final class Abducted extends AbstractKillEffect {
+    static final class Abducted extends Base {
         Abducted() {
-            super("abducted");
+            super("abducted", "Abducted");
         }
 
         @Override
@@ -437,24 +361,16 @@ final class BasicKillEffects {
             Location from = hover.clone().add(Math.cos(a) * 18, 12, Math.sin(a) * 18);
             // The boss-mode UFO model (Hero4Pack items/killeffect_ufo.json), shown the way it was built to be: as a head.
             ItemStack model = new ItemStack(Material.STICK);
-            model.setData(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "killeffect_ufo"));
+            model.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, net.kyori.adventure.key.Key.key("minecraft", "killeffect_ufo"));
             ItemDisplay ufo = itemDisplay(from, model, ItemDisplay.ItemDisplayTransform.HEAD,
                     new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1f), new Quaternionf()));
             ufo.setTeleportDuration(1);
-            ufo.setBrightness(new Display.Brightness(15, 15));
+            ufo.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             KillFx.sound(feet, Sound.BLOCK_BEACON_POWER_SELECT, 1.6f, 0.6f);
             Particle.DustOptions beam = new Particle.DustOptions(Color.fromRGB(140, 255, 140), 1.3f);
             int arrive = 22, beamUp = 46;
             Location[] away = {null};
-            Runnable cleanup = () -> {
-                if (ufo.isValid()) ufo.remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
-                if (!ufo.isValid()) {
-                    cleanup.run();
-                    return false;
-                }
+            KillFx.loop(age -> {
                 Quaternionf spin = new Quaternionf().rotateY(age * 0.25f);
                 Location pos;
                 if (age <= arrive) { // fly in, easing out
@@ -462,7 +378,7 @@ final class BasicKillEffects {
                     pos = from.clone().add(hover.toVector().subtract(from.toVector()).multiply(t));
                     if (age == arrive) {
                         KillFx.sound(hover, Sound.BLOCK_BEACON_ACTIVATE, 1.6f, 1.4f);
-                        if (body.isValid()) body.setGravity(false);
+                        body.setGravity(false);
                     }
                 } else if (body.isValid()) { // the beam
                     pos = hover.clone().add(0, Math.sin(age * 0.2) * 0.1, 0);
@@ -493,83 +409,27 @@ final class BasicKillEffects {
                         return false;
                     }
                 }
-                ufo.teleport(AbstractDisplayBuilder.canonical(pos));
+                if (!ufo.isValid()) return false;
+                Location spot = pos.clone();
+                spot.setYaw(0);
+                spot.setPitch(0);
+                ufo.teleport(spot);
                 ufo.setInterpolationDelay(0);
                 ufo.setInterpolationDuration(1);
                 ufo.setTransformation(new Transformation(new Vector3f(), spin, new Vector3f(1f), new Quaternionf()));
-                if (age >= 200) {
-                    cleanup.run();
-                    return false;
-                }
-                return true;
-            }, cleanup);
-        }
-    }
-
-    // =====================================================================================================
-    /** Pew - a shrink ray zaps them and they shrink down to almost nothing, squeak, hop twice and pop. */
-    static final class ShrinkRay extends AbstractKillEffect {
-        ShrinkRay() {
-            super("shrinkray");
-        }
-
-        @Override
-        public void play(LivingEntity victim, Location at, Vector velocity) {
-            ArmorStand body = KillFx.body(victim, at, KillFx::flinch);
-            KillFx.afterLanding(body, at, velocity, 60, this::zap);
-        }
-
-        private void zap(ArmorStand body) {
-            World w = body.getWorld();
-            ThreadLocalRandom r = ThreadLocalRandom.current();
-            double a = r.nextDouble(0, Math.PI * 2);
-            Location chest = KillFx.chest(body);
-            Location gun = chest.clone().add(Math.cos(a) * 9, 0.4, Math.sin(a) * 9);
-            Particle.DustOptions ray = new Particle.DustOptions(Color.fromRGB(90, 255, 120), 1.2f);
-            KillFx.sound(chest, Sound.ENTITY_SHULKER_SHOOT, 1.6f, 2.0f);
-            KillFx.sound(chest, Sound.BLOCK_BEACON_POWER_SELECT, 1.2f, 2.0f);
-            int shrink = 30;
-            KillFx.loop(w, age -> {
-                if (!body.isValid()) return false;
-                Location c = KillFx.chest(body);
-                if (age <= 5) { // the zap
-                    Vector d = c.toVector().subtract(gun.toVector());
-                    double len = d.length();
-                    d.normalize();
-                    for (double s = 0; s < len; s += 0.35) w.spawnParticle(Particle.DUST, gun.clone().add(d.clone().multiply(s)), 1, 0, 0, 0, 0, ray);
-                    w.spawnParticle(Particle.HAPPY_VILLAGER, c, 4, 0.3, 0.5, 0.3, 0);
-                }
-                if (age <= shrink) {
-                    double t = age / (double) shrink;
-                    KillFx.scale(body, 1 - 0.9 * (t * t));
-                    if (age % 3 == 0) KillFx.sound(c, Sound.BLOCK_NOTE_BLOCK_BIT, 1.0f, (float) (0.6 + t * 1.4));
-                    return true;
-                }
-                int since = age - shrink;
-                if (since == 4 || since == 14) { // tiny hops
-                    body.setVelocity(new Vector(0, 0.32, 0));
-                    KillFx.sound(c, Sound.ENTITY_BAT_AMBIENT, 1.0f, 2.0f);
-                }
-                if (since >= 26) {
-                    w.spawnParticle(Particle.CLOUD, body.getLocation().add(0, 0.1, 0), 6, 0.05, 0.05, 0.05, 0.02);
-                    KillFx.sound(body.getLocation(), Sound.ENTITY_CHICKEN_EGG, 1.2f, 2.0f);
-                    body.remove();
-                    return false;
-                }
-                return true;
-            }, () -> {
-                if (body.isValid()) body.remove();
+                if (age >= 200) ufo.remove();
+                return age < 200;
             });
         }
     }
 
     // =====================================================================================================
     /** They puff up bigger and bigger, wobbling, then POP into confetti, their gear flying off. */
-    static final class GrowAndPop extends AbstractKillEffect {
+    static final class GrowAndPop extends Base {
         private static final int GROW = 36;
 
         GrowAndPop() {
-            super("growpop");
+            super("growpop", "Grow and Pop");
         }
 
         @Override
@@ -583,7 +443,7 @@ final class BasicKillEffects {
             });
             KillFx.afterLanding(body, at, velocity, 60, b -> {
                 float yaw0 = b.getLocation().getYaw();
-                KillFx.loop(b.getWorld(), age -> {
+                KillFx.loop(age -> {
                     if (!b.isValid()) return false;
                     double t = age / (double) GROW;
                     if (age <= GROW) {
@@ -596,8 +456,6 @@ final class BasicKillEffects {
                     }
                     pop(b);
                     return false;
-                }, () -> {
-                    if (b.isValid()) b.remove();
                 });
             });
         }
@@ -623,216 +481,12 @@ final class BasicKillEffects {
     }
 
     // =====================================================================================================
-    /** A fin circles them through the ground (dun... dun...), then a shark bursts up and swallows them whole. */
-    static final class Shark extends AbstractKillEffect {
-        private static final int CIRCLE = 40, RISE = 16, HANG = 3, FLIP = 12;
-        /** Nose distance ahead of the model's middle, as a fraction of its scale (model z -0.2 vs centre 8). */
-        private static final double NOSE = 0.51;
-        /** The open mouth sits this far toward the belly from the shark's axis (model y 1.7, centred, x scale). */
-        private static final double MOUTH_OFFSET = 1.8 / 16 * 7.0;
-        /** Where its middle ends up over their feet at the top of the breach: tail clear of the ground. */
-        private static final double PEAK_CENTRE = 3.8;
-        private static final int[] DUN = {1, 12, 20, 26, 31, 34, 37, 39};
-
-        Shark() {
-            super("shark");
-        }
-
-        @Override
-        public void play(LivingEntity victim, Location at, Vector velocity) {
-            ArmorStand body = KillFx.body(victim, at, as -> {
-                KillFx.stiff(as);
-                as.setHeadPose(new EulerAngle(Math.toRadians(35), 0, 0)); // watching the fin
-            });
-            KillFx.afterLanding(body, at, velocity, 60, this::hunt);
-        }
-
-        private void hunt(ArmorStand body) {
-            World w = body.getWorld();
-            Location feet = body.getLocation();
-            Vector face = feet.getDirection().setY(0);
-            if (face.lengthSquared() < 1.0E-6) face = new Vector(0, 0, 1);
-            face.normalize();
-            ItemDisplay fin = finDisplay(feet);
-            ItemDisplay[] shark = {null};
-            Location[] pos = {feet.clone()};
-            boolean[] dove = {false};
-            Vector f = face;
-            Runnable cleanup = () -> {
-                if (fin.isValid()) fin.remove();
-                if (shark[0] != null && shark[0].isValid()) shark[0].remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
-                if (age <= CIRCLE) { // the fin, circling closer
-                    for (int d = 0; d < DUN.length; d++) {
-                        if (DUN[d] == age) KillFx.sound(feet, Sound.BLOCK_NOTE_BLOCK_BASS, 1.6f, d % 2 == 0 ? 0.6f : 0.65f);
-                    }
-                    double radius = 6.5 - 3.0 * (age / (double) CIRCLE);
-                    double ang = age * 0.17;
-                    Location p = feet.clone().add(Math.cos(ang) * radius, 0, Math.sin(ang) * radius);
-                    Vector tangent = new Vector(-Math.sin(ang), 0, Math.cos(ang));
-                    aimFin(fin, p, tangent);
-                    w.spawnParticle(Particle.SPLASH, p.clone().add(0, 0.1, 0), 10, 0.5, 0.05, 0.5, 0);
-                    if (age % 2 == 0) w.spawnParticle(Particle.BUBBLE_POP, p.clone().add(0, 0.1, 0), 4, 0.4, 0.05, 0.4, 0);
-                    if (age == CIRCLE) {
-                        fin.remove();
-                        shark[0] = greatWhite(feet.clone().add(0, -9, 0), true);
-                        splash(feet);
-                    }
-                    return true;
-                }
-                int t = age - CIRCLE;
-                Vector up = new Vector(0, 1, 0);
-                if (t <= RISE) { // the breach: straight up under them, mouth first - they go in feet first
-                    double k = t / (double) RISE;
-                    double ease = 1 - Math.pow(1 - k, 2.2); // bursts up, slowing near the top
-                    double centreY = feet.getY() - 9 + (PEAK_CENTRE + 9) * ease;
-                    // line the mouth (on the belly side, just behind the nose) up under them
-                    Vector belly = belly(up, f);
-                    Location p = new Location(w, feet.getX(), centreY, feet.getZ()).subtract(belly.clone().multiply(MOUTH_OFFSET));
-                    aim(shark[0], p, up, f);
-                    pos[0] = p;
-                    double noseY = centreY + NOSE * SHARK_SCALE;
-                    if (body.isValid() && noseY > feet.getY() && noseY < feet.getY() + 2.4 && t % 2 == 0) {
-                        KillFx.sound(feet, Sound.ENTITY_GENERIC_EAT, 1.4f, 0.6f);
-                    }
-                    if (body.isValid() && noseY >= feet.getY() + 2.3) { // past the top of their head: CHOMP
-                        Location c = KillFx.chest(body);
-                        body.remove();
-                        if (shark[0] != null && shark[0].isValid()) shark[0].setItemStack(SHARK_CLOSED);
-                        w.spawnParticle(Particle.DUST, c.clone().add(0, 1.4, 0), 60, 0.5, 0.4, 0.5, 0, BLOOD);
-                        KillFx.sound(c, Sound.ENTITY_RAVAGER_ATTACK, 2.0f, 0.6f);
-                        KillFx.sound(c, Sound.ENTITY_EVOKER_FANGS_ATTACK, 1.8f, 0.6f);
-                        KillFx.sound(c, Sound.ENTITY_PLAYER_BURP, 1.2f, 0.6f);
-                    }
-                    if (t % 2 == 0) w.spawnParticle(Particle.FALLING_WATER, p, 16, 0.9, 2.0, 0.9, 0);
-                    w.spawnParticle(Particle.SPLASH, feet.clone().add(0, 0.2, 0), 25, 1.0, 0.2, 1.0, 0.3);
-                    return true;
-                }
-                int d = t - RISE;
-                if (d <= HANG) return true; // a beat at the top
-                d -= HANG;
-                // it tips over forwards and dives back down into the ground
-                double theta = Math.min(1, d / (double) FLIP) * Math.toRadians(165);
-                Vector dir = up.clone().multiply(Math.cos(theta)).add(f.clone().multiply(Math.sin(theta)));
-                double speed = d <= FLIP ? 0.35 : 0.35 + (d - FLIP) * 0.12;
-                Location p = pos[0].clone().add(dir.clone().multiply(speed));
-                aim(shark[0], p, dir, f);
-                pos[0] = p;
-                if (d % 2 == 0) w.spawnParticle(Particle.FALLING_WATER, p, 10, 1.0, 1.0, 1.0, 0);
-                double noseY = p.getY() + dir.getY() * NOSE * SHARK_SCALE;
-                if (!dove[0] && dir.getY() < 0 && noseY <= feet.getY()) { // nose hits the ground: SPLASH
-                    dove[0] = true;
-                    splash(p.clone().add(dir.clone().multiply(NOSE * SHARK_SCALE)).add(0, feet.getY() - noseY, 0));
-                }
-                if (p.getY() + (1 - NOSE) * SHARK_SCALE < feet.getY() - 0.5 || d > FLIP + 30) { // all the way under
-                    cleanup.run();
-                    return false;
-                }
-                return true;
-            }, cleanup);
-        }
-
-        /** The shark's belly side when it points along {@code dir} (model -Y, turned the same way). */
-        private static Vector belly(Vector dir, Vector f) {
-            Vector3f b = sharkTurn(dir, f).transform(new Vector3f(0, -1, 0));
-            return new Vector(b.x, b.y, b.z);
-        }
-
-        private static void splash(Location at) {
-            World w = at.getWorld();
-            Location l = at.clone().add(0, 0.2, 0);
-            w.spawnParticle(Particle.SPLASH, l, 120, 0.9, 0.3, 0.9, 0.3);
-            w.spawnParticle(Particle.BUBBLE_POP, l, 30, 0.8, 0.2, 0.8, 0.05);
-            w.spawnParticle(Particle.FALLING_WATER, l.clone().add(0, 1.5, 0), 40, 0.8, 0.8, 0.8, 0);
-            KillFx.sound(l, Sound.ENTITY_GENERIC_SPLASH, 1.6f, 0.8f);
-            KillFx.sound(l, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.4f, 1.0f);
-        }
-
-        private static final ItemStack SHARK_OPEN = sharkItem("killeffect_greatwhite_open");
-        private static final ItemStack SHARK_CLOSED = sharkItem("killeffect_greatwhite_closed");
-        /** The great white is 16px nose to tail: this makes it ~7 blocks long and ~2.6 tall - well over a player. */
-        private static final float SHARK_SCALE = 7.0f;
-        private static final ItemStack FIN = sharkItem("killeffect_greatwhite_fin");
-
-        private static ItemStack sharkItem(String key) {
-            ItemStack item = new ItemStack(Material.STICK);
-            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", key));
-            return item;
-        }
-
-        /**
-         * The great white model (Hero4Pack {@code killeffect/greatwhite_open|closed}). Its nose is model -Z, which the
-         * display's NONE-mode flip turns to +Z - so the plugin's usual aim (+Z to the direction) has it nose-first.
-         */
-        private static ItemDisplay greatWhite(Location at, boolean open) {
-            return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, d -> {
-                KillFx.tag(d);
-                d.setItemStack(open ? SHARK_OPEN : SHARK_CLOSED);
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                d.setTeleportDuration(1);
-                d.setTransformationMatrix(sharkMatrix(new Vector(0, 1, 0), new Vector(0, 0, 1)));
-            });
-        }
-
-        /**
-         * Nose along {@code dir}, which always lies in the upright plane through {@code f}: a fixed heading plus a
-         * pitch. (A general "point at" turn picks the roll arbitrarily near straight up/down - the shark flipped
-         * about as it dove.) The model's nose is +Z once drawn, its back +Y.
-         */
-        private static Quaternionf sharkTurn(Vector dir, Vector f) {
-            Vector d = dir.clone().normalize();
-            float elev = (float) Math.asin(Math.max(-1, Math.min(1, d.getY())));
-            float yaw = (float) Math.atan2(f.getX(), f.getZ());
-            return new Quaternionf().rotationY(yaw).rotateX(-elev);
-        }
-
-        private static Matrix4f sharkMatrix(Vector dir, Vector f) {
-            return new Matrix4f().rotate(sharkTurn(dir, f))
-                    .scale(SHARK_SCALE).translate(0, 4.5f / 16f, 0);
-        }
-
-        /** The fin alone, at the shark's scale. Its root (model y 4.1, z 7.2) sits at the display origin. */
-        private static ItemDisplay finDisplay(Location at) {
-            return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, d -> {
-                KillFx.tag(d);
-                d.setItemStack(FIN);
-                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                d.setTeleportDuration(1);
-                d.setTransformationMatrix(finMatrix(new Vector(0, 0, 1)));
-            });
-        }
-
-        private static Matrix4f finMatrix(Vector dir) {
-            return new Matrix4f().rotate(AbstractDisplayBuilder.calculateRotation(dir))
-                    .scale(SHARK_SCALE).translate(0, 3.9f / 16f, -0.8f / 16f);
-        }
-
-        private static void aimFin(ItemDisplay fin, Location at, Vector dir) {
-            if (!fin.isValid()) return;
-            fin.teleport(AbstractDisplayBuilder.canonical(at.clone().subtract(0, 0.15, 0))); // root just under the ground
-            fin.setInterpolationDelay(0);
-            fin.setInterpolationDuration(1);
-            fin.setTransformationMatrix(finMatrix(dir));
-        }
-
-        private static void aim(ItemDisplay shark, Location at, Vector dir, Vector f) {
-            if (shark == null || !shark.isValid()) return;
-            shark.teleport(AbstractDisplayBuilder.canonical(at));
-            shark.setInterpolationDelay(0);
-            shark.setInterpolationDuration(1);
-            shark.setTransformationMatrix(sharkMatrix(dir, f));
-        }
-    }
-
-    // =====================================================================================================
     /** The classic: they're launched off into the distance, spinning, and twinkle out as a star. Ding! */
-    static final class StarKo extends AbstractKillEffect {
+    static final class StarKo extends Base {
         private static final int FLIGHT = 28;
 
         StarKo() {
-            super("starko");
+            super("starko", "Star KO");
         }
 
         @Override
@@ -851,7 +505,7 @@ final class BasicKillEffects {
             KillFx.sound(origin, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.6f, 0.8f);
             KillFx.sound(origin, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
             Vector d = dir;
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (!body.isValid()) return false;
                 Location l = body.getLocation().add(d.clone().multiply(1.5));
                 l.setYaw(l.getYaw() + 45);
@@ -866,8 +520,6 @@ final class BasicKillEffects {
                 KillFx.sound(origin, Sound.BLOCK_NOTE_BLOCK_CHIME, 2.0f, 2.0f);
                 KillFx.sound(origin, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.6f, 2.0f);
                 return false;
-            }, () -> {
-                if (body.isValid()) body.remove();
             });
         }
 
@@ -886,7 +538,7 @@ final class BasicKillEffects {
                 points.add(at.clone().add(right.clone().multiply(Math.cos(ang) * rad)).add(up.clone().multiply(Math.sin(ang) * rad)));
             }
             // Redrawn every other tick (dust lingers longer than that, so the outline stays solid), ~6 points an edge.
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (age % 2 == 1) {
                     for (int i = 0; i < points.size(); i++) {
                         Location a = points.get(i), b = points.get((i + 1) % points.size());

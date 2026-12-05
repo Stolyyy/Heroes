@@ -138,6 +138,10 @@ public final class KillCredit {
         if (killerHero != null) {
             killerHero.triggerKill(victim);
         }
+        // Kill effects only on the final stock (the life is already taken off by now), and only if they're still there.
+        GamePlayer victimGp = game.getGamePlayer(victim.getUniqueId());
+        boolean finalStock = victimGp != null && game.modeConfig().deathOutcome().shouldEliminate(victimGp);
+        if (!victimLeft && finalStock) me.stolyy.heroes.vfx.killeffect.KillEffects.onKill(creditPlayer, victim);
 
         if (victimLeft) {
             if (killerGp != null) announcer.broadcastLeaveKill(creditId, killerGp, victim);

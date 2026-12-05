@@ -118,6 +118,37 @@ skins:
       legs: 34,34,34
       boots: 202,22,22
 
+  requiem:
+    name: "Requiem"
+    rarity: legendary
+    armor:
+      chest: 0,151,121
+      legs: 25,18,29
+      boots: 1,56,70
+    ability_visuals: # the ninth abyss: the teleport boom is soul fire
+      secondary:
+        boom_visual:
+          particle: SOUL_FIRE_FLAME
+  zombievoid:
+    name: "Void Husk"
+    rarity: legendary
+    lore: "An ancient cursed entity was sealed in this blade, out of reach of all but a dimension hopper. Void absorbs every weapon he wields. This one absorbed him, and left a husk."
+    armor:
+      chest: 41,37,76
+      legs: 18,16,20
+      boots: 18,16,20
+  classy:
+    name: "Classy Void"
+    rarity: rare
+    lore: "Void Crawler accidentally picked up an old man's cane. Now he's quite the classy fellow."
+    armor:
+      chest:
+        equipment: "minecraft:voidcrawler_classy"
+      legs:
+        equipment: "minecraft:voidcrawler_classy"
+      boots:
+        equipment: "minecraft:voidcrawler_classy"
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

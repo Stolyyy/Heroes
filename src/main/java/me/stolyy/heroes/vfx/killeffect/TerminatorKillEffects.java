@@ -1,8 +1,5 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -12,7 +9,6 @@ import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
@@ -29,7 +25,33 @@ final class TerminatorKillEffects {
     private TerminatorKillEffects() {}
 
     static List<KillEffects.KillEffect> all() {
-        return List.of(new TimeDisplacement()); // Liquid Metal is kept in the code but unregistered
+        return List.of(new TimeDisplacement()); // Liquid Metal is kept in the code but cut
+    }
+
+    private abstract static class Base implements KillEffects.KillEffect {
+        private final String id, name;
+
+        Base(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public String displayName() {
+            return name;
+        }
+    }
+
+    private static Location canon(Location l) {
+        Location c = l.clone();
+        c.setYaw(0);
+        c.setPitch(0);
+        return c;
     }
 
     /** A flat square, centred on its spot and turned {@code turnDeg} about Y (stacked turned squares read round). */
@@ -44,14 +66,14 @@ final class TerminatorKillEffects {
      * Time Displacement: a crackling blue electric sphere forms around them, lightning arcing off it into the
      * ground - a white flash - and they're gone. A perfectly round scorched crater is left, smoking.
      */
-    static final class TimeDisplacement extends AbstractKillEffect {
+    static final class TimeDisplacement extends Base {
         private static final int CHARGE = 34, SMOKE = 60;
         private static final double RADIUS = 1.6;
         private static final Particle.DustOptions ARC = new Particle.DustOptions(Color.fromRGB(120, 200, 255), 1.0f);
         private static final Particle.DustOptions CORE = new Particle.DustOptions(Color.fromRGB(210, 240, 255), 1.4f);
 
         TimeDisplacement() {
-            super("timedisplacement");
+            super("timedisplacement", "Time Displacement");
         }
 
         @Override
@@ -67,11 +89,7 @@ final class TerminatorKillEffects {
             ThreadLocalRandom r = ThreadLocalRandom.current();
             List<BlockDisplay> crater = new ArrayList<>();
             KillFx.sound(centre, Sound.BLOCK_BEACON_ACTIVATE, 1.4f, 1.6f);
-            Runnable cleanup = () -> {
-                if (body.isValid()) body.remove();
-                crater.forEach(Entity::remove);
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 if (age <= CHARGE) {
                     double t = age / (double) CHARGE;
                     // The sphere: points spread evenly over it, more of them as it charges.
@@ -100,7 +118,7 @@ final class TerminatorKillEffects {
                         KillFx.sound(centre, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
                         if (body.isValid()) body.remove();
                         // The crater: round (stacked, turned squares), scorched black in the middle, ashen at the rim.
-                        Location floor = AbstractDisplayBuilder.canonical(feet.clone().add(0, 0.01, 0));
+                        Location floor = canon(feet.clone().add(0, 0.01, 0));
                         crater.add(disc(floor, Material.GRAY_CONCRETE_POWDER, 3.4f, 0));
                         crater.add(disc(floor, Material.GRAY_CONCRETE_POWDER, 3.4f, 45));
                         crater.add(disc(floor.clone().add(0, 0.005, 0), Material.BLACK_CONCRETE, 2.6f, 22.5f));
@@ -114,11 +132,18 @@ final class TerminatorKillEffects {
                 if (s % 2 == 0) w.spawnParticle(Particle.SMOKE, feet.clone().add(r.nextDouble(-1.2, 1.2), 0.1, r.nextDouble(-1.2, 1.2)), 2, 0.1, 0.05, 0.1, 0.02);
                 if (s < 20 && s % 3 == 0) w.spawnParticle(Particle.ELECTRIC_SPARK, feet.clone().add(0, 0.2, 0), 4, 1.0, 0.05, 1.0, 0.05);
                 if (s >= SMOKE) {
-                    for (BlockDisplay d : crater) KillFx.shrinkOut(d, 10);
+                    for (BlockDisplay d : crater) {
+                        if (!d.isValid()) continue;
+                        Transformation tr = d.getTransformation();
+                        d.setInterpolationDelay(0);
+                        d.setInterpolationDuration(10);
+                        d.setTransformation(new Transformation(tr.getTranslation(), tr.getLeftRotation(), new Vector3f(0.01f, 0.01f, 0.01f), tr.getRightRotation()));
+                    }
+                    org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> crater.forEach(BlockDisplay::remove), 11L);
                     return false;
                 }
                 return true;
-            }, cleanup);
+            });
         }
 
         /** A jagged arc of lightning from the sphere's surface down into the ground nearby. */
@@ -146,7 +171,7 @@ final class TerminatorKillEffects {
                 e.setBrightness(new Display.Brightness(4, 8));
                 e.setTransformation(flat(0.02f, 0.02f, turn));
             });
-            Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+            org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
                 if (!d.isValid()) return;
                 d.setInterpolationDelay(0);
                 d.setInterpolationDuration(3);
@@ -161,12 +186,12 @@ final class TerminatorKillEffects {
      * Liquid Metal: chrome rises out of the ground around their feet and climbs them until they're a silver statue -
      * then it all melts back into a mirror puddle and soaks away.
      */
-    static final class LiquidMetal extends AbstractKillEffect {
+    static final class LiquidMetal extends Base {
         private static final float[] LAYERS = {0.15f, 0.45f, 0.75f, 1.05f, 1.35f, 1.65f, 1.9f};
         private static final int PER_LAYER = 4, LAYER_GAP = 4, GROW = 4, HOLD = 18, MELT = 12, PUDDLE = 30;
 
         LiquidMetal() {
-            super("liquidmetal");
+            super("liquidmetal", "Liquid Metal");
         }
 
         @Override
@@ -183,18 +208,13 @@ final class TerminatorKillEffects {
         private void coat(ArmorStand body) {
             World w = body.getWorld();
             Location feet = body.getLocation();
-            Location spot = AbstractDisplayBuilder.canonical(feet);
+            Location spot = canon(feet);
             ThreadLocalRandom r = ThreadLocalRandom.current();
             List<Blob> blobs = new ArrayList<>();
             int coated = LAYERS.length * LAYER_GAP + GROW, melt = coated + HOLD, puddle = melt + MELT;
             BlockDisplay[] pool = {null};
             KillFx.sound(feet, Sound.ITEM_BUCKET_EMPTY_LAVA, 1.2f, 1.6f);
-            Runnable cleanup = () -> {
-                for (Blob b : blobs) if (b.d.isValid()) b.d.remove();
-                if (pool[0] != null && pool[0].isValid()) pool[0].remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
+            KillFx.loop(age -> {
                 // A layer of chrome every few ticks, climbing from the feet up.
                 if (age % LAYER_GAP == 0 && age / LAYER_GAP <= LAYERS.length && age > 0) {
                     float y = LAYERS[age / LAYER_GAP - 1];
@@ -210,7 +230,7 @@ final class TerminatorKillEffects {
                             e.setBrightness(new Display.Brightness(15, 15));
                             e.setTransformation(KillFx.centred(new Vector3f(c).sub(0, 0.3f, 0), 0.02f, q));
                         });
-                        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+                        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
                             if (!d.isValid()) return;
                             d.setInterpolationDelay(0);
                             d.setInterpolationDuration(GROW);
@@ -242,13 +262,13 @@ final class TerminatorKillEffects {
                 }
                 if (age == puddle) { // one mirror puddle that soaks away
                     for (Blob b : blobs) if (b.d.isValid()) b.d.remove();
-                    pool[0] = w.spawn(AbstractDisplayBuilder.canonical(feet.clone().add(0, 0.01, 0)), BlockDisplay.class, e -> {
+                    pool[0] = w.spawn(canon(feet.clone().add(0, 0.01, 0)), BlockDisplay.class, e -> {
                         KillFx.tag(e);
                         e.setBlock(Material.IRON_BLOCK.createBlockData());
                         e.setBrightness(new Display.Brightness(15, 15));
                         e.setTransformation(flat(2.4f, 0.03f, 45));
                     });
-                    Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+                    org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
                         if (pool[0] == null || !pool[0].isValid()) return;
                         pool[0].setInterpolationDelay(0);
                         pool[0].setInterpolationDuration(PUDDLE);
@@ -257,11 +277,12 @@ final class TerminatorKillEffects {
                 }
                 if (age > puddle && age % 4 == 0) w.spawnParticle(Particle.END_ROD, feet.clone().add(r.nextDouble(-0.8, 0.8), 0.05, r.nextDouble(-0.8, 0.8)), 1, 0, 0, 0, 0);
                 if (age >= puddle + PUDDLE + 2) {
-                    cleanup.run();
+                    if (pool[0] != null) pool[0].remove();
+                    if (body.isValid()) body.remove();
                     return false;
                 }
                 return true;
-            }, cleanup);
+            });
         }
     }
 }

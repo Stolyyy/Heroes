@@ -84,6 +84,7 @@ public class HeroConfig {
                 Heroes.getInstance().getLogger().log(Level.SEVERE, "Error loading hero file: " + file.getName(), e);
             }
         }
+        me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.rebuild();
     }
 
     /**
@@ -111,6 +112,7 @@ public class HeroConfig {
         // Keep the admin-only registry in step — load() derives it, so the per-hero path must too.
         if (config.getBoolean("admin-only", false)) adminOnlyHeroes.add(heroName.toLowerCase());
         else adminOnlyHeroes.remove(heroName.toLowerCase());
+        me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.rebuild();
     }
 
     public static void clear() {

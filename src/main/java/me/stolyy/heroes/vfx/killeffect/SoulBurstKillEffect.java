@@ -17,14 +17,20 @@ import java.util.concurrent.ThreadLocalRandom;
  * Soul Burst (Bug): the body seizes up and cracks like a shell - black void goo bleeds out of the cracks and pools
  * under it - then it bursts, and a white soul orb floats up out of the puddle and fades.
  */
-final class SoulBurstKillEffect extends AbstractKillEffect {
+final class SoulBurstKillEffect implements KillEffects.KillEffect {
     private static final int SEIZE = 24, BURST = SEIZE, RISE = 40;
     private static final Particle.DustOptions VOID = new Particle.DustOptions(Color.fromRGB(8, 6, 12), 1.6f);
     private static final Particle.DustOptions VOID_SMALL = new Particle.DustOptions(Color.fromRGB(14, 10, 20), 1.0f);
     private static final Particle.DustOptions SOUL = new Particle.DustOptions(Color.fromRGB(245, 245, 255), 1.4f);
 
-    SoulBurstKillEffect() {
-        super("soulburst");
+    @Override
+    public String id() {
+        return "soulburst";
+    }
+
+    @Override
+    public String displayName() {
+        return "Soul Burst";
     }
 
     @Override
@@ -38,10 +44,7 @@ final class SoulBurstKillEffect extends AbstractKillEffect {
         Location feet = body.getLocation();
         ThreadLocalRandom r = ThreadLocalRandom.current();
         double[] pool = {0.2};
-        Runnable cleanup = () -> {
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
+        KillFx.loop(age -> {
             if (age < SEIZE && body.isValid()) {
                 // Seizing: twitching, arms out, shaking harder; cracks leak goo.
                 double k = age / (double) SEIZE;
@@ -93,9 +96,7 @@ final class SoulBurstKillEffect extends AbstractKillEffect {
                 double size = 0.28 * (1 - f * 0.6);
                 int n = f < 0.8 ? 14 : 6;
                 for (int i = 0; i < n; i++) {
-                    Vector p = new Vector(r.nextGaussian(), r.nextGaussian(), r.nextGaussian());
-                    if (p.lengthSquared() < 1.0E-6) p = new Vector(0, 1, 0);
-                    p.normalize().multiply(size * Math.cbrt(r.nextDouble()));
+                    Vector p = new Vector(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().multiply(size * Math.cbrt(r.nextDouble()));
                     w.spawnParticle(Particle.DUST, orb.clone().add(p), 1, 0, 0, 0, 0, SOUL);
                 }
                 w.spawnParticle(Particle.END_ROD, orb, 1, 0.1, 0.1, 0.1, 0.01);
@@ -108,6 +109,6 @@ final class SoulBurstKillEffect extends AbstractKillEffect {
                 }
             }
             return age < BURST + RISE + 10;
-        }, cleanup);
+        });
     }
 }

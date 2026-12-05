@@ -126,15 +126,7 @@ public class ShardHeroSelectGUI extends GUI {
                 returnToParent();
             }
             case NONE -> {
-                ShardsGUI.announceWon(player, result.won(), rarity);
-                PlayerStats stats = PlayerStatsManager.getStats(player);
-                if (stats.getShardCount(ShardKind.HERO_SELECT, rarity) <= 0
-                        || SkinShards.eligiblePool(player, rarity).isEmpty()) {
-                    returnToParent();
-                } else {
-                    populate();
-                    update();
-                }
+                ShardsGUI.announceWon(player, result.won(), rarity); // closes the menu for the pull
             }
         }
     }

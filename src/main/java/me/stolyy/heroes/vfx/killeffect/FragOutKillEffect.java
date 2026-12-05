@@ -1,9 +1,6 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -29,15 +26,20 @@ import java.util.concurrent.ThreadLocalRandom;
  * where they'll be, and it tracks them all the way in. BOOM: they're blown to pieces, and a flaming skull is left
  * behind, bouncing and rolling as it burns.
  */
-final class FragOutKillEffect extends AbstractKillEffect {
+class FragOutKillEffect implements KillEffects.KillEffect {
     private static final int FLIGHT = 16;
     private static final double ARC = 3.5;
-    private static final long AIR_DELAY = 7L;
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.6f);
     private static final Material[] GORE = {Material.NETHER_WART_BLOCK, Material.REDSTONE_BLOCK, Material.RED_CONCRETE, Material.PINK_TERRACOTTA};
 
-    FragOutKillEffect() {
-        super("fragout");
+    @Override
+    public String id() {
+        return "fragout";
+    }
+
+    @Override
+    public String displayName() {
+        return "Frag Out";
     }
 
     @Override
@@ -49,22 +51,33 @@ final class FragOutKillEffect extends AbstractKillEffect {
             Vector v = velocity.clone();
             if (v.length() > 1.0) v.normalize().multiply(1.0);
             body.setVelocity(v);
-            Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
-                if (KillFx.isWorldLoaded(w) && body.isValid()) toss(body, w);
-                else if (body.isValid()) body.remove();
+            org.bukkit.entity.Player who = KillFx.owner; // keep the killer for the delayed throw (their Skullfire skin's grenade)
+            org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
+                if (!body.isValid()) return;
+                KillFx.owner = who;
+                try {
+                    toss(body, w);
+                } finally {
+                    KillFx.owner = null;
+                }
             }, AIR_DELAY);
             return;
         }
         toss(body, w);
     }
 
+    private static final long AIR_DELAY = 7L;
+
     private void toss(ArmorStand body, World w) {
         Location at = body.getLocation();
         ThreadLocalRandom r = ThreadLocalRandom.current();
         double a = r.nextDouble(0, Math.PI * 2);
         Location from = at.clone().add(Math.cos(a) * 11, 2.0, Math.sin(a) * 11);
-        ItemStack nade = ItemBuilder.from(Material.STONE).modelData("skullfire", "grenade", "default").build();
-        ItemDisplay grenade = w.spawn(AbstractDisplayBuilder.canonical(from), ItemDisplay.class, d -> {
+        ItemStack nade = projectile();
+        Location spot = from.clone();
+        spot.setYaw(0);
+        spot.setPitch(0);
+        ItemDisplay grenade = w.spawn(spot, ItemDisplay.class, d -> {
             KillFx.tag(d);
             d.setItemStack(nade);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD);
@@ -72,13 +85,10 @@ final class FragOutKillEffect extends AbstractKillEffect {
             d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.9f), new Quaternionf()));
         });
         w.playSound(from, "skullfire.grenadethrow", 1.6f, 1.0f);
-        Runnable cleanup = () -> {
-            if (grenade.isValid()) grenade.remove();
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
-            if (!grenade.isValid() || !body.isValid()) {
-                cleanup.run();
+        KillFx.loop(age -> {
+            if (!grenade.isValid()) return false;
+            if (!body.isValid()) {
+                grenade.remove();
                 return false;
             }
             // A perfect lob: a straight line from the throw to where they are NOW, plus an arch - so it always lands.
@@ -86,24 +96,36 @@ final class FragOutKillEffect extends AbstractKillEffect {
             double t = Math.min(1, age / (double) FLIGHT);
             Vector p = from.toVector().add(target.toVector().subtract(from.toVector()).multiply(t))
                     .add(new Vector(0, Math.sin(t * Math.PI) * ARC, 0));
-            Location l = AbstractDisplayBuilder.canonical(p.toLocation(w));
+            Location l = p.toLocation(w);
+            l.setYaw(0);
+            l.setPitch(0);
             grenade.teleport(l);
             grenade.setInterpolationDelay(0);
             grenade.setInterpolationDuration(1);
             grenade.setTransformation(new Transformation(new Vector3f(), new Quaternionf().rotateXYZ(age * 0.6f, age * 0.4f, 0),
                     new Vector3f(0.9f), new Quaternionf()));
-            w.spawnParticle(Particle.SMOKE, l, 1, 0, 0, 0, 0);
-            if (age % 4 == 0) KillFx.sound(l, Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, 1.8f); // the fuse ticking
+            inFlight(w, l, age);
             if (t >= 1) {
                 grenade.remove();
                 boom(body);
                 return false;
             }
             return true;
-        }, cleanup);
+        });
     }
 
-    private static void boom(ArmorStand body) {
+    /** What's thrown (shown in HEAD mode). */
+    ItemStack projectile() {
+        return ItemBuilder.from(Material.STONE).modelData("skullfire", "grenade", KillFx.ownerSkin("skullfire")).build();
+    }
+
+    /** Each tick of its flight. */
+    void inFlight(World w, Location l, int age) {
+        w.spawnParticle(Particle.SMOKE, l, 1, 0, 0, 0, 0);
+        if (age % 4 == 0) KillFx.sound(l, Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, 1.8f); // the fuse ticking
+    }
+
+    void boom(ArmorStand body) {
         World w = body.getWorld();
         Location mid = KillFx.chest(body);
         EntityEquipment eq = body.getEquipment();

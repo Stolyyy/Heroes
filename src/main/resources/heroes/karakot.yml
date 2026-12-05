@@ -157,14 +157,146 @@ skins:
     # or selecting it persists the saiyan look as the player's real skin from spawn.
     hidden: true
     armor:
-      chest: 0,60,158
-      legs: 255,80,0
-      boots: 255,80,0
+      chest:
+        equipment: "minecraft:karakot_gi"
+      legs:
+        equipment: "minecraft:karakot_gi"
+      boots:
+        equipment: "minecraft:karakot_gi"
   masterskin:
     armor:
       chest: 0,60,158
       legs: 255,213,61
       boots: 0,60,158
+
+  ult_masterskin: # Vegeta's own Super Saiyan form for the ult (used instead of 'ult' while the masterskin is on)
+    hidden: true
+    armor:
+      chest:
+        equipment: "minecraft:karakot_saiyan"
+      legs:
+        equipment: "minecraft:karakot_saiyan"
+      boots:
+        equipment: "minecraft:karakot_saiyan"
+
+  beerus:
+    name: "Beerys"
+    rarity: legendary
+    armor:
+      chest: 155,109,191
+      legs: 4,182,247
+      boots: 122,75,36
+  boo:
+    name: "Bubu"
+    rarity: rare
+    armor:
+      chest: 255,114,159
+      legs: 249,255,254
+      boots: 35,35,35
+
+  gokublack:
+    name: "Karakot Black"
+    rarity: rare
+    armor:
+      chest:
+        equipment: "minecraft:karakot_black"
+      legs:
+        equipment: "minecraft:karakot_black"
+      boots:
+        equipment: "minecraft:karakot_black"
+  ult_gokublack: # Super Saiyan Rose for the ult (used instead of 'ult' while Goku Black is on)
+    hidden: true
+    armor:
+      chest:
+        equipment: "minecraft:karakot_black"
+      legs:
+        equipment: "minecraft:karakot_black"
+      boots:
+        equipment: "minecraft:karakot_black"
+
+  ultrainstinct:
+    name: "Ultra Instinkt"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:karakot_ui_gi"
+      legs:
+        equipment: "minecraft:karakot_ui_gi"
+      boots:
+        equipment: "minecraft:karakot_ui_torn" # the Mastered UI boots, worn in base form too
+  ult_ultrainstinct: # Mastered Ultra Instinct, only while the ult is active: white hair, white ki, the gi top ripped
+    hidden: true
+    armor:
+      chest:
+        equipment: "minecraft:karakot_ui_ult"
+      legs:
+        equipment: "minecraft:karakot_ui_gi"
+      boots:
+        equipment: "minecraft:karakot_ui_torn"
+  broly:
+    name: "Brody"
+    rarity: legendary
+    armor:
+      chest: 214,132,88
+      legs: 238,236,226
+      boots: 52,44,40
+  ult_broly: # Legendary Super Saiyan for the ult (used instead of 'ult' while Broly is on)
+    hidden: true
+    armor:
+      chest: 214,132,88
+      legs: 238,236,226
+      boots: 52,44,40
+  krillin:
+    name: "Krilling"
+    rarity: rare
+    armor:
+      chest: 240,122,34
+      legs: 240,122,34
+      boots: 36,58,128
+  ult_krillin: # Krillin has no Super Saiyan form: same look, the ult's gold ki
+    hidden: true
+    armor:
+      chest: 240,122,34
+      legs: 240,122,34
+      boots: 36,58,128
+  eoz:
+    name: "EOZ"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:karakot_eoz"
+      legs:
+        equipment: "minecraft:karakot_eoz"
+      boots:
+        equipment: "minecraft:karakot_eoz"
+  ult_eoz: # Mastered Ultra Instinct in the End of Z gi, only while the ult is active
+    hidden: true
+    armor:
+      chest:
+        equipment: "minecraft:karakot_eoz"
+      legs:
+        equipment: "minecraft:karakot_eoz"
+      boots:
+        equipment: "minecraft:karakot_eoz"
+  bomber: # Goku's casual bomber jacket outfit, Super Saiyan in base form
+    name: "Bomber Jacket"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:karakot_bomber"
+      legs:
+        equipment: "minecraft:karakot_bomber"
+      boots:
+        equipment: "minecraft:karakot_bomber"
+  ult_bomber: # taller, spikier Super Saiyan hair while the ult is active
+    hidden: true
+    armor:
+      chest:
+        equipment: "minecraft:karakot_bomber"
+      legs:
+        equipment: "minecraft:karakot_bomber"
+      boots:
+        equipment: "minecraft:karakot_bomber"
 
 # Unlock economy (B25)
 unlock:

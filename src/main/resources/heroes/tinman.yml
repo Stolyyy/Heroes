@@ -169,6 +169,28 @@ skins:
       chest: 255,71,57
       legs: 255,213,61
       boots: 255,71,57
+
+  superior:
+    name: "Superior Tinman"
+    rarity: legendary
+    armor:
+      chest: 142,255,234
+      legs: 255,255,255
+      boots: 255,255,255
+  bulkbuster_mk2:
+    name: "Bulkbuster Mk2"
+    rarity: rare
+    armor:
+      chest: 255,210,48
+      legs: 255,59,45
+      boots: 255,59,45
+  tinpatriot:
+    name: "Tin Patriot"
+    rarity: legendary
+    armor:
+      chest: 0,60,133
+      legs: 188,15,26
+      boots: 0,60,133
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

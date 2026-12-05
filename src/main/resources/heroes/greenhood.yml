@@ -260,6 +260,70 @@ skins:
       legs: 25,60,30
       boots: 30,110,45
 
+  bluehood:
+    name: "Bluehood"
+    rarity: rare
+    hand:
+      material: BOW
+      hero: greenhood
+      texture: item
+      skin: bluehood
+    armor:
+      chest: 40,70,170
+      legs: 25,35,80
+      boots: 40,70,170
+  darkarcher:
+    name: "Dark Archer"
+    rarity: rare
+    hand:
+      material: BOW
+      hero: greenhood
+      texture: item
+      skin: darkarcher
+    armor:
+      chest: 30,28,36
+      legs: 20,18,24
+      boots: 30,28,36
+    ability_visuals: # the bolt is black smoke with a blood-red core
+      secondary:
+        visuals:
+          arm_visual:
+            particles:
+              - particle: SMOKE
+                count: 1
+              - particle: DUST
+                color: "#A0282A"
+                size: 0.9
+          armed_visual:
+            particles:
+              - particle: SMOKE
+                count: 2
+                spread: 0.25
+              - particle: DUST
+                color: "#A0282A"
+                size: 0.6
+                spread: 0.15
+          trail_visual:
+            particles:
+              - particle: SMOKE
+                count: 1
+              - particle: DUST
+                color: "#1F1C24"
+                size: 0.8
+                spread: 0.05
+              - particle: DUST
+                color: "#A0282A"
+                size: 0.5
+                spread: 0.05
+          hit_visual:
+            particles:
+              - particle: LARGE_SMOKE
+                count: 1
+                speed: 0.05
+              - particle: DUST
+                color: "#A0282A"
+                size: 1.0
+
 # Bot config (B28.5) — placeholder values; tune for feel. NOTE: bow charging is a custom
 # input path — the generic bot AI can't draw a bow without a per-hero hook (stretch goal).
 bot:

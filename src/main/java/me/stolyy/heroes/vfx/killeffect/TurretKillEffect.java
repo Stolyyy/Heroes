@@ -2,7 +2,6 @@ package me.stolyy.heroes.vfx.killeffect;
 
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import org.bukkit.Color;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -12,7 +11,6 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.EulerAngle;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 
@@ -26,7 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <p>All block displays: a plate-and-post stand, the gun body, and a six-barrel cluster that spins about its own axis.
  */
-final class TurretKillEffect extends AbstractKillEffect {
+final class TurretKillEffect implements KillEffects.KillEffect {
     private static final int DEPLOY = 10, SPIN_UP = 8, FIRE = 50, LINGER = 28;
     private static final float BARREL_LENGTH = 1.15f;                         // blocks
     private static final float BARREL_START = 0.12f;                          // in front of the receiver
@@ -34,8 +32,14 @@ final class TurretKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions TRACER = new Particle.DustOptions(Color.fromRGB(255, 220, 120), 0.6f);
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.2f);
 
-    TurretKillEffect() {
-        super("sentry");
+    @Override
+    public String id() {
+        return "sentry";
+    }
+
+    @Override
+    public String displayName() {
+        return "Sentry";
     }
 
     @Override
@@ -102,17 +106,8 @@ final class TurretKillEffect extends AbstractKillEffect {
         KillFx.Rig barrel = barrels().spawn(pivot.clone().add(0, 8, 0), startAim);
         KillFx.sound(base, Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1.4f, 0.6f);
         double[] y = {held.getY() - feet.getY()}, push = {0}, spin = {0}, spinSpeed = {0};
-        Runnable cleanup = () -> {
-            tripod.remove();
-            gun.remove();
-            barrel.remove();
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
-            if (!barrel.alive()) {
-                cleanup.run();
-                return false;
-            }
+        KillFx.loop(age -> {
+            if (!barrel.alive()) return false;
             if (age <= DEPLOY) { // it drops in and plants itself
                 double t = age / (double) DEPLOY;
                 double drop = 8 * (1 - t) * (1 - t);
@@ -120,7 +115,7 @@ final class TurretKillEffect extends AbstractKillEffect {
                 gun.place(pivot.clone().add(0, drop, 0), startAim, 1f);
                 barrel.place(pivot.clone().add(0, drop, 0), startAim, 1f);
                 if (age == DEPLOY) {
-                    KillFx.debris(base, 20, 0.5, 0.1, 0.5, 0.1, KillFx.groundBlockData(base.clone().subtract(0, 0.5, 0)));
+                    w.spawnParticle(Particle.BLOCK, base, 20, 0.5, 0.1, 0.5, 0.1, base.clone().subtract(0, 0.5, 0).getBlock().getBlockData());
                     KillFx.sound(base, Sound.BLOCK_ANVIL_PLACE, 1.2f, 1.2f);
                     KillFx.sound(base, Sound.BLOCK_PISTON_EXTEND, 1.2f, 0.8f);
                 }
@@ -173,13 +168,13 @@ final class TurretKillEffect extends AbstractKillEffect {
                 }
             }
             return true;
-        }, cleanup);
+        });
     }
 
     /** The first solid ground under {@code from} (within 40 blocks), or {@code from} itself if there is none. */
     private static Location ground(Location from) {
-        RayTraceResult hit = from.getWorld().rayTraceBlocks(from.clone().add(0, 0.1, 0), new Vector(0, -1, 0), 40,
-                FluidCollisionMode.NEVER, true);
+        org.bukkit.util.RayTraceResult hit = from.getWorld().rayTraceBlocks(from.clone().add(0, 0.1, 0), new Vector(0, -1, 0), 40,
+                org.bukkit.FluidCollisionMode.NEVER, true);
         if (hit == null) return from.clone();
         Location g = from.clone();
         g.setY(hit.getHitPosition().getY());
@@ -216,5 +211,12 @@ final class TurretKillEffect extends AbstractKillEffect {
         body.setLeftArmPose(new EulerAngle(Math.toRadians(r.nextDouble(-160, 20)), 0, Math.toRadians(-r.nextDouble(0, 60))));
         body.setRightLegPose(new EulerAngle(Math.toRadians(r.nextDouble(-50, 40)), 0, Math.toRadians(r.nextDouble(0, 20))));
         body.setLeftLegPose(new EulerAngle(Math.toRadians(r.nextDouble(-50, 40)), 0, Math.toRadians(-r.nextDouble(0, 20))));
+    }
+
+    private static Location canon(Location l) {
+        Location c = l.clone();
+        c.setYaw(0);
+        c.setPitch(0);
+        return c;
     }
 }

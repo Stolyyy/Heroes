@@ -1,6 +1,5 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -12,9 +11,7 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Vector;
 import org.joml.Matrix4f;
@@ -26,7 +23,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * head, driving them into the ground. It sits there crackling - then lightning strikes it, they're burnt to a crisp,
  * and the hammer flies back up into the clouds.
  */
-final class UnworthyKillEffect extends AbstractKillEffect {
+final class UnworthyKillEffect implements KillEffects.KillEffect {
     private static final float SCALE = 2.6f;
     /**
      * The display origin is the hammer's middle (model y 3). Head-down, its striking face is this far below that
@@ -41,8 +38,14 @@ final class UnworthyKillEffect extends AbstractKillEffect {
     private static final Particle.DustOptions STORM = new Particle.DustOptions(Color.fromRGB(45, 48, 58), 3.0f);
     private static final Particle.DustOptions BOLT = new Particle.DustOptions(Color.fromRGB(170, 220, 255), 1.0f);
 
-    UnworthyKillEffect() {
-        super("unworthy");
+    @Override
+    public String id() {
+        return "unworthy";
+    }
+
+    @Override
+    public String displayName() {
+        return "Unworthy";
     }
 
     @Override
@@ -59,7 +62,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
         body.setGravity(false);
         ItemStack model = ItemBuilder.from(Material.STICK).modelData("thor", "item", "default").build();
         Location sky = feet.clone().add(0, HEAD_TOP + DROP_FROM, 0);
-        ItemDisplay hammer = w.spawn(AbstractDisplayBuilder.canonical(sky), ItemDisplay.class, d -> {
+        ItemDisplay hammer = w.spawn(canon(sky), ItemDisplay.class, d -> {
             KillFx.tag(d);
             d.setItemStack(model);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
@@ -71,15 +74,8 @@ final class UnworthyKillEffect extends AbstractKillEffect {
         double[] y = {sky.getY()}, vy = {0};
         float[] spin = {0};
         int[] landed = {-1};
-        Runnable cleanup = () -> {
-            if (hammer.isValid()) hammer.remove();
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
-            if (!hammer.isValid()) {
-                cleanup.run();
-                return false;
-            }
+        KillFx.loop(age -> {
+            if (!hammer.isValid()) return false;
             if (age < OMEN) { // the sky darkens over them; they look up
                 if (age % 2 == 0) w.spawnParticle(Particle.DUST, feet.clone().add(0, 7, 0), 14, 2.2, 0.4, 2.2, 0, STORM);
                 if (age == 4 && body.isValid()) body.setHeadPose(new EulerAngle(Math.toRadians(-55), 0, 0));
@@ -91,7 +87,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
                 vy[0] += 0.55;
                 double target = feet.getY() + HEAD_TOP + FACE;
                 y[0] = Math.max(target, y[0] - vy[0]);
-                hammer.teleport(AbstractDisplayBuilder.canonical(new Location(w, feet.getX(), y[0], feet.getZ())));
+                hammer.teleport(canon(new Location(w, feet.getX(), y[0], feet.getZ())));
                 spin[0] += TUMBLE;
                 turn(hammer, yaw, spin[0]);
                 w.spawnParticle(Particle.ELECTRIC_SPARK, hammer.getLocation(), 3, 0.2, 0.2, 0.2, 0.05);
@@ -105,14 +101,14 @@ final class UnworthyKillEffect extends AbstractKillEffect {
                         body.setLeftLegPose(new EulerAngle(0, 0, Math.toRadians(-25)));
                         body.setRightLegPose(new EulerAngle(0, 0, Math.toRadians(25)));
                     }
-                    hammer.teleport(AbstractDisplayBuilder.canonical(feet.clone().add(0, HEAD_TOP - SINK + FACE, 0)));
+                    hammer.teleport(canon(feet.clone().add(0, HEAD_TOP - SINK + FACE, 0)));
                     hammer.setInterpolationDuration(0); // snaps head-down as it hits
                     hammer.setTransformationMatrix(matrix(yaw, 0));
                     spin[0] = 0;
                     KillFx.sound(feet, Sound.BLOCK_ANVIL_LAND, 2.0f, 0.5f);
                     KillFx.sound(feet, Sound.ENTITY_IRON_GOLEM_DAMAGE, 1.6f, 0.5f);
                     KillFx.sound(feet, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.3f);
-                    KillFx.debris(feet.clone().add(0, 0.1, 0), 40, 0.7, 0.1, 0.7, 0, KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0)));
+                    w.spawnParticle(Particle.BLOCK, feet.clone().add(0, 0.1, 0), 40, 0.7, 0.1, 0.7, 0, feet.clone().subtract(0, 0.5, 0).getBlock().getBlockData());
                     w.spawnParticle(Particle.CLOUD, feet.clone().add(0, 0.2, 0), 16, 0.6, 0.05, 0.6, 0.12);
                     w.spawnParticle(Particle.ELECTRIC_SPARK, feet.clone().add(0, HEAD_TOP, 0), 30, 0.5, 0.4, 0.5, 0.3);
                 }
@@ -133,7 +129,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
                 w.spawnParticle(Particle.ELECTRIC_SPARK, top, 60, 0.6, 1.0, 0.6, 0.5);
                 bolt(w, top.clone().add(0, 0.5, 0), r);
                 if (body.isValid()) { // burnt to a crisp
-                    EntityEquipment eq = body.getEquipment();
+                    var eq = body.getEquipment();
                     if (eq != null) {
                         eq.setItemInMainHand(null);
                         eq.setItemInOffHand(null);
@@ -167,7 +163,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
             int l = t - SIT - BURN; // and it flies back up into the clouds
             vy[0] += 0.12;
             y[0] += vy[0];
-            hammer.teleport(AbstractDisplayBuilder.canonical(new Location(w, feet.getX(), y[0], feet.getZ())));
+            hammer.teleport(canon(new Location(w, feet.getX(), y[0], feet.getZ())));
             spin[0] -= TUMBLE; // tumbling the other way on the way up
             turn(hammer, yaw, spin[0]);
             if (l % 2 == 0) w.spawnParticle(Particle.ELECTRIC_SPARK, hammer.getLocation(), 3, 0.1, 0.2, 0.1, 0.05);
@@ -176,7 +172,7 @@ final class UnworthyKillEffect extends AbstractKillEffect {
                 return false;
             }
             return true;
-        }, cleanup);
+        });
     }
 
     /**
@@ -208,10 +204,17 @@ final class UnworthyKillEffect extends AbstractKillEffect {
 
     private static ItemStack dyed(Material leather) {
         ItemStack item = new ItemStack(leather);
-        if (item.getItemMeta() instanceof LeatherArmorMeta m) {
+        if (item.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta m) {
             m.setColor(Color.fromRGB(28, 24, 22));
             item.setItemMeta(m);
         }
         return item;
+    }
+
+    private static Location canon(Location l) {
+        Location c = l.clone();
+        c.setYaw(0);
+        c.setPitch(0);
+        return c;
     }
 }

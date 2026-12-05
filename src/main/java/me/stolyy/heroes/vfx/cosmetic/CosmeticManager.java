@@ -151,7 +151,7 @@ public class CosmeticManager {
         return skin != null ? skin : findSkin(heroId, "default");
     }
 
-    private static String heroConfigKey(String heroName) {
+    public static String heroConfigKey(String heroName) {
         if (HeroConfig.exists(heroName)) return heroName.toLowerCase(Locale.ROOT);
         for (String key : HeroConfig.getAvailableNames()) {
             if (HeroConfig.formatName(key).equalsIgnoreCase(heroName)) return key;
@@ -200,7 +200,22 @@ public class CosmeticManager {
         } else {
             builder.modelData(assetHero, "item", skin.getId());
         }
-        return builder.build();
+        ItemStack built = builder.build();
+        copyLook(built, handOverride);
+        return built;
+    }
+
+    /**
+     * An {@code /addskin} weapon ({@code hand.item}): puts the stored item's look (its item model, and its custom model
+     * data if it has any) on the hero's own weapon item, so the material - and with it bows and crossbows - stays the hero's.
+     */
+    private static void copyLook(ItemStack target, @Nullable ConfigurationSection hand) {
+        ItemStack stored = hand != null ? hand.getItemStack("item") : null;
+        if (target == null || stored == null || stored.getType().isAir()) return;
+        net.kyori.adventure.key.Key model = stored.getData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL);
+        if (model != null) target.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL, model);
+        var cmd = stored.getData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA);
+        if (cmd != null) target.setData(io.papermc.paper.datacomponent.DataComponentTypes.CUSTOM_MODEL_DATA, cmd);
     }
 
     /**
@@ -231,11 +246,31 @@ public class CosmeticManager {
     }
 
     /** Applies {@code hero.getSkin()} without reading player stats (for transient ability swaps). */
+    /** Players whose invisibility comes from a {@code hide_body} skin (so it's ours to take off again). */
+    private static final java.util.Set<java.util.UUID> HIDDEN_BODY = new java.util.HashSet<>();
+
+    /**
+     * A {@code hide_body} skin (Donut Monster) makes the wearer invisible under their armor - the head model, armor and
+     * held items still show, so you see straight through gaps in the model. Only invisibility this put on is removed.
+     */
+    private static void applyHiddenBody(Controller controller, HeroSkin skin) {
+        org.bukkit.entity.LivingEntity e = controller.getEntity();
+        if (e == null) return;
+        if (skin.hidesBody()) {
+            e.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
+                    org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
+            HIDDEN_BODY.add(e.getUniqueId());
+        } else if (HIDDEN_BODY.remove(e.getUniqueId())) {
+            e.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+        }
+    }
+
     public static void applyCurrentSkin(Controller controller, Hero hero) {
         HeroSkin skin = hero.getSkin();
         if (controller == null || skin == null) return;
 
         applyArmor(controller, skin, hero.getName());
+        applyHiddenBody(controller, skin);
 
         controller.setHelmet(HeroSkin.modelItem(
                         skin.getHeadOverride(), Material.SPONGE, hero.getName(), "head", skin.getId())
@@ -491,7 +526,9 @@ public class CosmeticManager {
             builder.modelData(hero.getName(), type, ready ? "Ready" : "NotReady");
         }
 
-        controller.setInventoryItem(slot, builder.build());
+        ItemStack built = builder.build();
+        if (slot == SLOT_PRIMARY && hero.getSkin() != null) copyLook(built, hero.getSkin().getHandOverride());
+        controller.setInventoryItem(slot, built);
         ability.onCosmeticsApplied(controller);
     }
 
@@ -505,6 +542,10 @@ public class CosmeticManager {
         if (armorSection.contains(key)) {
             if (armorSection.isConfigurationSection(key)) {
                 ConfigurationSection sec = armorSection.getConfigurationSection(key);
+                ItemStack stored = sec.getItemStack("item");
+                if (stored != null && !stored.getType().isAir()) { // /addskin: the exact piece they wore
+                    return ItemBuilder.from(stored).unbreakable(true).name(Component.text(name));
+                }
                 material = parseMaterial(sec.getString("material"), defaultMat);
                 colorData = sec.getString("color");
                 equipmentKey = sec.getString("equipment");

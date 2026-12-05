@@ -1,22 +1,13 @@
 package me.stolyy.heroes.vfx.killeffect;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.util.Configs;
-import me.stolyy.heroes.util.ErrorReporter;
-import me.stolyy.heroes.util.GameConfigManager;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import me.stolyy.heroes.vfx.effect.DisplayTags;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
-import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
@@ -30,11 +21,11 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -42,7 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
-import java.util.function.IntPredicate;
 
 /** Shared pieces for kill effects: the body, ice/gut chunks with physics, item bursts, cleanup. */
 final class KillFx {
@@ -52,31 +42,7 @@ final class KillFx {
 
     static void tag(Entity e) {
         e.setPersistent(false);
-        DisplayTags.tag(e, TAG);
-        DisplayTags.tag(e, DisplayTags.VFX_DISPLAY);
-    }
-
-    static boolean isWorldLoaded(@Nullable World world) {
-        return world != null && Bukkit.getWorld(world.getUID()) != null;
-    }
-
-    /**
-     * Debris for the block at {@code below}: its BlockData when solid; otherwise stone when
-     * {@code kill-effects.stone-debris-fallback} ({@code game-config.yml}) is on, or null (no debris) when it is off.
-     * Draw it with {@link #debris}, which never hands {@link Particle#BLOCK} air.
-     */
-    static @Nullable BlockData groundBlockData(Location below) {
-        Block block = below.getBlock();
-        if (block.getType().isSolid()) return block.getBlockData();
-        return Configs.requireBoolean(GameConfigManager.getGameConfig(), "kill-effects.stone-debris-fallback")
-                ? Material.STONE.createBlockData()
-                : null;
-    }
-
-    /** {@link Particle#BLOCK} debris of {@code ground} at {@code at}; nothing when {@code ground} is null (no debris there). */
-    static void debris(Location at, int count, double dx, double dy, double dz, double speed, @Nullable BlockData ground) {
-        if (ground == null) return;
-        at.getWorld().spawnParticle(Particle.BLOCK, at, count, dx, dy, dz, speed, ground);
+        e.getPersistentDataContainer().set(TAG, PersistentDataType.BYTE, (byte) 1);
     }
 
     // ------------------------------------------------------------------ the body
@@ -149,6 +115,19 @@ final class KillFx {
     /** While a preview plays: the gear the body wears instead of the victim's (helmet, chest, legs, boots, hands). */
     static ItemStack[] previewGear;
 
+    /** While an effect starts: whose effect it is (the killer, or the player previewing it), or null. */
+    static org.bukkit.entity.Player owner;
+
+    /** The owner's equipped skin id for {@code hero} (so hero effects use their skin's models), else "default". */
+    static String ownerSkin(String hero) {
+        if (owner == null) return "default";
+        var skin = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveEffectiveSkin(owner, hero);
+        return skin == null ? "default" : skin.getId();
+    }
+
+    /** While a preview plays: the hero (config key) whose gear the body wears, or null. */
+    static String previewHero;
+
     /** Puts the victim's look (or the preview hero's) onto {@code as}: head, armor, held items. */
     static void dress(LivingEntity as, LivingEntity victim) {
         EntityEquipment from = victim.getEquipment();
@@ -214,7 +193,9 @@ final class KillFx {
         float seat = (float) body.getHeight(); // riders sit on top of the stand: shift down to its feet
         List<BlockDisplay> out = new ArrayList<>();
         List<Transformation> full = new ArrayList<>();
-        Location spot = AbstractDisplayBuilder.canonical(body.getLocation());
+        Location spot = body.getLocation();
+        spot.setYaw(0);
+        spot.setPitch(0);
         for (int i = 0; i < layout.length; i++) {
             float[] c = layout[i];
             Quaternionf rot = randomTilt(tiltDeg);
@@ -232,10 +213,6 @@ final class KillFx {
             out.add(d);
         }
         Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
-            if (!isWorldLoaded(world)) {
-                out.forEach(Entity::remove);
-                return;
-            }
             for (int i = 0; i < out.size(); i++) {
                 BlockDisplay d = out.get(i);
                 if (!d.isValid()) continue;
@@ -245,18 +222,6 @@ final class KillFx {
             }
         }, 1L);
         return out;
-    }
-
-    /** Smoothly shrinks {@code display} to a speck over {@code ticks}, then removes it. */
-    static void shrinkOut(Display display, int ticks) {
-        if (!display.isValid()) return;
-        Transformation t = display.getTransformation();
-        display.setInterpolationDelay(0);
-        display.setInterpolationDuration(ticks);
-        display.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), new Vector3f(0.01f), t.getRightRotation()));
-        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
-            if (display.isValid()) display.remove();
-        }, ticks + 1L);
     }
 
     // ------------------------------------------------------------------ bursts
@@ -269,7 +234,6 @@ final class KillFx {
     /** As above, with the upward kick ({@code minUp}-{@code maxUp}) and how long they last ({@code life} ticks). */
     static void chunks(Location from, int count, Material[] materials, double minSize, double maxSize, double power,
                        double minUp, double maxUp, int life) {
-        if (!isWorldLoaded(from.getWorld())) return;
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 0; i < count; i++) {
             Material m = materials[r.nextInt(materials.length)];
@@ -283,9 +247,8 @@ final class KillFx {
     }
 
     /** Throws real items out (they bounce and roll; nobody can pick them up), gone after {@code lifeTicks}. */
-    static void items(Location from, List<ItemStack> stacks, double power, long lifeTicks, @Nullable BlockData puff) {
+    static void items(Location from, List<ItemStack> stacks, double power, long lifeTicks, BlockData puff) {
         World world = from.getWorld();
-        if (!isWorldLoaded(world)) return;
         ThreadLocalRandom r = ThreadLocalRandom.current();
         List<Item> thrown = new ArrayList<>();
         for (ItemStack stack : stacks) {
@@ -301,10 +264,9 @@ final class KillFx {
             thrown.add(it);
         }
         Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
-            boolean loaded = isWorldLoaded(world);
             for (Item it : thrown) {
                 if (!it.isValid()) continue;
-                if (loaded && puff != null) world.spawnParticle(Particle.BLOCK, it.getLocation(), 6, 0.1, 0.1, 0.1, 0, puff);
+                if (puff != null) it.getWorld().spawnParticle(Particle.BLOCK, it.getLocation(), 6, 0.1, 0.1, 0.1, 0, puff);
                 it.remove();
             }
         }, lifeTicks);
@@ -324,7 +286,7 @@ final class KillFx {
         private static final double GRAVITY = 0.07;
         private static final int MELT = 8;
 
-        private final int life;
+        private final int LIFE;
         private final World world;
         private final BlockDisplay display;
         private final Material material;
@@ -336,7 +298,7 @@ final class KillFx {
         private int age;
 
         Chunk(Location from, Vector vel, Material m, float size, int life) {
-            this.life = life;
+            this.LIFE = life;
             this.world = from.getWorld();
             this.pos = from.toVector();
             this.vel = vel;
@@ -344,7 +306,9 @@ final class KillFx {
             this.material = m;
             ThreadLocalRandom r = ThreadLocalRandom.current();
             this.spin = new Vector3f((float) r.nextDouble(-0.5, 0.5), (float) r.nextDouble(-0.5, 0.5), (float) r.nextDouble(-0.5, 0.5));
-            Location spawn = AbstractDisplayBuilder.canonical(from);
+            Location spawn = from.clone();
+            spawn.setYaw(0);
+            spawn.setPitch(0);
             this.display = world.spawn(spawn, BlockDisplay.class, bd -> {
                 tag(bd);
                 bd.setBlock(m.createBlockData());
@@ -357,12 +321,12 @@ final class KillFx {
         @Override
         public void run() {
             age++;
-            if (!isWorldLoaded(world) || !display.isValid() || age > life + MELT) {
-                if (display.isValid()) display.remove();
+            if (!display.isValid() || age > LIFE + MELT) {
+                display.remove();
                 cancel();
                 return;
             }
-            if (age <= life) {
+            if (age <= LIFE) {
                 vel.setY(vel.getY() - GRAVITY);
                 Vector next = pos.clone().add(vel);
                 double half = size / 2;
@@ -393,7 +357,7 @@ final class KillFx {
                     display.setInterpolationDuration(2);
                     display.setTransformation(centred(new Vector3f(), size, new Quaternionf(rot)));
                 }
-            } else if (age == life + 1) { // shrink away
+            } else if (age == LIFE + 1) { // shrink away
                 display.setInterpolationDelay(0);
                 display.setInterpolationDuration(MELT);
                 display.setTransformation(centred(new Vector3f(), 0.01f, new Quaternionf(rot)));
@@ -408,46 +372,30 @@ final class KillFx {
 
     // ------------------------------------------------------------------ timing
 
-    /**
-     * Runs {@code step} every tick (age 1, 2, 3...) while {@code world} stays loaded, until it returns false.
-     * If {@code world} unloads or {@code step} throws, {@code onAbort} cleans up spawned entities and the failure is
-     * reported through {@link ErrorReporter}.
-     */
-    static void loop(World world, IntPredicate step, Runnable onAbort) {
+    /** Runs {@code step} every tick (age 1, 2, 3...) until it returns false. */
+    static void loop(java.util.function.IntPredicate step) {
+        // whose effect this is: kept for every tick, so skin lookups made later (after landing, mid-animation)
+        // still find the killer's equipped skin instead of falling back to default
+        Player who = owner;
         new BukkitRunnable() {
             int age;
 
             @Override
             public void run() {
-                if (!isWorldLoaded(world)) {
-                    abort(onAbort);
-                    cancel();
-                    return;
-                }
                 boolean keep;
+                Player prev = owner;
+                owner = who;
                 try {
                     keep = step.test(++age);
                 } catch (RuntimeException e) {
-                    ErrorReporter.report("Kill effect tick failed", e);
-                    abort(onAbort);
+                    Heroes.getInstance().getLogger().warning("Kill effect tick failed: " + e);
                     keep = false;
+                } finally {
+                    owner = prev;
                 }
                 if (!keep) cancel();
             }
         }.runTaskTimer(Heroes.getInstance(), 1L, 1L);
-    }
-
-    /** Convenience overload for loops that do not hold entities needing abort cleanup. */
-    static void loop(World world, IntPredicate step) {
-        loop(world, step, () -> {});
-    }
-
-    private static void abort(Runnable onAbort) {
-        try {
-            onAbort.run();
-        } catch (RuntimeException e) {
-            ErrorReporter.report("Kill effect cleanup failed", e);
-        }
     }
 
     /**
@@ -461,21 +409,19 @@ final class KillFx {
             if (v.length() > 1.0) v.normalize().multiply(1.0);
             body.setVelocity(v);
         }
-        loop(body.getWorld(), age -> {
+        loop(age -> {
             if (!body.isValid()) return false;
             if (grounded || body.isOnGround() || age >= maxTicks) {
                 then.accept(body);
                 return false;
             }
             return true;
-        }, () -> {
-            if (body.isValid()) body.remove();
         });
     }
 
     /** Sets a living entity's size (1 = normal). */
     static void scale(LivingEntity e, double scale) {
-        AttributeInstance attr = e.getAttribute(Attribute.SCALE);
+        var attr = e.getAttribute(org.bukkit.attribute.Attribute.SCALE);
         if (attr != null) attr.setBaseValue(Math.max(0.0625, Math.min(16, scale)));
     }
 
@@ -503,7 +449,9 @@ final class KillFx {
         }
 
         Rig spawn(Location at, Quaternionf rot) {
-            Location spot = AbstractDisplayBuilder.canonical(at);
+            Location spot = at.clone();
+            spot.setYaw(0);
+            spot.setPitch(0);
             for (Part p : parts) {
                 BlockDisplay d = at.getWorld().spawn(spot, BlockDisplay.class, bd -> {
                     tag(bd);
@@ -525,7 +473,9 @@ final class KillFx {
 
         /** Moves the model's origin to {@code at}, turned by {@code rot}, scaled by {@code scale}. */
         void place(Location at, Quaternionf rot, float scale) {
-            Location spot = AbstractDisplayBuilder.canonical(at);
+            Location spot = at.clone();
+            spot.setYaw(0);
+            spot.setPitch(0);
             for (int i = 0; i < displays.size(); i++) {
                 BlockDisplay d = displays.get(i);
                 if (!d.isValid()) continue;
@@ -549,9 +499,7 @@ final class KillFx {
         }
 
         void remove() {
-            for (BlockDisplay d : displays) {
-                if (d.isValid()) d.remove();
-            }
+            displays.forEach(Entity::remove);
         }
 
         /** Spawned and not removed (or unloaded). */
@@ -562,7 +510,7 @@ final class KillFx {
 
     // ------------------------------------------------------------------ a loose head
 
-    private static final Particle.DustOptions HEAD_BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.2f);
+    private static final Particle.DustOptions HEAD_BLOOD = new Particle.DustOptions(org.bukkit.Color.fromRGB(150, 8, 12), 1.2f);
 
     /**
      * A head knocked off: shown full size, the way it's worn (an item display in HEAD mode - hero heads are block
@@ -577,8 +525,9 @@ final class KillFx {
     static void looseHead(Location from, ItemStack head, Vector vel, int lifeTicks, boolean burning) {
         if (head == null || head.getType().isAir()) return;
         World w = from.getWorld();
-        if (!isWorldLoaded(w)) return;
-        Location spot = AbstractDisplayBuilder.canonical(from);
+        Location spot = from.clone();
+        spot.setYaw(0);
+        spot.setPitch(0);
         ItemDisplay d = w.spawn(spot, ItemDisplay.class, e -> {
             tag(e);
             e.setItemStack(head.clone());
@@ -590,7 +539,7 @@ final class KillFx {
         Vector v = vel.clone();
         Quaternionf rot = new Quaternionf();
         final double half = 0.25; // a head is half a block
-        loop(w, age -> {
+        loop(age -> {
             if (!d.isValid()) return false;
             if (age > lifeTicks) {
                 w.spawnParticle(Particle.CLOUD, d.getLocation(), 5, 0.1, 0.1, 0.1, 0.01);
@@ -625,7 +574,9 @@ final class KillFx {
                 float turn = (float) (grounded || Math.abs(v.getY()) < 0.05 ? speed / half : speed * 1.2 + 0.25);
                 rot.premul(new Quaternionf().rotateAxis(turn, (float) axis.getX(), 0f, (float) axis.getZ()));
             }
-            Location l = AbstractDisplayBuilder.canonical(pos.toLocation(w));
+            Location l = pos.toLocation(w);
+            l.setYaw(0);
+            l.setPitch(0);
             d.teleport(l);
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(1);
@@ -640,8 +591,6 @@ final class KillFx {
                 w.spawnParticle(Particle.DUST, l, 2, 0.05, 0.05, 0.05, 0, HEAD_BLOOD);
             }
             return true;
-        }, () -> {
-            if (d.isValid()) d.remove();
         });
     }
 
@@ -654,8 +603,12 @@ final class KillFx {
         at.getWorld().playSound(at, sound, volume, pitch);
     }
 
-    /** Removes any kill-effect entities left behind by an unclean stop. */
+    /** Anything left from a crash mid-effect. */
     static void cleanupLeftovers() {
-        DisplayTags.sweep(TAG);
+        for (World w : Bukkit.getWorlds()) {
+            for (Entity e : w.getEntities()) {
+                if (e.getPersistentDataContainer().has(TAG, PersistentDataType.BYTE)) e.remove();
+            }
+        }
     }
 }

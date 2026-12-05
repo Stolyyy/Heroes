@@ -1,8 +1,5 @@
 package me.stolyy.heroes.vfx.killeffect;
 
-import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -13,11 +10,9 @@ import org.bukkit.block.data.type.Candle;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
@@ -32,7 +27,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * music box plays "Happy Birthday" - then the whole cake EXPLODES in frosting and confetti, and their head goes
  * flying out of the top.
  */
-final class PartysOverKillEffect extends AbstractKillEffect {
+final class PartysOverKillEffect implements KillEffects.KillEffect {
     private static final float W = 2.6f, H = 4.4f; // the cake block is 14/16 wide, 8/16 tall: this makes ~2.3 x 2.2
     private static final int DROP = 10;
     /** Happy Birthday: (tick, note-block step). Steps from F#: G=1, A=3, B=5, C=6, D=8. */
@@ -40,15 +35,21 @@ final class PartysOverKillEffect extends AbstractKillEffect {
     private static final float[][] CANDLES = {{0, 0}, {0.6f, 0.3f}, {-0.6f, 0.3f}, {0.35f, -0.6f}, {-0.35f, -0.6f}, {0f, 0.7f}};
     private static final int SONG_START = DROP + 6, BOOM = SONG_START + 58;
 
-    PartysOverKillEffect() {
-        super("partysover");
+    @Override
+    public String id() {
+        return "partysover";
+    }
+
+    @Override
+    public String displayName() {
+        return "Party's Over";
     }
 
     @Override
     public void play(LivingEntity victim, Location at, Vector velocity) {
         ArmorStand body = KillFx.body(victim, at, as -> {
             KillFx.stiff(as);
-            as.setHeadPose(new EulerAngle(Math.toRadians(-50), 0, 0)); // looking up
+            as.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(-50), 0, 0)); // looking up
         });
         KillFx.afterLanding(body, at, velocity, 60, this::party);
     }
@@ -57,7 +58,7 @@ final class PartysOverKillEffect extends AbstractKillEffect {
         World w = body.getWorld();
         Location feet = body.getLocation();
         Location top = feet.clone().add(0, H * 0.5f, 0); // the cake's top surface
-        BlockDisplay cake = w.spawn(AbstractDisplayBuilder.canonical(feet.clone().add(0, 16, 0)), BlockDisplay.class, d -> {
+        BlockDisplay cake = w.spawn(canon(feet.clone().add(0, 16, 0)), BlockDisplay.class, d -> {
             KillFx.tag(d);
             d.setBlock(Material.CAKE.createBlockData());
             d.setTeleportDuration(1);
@@ -67,19 +68,11 @@ final class PartysOverKillEffect extends AbstractKillEffect {
         List<BlockDisplay> candles = new ArrayList<>();
         ThreadLocalRandom r = ThreadLocalRandom.current();
         KillFx.sound(feet, Sound.ENTITY_ARROW_SHOOT, 1.2f, 0.5f);
-        Runnable cleanup = () -> {
-            if (cake.isValid()) cake.remove();
-            candles.forEach(Entity::remove);
-            if (body.isValid()) body.remove();
-        };
-        KillFx.loop(w, age -> {
-            if (!cake.isValid()) {
-                cleanup.run();
-                return false;
-            }
+        KillFx.loop(age -> {
+            if (!cake.isValid()) return false;
             if (age <= DROP) { // SLAM - down over them
                 double t = age / (double) DROP;
-                cake.teleport(AbstractDisplayBuilder.canonical(feet.clone().add(0, 16 * (1 - t * t), 0)));
+                cake.teleport(canon(feet.clone().add(0, 16 * (1 - t * t), 0)));
                 if (age == DROP) {
                     w.spawnParticle(Particle.BLOCK, feet, 50, 1.2, 0.2, 1.2, 0.2, Material.CAKE.createBlockData());
                     w.spawnParticle(Particle.CLOUD, feet.clone().add(0, 0.2, 0), 20, 1.2, 0.1, 1.2, 0.05);
@@ -98,19 +91,20 @@ final class PartysOverKillEffect extends AbstractKillEffect {
                 if (i < CANDLES.length) candles.add(candle(top, CANDLES[i]));
             }
             for (BlockDisplay c : candles) { // the flames
-                if (c.isValid() && age % 2 == 0) w.spawnParticle(Particle.SMALL_FLAME, c.getLocation().add(0, 0.85, 0), 1, 0.01, 0.01, 0.01, 0.002);
+                if (age % 2 == 0) w.spawnParticle(Particle.SMALL_FLAME, c.getLocation().add(0, 0.85, 0), 1, 0.01, 0.01, 0.01, 0.002);
             }
             if (age > SONG_START + 54 && age < BOOM) { // it starts to shake...
                 Location jiggle = feet.clone().add(r.nextGaussian() * 0.05, 0, r.nextGaussian() * 0.05);
-                cake.teleport(AbstractDisplayBuilder.canonical(jiggle));
+                cake.teleport(canon(jiggle));
             }
             if (age == BOOM) {
                 boom(feet, body);
-                cleanup.run();
+                cake.remove();
+                candles.forEach(BlockDisplay::remove);
                 return false;
             }
             return true;
-        }, cleanup);
+        });
     }
 
     /** A lit candle that pops up on the cake. */
@@ -120,13 +114,13 @@ final class PartysOverKillEffect extends AbstractKillEffect {
         Candle c = (Candle) colours[ThreadLocalRandom.current().nextInt(colours.length)].createBlockData();
         c.setLit(true);
         Location l = top.clone().add(at[0], 0, at[1]);
-        BlockDisplay d = w.spawn(AbstractDisplayBuilder.canonical(l), BlockDisplay.class, e -> {
+        BlockDisplay d = w.spawn(canon(l), BlockDisplay.class, e -> {
             KillFx.tag(e);
             e.setBlock(c);
             e.setBrightness(new Display.Brightness(15, 15));
             e.setTransformation(new Transformation(new Vector3f(-0.75f, 0, -0.75f), new Quaternionf(), new Vector3f(0.01f), new Quaternionf()));
         });
-        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+        org.bukkit.Bukkit.getScheduler().runTaskLater(me.stolyy.heroes.Heroes.getInstance(), () -> {
             if (!d.isValid()) return;
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(3);
@@ -157,17 +151,22 @@ final class PartysOverKillEffect extends AbstractKillEffect {
         KillFx.sound(mid, Sound.ENTITY_PLAYER_BURP, 1.4f, 0.7f);
         KillFx.chunks(mid, 9, new Material[]{Material.CAKE, Material.WHITE_WOOL, Material.PINK_WOOL, Material.BROWN_WOOL}, 0.3, 0.6, 0.7);
         // Their head, out of the top - and their gear, flung with the cake.
-        if (body.isValid()) {
-            EntityEquipment eq = body.getEquipment();
-            if (eq != null) {
-                KillFx.looseHead(feet.clone().add(0, 2.4, 0), eq.getHelmet(), new Vector(r.nextGaussian() * 0.12, 0.85, r.nextGaussian() * 0.12), 70);
-                List<ItemStack> gear = new ArrayList<>();
-                gear.add(eq.getChestplate());
-                gear.add(eq.getLeggings());
-                gear.add(eq.getBoots());
-                KillFx.items(mid, gear, 0.6, 45L, null);
-            }
-            body.remove(); // it was hidden inside the cake all along
+        EntityEquipment eq = body.getEquipment();
+        if (eq != null) {
+            KillFx.looseHead(feet.clone().add(0, 2.4, 0), eq.getHelmet(), new Vector(r.nextGaussian() * 0.12, 0.85, r.nextGaussian() * 0.12), 70);
+            List<ItemStack> gear = new ArrayList<>();
+            gear.add(eq.getChestplate());
+            gear.add(eq.getLeggings());
+            gear.add(eq.getBoots());
+            KillFx.items(mid, gear, 0.6, 45L, null);
         }
+        if (body.isValid()) body.remove(); // it was hidden inside the cake all along
+    }
+
+    private static Location canon(Location l) {
+        Location c = l.clone();
+        c.setYaw(0);
+        c.setPitch(0);
+        return c;
     }
 }

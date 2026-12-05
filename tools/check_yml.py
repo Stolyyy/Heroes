@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Syntax check for every resource YML: parse errors, duplicate keys and tab indentation.
+"""Syntax check for every resource YML: parse errors, duplicate keys, tab indentation and keys
+that YAML does not read as written.
 
 Usage: python tools/check_yml.py [src/main/resources]
 
 Runs in CI before the Gradle build. The plugin only loads these files when the server starts,
 so without this a typo in a hand-edited hero YML is first seen as a broken hero in game.
 A duplicate key is reported because YAML silently keeps the last one, which hides an edit.
+An unquoted key such as off, yes or 010 is reported because YAML reads it as a boolean or a
+number, and the server then stores it under another name ("false", "true", "8"), so the plugin
+cannot find it by the name in the file. Quote the key ("off": ...) to keep it as text.
 
 Needs PyYAML (pip install pyyaml). Exits 1 when any file has a problem.
 """
@@ -16,13 +20,33 @@ import yaml
 
 
 class StrictLoader(yaml.SafeLoader):
-    """SafeLoader that rejects a mapping with the same key twice."""
+    """SafeLoader that rejects a mapping with the same key twice or a key that is not read as written."""
+
+
+def stored_name(key):
+    """The name the server stores a non-text key under, or None when it has no fixed text form."""
+    if isinstance(key, bool):
+        return "true" if key else "false"
+    if key is None:
+        return "null"
+    if isinstance(key, int):
+        return str(key)
+    if isinstance(key, float):
+        return repr(key)
+    return None
 
 
 def construct_mapping(loader, node, deep=False):
     seen = set()
     for key_node, _ in node.value:
         key = loader.construct_object(key_node, deep=True)
+        plain = isinstance(key_node, yaml.ScalarNode) and key_node.style is None
+        if plain and not isinstance(key, str) and stored_name(key) != key_node.value:
+            kind = "null" if key is None else type(key).__name__
+            raise yaml.constructor.ConstructorError(
+                None, None,
+                f"key '{key_node.value}' is read as {kind}, not as text; quote it (\"{key_node.value}\")",
+                key_node.start_mark)
         if key in seen:
             raise yaml.constructor.ConstructorError(
                 None, None, f"duplicate key '{key}'", key_node.start_mark)

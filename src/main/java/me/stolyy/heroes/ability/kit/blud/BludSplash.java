@@ -17,42 +17,40 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 /**
  * Blud's decelerating spinning disc ({@code type: bludsplash}).
- * Travels straight while decelerating to a halt (or stopping early on walls), spins in place
- * through a fixed linger window, deals interval-gated additive contact hits during both travel
- * and linger (shared per-victim interval across all active discs, per-victim per-disc hit cap),
- * and detonates an {@link Aoe} explosion through a child ability with its own {@code ult_charge_ms}.
+ * Flies straight at full speed for {@code decel_start_distance} blocks, then slows evenly so it comes
+ * to rest exactly at {@code range} (or stops early on a wall), spins in place through a fixed linger
+ * window, and detonates an {@link Aoe} explosion.
+ *
+ * <p>The disc is an ordinary projectile hit: it strikes each victim once per throw, while travelling
+ * or lingering, through the template's normal hit path ({@code kb_type}, {@code status:}, hit sound).
+ * The hit location it reports is the disc's centre at the moment of contact, so
+ * {@code kb_type: HIT_LOCATION} knocks the victim away from the disc's centre. The explosion is a
+ * separate hit and lands on a victim the disc already struck.
  */
 public class BludSplash extends Projectile {
     private static final double WALL_BACKOFF = 0.25;
 
-    private final double deceleration;
+    private final double decelStartDistance;
     private final int lingerTicks;
-    private final long contactHitIntervalMs;
-    private final int maxContactHits;
     private final int maxActive;
     private final ExplosionChild explosion;
 
-    // Shared across all active discs owned by this Blud so overlapping discs cannot multiply DPS.
-    private final Map<UUID, Long> sharedContactHistory = new HashMap<>();
-
     public BludSplash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.deceleration = Configs.requireDouble(this.config, "deceleration");
-        if (this.deceleration <= 0) {
-            throw new IllegalStateException("BludSplash deceleration must be > 0, got " + deceleration);
+        this.decelStartDistance = Configs.requireDouble(this.config, "decel_start_distance");
+        if (this.decelStartDistance < 0) {
+            throw new IllegalStateException("BludSplash decel_start_distance must be >= 0, got " + decelStartDistance);
+        }
+        if (this.speed <= 0) {
+            throw new IllegalStateException("BludSplash speed must be > 0, got " + speed);
         }
         this.lingerTicks = Configs.requireInt(this.config, "linger_ticks");
-        this.contactHitIntervalMs = Configs.requireInt(this.config, "contact_hit_interval_ticks") * Heroes.MS_PER_TICK;
-        this.maxContactHits = Configs.requireInt(this.config, "max_contact_hits");
         this.maxActive = Configs.requireInt(this.config, "max_active");
         this.explosion = new ExplosionChild(Configs.requireSection(this.config, "explosion"), skin, getType(), getName());
     }
@@ -73,13 +71,12 @@ public class BludSplash extends Projectile {
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
-        sharedContactHistory.clear();
         explosion.onOwnerLost(hero);
     }
 
     private class DiscInstance extends ProjectileInstance {
         private final Vector initialHeading;
-        private final Map<UUID, Integer> discContactCounts = new HashMap<>();
+        private int flightTicks = 0;
         private boolean lingering = false;
         private int lingerRemaining = lingerTicks;
 
@@ -92,8 +89,32 @@ public class BludSplash extends Projectile {
 
         @Override
         protected int maxLifetimeTicks() {
-            int travelMax = (int) Math.ceil(shot.speed() / deceleration) + 20;
+            // Full speed over the cruise distance, then twice as long per block while slowing.
+            double cruise = Math.min(decelStartDistance, flightRange());
+            int travelMax = (int) Math.ceil((2.0 * flightRange() - cruise) / shot.speed()) + 20;
             return travelMax + lingerTicks + 40;
+        }
+
+        /**
+         * Distance flown after {@code ticks} ticks of flight: full speed up to
+         * {@code decel_start_distance}, then a constant slowdown sized so the disc reaches zero speed
+         * exactly at its range. The slowdown is derived from the launch speed and the distance left,
+         * so no speed / range / deceleration combination can stop the disc short or overshoot.
+         */
+        private double distanceAfter(int ticks) {
+            double total = flightRange();
+            double launchSpeed = shot.speed();
+            double cruise = Math.min(decelStartDistance, total);
+            double cruiseTicks = cruise / launchSpeed;
+            if (ticks <= cruiseTicks) return launchSpeed * ticks;
+
+            double slowDistance = total - cruise;
+            if (slowDistance <= 0) return total;
+            // Constant deceleration from launchSpeed to 0 over slowDistance takes 2 * distance / speed ticks.
+            double slowTicks = 2.0 * slowDistance / launchSpeed;
+            double t = Math.min(ticks - cruiseTicks, slowTicks);
+            double slowPerTick = launchSpeed / slowTicks;
+            return cruise + launchSpeed * t - 0.5 * slowPerTick * t * t;
         }
 
         @Override
@@ -104,13 +125,12 @@ public class BludSplash extends Projectile {
             Location prevLoc = currentLoc.clone();
 
             if (!lingering) {
-                double curSpeed = velocity.length();
-                if (curSpeed <= 1e-6) {
+                flightTicks++;
+                double stepLen = Math.min(distanceAfter(flightTicks), flightRange()) - distanceTraveled;
+                if (stepLen <= 1e-6) {
+                    velocity.zero();
                     enterLinger();
                 } else {
-                    Vector step = velocity.clone();
-                    double stepLen = step.length();
-
                     // Check wall collision along this tick's step.
                     Location wallStop = null;
                     if (!piercesWalls) {
@@ -135,14 +155,12 @@ public class BludSplash extends Projectile {
                         velocity.zero();
                         enterLinger();
                     } else {
-                        currentLoc.add(step);
+                        velocity.copy(initialHeading).multiply(stepLen);
+                        currentLoc.add(velocity);
                         distanceTraveled += stepLen;
-                        double nextSpeed = Math.max(0.0, curSpeed - deceleration);
-                        if (nextSpeed <= 1e-6 || distanceTraveled >= flightRange()) {
+                        if (flightRange() - distanceTraveled <= 1e-6) {
                             velocity.zero();
                             enterLinger();
-                        } else {
-                            velocity.copy(initialHeading).multiply(nextSpeed);
                         }
                     }
                 }
@@ -175,57 +193,62 @@ public class BludSplash extends Projectile {
 
         private void sweepTravelContacts(Location prevLoc, double sweepLen) {
             LivingEntity self = hero.getController().getEntity();
-            Hitbox.cylinder(prevLoc, initialHeading, Math.max(0.1, radius), sweepLen)
+            Hitbox.cylinder(prevLoc, initialHeading, discRadius(), sweepLen)
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
                     .pierce(true)
-                    .onHit((victim, loc) -> tryContactHit(victim, true))
+                    .attackDamage(contactDamage())
+                    .shareHitHistory(hitbox.hitHistory())
+                    .onHit((victim, loc) -> contactHit(victim, contactCenter(victim, prevLoc, loc)))
                     .check();
         }
 
         private void sweepLingerContacts() {
             LivingEntity self = hero.getController().getEntity();
-            Hitbox.sphere(currentLoc, Math.max(0.1, radius))
+            Hitbox.sphere(currentLoc, discRadius())
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
-                    .onHit(victim -> tryContactHit(victim, false))
+                    .attackDamage(contactDamage())
+                    .shareHitHistory(hitbox.hitHistory())
+                    .onHit(victim -> contactHit(victim, currentLoc))
                     .check();
         }
 
-        private void tryContactHit(LivingEntity victim, boolean travelling) {
-            UUID vid = victim.getUniqueId();
-            int hits = discContactCounts.getOrDefault(vid, 0);
-            if (hits >= maxContactHits) return;
+        private double discRadius() {
+            return Math.max(0.1, radius);
+        }
 
-            long now = System.currentTimeMillis();
-            Long lastHit = sharedContactHistory.get(vid);
-            if (lastHit != null && now - lastHit < contactHitIntervalMs) return;
+        private double contactDamage() {
+            return shot.damage() != null ? shot.damage() : damage;
+        }
 
-            sharedContactHistory.put(vid, now);
-            discContactCounts.put(vid, hits + 1);
+        /**
+         * The disc's centre at the moment it touched {@code victim} during a travel step.
+         * The cylinder reports where its axis enters the victim's box grown by the disc radius, which
+         * is that centre. A victim the disc already overlaps when the step starts (thrown from point
+         * blank) has no entry point on the path, so the centre is where the step began.
+         */
+        private Location contactCenter(LivingEntity victim, Location stepStart, Location reported) {
+            BoundingBox grown = victim.getBoundingBox().clone().expand(discRadius());
+            return grown.contains(stepStart.toVector()) ? stepStart.clone() : reported.clone();
+        }
 
-            Vector kbDir;
-            if (travelling) {
-                kbDir = initialHeading.clone();
-            } else {
-                kbDir = victim.getBoundingBox().getCenter().subtract(currentLoc.toVector());
-                if (kbDir.lengthSquared() < 1e-6) {
-                    kbDir = initialHeading.clone();
-                } else {
-                    kbDir.normalize();
-                }
+        /**
+         * One ordinary projectile hit, at most once per victim per disc: both sweeps share the
+         * instance's hit history, which the hitbox fills in after its callbacks run.
+         */
+        private void contactHit(LivingEntity victim, Location discCenter) {
+            Location from = discCenter.clone();
+            // HIT_LOCATION knockback points from the hit location to the victim's centre. If the two
+            // coincide there is no direction, so step the location back along the flight path.
+            if (victim.getBoundingBox().getCenter().distanceSquared(from.toVector()) < 1e-6) {
+                from.subtract(initialHeading.clone().multiply(0.1));
             }
-
-            hitSound.play(victim.getEyeLocation(), hero.getController());
-            hitVisual.play(victim.getEyeLocation());
-            hit(hero, victim)
-                    .damage(damage)
-                    .knockback(knockback)
-                    .direction(kbDir)
-                    .accumulate()
-                    .execute();
+            currentDirection = initialHeading.clone();
+            lastHitDistance = distanceTraveled;
+            withActiveShot(shot, hitbox.hitHistory(), () -> BludSplash.this.onHit(hero, victim, from));
         }
 
         private void displaySpinningVisuals() {
@@ -274,7 +297,7 @@ public class BludSplash extends Projectile {
         }
     }
 
-    /** Child ability representing the disc's final explosion so it carries its own {@code ult_charge_ms}. */
+    /** Child ability for the disc's final explosion: its own damage, knockback and {@code kb_type}, separate from the contact hit. */
     private static class ExplosionChild extends BaseAbility {
         private final Aoe aoe;
 

@@ -28,18 +28,18 @@ abilities:
         name: Minigun
         cooldown: 0.125 # per-shot interval (~10 rds/s) — FILL/tune
         damage: 1.5
-        min_damage: 1.2
-        dropoff_distance: 25
+        min_damage: 1.0
+        dropoff_distance: 10
         knockback: 0.5
         kb_falloff_start: 10      # blocks of full knockback, then linear falloff
         kb_falloff_end: 55
-        kb_falloff_min_mult: 0.4  # knockback multiplier at and beyond kb_falloff_end (0.5 * 0.4 = 0.2)
-        ult_charge_ms: 800        # SMASH cooldown removed per hit
+        kb_falloff_min_mult: 0.5  # knockback multiplier at and beyond kb_falloff_end (0.5 * 0.4 = 0.2)
+        ult_charge_ms: 500        # SMASH cooldown removed per hit
         range: 55
         radius: 1
         ammo:
           mode: CLIP
-          max: 21
+          max: 24
           regen: 2.8
           reload_sound:
             sound: item.crossbow.loading_middle
@@ -57,7 +57,7 @@ abilities:
         name: Shotgun
         held_texture: shotgun
         cooldown: 0.4
-        damage: 6.0   # per cone hit since 4.0.1b (was 1.5 per pellet x8); retune
+        damage: 9.0   # per cone hit since 4.0.1b (was 1.5 per pellet x8); retune
         knockback: 3.0   # per cone hit since 4.0.1b (was 1.2 per pellet); retune
         range: 20
         radius: 0.6
@@ -108,7 +108,7 @@ abilities:
         name: Molotov
         follows: minigun
         speed: 1.8
-        gravity: 0.04
+        gravity: 0.08
         range: 55
         radius: 0.5
         visuals:
@@ -160,7 +160,7 @@ abilities:
         name: Stun Grenade
         follows: shotgun
         speed: 1.8
-        gravity: 0.06
+        gravity: 0.08
         range: 40
         radius: 0.3
         effect_radius: 3.5

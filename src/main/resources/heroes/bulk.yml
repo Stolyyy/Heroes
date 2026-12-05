@@ -23,7 +23,7 @@ abilities:
     type: bulkcar
     name: Bulk Car
     description: Hurl a massive car in a heavy arc that explodes on impact.
-    cooldown: 5.5
+    cooldown: 5.25
     damage: 8.0
     knockback: 2.5
     radius: 1.5
@@ -71,12 +71,13 @@ abilities:
     type: dash
     name: Bulk Dash
     description: Charge forward in a reckless shoulder tackle, knocking aside anyone in your path.
-    cooldown: 5.5
+    cooldown: 5.25
     damage: 8
     knockback: 2.5
     radius: 1.5
     speed: 3.5
     duration: 6
+    exit_velocity_factor: 0.25
     visuals:
       activation_sound:
         sound: bulk.charge

@@ -24,8 +24,8 @@ abilities:
     type: projectile
     name: Railgun
     description: Fire a fast piercing shot.
-    cooldown: 1.5
-    damage: 8
+    cooldown: 1.4
+    damage: 7.5
     knockback: 2.5
     radius: 0.7
     range: 100
@@ -168,10 +168,10 @@ abilities:
     click_count: 3
     click_interval_ticks: 3
     post_shot_lockout_ticks: 5 # FILL
-    damage: 9.0 # FILL
+    damage: 9.5 # FILL
     knockback: 3.0 # FILL
     range: 100 # FILL
-    radius: 0.5 # FILL
+    radius: 0.66 # FILL
     scope_item_texture: spyglass # FILL — pack case railgunner_spyglass_default
     scope_item_skin: default # FILL
     visuals:

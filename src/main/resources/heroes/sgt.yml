@@ -52,13 +52,13 @@ abilities:
     cooldown: 6.0
     damage: 7.0 # FILL
     knockback: 2.5 # FILL
-    range: 20 # FILL
+    range: 13 # FILL
     speed: 2.5 # FILL — raised with the range so the return leg doesn't drag
     radius: 1.5
     gravity: 0.0
-    seek_radius: 4.0 # FILL
-    large_seek_radius: 6.0 # FILL
-    arming_distance: 4.0 # no target seeking until it has flown this far — FILL/tune
+    seek_radius: 3.0 # FILL
+    large_seek_radius: 5.0 # FILL
+    arming_distance: 5.0 # no target seeking until it has flown this far — FILL/tune
     pierces_players: true
     returns: true
     visuals:
@@ -85,9 +85,9 @@ abilities:
     cooldown: 2.0 # inter-use gate only — charges come from the STOCK regen below
     damage: 5.0 # FILL
     knockback: 6.0 # FILL — knockback is what scores kills, and radius 50 hits the whole map
-    min_kb_pitch_deg: 0 # floor on knockback pitch (0 = never spikes downward, purely horizontal at minimum)
+    min_kb_pitch_deg: 10 # floor on knockback pitch (0 = never spikes downward, purely horizontal at minimum)
     radius: 50 # no line-of-sight gating: this reaches every enemy, through walls
-    windup: 0.5 # 500ms self-telegraph
+    windup: 0.75 # 500ms self-telegraph
     ammo:
       mode: STOCK
       max: 2
@@ -117,16 +117,16 @@ abilities:
     active_duration: 0.65
     energy_cost: 100
     energy_refund: 65
-    parry_window_ms: 200
-    success_invuln_ms: 250
+    parry_window_ms: 250
+    success_invuln_ms: 150
     # Victim-side multipliers the window (and the post-success grace) forces onto damage and
     # knockback TAKEN. Block detection does NOT depend on these being 0 — Interactions fires
     # the taken-triggers on every hit. At 0.5 a parried hit deals half damage and can kill at
     # 0 HP, which is intended.
     parry_damage_taken_multiplier: 0.5
     parry_knockback_taken_multiplier: 0
-    buff_speed_multiplier: 1.25 # FILL
-    buff_duration: 1.5
+    buff_speed_multiplier: 1.2 # FILL
+    buff_duration: 1.75
     charged_message: <gold>⛨ Parried — speed boosted</gold>
     visuals:
       activation_sound:

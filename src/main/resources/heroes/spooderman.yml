@@ -25,12 +25,12 @@ abilities:
     name: SPOODA KICK
     description: Lunge forward with a sharp kick that spikes enemies downward.
     cooldown: 2.0
-    damage: 7
+    damage: 6.0
     knockback: 2.5
     radius: 1.5
     speed: 3.0
     duration: 3
-    kb_pitch_deg: -25
+    kb_pitch_deg: -15
     visuals:
       activation_sound:
         sound: melee.punch.meleemiss
@@ -79,7 +79,7 @@ abilities:
     name: Cave Spooderman
     description: Unleash the cave — faster movement, venomous jabs, buddies on demand.
     cooldown: 90.0 # FILL/tune
-    active_duration: 12.0 # ult duration — FILL/tune
+    active_duration: 10.0 # ult duration — FILL/tune
     speed_multiplier: 1.25 # movement buff while active — FILL/tune
     dot_damage: 1.0 # per DOT pulse — FILL/tune
     dot_interval_ticks: 20 # FILL/tune

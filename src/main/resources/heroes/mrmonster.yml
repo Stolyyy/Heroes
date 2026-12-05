@@ -108,7 +108,7 @@ abilities:
         forward_offset: 1.8 # FILL — blocks in front of Mr. Monster
         vertical_offset: -0.6 # FILL — slightly below eye height
         radius: 2.4        # FILL — heavy close dunk hitbox
-        damage: 8.5        # FILL
+        damage: 7.5        # FILL
         knockback: 3.2     # FILL
         kb_angle: -65.0    # FILL — steep meteor spike on airborne victims
         ground_kb_angle: 20.0 # FILL — outward launch on grounded victims (never drives into floor)

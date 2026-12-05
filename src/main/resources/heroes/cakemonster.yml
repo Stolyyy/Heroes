@@ -20,15 +20,15 @@ energy:
 
 mobility:
   type: defecake
-  defe_x_strength: 0.85
-  defe_y_strength: 0.95
+  defe_x_strength: 0.95
+  defe_y_strength: 0.90
   energy_cost: 50
   damage: 5.0
   knockback: 1.0
   radius: 1.0
   range: 20.0
-  speed: 1.5
-  gravity: 0.06
+  speed: 1.0
+  gravity: 0.08
   aoe:
     damage: 5.0
     knockback: 1.0
@@ -101,7 +101,7 @@ abilities:
     range: 17.0
     speed: 1.6
     gravity: 0.08
-    burst_count: 6
+    burst_count: 5
     burst_delay_ms: 50
     spread_deg: 15.0
     visuals:
@@ -136,12 +136,12 @@ abilities:
     knockback: 0.6
     radius: 1.0
     range: 40
-    speed: 1.6
+    speed: 1.8
     gravity: 0.08
     burst_start_delay_ms: 100
     burst_delay_ms: 100
     burst_until_inactive: true
-    spread_deg: 10.0
+    spread_deg: 8.0
     visuals:
       activation_sound:
         sound: cakemonster.crystal

@@ -21,7 +21,7 @@ abilities:
     damage: 5.0
     knockback: 2.0
     radius: 1.5
-    speed: 2.5
+    speed: 2.65
     duration: 3
     visuals:
       activation_sound:
@@ -46,17 +46,17 @@ abilities:
     energy_cost: 33
     # Aim pitch that picks the form. Negative is upward.
     up_pitch_max: -50.0
-    down_pitch_min: 50.0
+    down_pitch_min: 60.0
     forms:
       up:
         type: cone
         name: Howling Wraiths
         cooldown: 0.0
         damage: 8.0
-        knockback: 1.6
+        knockback: 1.75
         radius: 6.0
-        min_radius: 3.0   # FILL - cone starts this wide at the caster (frustum) instead of a point
-        range: 9.0
+        min_radius: 4.5   # FILL - cone starts this wide at the caster (frustum) instead of a point
+        range: 10.0
         visuals:
           activation_sound:
             sound: bug.scream
@@ -208,9 +208,9 @@ charms:
     description: Increases knockback on jabs and the dash
     modifiers:
     - target: JAB_KNOCKBACK
-      mult: 1.5
+      mult: 1.35
     - target: PRIMARY_KNOCKBACK
-      mult: 1.5
+      mult: 1.35
   kingsoul:
     cost: 4
     description: Passively gain soul every second

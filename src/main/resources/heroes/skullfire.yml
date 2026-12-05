@@ -70,7 +70,7 @@ abilities:
     cooldown: 9.0
     damage: 7.0
     knockback: 4.0
-    radius: 0.25
+    radius: 1.0
     range: 75
     speed: 2.0
     gravity: 0.08
@@ -116,7 +116,7 @@ abilities:
     # the skin path also re-keys the head, and the pack has no skullfire head case for it.
     # This is the SKIN half of hero_texture_skin — the pack case is skullfire_item_ult.
     ult_item_skin: ult
-    movement_slow: 0.02
+    movement_slow: 0.04
     gravity_slow: 0.1
     max_stage: 3
     decay_duration: 3
@@ -124,7 +124,7 @@ abilities:
       preset: stun
       duration: 0.2
     blast_damage: 2.0
-    blast_knockback: 2.0
+    blast_knockback: 2.5
     visuals:
       activation_sound:
         sound: skullfire.crystal

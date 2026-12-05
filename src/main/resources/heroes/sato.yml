@@ -138,7 +138,7 @@ abilities:
     type: foureyes
     name: Four Eyes
     description: Empower newly cast orbs with larger size and wall-piercing, halve orb cooldowns, and double flight time.
-    cooldown: 100.0        # FILL
+    cooldown: 95.0        # FILL
     active_duration: 11.0
     orb_radius: 4.0
     orbs_pierce_walls: true

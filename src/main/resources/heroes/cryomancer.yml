@@ -15,7 +15,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.5
+  energy_per_tick: 0.45
   can_increase_energy: true
 
 abilities:
@@ -25,8 +25,8 @@ abilities:
     description: Fire an icy bolt that explodes on impact and chills enemies.
     cooldown: 1.4
     damage: 7.0
-    knockback: 2.8
-    radius: 1.1
+    knockback: 2.5
+    radius: 1.0
     range: 70.0
     speed: 1.7
     slowness_duration: 40
@@ -118,8 +118,8 @@ abilities:
     description: Sneak to drop an anchor — sneak again before your energy runs dry to warp back to it.
     activation: SNEAK
     cooldown: 10.0
-    energy_cost: 50
-    energy_cost_per_second: 10.0
+    energy_cost: 65
+    energy_cost_per_second: 8.0
     set_sound:
       sound: block.respawn_anchor.set_spawn   # FILL - distinct anchor-set cue (was a quiet crystal)
     recall_sound:

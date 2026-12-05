@@ -31,7 +31,7 @@ abilities:
         speed: 3.0         # FILL
         duration: 4        # FILL
         damage: 6.5        # FILL
-        knockback: 2.2     # FILL
+        knockback: 1.85     # FILL
         radius: 1.5        # FILL
         visuals:
           activation_sound:
@@ -140,9 +140,9 @@ abilities:
     type: evilkitchen
     name: Evil Kitchen
     description: Every melee swing unleashes a long-range blood slash.
-    cooldown: 110.0        # FILL
+    cooldown: 100.0        # FILL
     active_duration: 10.0  # FILL
-    slash_cooldown: 0.5    # FILL — matches default jab cooldown
+    slash_cooldown: 0.35    # FILL — matches default jab cooldown
     visuals:
       activation_sound:
         sound: entity.wither.spawn
@@ -154,12 +154,12 @@ abilities:
         particle: CRIMSON_SPORE
     slash:
       cooldown: 0.0
-      damage: 5.0          # FILL — fixed damage (does not scale with Blud Doping)
-      knockback: 2.0       # FILL
+      damage: 4.0          # FILL — fixed damage (does not scale with Blud Doping)
+      knockback: 1.5       # FILL
       range: 18.0          # FILL
-      speed: 2.2           # FILL
+      speed: 2.5           # FILL
       gravity: 0.0
-      radius: 0.75         # FILL — 1.5-block diameter width
+      radius: 1.0         # FILL — 1.5-block diameter width
       pierces_players: false
       pierces_walls: false
       visuals:

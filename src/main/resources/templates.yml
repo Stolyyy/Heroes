@@ -194,13 +194,13 @@ status:
         scope: PLAYER
     net:
       block_jump: true
-      speed_multiplier: 0.6            # FILL
-      gravity_multiplier: 1.5          # FILL
-      knockback_taken_multiplier: 0.7  # FILL
+      speed_multiplier: 0.4            # FILL
+      gravity_multiplier: 2.5          # FILL
+      knockback_taken_multiplier: 0.4  # FILL
       hit_reduction_ms: 400            # FILL
       apply_sound: { sound: "block.cobweb.place", volume: 0.8, pitch: 0.9, scope: PLAYER }  # FILL
     slow:
       block_jump: false
-      speed_multiplier: 0.25           # FILL
+      speed_multiplier: 0.5           # FILL
       apply_sound: { sound: "entity.elder_guardian.curse", volume: 0.5, pitch: 1.6, scope: PLAYER }  # FILL
 

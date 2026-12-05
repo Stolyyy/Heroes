@@ -41,7 +41,7 @@ abilities:
     type: projectile
     name: BOTARANG!
     description: Hurl a rapid burst of botarangs straight ahead.
-    cooldown: 1.5
+    cooldown: 1.4
     damage: 4
     knockback: 2.0
     radius: 1.0
@@ -69,23 +69,23 @@ abilities:
     type: botclaw
     name: bot claw!
     description: Fire a grappling hook that pulls you across the arena, dropping bombs along the way.
-    cooldown: 8.0
+    cooldown: 10.0
     grapple_range: 50
     max_grapple_range: 50.0
     grapple_speed: 0.8
     arrival_threshold: 3.0
     y_boost_on_end: 0.85
     loop_sound_interval: 1000
-    bomb_count: 5
+    bomb_count: 6
     bomb_start_delay_ticks: 4
-    bomb_interval_ticks: 3
+    bomb_interval_ticks: 4
     bomb:
       damage: 3.0
       knockback: 1.0
       kb_type: ATTACKER
       radius: 1.0
       range: 40
-      speed: 1.6
+      speed: 2.0
       gravity: 0.08
       aoe:
         damage: 3.0
@@ -145,7 +145,7 @@ abilities:
     type: botmobile
     name: The Botmobile.
     description: Take flight in the Botmobile, steering through the air and slamming into enemies.
-    cooldown: 110.0
+    cooldown: 100.0
     active_duration: 8.0
     damage: 8.0
     knockback: 2.5
@@ -153,9 +153,9 @@ abilities:
     windup: 1.0
     move_speed: 0.8
     hit_grace_period_ms: 500
-    knockback_multiplier: 0.2
-    knockback_threshold: 3.0
-    damage_taken_mult: 0.7          # FILL - damage taken multiplier while riding
+    knockback_multiplier: 0.5
+    knockback_threshold: 2.0
+    damage_taken_mult: 0.5          # FILL - damage taken multiplier while riding
     loop_sound_interval: 5
     visuals:
       display:

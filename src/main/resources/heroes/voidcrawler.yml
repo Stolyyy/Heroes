@@ -50,16 +50,16 @@ abilities:
     knockback: 2.0
     radius: 1.0
     range: 17
-    distance_to_teleport_spot: 0.1
+    distance_to_teleport_spot: 0.05
     # Burst at the teleport destination (fires on enemy hit, wall contact, and max range)
     aoe:
       radius: 2.25 # FILL
-      damage: 5.0 # FILL
+      damage: 6.0 # FILL
       knockback: 1.5 # FILL
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the shot stops on the wall. True because distance_to_teleport_spot
       # parks the caster 0.1 off the surface, so this burst always detonates hugging a wall.
-      pierces_walls: true
+      pierces_walls: false
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER

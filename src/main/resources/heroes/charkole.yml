@@ -15,7 +15,7 @@ abilities:
     description: Launch a fireball that explodes on impact and can boost you when detonated nearby.
     cooldown: 1.4          # FILL — Frostbolt reference is 1.4s
     damage: 7.0            # direct hit damage
-    knockback: 2.6         # FILL
+    knockback: 2.0         # FILL
     radius: 1.1            # FILL — Frostbolt reference
     range: 70.0            # FILL
     speed: 1.7             # FILL — straight flight, Frostbolt feel
@@ -23,11 +23,11 @@ abilities:
     pierces_players: false
     pierces_walls: false
     boost_radius: 3.0      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
-    boost_min_velocity: 0.75   # FILL — tight min/max scaling
-    boost_max_velocity: 0.95   # FILL
+    boost_min_velocity: 1.1   # FILL — tight min/max scaling
+    boost_max_velocity: 1.35   # FILL
     aoe:
       damage: 6.0          # splash damage (direct hit takes 7.0 total, not 7 + 6)
-      knockback: 2.3       # FILL
+      knockback: 1.8       # FILL
       radius: 2.25         # FILL — slightly smaller than boost_radius
       pierces_walls: false
       kb_type: HIT_LOCATION
@@ -106,7 +106,7 @@ abilities:
     type: blastfurnace
     name: The Blast Furnace
     description: Draw and loose a searing arrow that slows on impact before a meteor crashes down from above.
-    cooldown: 110.0        # FILL
+    cooldown: 95.0        # FILL
     windup: 0.6            # FILL — dramatic Fuga wind-up
     damage: 0.0            # arrow itself deals no separate hit; initial_explosion handles impact
     knockback: 0.0
@@ -144,7 +144,7 @@ abilities:
         count: 2
         spread: 0.1
     initial_explosion:
-      damage: 8.0          # FILL — mid-sized impact blast
+      damage: 7.0          # FILL — mid-sized impact blast
       knockback: 1.2       # FILL — small KB to keep victims near the meteor zone
       radius: 4.5          # FILL
       pierces_walls: false
@@ -186,9 +186,9 @@ abilities:
         count: 4
         spread: 0.4
       explosion:
-        damage: 16.0       # FILL — heavy meteor blast
+        damage: 13.0       # FILL — heavy meteor blast
         knockback: 5.5     # FILL — strong outward KB
-        radius: 7.0        # FILL — larger AoE than initial explosion
+        radius: 6.0        # FILL — larger AoE than initial explosion
         pierces_walls: false   # roofs shield players underneath unless blast reaches around
         kb_type: HIT_LOCATION
         hit_sound:

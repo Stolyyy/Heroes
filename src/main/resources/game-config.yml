@@ -149,7 +149,7 @@ custom-gui:
 
 # Bot cap for the custom game GUI's Add Bot button (map-change bot carryover ignores this).
 bots:
-  max-per-game: 8
+  max-per-game: 16
 
 # Teammate outlines. Each player sees their own teammates glowing in the team colour and nobody
 # else sees it, so enemies gain no through-wall information. Turning this off needs no rebuild.
@@ -164,7 +164,7 @@ teammate-glow:
 kill-effects:
   # Block debris for effects that burst out of or slam into the ground, when there is no solid block under
   # the effect (mid-air, over a slab gap). true = stone debris there; false = no debris there.
-  stone-debris-fallback: true
+  stone-debris-fallback: false
 
 # Discord webhooks. Leave a URL empty to disable that feed.
 discord:

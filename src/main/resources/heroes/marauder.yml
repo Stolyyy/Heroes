@@ -73,7 +73,7 @@ abilities:
     range: 18
     status:
       preset: pin
-      duration: 0.6
+      duration: 0.75
     pierces_players: true
     visuals:
       fire_sound:
@@ -122,7 +122,7 @@ abilities:
     description: Spend energy to hurl your lightsaber forward — recall it early or let it boomerang back through walls.
     activation: DROP
     energy_cost: 75
-    damage: 8.0
+    damage: 7.5
     knockback: 2.0
     radius: 1.6
     range: 30

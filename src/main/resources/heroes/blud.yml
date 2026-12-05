@@ -26,12 +26,12 @@ abilities:
         type: dash
         name: Blud Slide
         held_texture: item
-        cooldown: 3.5      # FILL
-        energy_cost: 20    # FILL
-        speed: 1.8         # FILL
-        duration: 9        # FILL
-        damage: 4.5        # FILL
-        knockback: 2.5     # FILL
+        cooldown: 0.75      # FILL
+        energy_cost: 25    # FILL
+        speed: 3.0         # FILL
+        duration: 4        # FILL
+        damage: 6.5        # FILL
+        knockback: 2.2     # FILL
         radius: 1.5        # FILL
         visuals:
           activation_sound:
@@ -46,23 +46,23 @@ abilities:
         type: bludstream
         name: Blud Stream
         held_texture: stream
-        cooldown: 1.5      # FILL — starts on beam release/end
+        cooldown: 1.0      # FILL — starts on beam release/end
         cooldown_starts: RESOLVE
         energy_cost: 0
-        energy_per_tick: 1.5     # FILL
+        energy_per_tick: 0.75     # FILL
         pause_regen: true
         slow_multiplier: 0.85    # FILL
-        damage: 1.2              # FILL
+        damage: 1.0              # FILL
         knockback: 0.35          # FILL
         range: 35                # FILL
-        radius: 0.4              # FILL
+        radius: 0.6              # FILL
         pierces_players: true
         pierces_walls: false
         hit_interval_ticks: 4    # FILL — 5 hits/s
         ult_charge_ms: 200       # FILL — ~1000ms/s on one target
-        falloff_start: 10.0      # FILL
+        falloff_start: 20.0      # FILL
         falloff_end: 35.0        # FILL
-        falloff_min_mult: 0.7    # FILL
+        falloff_min_mult: 0.8    # FILL
         loop_sound_interval: 4
         visuals:
           trail_spacing: 0.8
@@ -86,24 +86,22 @@ abilities:
   secondary:
     type: bludsplash
     name: Blud Splash
-    description: Launch a decelerating spinning blood disc that cuts on contact and explodes.
+    description: Launch a spinning blood disc that slows to a stop, cuts once on contact and explodes.
     cooldown: 0.5          # FILL — anti-spam gate; energy is the real limiter
     energy_cost: 35        # FILL
-    damage: 1.2            # FILL — contact tick damage
-    knockback: 0.35        # FILL — additive contact knockback
-    range: 24              # FILL
-    speed: 1.5             # FILL
-    deceleration: 0.06     # FILL — blocks/tick^2
+    damage: 5.0            # FILL — contact hit: once per victim per disc (the explosion is a separate hit)
+    knockback: 1.5         # FILL — contact knockback (normal, not additive)
+    kb_type: HIT_LOCATION  # contact knockback points from the disc's centre to the victim's centre
+    range: 16              # FILL — the disc comes to rest exactly here (or at a wall)
+    speed: 2.5             # FILL — launch speed, blocks/tick
+    decel_start_distance: 8 # FILL — blocks flown at full speed; after that it slows evenly to a stop at range (0 = slows from launch)
     gravity: 0.0
     radius: 1.2            # FILL
     pierces_players: true
     pierces_walls: false
     spin_deg_per_tick: 25
     linger_ticks: 30       # FILL — 1.5s spin before detonation
-    contact_hit_interval_ticks: 6 # FILL — shared across all active discs per victim
-    max_contact_hits: 4    # FILL — per victim per disc
     max_active: 0          # 0 = unlimited concurrent discs
-    ult_charge_ms: 150     # FILL — small ult charge on contact ticks
     visuals:
       fire_sound:
         sound: item.trident.throw
@@ -127,7 +125,6 @@ abilities:
       knockback: 3.0       # FILL
       pierces_walls: false
       kb_type: HIT_LOCATION
-      ult_charge_ms: 1000  # FILL — full hybrid ability hit value on detonation
       center_sound:
         sound: entity.generic.explode
         volume: 1.2

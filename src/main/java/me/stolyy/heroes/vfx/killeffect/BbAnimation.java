@@ -87,6 +87,20 @@ final class BbAnimation {
                                 "step".equals(kf.get("i").getAsString()), "catmullrom".equals(kf.get("i").getAsString())));
             }
             byChannel.values().forEach(l -> l.sort((a, b) -> Double.compare(a.t, b.t)));
+            // "reverse": a join animation played backwards becomes an exit (time t -> length - t). A step key holds
+            // its value until the next key, so in reverse that hold belongs to the key on the other end of the gap.
+            if (root.has("reverse") && root.get("reverse").getAsBoolean()) {
+                for (Map.Entry<String, List<Key3>> ch : byChannel.entrySet()) {
+                    List<Key3> fwd = ch.getValue();
+                    List<Key3> rev = new ArrayList<>(fwd.size());
+                    for (int i = fwd.size() - 1; i >= 0; i--) {
+                        Key3 key = fwd.get(i);
+                        boolean step = i > 0 && fwd.get(i - 1).step;
+                        rev.add(new Key3(length - key.t, key.x, key.y, key.z, step, key.smooth));
+                    }
+                    ch.setValue(rev);
+                }
+            }
             tracks.put(t.getKey(), byChannel);
         }
         double last = 0;
@@ -197,13 +211,20 @@ final class BbAnimation {
 
     /** As above, leaving out any bone whose name contains one of {@code skip} (and so everything under it). */
     Playback play(Location at, float yaw, float scale, Set<String> skip) {
+        return play(at, yaw, scale, skip, 0);
+    }
+
+    /** As above, starting {@code fromSec} seconds into the clip (to borrow just the end of one). */
+    Playback play(Location at, float yaw, float scale, Set<String> skip, double fromSec) {
+        final int from = (int) Math.round(fromSec * 20);
         Playback playback = new Playback(at.clone(), yaw, scale);
+        playback.age = from;
         World w = at.getWorld();
         if (!KillFx.isWorldLoaded(w)) return playback;
         Location spot = AbstractDisplayBuilder.canonical(at);
         List<ItemDisplay> displays = new ArrayList<>();
         List<Integer> boneOf = new ArrayList<>();
-        Matrix4f[] start = pose(0);
+        Matrix4f[] start = pose(from / 20.0);
         for (int i = 0; i < bones.size(); i++) {
             Bone b = bones.get(i);
             if (b.model < 0 || skipped(i, skip)) continue;
@@ -241,7 +262,8 @@ final class BbAnimation {
                 d.remove();
             }
         };
-        KillFx.loop(w, age -> {
+        KillFx.loop(w, tick -> {
+            int age = tick + from; // where in the clip we are
             if (age > ticks) {
                 // Snap them away: interpolating a sheared bone matrix toward a tiny scale makes the client
                 // decompose it badly, and pieces stretch and jitter on their way out.

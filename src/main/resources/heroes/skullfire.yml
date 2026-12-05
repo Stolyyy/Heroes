@@ -157,6 +157,44 @@ skins:
       legs: 30,30,30
       boots: 30,30,30
 
+  terminator:
+    name: "Terminater"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:skin_diamond"
+      legs: 25,25,25
+      boots: 25,25,25
+  cleaner:
+    name: "The Cleaner"
+    rarity: legendary
+    lore: "The best Cops and Crims player alive got bored of matches and took the game for real. Now he only plays contracts. No traces, no witnesses, and nobody has ever seen his face."
+    armor:
+      chest: 30,30,34
+      legs: 20,20,20
+      boots: 14,14,14
+    ability_visuals:
+      primary: # suppressed shot
+        visuals:
+          fire_sound:
+            sound: skullfire.cleanershot
+      smash: # Blazing Deagle: the red-hot version of the pistol
+        ult_item_skin: cleaner_ult
+  crossbones:
+    name: "Rattle Me Bones"
+    rarity: legendary
+    armor:
+      chest: 139,27,38
+      legs: 30,30,30
+      boots: 30,30,30
+    ability_visuals:
+      primary: # flintlock shot
+        visuals:
+          fire_sound:
+            sound: skullfire.rattlemebonesshot
+      smash: # Blazing Deagle: the red-hot flintlock
+        ult_item_skin: crossbones_ult
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

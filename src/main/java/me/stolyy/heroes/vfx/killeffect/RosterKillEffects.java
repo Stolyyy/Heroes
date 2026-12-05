@@ -44,7 +44,7 @@ final class RosterKillEffects {
     private RosterKillEffects() {}
 
     static List<KillEffects.KillEffect> all() {
-        return List.of(new HitAndRun(), new CarCrush(), new MassPunch(), new SaberToss(), new MonsterDoor(), new ImmaFirin(), new ComicPanel());
+        return List.of(new HitAndRun(), new CarCrush(), new MassPunch(), new SaberToss(), new ImmaFirin(), new ComicPanel());
     }
 
     private static final Particle.DustOptions BLOOD = new Particle.DustOptions(Color.fromRGB(150, 8, 12), 1.6f);
@@ -53,7 +53,7 @@ final class RosterKillEffects {
     // ------------------------------------------------------------------ shared
 
     private static ItemStack model(String hero, String texture) {
-        return ItemBuilder.from(Material.STONE).modelData(hero, texture, "default").build();
+        return ItemBuilder.from(Material.STONE).modelData(hero, texture, KillFx.ownerSkin(hero)).build();
     }
 
     /** A hero model, pointed along {@code dir} the way the abilities point theirs. */
@@ -270,7 +270,7 @@ final class RosterKillEffects {
             Location target = feet.clone().add(0, 1.3, 0);
             Vector throwDir = target.toVector().subtract(start.toVector()).setY(0).normalize();
             Vector up = new Vector(0, 1, 0);
-            ItemDisplay car = aimed(start, model("bulk", "car"), throwDir, 1.4f);
+            ItemDisplay car = aimed(start, model("bulk", "car"), throwDir, 1.12f); // 20% under the 1.4 it had
             w.playSound(start, "bulk.active", 1.4f, 1.0f);
             KillFx.sound(feet, Sound.ENTITY_ARROW_SHOOT, 1.4f, 0.4f); // whistle
             Runnable cleanup = () -> {
@@ -295,7 +295,7 @@ final class RosterKillEffects {
                         w.playSound(head, "bulk.car.impact", 2.0f, 1.0f);
                         KillFx.sound(head, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 1.1f);
                         guts(head, gear, 0.6);
-                        move(car, feet.clone().add(0, 0.6, 0), throwDir.clone().add(new Vector(0, 0.25, 0)));
+                        move(car, feet.clone().add(0, 0.48, 0), throwDir.clone().add(new Vector(0, 0.25, 0))); // resting height scaled with it
                     }
                     return true;
                 }
@@ -625,199 +625,187 @@ final class RosterKillEffects {
 
     // =====================================================================================================
     /**
-     * Mr Monster - Monster Door: a door rises out of the ground behind them and swings open on pitch black. A huge
-     * monster fist shoots out, impales them, and drags them back through before the door slams.
+     * Mr Monster - Monster Door's door. The effect itself is Hell Gate's (ModelKillEffects plays its hand and drag,
+     * minus the gate); this is Mr Monster's door where the gate stood - a real 3D kid's closet door (Hero4Pack
+     * {@code killeffect_monsterdoor_*}, one of four painted designs) in a white wooden frame with a red "live" lamp on
+     * top. It rises out of the floor in front of them, the lamp clicks on, the door creaks open on its hinges onto
+     * pitch black, and two eyes in there blink at them... then the hand. Once they're dragged through, it SLAMS,
+     * rattles on its hinges, something crunches behind it, the lamp goes out and it sinks away.
      */
-    static final class MonsterDoor extends AbstractKillEffect {
-        private static final int RISE = 10, OPEN = 8, PUNCH = 5, HOLD = 8, DRAG = 16, SLAM = 6, SINK = 10;
-        private static final float SIZE = 1.5f; // the whole door, scaled up from a 1.2 x 2.4 door
+    static final class MonsterDoorProp implements ModelKillEffects.Fx {
+        /** The whole door's size-up: its models are 2 blocks to 16 units, at 1.2 x 2.4 blocks for the door itself. */
+        private static final float SIZE = 1.5f, SCALE = 2 * SIZE;
+        private static final double AHEAD = 39 / 16.0; // where the gate stood in their model
+        private static final double DEPTH = 22.6 / 16 * SCALE + 0.2; // the whole rig, lamp and all, below the floor
+        /** The hinge, in the door model's own space (its left edge, at x 3.2 of 16). */
+        private static final float HINGE_X = 3.2f / 16 - 0.5f;
+        private static final float OPEN_DEG = -105;
+        private static final int RISE = 8, OPEN = 8, HOLD = 12, SHUT = 7, SINK = 12;
+        /** Wide open and the eyes have had their look: the hand comes out (the Hell Gate animation is held back until then). */
+        static final int OPENED = RISE + OPEN + HOLD + 1;
+        /** Hell Gate's body is through at 40 ticks into its animation. */
+        private static final int SLAM = OPENED + 40;
+        static final int TICKS = SLAM + SHUT + SINK + 2;
+        private static final String[] DESIGNS = {"daisy", "stars", "dots", "moon"};
 
-        MonsterDoor() {
-            super("monsterdoor");
-        }
+        private org.bukkit.entity.ItemDisplay frame, door, lamp, eyes;
+        private Location doorAt;
+        private float face;
+        private BlockData ground;
+        private double rise = -DEPTH, deg = 0;
 
         @Override
-        public void play(LivingEntity victim, Location at, Vector velocity) {
-            ArmorStand body = KillFx.body(victim, at, KillFx::flinch);
-            KillFx.afterLanding(body, at, velocity, 60, this::door);
-        }
-
-        private void door(ArmorStand body) {
-            World w = body.getWorld();
-            Location feet = body.getLocation();
-            Vector f = facing(body);
-            Location doorAt = feet.clone().subtract(f.clone().multiply(2.2)); // right behind them
-            Quaternionf rot = KillFx.facing(feet.getYaw());
-            ThreadLocalRandom r = ThreadLocalRandom.current();
-            Material colour = new Material[]{Material.PINK_CONCRETE, Material.LIGHT_BLUE_CONCRETE, Material.LIME_CONCRETE,
-                    Material.YELLOW_CONCRETE, Material.PURPLE_CONCRETE}[r.nextInt(5)];
-            KillFx.Rig frame = new KillFx.Rig()
-                    .part(Material.WHITE_CONCRETE, -0.75f, 0, -0.1f, 0.15f, 2.4f, 0.2f)
-                    .part(Material.WHITE_CONCRETE, 0.6f, 0, -0.1f, 0.15f, 2.4f, 0.2f)
-                    .part(Material.WHITE_CONCRETE, -0.75f, 2.4f, -0.1f, 1.5f, 0.15f, 0.2f)
-                    .part(Material.BLACK_CONCRETE, -0.6f, 0, -0.05f, 1.2f, 2.4f, 0.05f, 0); // the dark behind it
-            Location under = doorAt.clone().subtract(0, 2.4 * SIZE + 0.3, 0);
-            frame.spawn(under, rot);
-            frame.place(under, rot, SIZE);
-            BlockDisplay panel = w.spawn(AbstractDisplayBuilder.canonical(under), BlockDisplay.class, d -> {
-                KillFx.tag(d);
-                d.setBlock(colour.createBlockData());
-                d.setTeleportDuration(1);
-                d.setTransformation(doorPose(rot, 0));
-            });
-            BlockData ground = KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0));
-            KillFx.sound(doorAt, Sound.BLOCK_PISTON_EXTEND, 1.2f, 0.6f);
-            ItemStack hand = ItemBuilder.from(Material.STICK).modelData("mrmonster", "item", "default").build();
-            ItemDisplay[] fist = {null};
-            Location doorMouth = doorAt.clone().add(0, 1.3, 0);
-            Location impaled = feet.clone().add(0, 1.1, 0).add(f.clone().multiply(0.35)); // through them, out the front
-            int open = RISE + OPEN, punch = open + PUNCH, hold = punch + HOLD, drag = hold + DRAG, slam = drag + SLAM;
-            Runnable cleanup = () -> {
+        public void at(World w, Location feet, int t) {
+            if (frame == null) spawn(w, feet); // first tick (ticks start at 1)
+            if (!frame.isValid()) return;
+            if (t <= RISE) { // it rises out of the floor, slowing as it arrives
+                double k = t / (double) RISE;
+                rise = -DEPTH * Math.pow(1 - k, 2);
+                placeAll(1);
+                KillFx.debris(doorAt, 6, 0.9, 0.05, 0.3, 0.1, ground);
+                if (t == RISE) KillFx.sound(doorAt, Sound.BLOCK_WOOD_PLACE, 1.6f, 0.6f);
+            } else if (t <= RISE + OPEN) {
+                if (t == RISE + 1) { // the lamp clicks on - this door's live
+                    lamp.setItemStack(item("lamp_on"));
+                    lamp.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
+                    KillFx.sound(doorAt, Sound.BLOCK_LEVER_CLICK, 1.6f, 0.7f);
+                    KillFx.sound(doorAt, Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 0.5f);
+                }
+                if (t == RISE + 3) { // and it creaks open on the dark
+                    KillFx.sound(doorAt, Sound.BLOCK_WOODEN_DOOR_OPEN, 1.6f, 0.5f);
+                    w.playSound(doorAt, "mrmonster.active1", 1.4f, 0.8f);
+                }
+                if (t > RISE + 2) {
+                    double k = (t - RISE - 2) / (double) (OPEN - 2);
+                    deg = OPEN_DEG * (1 - Math.pow(1 - k, 3)); // swings, slowing
+                    place(door, doorMatrix(), 1);
+                }
+                if (t == RISE + 4) { // eyes, in there
+                    place(eyes, rigMatrix(), 0);
+                    KillFx.sound(doorAt, Sound.ENTITY_WARDEN_NEARBY_CLOSE, 0.9f, 1.3f);
+                }
+            } else if (t < OPENED + 3) { // they blink at them...
+                int s = t - (RISE + OPEN);
+                boolean shut = s == 4 || s == 5 || s == 10;
+                eyes.setItemStack(item(shut ? "eyes_shut" : "eyes_open"));
+                if (t == OPENED - 2) KillFx.sound(doorAt, Sound.ENTITY_RAVAGER_ROAR, 1.4f, 0.6f);
+            } else if (t == OPENED + 3) { // ...and the hand's out: they're gone back into the dark
+                eyes.setTransformationMatrix(new org.joml.Matrix4f().scale(0.001f));
+            } else if (t == SLAM) { // they're through - SLAM
+                deg = 0;
+                place(door, doorMatrix(), 2);
+                KillFx.sound(doorAt, Sound.BLOCK_WOODEN_DOOR_CLOSE, 2.0f, 0.4f);
+                KillFx.sound(doorAt, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 1.6f, 0.6f);
+                w.playSound(doorAt, "mrmonster.active2", 1.4f, 1.0f);
+            } else if (t > SLAM && t < SLAM + SHUT) { // rattling on its hinges; something crunches behind it
+                int s = t - SLAM;
+                deg = s == 2 ? -7 : s == 4 ? -3 : 0;
+                place(door, doorMatrix(), 1);
+                if (s == 3) KillFx.sound(doorAt, Sound.ENTITY_GENERIC_EAT, 1.6f, 0.5f);
+                if (s == 5) KillFx.sound(doorAt, Sound.ENTITY_GENERIC_EAT, 1.6f, 0.4f);
+                if (s == 6) {
+                    lamp.setItemStack(item("lamp_off"));
+                    lamp.setBrightness(null);
+                    KillFx.sound(doorAt, Sound.BLOCK_LEVER_CLICK, 1.6f, 0.5f);
+                    KillFx.sound(doorAt, Sound.ENTITY_PLAYER_BURP, 1.2f, 0.6f);
+                }
+            } else if (t >= SLAM + SHUT && t <= SLAM + SHUT + SINK) { // and back into the floor
+                double k = (t - SLAM - SHUT) / (double) SINK;
+                rise = -DEPTH * k * k;
+                placeAll(1);
+                KillFx.debris(doorAt, 6, 0.9, 0.05, 0.3, 0.1, ground);
+            } else if (t > SLAM + SHUT + SINK) {
                 frame.remove();
-                if (panel.isValid()) panel.remove();
-                if (fist[0] != null && fist[0].isValid()) fist[0].remove();
-                if (body.isValid()) body.remove();
-            };
-            KillFx.loop(w, age -> {
-                if (!panel.isValid()) {
-                    cleanup.run();
-                    return false;
-                }
-                if (age <= RISE) { // it rises out of the floor
-                    double t = age / (double) RISE;
-                    Location l = doorAt.clone().subtract(0, (2.4 * SIZE + 0.3) * (1 - t), 0);
-                    frame.place(l, rot, SIZE);
-                    panel.teleport(AbstractDisplayBuilder.canonical(l));
-                    KillFx.debris(doorAt, 14, 1.0, 0.1, 0.3, 0.1, ground);
-                    return true;
-                }
-                if (age <= open) { // creaks open on darkness
-                    double t = (age - RISE) / (double) OPEN;
-                    panel.setInterpolationDelay(0);
-                    panel.setInterpolationDuration(1);
-                    panel.setTransformation(doorPose(rot, -105 * t));
-                    if (age == RISE + 1) {
-                        KillFx.sound(doorAt, Sound.BLOCK_WOODEN_DOOR_OPEN, 1.6f, 0.5f);
-                        w.playSound(doorAt, "mrmonster.active1", 1.4f, 0.8f);
-                    }
-                    return true;
-                }
-                if (age <= punch) { // the fist SHOOTS out and impales them on its spikes
-                    double t = (age - open) / (double) PUNCH;
-                    Location p = lerp(doorMouth, impaled, t * t);
-                    if (fist[0] == null) {
-                        fist[0] = fist(p, hand, f);
-                        KillFx.sound(doorAt, Sound.ENTITY_RAVAGER_ROAR, 1.6f, 0.6f);
-                    }
-                    moveFist(fist[0], p, f);
-                    if (age == punch && body.isValid()) {
-                        Location c = feet.clone().add(0, 1.1, 0);
-                        w.spawnParticle(Particle.DUST, c.clone().add(f.clone().multiply(0.4)), 60, 0.2, 0.3, 0.2, 0, BLOOD);
-                        w.spawnParticle(Particle.BLOCK, c, 30, 0.2, 0.3, 0.2, 0.3, Material.REDSTONE_BLOCK.createBlockData());
-                        KillFx.sound(c, Sound.ITEM_TRIDENT_HIT, 1.6f, 0.6f);
-                        KillFx.sound(c, Sound.ENTITY_SLIME_SQUISH, 1.6f, 0.6f);
-                        w.playSound(c, "mrmonster.active2", 1.4f, 1.0f);
-                        body.setGravity(false);
-                        body.setHeadPose(new EulerAngle(Math.toRadians(-40), 0, 0));
-                        body.setRightArmPose(new EulerAngle(Math.toRadians(-60), 0, Math.toRadians(60)));
-                        body.setLeftArmPose(new EulerAngle(Math.toRadians(-60), 0, Math.toRadians(-60)));
-                        body.setRightLegPose(new EulerAngle(Math.toRadians(-20), 0, Math.toRadians(5)));
-                        body.setLeftLegPose(new EulerAngle(Math.toRadians(15), 0, Math.toRadians(-5)));
-                    }
-                    return true;
-                }
-                if (age <= hold) { // skewered there a moment, twitching
-                    if (body.isValid() && age % 2 == 0) {
-                        body.setRightArmPose(new EulerAngle(Math.toRadians(-60 + r.nextDouble(-20, 20)), 0, Math.toRadians(60)));
-                        body.setLeftArmPose(new EulerAngle(Math.toRadians(-60 + r.nextDouble(-20, 20)), 0, Math.toRadians(-60)));
-                        w.spawnParticle(Particle.DUST, feet.clone().add(0, 1.0, 0).add(f.clone().multiply(0.4)), 5, 0.1, 0.1, 0.1, 0, BLOOD);
-                    }
-                    return true;
-                }
-                if (age <= drag) { // dragged back through the door
-                    double t = (age - hold) / (double) DRAG;
-                    double e = t * t;
-                    Location p = lerp(impaled, doorMouth.clone().subtract(f.clone().multiply(1.2)), e);
-                    moveFist(fist[0], p, f);
-                    if (body.isValid()) {
-                        Location b = p.clone().subtract(0, 1.1, 0).subtract(f.clone().multiply(0.35));
-                        b.setYaw(feet.getYaw());
-                        body.teleport(b);
-                        if (age % 2 == 0) KillFx.debris(b, 4, 0.2, 0.05, 0.2, 0, ground);
-                        // Through the doorway: gone.
-                        if (b.toVector().subtract(doorAt.toVector()).dot(f) < -0.3) body.remove();
-                    }
-                    if (age == hold + 1) KillFx.sound(feet, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.5f);
-                    return true;
-                }
-                if (age <= slam) { // SLAM
-                    if (age == drag + 1) {
-                        if (fist[0] != null) fist[0].remove();
-                        if (body.isValid()) body.remove();
-                        panel.setInterpolationDelay(0);
-                        panel.setInterpolationDuration(3);
-                        panel.setTransformation(doorPose(rot, 0));
-                        KillFx.sound(doorAt, Sound.BLOCK_WOODEN_DOOR_CLOSE, 2.0f, 0.4f);
-                        KillFx.sound(doorAt, Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, 1.6f, 0.6f);
-                    }
-                    return true;
-                }
-                if (age <= slam + SINK) { // and back into the floor
-                    double t = (age - slam) / (double) SINK;
-                    Location l = doorAt.clone().subtract(0, (2.4 * SIZE + 0.3) * t, 0);
-                    frame.place(l, rot, SIZE);
-                    panel.teleport(AbstractDisplayBuilder.canonical(l));
-                    KillFx.debris(doorAt, 10, 1.0, 0.1, 0.3, 0.1, ground);
-                    return true;
-                }
-                cleanup.run();
-                return false;
-            }, cleanup);
+                door.remove();
+                lamp.remove();
+                eyes.remove();
+            }
         }
 
-        /** Mr Monster's fist model is an arm pointing straight up (+Y) - tip it forward so the fist points at them. */
-        private static ItemDisplay fist(Location at, ItemStack item, Vector dir) {
-            return at.getWorld().spawn(AbstractDisplayBuilder.canonical(at), ItemDisplay.class, e -> {
-                KillFx.tag(e);
-                e.setItemStack(item);
-                e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                e.setTeleportDuration(1);
-                e.setBrightness(new Display.Brightness(13, 15));
-                e.setTransformation(fistPose(dir));
+        private void spawn(World w, Location feet) {
+            double r = Math.toRadians(feet.getYaw());
+            doorAt = feet.clone().add(-Math.sin(r) * AHEAD, 0, Math.cos(r) * AHEAD);
+            doorAt.setYaw(0);
+            doorAt.setPitch(0);
+            face = feet.getYaw() + 180f; // its front faces them
+            ground = KillFx.groundBlockData(feet.clone().subtract(0, 0.5, 0));
+            String design = DESIGNS[ThreadLocalRandom.current().nextInt(DESIGNS.length)];
+            frame = display(w, "frame", false);
+            door = display(w, "door_" + design, false);
+            lamp = display(w, "lamp_off", false);
+            eyes = display(w, "eyes_open", true);
+            eyes.setTransformationMatrix(new org.joml.Matrix4f().scale(0.001f));
+            placeAll(0);
+            KillFx.sound(doorAt, Sound.BLOCK_PISTON_EXTEND, 1.2f, 0.6f);
+        }
+
+        private org.bukkit.entity.ItemDisplay display(World w, String model, boolean glow) {
+            ItemStack it = item(model);
+            return w.spawn(doorAt, org.bukkit.entity.ItemDisplay.class, d -> {
+                KillFx.tag(d);
+                d.setItemStack(it);
+                d.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE);
+                d.setViewRange(2f);
+                if (glow) d.setBrightness(new org.bukkit.entity.Display.Brightness(15, 15));
             });
         }
 
-        private static void moveFist(ItemDisplay d, Location at, Vector dir) {
-            if (d == null || !d.isValid()) return;
-            d.teleport(AbstractDisplayBuilder.canonical(at));
+        private static ItemStack item(String model) {
+            ItemStack it = new ItemStack(Material.STICK);
+            it.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL,
+                    net.kyori.adventure.key.Key.key("minecraft", "killeffect_monsterdoor_" + model));
+            return it;
+        }
+
+        /**
+         * Where the rig is: risen {@code rise}, facing them, sized up, its feet-level centre on the spot. The trailing
+         * half-turn undoes the one item displays add to their model, so the model's front really faces them.
+         */
+        private org.joml.Matrix4f base() {
+            return new org.joml.Matrix4f().translate(0, (float) rise, 0).rotateY((float) Math.toRadians(-face))
+                    .scale(SCALE).translate(0, 0.5f, 0);
+        }
+
+        private org.joml.Matrix4f rigMatrix() {
+            return base().rotateY((float) Math.PI);
+        }
+
+        /** The door, swung {@code deg} on its hinge. */
+        private org.joml.Matrix4f doorMatrix() {
+            return base().translate(HINGE_X, 0, 0).rotateY((float) Math.toRadians(deg)).translate(-HINGE_X, 0, 0)
+                    .rotateY((float) Math.PI);
+        }
+
+        private void placeAll(int ticks) {
+            place(frame, rigMatrix(), ticks);
+            place(lamp, rigMatrix(), ticks);
+            place(door, doorMatrix(), ticks);
+        }
+
+        private static void place(org.bukkit.entity.ItemDisplay d, org.joml.Matrix4f m, int ticks) {
             d.setInterpolationDelay(0);
-            d.setInterpolationDuration(1);
-            d.setTransformation(fistPose(dir));
-        }
-
-        private static Transformation fistPose(Vector dir) {
-            Quaternionf rot = AbstractDisplayBuilder.calculateRotation(dir).rotateX((float) Math.toRadians(90));
-            return new Transformation(new Vector3f(), rot, new Vector3f(2.2f), new Quaternionf());
-        }
-
-        private static Location lerp(Location a, Location b, double t) {
-            return a.clone().add(b.toVector().subtract(a.toVector()).multiply(t));
-        }
-
-        /** The door slab (scaled with the frame), hinged on the frame's left edge, swung open {@code deg}. */
-        private static Transformation doorPose(Quaternionf facing, double deg) {
-            Quaternionf turn = new Quaternionf(facing).rotateY((float) Math.toRadians(deg));
-            Vector3f hinge = new Quaternionf(facing).transform(new Vector3f(-0.6f * SIZE, 0, 0));
-            Vector3f corner = new Quaternionf(turn).transform(new Vector3f(0, 0, -0.04f * SIZE));
-            return new Transformation(hinge.add(corner), turn, new Vector3f(1.2f * SIZE, 2.4f * SIZE, 0.08f * SIZE), new Quaternionf());
+            d.setInterpolationDuration(ticks);
+            d.setTransformationMatrix(m);
         }
     }
 
     // =====================================================================================================
-    /** Shoop - IMMA FIRIN: his ult's laser slams down from the sky onto them and they disintegrate, piece by piece. */
+    /**
+     * Shoop - IMMA FIRIN: the Shoop da Whoop face pops up in front of them - a lopsided red mouth with googly eyes,
+     * built from flat pixel layers stacked in depth (back, teeth, lips, eyes, pupils; item models
+     * {@code killeffect_shoop_<layer>}) - charges up with its pupils wobbling, and fires the lazor out of its mouth
+     * straight through them. They disintegrate, boots to head, and the face shrinks away.
+     */
     static final class ImmaFirin extends AbstractKillEffect {
-        private static final int CHARGE = 20, BEAM = 34;
-        private static final double TOP = 34;
+        private static final int POP = 6, CHARGE = 32, BURN = 22, GONE = 6;
+        /** How far in front of them the face appears, how high its centre is, how big it is (blocks). */
+        private static final double DIST = 4.2, CENTRE_Y = 1.75;
+        private static final float SIZE = 2.6f;
+        /** Layers front (toward them) to back, and how far back each sits as a share of SIZE. */
+        private static final String[] LAYERS = {"pupils", "eyes", "lips", "teeth", "back"};
+        private static final float[] DEPTH = {0.00f, 0.02f, 0.05f, 0.12f, 0.24f};
+        /** The mouth hole's centre on the 64px texture is ~(33, 40): this far below the face centre. */
+        private static final double MOUTH_DROP = (40 - 32) / 64.0 * SIZE;
 
         ImmaFirin() {
             super("immafirin");
@@ -825,64 +813,130 @@ final class RosterKillEffects {
 
         @Override
         public void play(LivingEntity victim, Location at, Vector velocity) {
-            ArmorStand body = KillFx.body(victim, at, as -> {
-                KillFx.flinch(as);
-                as.setHeadPose(new EulerAngle(Math.toRadians(-70), 0, 0)); // looking up at it
-            });
+            ArmorStand body = KillFx.body(victim, at, KillFx::flinch);
             KillFx.afterLanding(body, at, velocity, 60, this::fire);
+        }
+
+        /** Face size at tick t: pops in with an overshoot, swells as it charges, kicks on the shot, shrinks away. */
+        private static float size(int t, int end) {
+            if (t <= POP) {
+                double k = t / (double) POP;
+                return (float) (SIZE * Math.max(0.02, 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2)));
+            }
+            if (t < CHARGE) return SIZE * (1 + 0.08f * (t - POP) / (CHARGE - POP));
+            if (t < CHARGE + 3) return SIZE * 1.14f;                 // the kick as it fires
+            if (t < end) return SIZE * 1.08f;
+            return SIZE * (float) Math.max(0, 1 - (t - end) / (double) GONE);
         }
 
         private void fire(ArmorStand body) {
             World w = body.getWorld();
             Location feet = body.getLocation();
-            Vector down = new Vector(0, -1, 0);
+            double a = Math.toRadians(feet.getYaw());
+            Vector forward = new Vector(-Math.sin(a), 0, Math.cos(a));
+            Location centre = feet.clone().add(forward.clone().multiply(DIST)).add(0, CENTRE_Y, 0);
+            Location spot = centre.clone();
+            spot.setYaw(0);
+            spot.setPitch(0);
+            float face = (float) (-a + Math.PI);                    // the planes' front toward them
+            ItemDisplay[] layers = new ItemDisplay[LAYERS.length];
+            for (int i = 0; i < LAYERS.length; i++) {
+                ItemStack item = new ItemStack(Material.STICK);
+                item.setData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL,
+                        net.kyori.adventure.key.Key.key("minecraft", "killeffect_shoop_" + LAYERS[i]));
+                layers[i] = w.spawn(spot, ItemDisplay.class, d -> {
+                    KillFx.tag(d);
+                    d.setItemStack(item);
+                    d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                    d.setBrightness(new Display.Brightness(15, 15));
+                    d.setViewRange(2f);
+                    d.setTransformationMatrix(new org.joml.Matrix4f().rotateY(face).scale(0.01f));
+                });
+            }
+            body.setGravity(false);
+            body.setHeadPose(new EulerAngle(Math.toRadians(-8), 0, 0));
+            w.playSound(centre, "shoopdawhoop.chargedbeam.big", 2.0f, 1.0f);
+            KillFx.sound(centre, Sound.ENTITY_ITEM_PICKUP, 1.2f, 0.5f);
+
             ItemStack laser = model("shoop", "ult");
+            Vector toThem = forward.clone().multiply(-1);
             List<ItemDisplay> beam = new ArrayList<>();
-            Particle.DustOptions warn = new Particle.DustOptions(Color.fromRGB(120, 200, 255), 1.2f);
-            w.playSound(feet, "shoopdawhoop.chargedbeam.big", 2.0f, 1.0f);
+            Particle.DustOptions glow = new Particle.DustOptions(Color.fromRGB(150, 220, 255), 1.4f);
+            ThreadLocalRandom r = ThreadLocalRandom.current();
+            int end = CHARGE + BURN;
+            List<Display> bones = new ArrayList<>();
             Runnable cleanup = () -> {
-                beam.forEach(Entity::remove);
+                for (ItemDisplay l : layers) l.remove();
+                beam.forEach(ItemDisplay::remove);
+                bones.forEach(Display::remove);
                 if (body.isValid()) body.remove();
             };
-            KillFx.loop(w, age -> {
-                if (age <= CHARGE) { // a glowing ring on the ground, tightening
-                    double rad = 2.4 - 1.6 * age / (double) CHARGE;
-                    for (int i = 0; i < 16; i++) {
-                        double a = i * Math.PI / 8 + age * 0.2;
-                        w.spawnParticle(Particle.DUST, feet.clone().add(Math.cos(a) * rad, 0.1, Math.sin(a) * rad), 1, 0, 0, 0, 0, warn);
-                    }
-                    w.spawnParticle(Particle.END_ROD, feet.clone().add(0, TOP * (1 - age / (double) CHARGE), 0), 3, 0.3, 0.3, 0.3, 0.02, null, true);
-                    return true;
+            KillFx.loop(w, t -> {
+                if (!layers[0].isValid()) {
+                    for (ItemDisplay l : layers) l.remove();
+                    beam.forEach(ItemDisplay::remove);
+                    bones.forEach(Display::remove);
+                    return false;
                 }
-                int t = age - CHARGE;
-                if (t <= 4) { // the beam comes down from the sky
-                    for (double y = TOP - (t - 1) * 9; y > TOP - t * 9 && y > -0.5; y -= 2) {
-                        beam.add(aimed(feet.clone().add(0, y, 0), laser, down, 1.4f));
-                    }
-                    if (t == 1) {
-                        KillFx.sound(feet, Sound.ENTITY_WITHER_DEATH, 0.5f, 0.6f);
-                        KillFx.sound(feet, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 0.6f);
-                    }
-                    return true;
+                // ---- the face: layers stacked in depth, sized for this tick; it shudders harder as it charges and
+                // the pupils roll around on their own
+                float s = size(t, end);
+                double shake = t < POP ? 0 : t < CHARGE ? 0.012 + 0.05 * (t - POP) / (CHARGE - POP) : t < end ? 0.03 : 0;
+                float bx = (float) r.nextDouble(-shake - 1e-4, shake + 1e-4), by = (float) r.nextDouble(-shake - 1e-4, shake + 1e-4);
+                float px = (float) (0.035 * Math.sin(t * 0.9) + r.nextDouble(-0.01, 0.01)), py = (float) (0.03 * Math.cos(t * 1.3));
+                for (int i = 0; i < LAYERS.length; i++) {
+                    float jx = bx, jy = by;
+                    if (i == 0) { jx += px * s; jy += py * s; }
+                    layers[i].setInterpolationDelay(0);
+                    layers[i].setInterpolationDuration(1);
+                    layers[i].setTransformationMatrix(new org.joml.Matrix4f().rotateY(face)
+                            .translate(jx, jy, -DEPTH[i] * s).scale(Math.max(0.01f, s)));
                 }
-                if (t <= BEAM) { // they disintegrate: boots, legs, chest, head
-                    w.spawnParticle(Particle.FLASH, feet.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.WHITE);
-                    w.spawnParticle(Particle.END_ROD, feet.clone().add(0, 1, 0), 6, 0.5, 0.8, 0.5, 0.15);
-                    w.spawnParticle(Particle.WHITE_ASH, feet.clone().add(0, 1, 0), 10, 0.5, 0.9, 0.5, 0.05);
-                    if (t % 6 == 0) KillFx.sound(feet, Sound.BLOCK_BEACON_AMBIENT, 1.4f, 2.0f);
+                Location mouth = centre.clone().subtract(0, MOUTH_DROP * s / SIZE, 0);
+
+                if (t < CHARGE) { // charging: light pulled into the mouth; they throw their arms up
+                    if (t > POP) {
+                        for (int i = 0; i < 3; i++) {
+                            Vector off = new Vector(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().multiply(1.6);
+                            w.spawnParticle(Particle.END_ROD, mouth.clone().add(off), 0, -off.getX(), -off.getY(), -off.getZ(), 0.12);
+                        }
+                        w.spawnParticle(Particle.DUST, mouth, 2, 0.25, 0.25, 0.25, 0, glow);
+                    }
                     if (body.isValid()) {
-                        Location b = feet.clone().add(ThreadLocalRandom.current().nextGaussian() * 0.04, 0, ThreadLocalRandom.current().nextGaussian() * 0.04);
+                        double k = Math.max(0, (t - 18) / (double) (CHARGE - 18));
+                        // arms come up to straight out in front, shielding (the arm bones are built for that pose)
+                        body.setRightArmPose(new EulerAngle(Math.toRadians(-20 - 70 * k), 0, Math.toRadians(10 - 10 * k)));
+                        body.setLeftArmPose(new EulerAngle(Math.toRadians(-20 - 70 * k), 0, Math.toRadians(-10 + 10 * k)));
+                    }
+                    return true;
+                }
+                int u = t - CHARGE;
+                if (u == 0) { // IMMA FIRIN: the lazor from the mouth straight through them and on past
+                    Location from = mouth.clone().add(toThem.clone().multiply(0.4));
+                    double len = DIST + 3;
+                    for (double d = 0.8; d < len; d += 1.6) beam.add(aimed(from.clone().add(toThem.clone().multiply(d)), laser, toThem, 1.4f));
+                    KillFx.sound(feet, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 0.7f);
+                    KillFx.sound(feet, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.2f, 1.2f);
+                    w.spawnParticle(Particle.FLASH, mouth, 1, 0, 0, 0, 0, Color.WHITE);
+                    // the stand itself goes invisible: as each armour piece burns away, the bones under it show
+                    if (body.isValid()) body.setInvisible(true);
+                }
+                if (u < BURN) { // they disintegrate in the beam: boots, legs, chest, head
+                    w.spawnParticle(Particle.END_ROD, feet.clone().add(0, 1, 0), 5, 0.4, 0.8, 0.4, 0.12);
+                    w.spawnParticle(Particle.WHITE_ASH, feet.clone().add(0, 1, 0), 8, 0.4, 0.9, 0.4, 0.05);
+                    if (u % 6 == 0) KillFx.sound(feet, Sound.BLOCK_BEACON_AMBIENT, 1.4f, 2.0f);
+                    if (body.isValid()) {
+                        Location b = feet.clone().add(r.nextGaussian() * 0.04, 0, r.nextGaussian() * 0.04);
                         b.setYaw(feet.getYaw());
-                        body.setGravity(false);
                         body.teleport(b);
                         EntityEquipment eq = body.getEquipment();
                         if (eq != null) {
-                            if (t == 8) burn(eq, EquipmentSlot.FEET, feet.clone().add(0, 0.2, 0));
-                            if (t == 14) burn(eq, EquipmentSlot.LEGS, feet.clone().add(0, 0.7, 0));
-                            if (t == 20) burn(eq, EquipmentSlot.CHEST, feet.clone().add(0, 1.2, 0));
-                            if (t == 26) burn(eq, EquipmentSlot.HEAD, feet.clone().add(0, 1.8, 0));
+                            if (u == 4) { burn(eq, EquipmentSlot.FEET, feet.clone().add(0, 0.2, 0)); bones.addAll(ShiverMeBonesKillEffect.standing(feet, feet.getYaw(), true, 7, 9)); }
+                            if (u == 8) { burn(eq, EquipmentSlot.LEGS, feet.clone().add(0, 0.7, 0)); bones.addAll(ShiverMeBonesKillEffect.standing(feet, feet.getYaw(), true, 6, 8)); }
+                            if (u == 12) { burn(eq, EquipmentSlot.CHEST, feet.clone().add(0, 1.2, 0)); bones.addAll(ShiverMeBonesKillEffect.standing(feet, feet.getYaw(), true, 0, 1, 2, 4, 5)); }
+                            if (u == 16) { burn(eq, EquipmentSlot.HEAD, feet.clone().add(0, 1.8, 0)); bones.addAll(ShiverMeBonesKillEffect.standing(feet, feet.getYaw(), true, 3)); }
                         }
-                        if (t == 28) {
+                        if (u == 18) {
                             w.spawnParticle(Particle.WHITE_ASH, feet.clone().add(0, 1, 0), 120, 0.4, 0.9, 0.4, 0.1);
                             w.spawnParticle(Particle.LARGE_SMOKE, feet.clone().add(0, 1, 0), 20, 0.3, 0.8, 0.3, 0.05);
                             body.remove();
@@ -890,19 +944,24 @@ final class RosterKillEffects {
                     }
                     return true;
                 }
-                // The beam lifts back up into the sky.
-                int out = t - BEAM;
-                for (ItemDisplay d : beam) {
-                    if (d.isValid() && d.getLocation().getY() - feet.getY() < out * 9) d.remove();
+                if (u == BURN) { // the lazor cuts out, the skeleton crumbles to ash, the face shrinks away with a pop
+                    beam.forEach(ItemDisplay::remove);
+                    bones.forEach(Display::remove);
+                    w.spawnParticle(Particle.WHITE_ASH, feet.clone().add(0, 0.9, 0), 90, 0.3, 0.7, 0.3, 0.06);
+                    w.spawnParticle(Particle.BLOCK, feet.clone().add(0, 0.9, 0), 40, 0.25, 0.6, 0.25, 0, Material.BONE_BLOCK.createBlockData());
+                    KillFx.sound(feet, Sound.ENTITY_SKELETON_DEATH, 1.2f, 0.8f);
+                    KillFx.sound(centre, Sound.ENTITY_CHICKEN_EGG, 1.6f, 0.6f);
                 }
-                if (out >= 5) {
-                    cleanup.run();
+                if (t >= end + GONE) {
+                    for (ItemDisplay l : layers) l.remove();
+                    bones.forEach(Display::remove);
+                    if (body.isValid()) body.remove();
+                    w.spawnParticle(Particle.POOF, centre, 12, 0.5, 0.5, 0.5, 0.02);
                     return false;
                 }
                 return true;
             }, cleanup);
         }
-
         private static void burn(EntityEquipment eq, EquipmentSlot slot, Location at) {
             eq.setItem(slot, null);
             at.getWorld().spawnParticle(Particle.WHITE_ASH, at, 40, 0.3, 0.2, 0.3, 0.05);

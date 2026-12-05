@@ -23,6 +23,18 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class SkinShards {
     public static final int COMBINE_COST = 2;
+    /** Broken Shards: this many forge one Random Rare Skin Shard. */
+    public static final int BROKEN_PER_RARE = 10;
+    /** What an old normal shard is worth in Broken Shards (2 normal made 1 rare, so half a rare's worth). */
+    public static final int BROKEN_PER_NORMAL = BROKEN_PER_RARE / COMBINE_COST;
+
+    /** Forges {@link #BROKEN_PER_RARE} Broken Shards into one Random Rare Skin Shard, and saves. */
+    public static boolean forgeBroken(Player player) {
+        PlayerStats stats = PlayerStatsManager.getStats(player);
+        if (!stats.forgeBrokenShards(BROKEN_PER_RARE, Rarity.RARE, 1)) return false;
+        PlayerStatsManager.saveStats(stats);
+        return true;
+    }
 
     public record PoolEntry(String heroId, HeroSkin skin) {}
 

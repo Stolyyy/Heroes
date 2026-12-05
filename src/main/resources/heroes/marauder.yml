@@ -155,6 +155,56 @@ skins:
       legs: 34,34,34
       boots: 34,34,34
 
+  jedi: # Luke Skywalker - light-side Jedi (head + green saber from the Smash Heroes Assets pack)
+    rarity: legendary # new skin system: normal | rare | legendary (default/masterskin/hidden skins have none)
+    armor:
+      chest: 34,34,34 # black, same as Marauder - it's Luke
+      legs: 34,34,34
+      boots: 34,34,34
+    ability_visuals:
+      passive_drop: # Saber Throw throws the green saber (a skin override replaces the whole visuals section)
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: jedi
+
+  maul:
+    name: "Darth Mall"
+    rarity: legendary
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
+  opress:
+    name: "Savvy Opress"
+    rarity: rare
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
+  sion:
+    name: "Darth Scion"
+    rarity: legendary
+    armor:
+      chest: 200,198,200
+      legs: 25,25,25
+      boots: 25,25,25
+  nihlus:
+    name: "Darth Nihilist"
+    rarity: legendary
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 25,25,25
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

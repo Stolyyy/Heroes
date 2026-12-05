@@ -54,6 +54,7 @@ final class KillFx {
         e.setPersistent(false);
         DisplayTags.tag(e, TAG);
         DisplayTags.tag(e, DisplayTags.VFX_DISPLAY);
+        if (spawned != null) spawned.add(e);
     }
 
     static boolean isWorldLoaded(@Nullable World world) {
@@ -148,6 +149,26 @@ final class KillFx {
 
     /** While a preview plays: the gear the body wears instead of the victim's (helmet, chest, legs, boots, hands). */
     static ItemStack[] previewGear;
+
+    /** While an effect starts: whose effect it is (the killer, or the player previewing it), or null. */
+    static Player owner;
+
+    /**
+     * While an effect starts: every entity it has tagged so far, or null outside an effect. {@link #loop} keeps the
+     * list for its ticks (as it does {@link #owner}) and removes what is left in it when the effect is aborted, so an
+     * effect without its own abort cleanup still leaves nothing behind.
+     */
+    static List<Entity> spawned;
+
+    /** The owner's equipped skin id for {@code hero} (so hero effects use their skin's models), else "default". */
+    static String ownerSkin(String hero) {
+        if (owner == null) return "default";
+        var skin = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveEffectiveSkin(owner, hero);
+        return skin == null ? "default" : skin.getId();
+    }
+
+    /** While a preview plays: the hero (config key) whose gear the body wears, or null. */
+    static String previewHero;
 
     /** Puts the victim's look (or the preview hero's) onto {@code as}: head, armor, held items. */
     static void dress(LivingEntity as, LivingEntity victim) {
@@ -411,26 +432,36 @@ final class KillFx {
     /**
      * Runs {@code step} every tick (age 1, 2, 3...) while {@code world} stays loaded, until it returns false.
      * If {@code world} unloads or {@code step} throws, {@code onAbort} cleans up spawned entities and the failure is
-     * reported through {@link ErrorReporter}.
+     * reported through {@link ErrorReporter}. The {@link #owner} at the time of the call is restored for every tick,
+     * so skin lookups made mid-animation still find the killer's equipped skin.
      */
     static void loop(World world, IntPredicate step, Runnable onAbort) {
+        Player who = owner;
+        List<Entity> mine = spawned;
         new BukkitRunnable() {
             int age;
 
             @Override
             public void run() {
                 if (!isWorldLoaded(world)) {
-                    abort(onAbort);
+                    abort(onAbort, mine);
                     cancel();
                     return;
                 }
                 boolean keep;
+                Player prev = owner;
+                List<Entity> prevSpawned = spawned;
+                owner = who;
+                spawned = mine;
                 try {
                     keep = step.test(++age);
                 } catch (RuntimeException e) {
                     ErrorReporter.report("Kill effect tick failed", e);
-                    abort(onAbort);
+                    abort(onAbort, mine);
                     keep = false;
+                } finally {
+                    owner = prev;
+                    spawned = prevSpawned;
                 }
                 if (!keep) cancel();
             }
@@ -442,9 +473,14 @@ final class KillFx {
         loop(world, step, () -> {});
     }
 
-    private static void abort(Runnable onAbort) {
+    private static void abort(Runnable onAbort, @Nullable List<Entity> spawned) {
         try {
             onAbort.run();
+            if (spawned != null) {
+                for (Entity e : spawned) {
+                    if (e.isValid()) e.remove();
+                }
+            }
         } catch (RuntimeException e) {
             ErrorReporter.report("Kill effect cleanup failed", e);
         }

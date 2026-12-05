@@ -36,9 +36,14 @@ import java.util.concurrent.ThreadLocalRandom;
  * them, and taking the head item off leaves it truly headless.
  */
 final class ShieldGuillotineKillEffect extends AbstractKillEffect {
-    private static final ItemStack SHIELD = ItemBuilder.from(Material.STONE).modelData("sgt", "shield", "default").build();
+    /** The killer's (or previewer's) equipped Sgt skin's shield - the one they throw. */
+    private static ItemStack shield(String skin) {
+        return ItemBuilder.from(Material.STONE).modelData("sgt", "shield", skin).build();
+    }
     /** The shield model is a flat disc, 12px across, lying in the XZ plane at y 0..2 - its centre is (8, 1, 8). */
     private static final float SCALE = 2.2f;
+    /** The default shield model's head display scale. */
+    private static final float HEAD_SCALE = 3f;
     private static final float RADIUS = 6f / 16f * SCALE;
     /** The topple starts at FALL_START; the crawl pose takes ~11 ticks to go flat, landing at FALL_OVER. */
     private static final int FALL_START = 6, FALL_OVER = FALL_START + 11, SHADOW = 14, DROP = 12, QUIVER = 14, LINGER = 26;
@@ -73,10 +78,11 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
             body.setPose(Pose.SWIMMING, true);
             KillFx.sound(at, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.7f);
         }
-        KillFx.afterLanding(body, at, velocity, 60, b -> execute(b, airborne));
+        ItemStack shieldItem = shield(KillFx.ownerSkin("sgt")); // read now: the owner is only set during play()
+        KillFx.afterLanding(body, at, velocity, 60, b -> execute(b, airborne, shieldItem));
     }
 
-    private void execute(Mannequin body, boolean alreadyProne) {
+    private void execute(Mannequin body, boolean alreadyProne, ItemStack shieldItem) {
         World w = body.getWorld();
         Location feet = body.getLocation();
         Vector fwd = feet.getDirection().setY(0);
@@ -134,7 +140,7 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
                 double y = DROP_HEIGHT * (1 - t * t);
                 Location c = neck.clone().add(0, RADIUS * 0.55 + y, 0);
                 Quaternionf spin = new Quaternionf(upright).rotateY((float) (age * 0.8));
-                if (shield[0] == null) shield[0] = spawnShield(c, spin);
+                if (shield[0] == null) shield[0] = spawnShield(c, spin, shieldItem);
                 else move(shield[0], c, spin, 1);
                 w.spawnParticle(Particle.CRIT, c, 2, 0.2, 0.2, 0.2, 0.02);
                 if (age == hit) chop(body, neck, ground, f);
@@ -157,11 +163,11 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
         }, cleanup);
     }
 
-    private static ItemDisplay spawnShield(Location centre, Quaternionf rot) {
+    private static ItemDisplay spawnShield(Location centre, Quaternionf rot, ItemStack item) {
         return centre.getWorld().spawn(AbstractDisplayBuilder.canonical(centre), ItemDisplay.class, d -> {
             KillFx.tag(d);
-            d.setItemStack(SHIELD);
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setItemStack(item);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD); // as thrown: every skin's shield lines up there
             d.setTeleportDuration(1);
             d.setBrightness(new Display.Brightness(13, 15));
             d.setTransformation(at(rot));
@@ -176,11 +182,13 @@ final class ShieldGuillotineKillEffect extends AbstractKillEffect {
         d.setTransformation(at(rot));
     }
 
-    /** The disc's centre on the display's spot. Model centre (8,1,8) sits 7px below the (8,8,8) the display draws at. */
+    /**
+     * The shield in HEAD mode, the way Sgt throws it: each skin's model has its own head display that lays its shield
+     * flat and centred like the default one's (default: scale 3, lifted 21px, which puts the disc's centre right on
+     * the display's spot). So no offset is needed, and dividing by that 3 keeps the default shield at SCALE.
+     */
     private static Transformation at(Quaternionf rot) {
-        Vector3f centre = new Vector3f(0, -7f / 16f * SCALE, 0);
-        Vector3f t = new Quaternionf(rot).transform(centre).negate();
-        return new Transformation(t, new Quaternionf(rot), new Vector3f(SCALE), new Quaternionf());
+        return new Transformation(new Vector3f(), new Quaternionf(rot), new Vector3f(SCALE / HEAD_SCALE), new Quaternionf());
     }
 
     /** CLANG - the head's off. */

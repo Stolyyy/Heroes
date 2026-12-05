@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * {@code /shards} — opens {@link ShardsGUI}, plus admin subcommands behind
- * {@value #ADMIN_PERMISSION}: {@code /shards give <player> <random|hero|skin> <normal|rare|legendary> [amount]}
+ * {@value #ADMIN_PERMISSION}: {@code /shards give <player> <random|hero|skin> <rare|legendary> [amount]}, {@code /shards give <player> broken [amount]}
  * and {@code /shards check <player>}.
  */
 public class ShardsCommand extends HeroesCommand {
@@ -79,17 +79,21 @@ public class ShardsCommand extends HeroesCommand {
         PlayerStats stats = target.stats();
         sender.sendMessage(GameConfigManager.getMessage("shards.check-header", Map.of(
                 "player", target.name(),
-                "pity", String.valueOf(stats.getShardPity()))));
+                "pity", String.valueOf(stats.getShardPity()),
+                "broken", String.valueOf(stats.getBrokenShards()))));
         for (ShardKind kind : ShardKind.values()) {
             sender.sendMessage(GameConfigManager.getMessage("shards.check-line", Map.of(
                     "kind", kind.displayName(),
-                    "normal", String.valueOf(stats.getShardCount(kind, Rarity.NORMAL)),
                     "rare", String.valueOf(stats.getShardCount(kind, Rarity.RARE)),
                     "legendary", String.valueOf(stats.getShardCount(kind, Rarity.LEGENDARY)))));
         }
     }
 
     private void executeGive(CommandSender sender, String[] args) {
+        if (args.length >= 3 && args[2].equalsIgnoreCase("broken")) {
+            giveBroken(sender, args);
+            return;
+        }
         if (args.length != 4 && args.length != 5) {
             sender.sendMessage(GameConfigManager.getMessage("shards.admin-usage"));
             return;
@@ -143,6 +147,38 @@ public class ShardsCommand extends HeroesCommand {
         }
     }
 
+    /** {@code /shards give <player> broken [amount]} */
+    private void giveBroken(CommandSender sender, String[] args) {
+        if (args.length > 4) {
+            sender.sendMessage(GameConfigManager.getMessage("shards.admin-usage"));
+            return;
+        }
+        ResolvedPlayer target = resolvePlayer(args[1]);
+        if (target == null) {
+            sender.sendMessage(GameConfigManager.getMessage("shards.player-not-found", Map.of("player", args[1])));
+            return;
+        }
+        int amount = 1;
+        if (args.length == 4) {
+            try {
+                amount = Integer.parseInt(args[3]);
+            } catch (NumberFormatException e) {
+                amount = -1;
+            }
+            if (amount <= 0) {
+                sender.sendMessage(GameConfigManager.getMessage("shards.invalid-amount", Map.of("amount", args[3])));
+                return;
+            }
+        }
+        target.stats().addBrokenShards(amount);
+        PlayerStatsManager.saveStats(target.stats());
+        Map<String, String> vars = Map.of("player", target.name(), "amount", String.valueOf(amount));
+        sender.sendMessage(GameConfigManager.getMessage("shards.broken-given", vars));
+        if (target.online() != null && target.online() != sender) {
+            target.online().sendMessage(GameConfigManager.getMessage("shards.broken-given-notify", vars));
+        }
+    }
+
     private record ResolvedPlayer(Player online, PlayerStats stats, String name) {}
 
     private static ResolvedPlayer resolvePlayer(String arg) {
@@ -171,8 +207,10 @@ public class ShardsCommand extends HeroesCommand {
         if (sub.equals("give")) {
             return switch (args.length) {
                 case 2 -> TabComplete.onlinePlayers(args[1]);
-                case 3 -> TabComplete.startsWith(List.of("random", "hero", "skin"), args[2]);
-                case 4 -> TabComplete.startsWith(List.of("normal", "rare", "legendary"), args[3]);
+                case 3 -> TabComplete.startsWith(List.of("random", "hero", "skin", "broken"), args[2]);
+                case 4 -> args[2].equalsIgnoreCase("broken")
+                        ? TabComplete.startsWith(List.of("1", "10", "50"), args[3])
+                        : TabComplete.startsWith(List.of("rare", "legendary"), args[3]);
                 case 5 -> TabComplete.startsWith(List.of("1", "3", "5"), args[4]);
                 default -> Collections.emptyList();
             };

@@ -22,13 +22,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Shard combine workbench: one row per rarity (Normal / Rare / Legendary). Legendary intentionally
- * has no rarity-upgrade button.
+ * Shard combine workbench: the top row forges Broken Shards into a Rare Skin Shard, then one row per rarity
+ * (Rare / Legendary). Legendary intentionally has no rarity-upgrade button.
  */
 public class ShardCombineGUI extends GUI {
     private record SlotAction(CombineRecipe recipe, Rarity rarity) {}
 
     private static final int SLOT_BACK = 35;
+    private static final int SLOT_FORGE = 4;
 
     private final @Nullable GUI returnTo;
     private final Map<Integer, SlotAction> actions = new HashMap<>();
@@ -44,10 +45,20 @@ public class ShardCombineGUI extends GUI {
         actions.clear();
         PlayerStats stats = PlayerStatsManager.getStats(player);
 
-        // Row 0: Normal
-        putCombine(1, stats, CombineRecipe.UPGRADE_RARITY, Rarity.NORMAL, Material.PRISMARINE_SHARD);
-        putCombine(4, stats, CombineRecipe.TO_HERO_SELECT, Rarity.NORMAL, Material.IRON_INGOT);
-        putCombine(7, stats, CombineRecipe.TO_SKIN_SELECT, Rarity.NORMAL, Material.PAPER);
+        // Row 0: Broken Shards -> Rare Skin Shard
+        int broken = stats.getBrokenShards();
+        boolean canForge = broken >= SkinShards.BROKEN_PER_RARE;
+        List<Component> forgeLore = new ArrayList<>();
+        forgeLore.add(GuiText.component("gui.shards.combine-cost-lore-n", "n", SkinShards.BROKEN_PER_RARE, "input", GuiText.raw("gui.shards.broken-input")));
+        forgeLore.add(GuiText.component("gui.shards.combine-result-lore", "output", describe(Rarity.RARE, me.stolyy.heroes.progression.ShardKind.RANDOM.displayName())));
+        forgeLore.add(GuiText.component("gui.shards.combine-have-lore", "have", broken));
+        forgeLore.add(Component.empty());
+        forgeLore.add(GuiText.component(canForge ? "gui.shards.combine-click-lore" : "gui.shards.broken-need-more-lore",
+                "need", SkinShards.BROKEN_PER_RARE));
+        inventoryItems.put(SLOT_FORGE, ItemBuilder.from(canForge ? Material.ECHO_SHARD : Material.GRAY_DYE)
+                .name(GuiText.component("gui.shards.broken-forge-name"))
+                .lore(forgeLore)
+                .build());
 
         // Row 1: Rare
         putCombine(10, stats, CombineRecipe.UPGRADE_RARITY, Rarity.RARE, Material.AMETHYST_SHARD);
@@ -101,6 +112,20 @@ public class ShardCombineGUI extends GUI {
     @Override
     public void handleClick(InventoryClickEvent event) {
         int slot = event.getSlot();
+        if (slot == SLOT_FORGE) {
+            if (SkinShards.forgeBroken(player)) {
+                playConfirm();
+                player.sendMessage(GameConfigManager.getMessage("shards.broken-forged",
+                        Map.of("need", String.valueOf(SkinShards.BROKEN_PER_RARE))));
+            } else {
+                playError();
+                player.sendMessage(GameConfigManager.getMessage("shards.broken-not-enough",
+                        Map.of("need", String.valueOf(SkinShards.BROKEN_PER_RARE))));
+            }
+            populate();
+            update();
+            return;
+        }
         if (slot == SLOT_BACK) {
             if (returnTo != null) GUIManager.open(player, returnTo);
             else GUIManager.close(player);

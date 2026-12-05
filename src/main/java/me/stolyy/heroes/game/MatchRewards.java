@@ -92,6 +92,7 @@ final class MatchRewards {
 
         sendPersonalStats();
         sendXpSummaries();
+        giveBrokenShards();
         rollShardDrops();
 
         if (game.gameMode().hasElo() && winningTeam != null) {
@@ -100,6 +101,30 @@ final class MatchRewards {
 
         for (UUID uuid : game.originalTeamMap().keySet()) {
             PlayerStatsManager.saveStats(uuid);
+        }
+    }
+
+    /**
+     * Everyone who played the game to the end gets Broken Shards (progression.yml shards.broken-per-game; 10 forge
+     * a Rare Skin Shard) - a guaranteed something every match. Bots, spectators and leavers get none.
+     */
+    private void giveBrokenShards() {
+        int amount = ProgressionConfig.getBrokenShardsPerGame();
+        if (amount <= 0) return;
+        for (Map.Entry<UUID, TeamColor> entry : game.originalTeamMap().entrySet()) {
+            if (entry.getValue() == TeamColor.SPECTATOR) continue;
+            UUID uuid = entry.getKey();
+            if (game.isBotParticipant(uuid)) continue;
+            GamePlayer gamePlayer = game.getGamePlayer(uuid);
+            if (gamePlayer == null || gamePlayer.leftGame()) continue;
+            Player p = Bukkit.getPlayer(uuid);
+            if (p == null || !Interactions.isRealPlayer(p)) continue;
+
+            PlayerStats stats = PlayerStatsManager.getStats(p);
+            stats.addBrokenShards(amount);
+            int have = stats.getBrokenShards(), need = SkinShards.BROKEN_PER_RARE;
+            p.sendMessage(GameConfigManager.getMessage(have >= need ? "shards.broken-earned-ready" : "shards.broken-earned",
+                    Map.of("amount", String.valueOf(amount), "have", String.valueOf(have), "need", String.valueOf(need))));
         }
     }
 

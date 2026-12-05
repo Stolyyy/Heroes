@@ -184,6 +184,21 @@ skins:
       chest: 90,30,30 # FILL — armor colors
       legs: 60,20,20  # FILL
       boots: 90,30,30 # FILL
+  sully:
+    name: "Sulky"
+    rarity: rare
+    armor:
+      chest:
+        equipment: "minecraft:mrmonster_sully"
+      legs:
+        equipment: "minecraft:mrmonster_sully"
+      boots:
+        equipment: "minecraft:mrmonster_sully"
+  masterskin: # Mike (wazokkihead / wazokkifist), unlocked by hero level like every masterskin
+    armor:
+      chest: 136,178,53
+      legs: 86,122,33
+      boots: 136,178,53
 
 # Bot config — placeholder (MrMonster is in bots.yml disabled_heroes while in playtest)
 bot:

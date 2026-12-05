@@ -161,6 +161,35 @@ skins:
       legs: 120,120,130
       boots: 60,90,160
 
+  peasant:
+    name: "Peasant"
+    rarity: rare
+    armor:
+      chest: 168,139,138
+      legs: 58,29,28
+      boots: 58,29,28
+  bucks:
+    name: "Bucks"
+    rarity: rare
+    armor:
+      chest: 67,55,46
+      legs: 50,41,34
+      boots: 34,28,23
+  sergeant_america:
+    name: "Sergeant America"
+    rarity: legendary
+    armor:
+      chest: 0,95,204
+      legs: 219,21,21
+      boots: 219,21,21
+  multitasker:
+    name: "Multitasker"
+    rarity: legendary
+    armor:
+      chest: 255,255,255
+      legs: 25,25,25
+      boots: 245,245,245
+
 # Bot config (B28.4) — placeholder values; tune for feel. Parry is reactive — bots won't
 # parry well without a custom per-hero AI hook (stretch goal, see B28.7 note).
 bot:

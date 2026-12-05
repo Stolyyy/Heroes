@@ -188,6 +188,50 @@ skins:
       chest: 34,34,68
       legs: 34,34,68
       boots: 34,34,68
+  voidknight:
+    name: "Void Knight"
+    rarity: legendary
+    armor:
+      chest: 18,16,25
+      legs: 9,8,13
+      boots: 18,16,25
+    ability_visuals: # the void: every soul effect is black ink and shade
+      secondary:
+        forms:
+          up:
+            visuals:
+              cone_visual:
+                particles:
+                - particle: DUST
+                  color: "#09080D"
+                  speed: 1.0
+                - particle: DUST
+                  color: "#332D48"
+                  speed: 1.0
+                - particle: SQUID_INK
+                  speed: 1.0
+                - particle: LARGE_SMOKE
+                  speed: 1.0
+          down:
+            shockwave:
+              visuals:
+                wave_visual:
+                  particles:
+                  - particle: DUST
+                    color: "#09080D"
+                    spread: 1.0
+                    speed: 1.0
+                  - particle: DUST
+                    color: "#332D48"
+                    spread: 1.0
+                    speed: 1.0
+                  - particle: SQUID_INK
+                    spread: 1.0
+                    speed: 1.0
+      smash:
+        visuals:
+          aura_visual:
+            particle: SQUID_INK
 
 charms:
   notches: 9

@@ -18,9 +18,10 @@ import java.util.Map;
 /**
  * Kill effect picker ({@code /killeffect}). Hero effects appear first (grouped by hero), followed by general effects.
  * Left-click equips an unlocked effect (or unequips if already active); right-click previews it in front of you.
+ * The Auto button equips {@link KillEffects#AUTO}.
  */
 public class KillEffectGUI extends GUI {
-    private static final int SIZE = 54, PER_PAGE = 45, SLOT_PREV = 45, SLOT_NONE = 48, SLOT_CLOSE = 49, SLOT_INFO = 50, SLOT_NEXT = 53;
+    private static final int SIZE = 54, PER_PAGE = 45, SLOT_PREV = 45, SLOT_AUTO = 47, SLOT_NONE = 48, SLOT_CLOSE = 49, SLOT_INFO = 50, SLOT_NEXT = 53;
 
     /**
      * Per effect: the icon, and whether it is listed with the hero effects. Its text lives in messages.yml under
@@ -32,11 +33,11 @@ public class KillEffectGUI extends GUI {
 
     static {
         // hero effects
-        info("freeze", Material.BLUE_ICE, true);
+        info("shatteredice", Material.BLUE_ICE, true);
         info("missile", Material.FIREWORK_ROCKET, true);
         info("webbed", Material.COBWEB, true);
         info("fragout", Material.TNT, true);
-        info("swallowed", Material.ENDER_EYE, true);
+        info("outofthinair", Material.NETHERITE_SWORD, true);
         info("vaporized", Material.END_ROD, true);
         info("kon", Material.FOX_SPAWN_EGG, true);
         info("scoped", Material.SPYGLASS, true);
@@ -47,35 +48,32 @@ public class KillEffectGUI extends GUI {
         info("sabertoss", Material.REDSTONE_TORCH, true);
         info("monsterdoor", Material.OAK_DOOR, true);
         info("immafirin", Material.BEACON, true);
-        info("markofdeath", Material.WITHER_ROSE, true);
         info("pincushion", Material.ARROW, true);
         info("soulburst", Material.BLACK_DYE, true);
         info("partysover", Material.CAKE, true);
-        info("comicpanel", Material.PAPER, true);
+        info("comicpanel", Material.PAINTING, true);
         info("timedisplacement", Material.LIGHT_BLUE_STAINED_GLASS, true);
-        info("ashestoashes", Material.LAVA_BUCKET, true);
         info("sentry", Material.DISPENSER, true);
         info("kraken", Material.INK_SAC, true);
-        info("tentaclegrasp", Material.NAUTILUS_SHELL, true);
         info("dogpile", Material.WOLF_SPAWN_EGG, true);
+        info("ashestoashes", Material.LAVA_BUCKET, true);
+        info("tentaclegrasp", Material.NAUTILUS_SHELL, true);
         // general
+        info("tradingcard", Material.FILLED_MAP, false);
+        info("popupbook", Material.BOOK, false);
+        info("curtaincall", Material.RED_BANNER, false);
+        info("wantedposter", Material.TARGET, false);
+        info("shenron", Material.DRAGON_HEAD, false);
         info("snap", Material.GUNPOWDER, false);
         info("unworthy", Material.MACE, false);
         info("starko", Material.NETHER_STAR, false);
-        info("anvil", Material.ANVIL, false);
         info("guillotine", Material.IRON_SWORD, false);
         info("bonepile", Material.BONE_BLOCK, false);
         info("blackhole", Material.ENDER_PEARL, false);
         info("abducted", Material.BEACON, false);
-        info("shrinkray", Material.SLIME_BALL, false);
         info("growpop", Material.PUFFERFISH, false);
-        info("shark", Material.PRISMARINE_SHARD, false);
-        info("wreckingball", Material.IRON_CHAIN, false);
         info("wanted", Material.DEAD_BUSH, false);
-        info("bubble", Material.HEART_OF_THE_SEA, false);
         info("freezeframe", Material.ITEM_FRAME, false);
-        info("soulrip", Material.SOUL_LANTERN, false);
-        info("headrocket", Material.FIREWORK_ROCKET, false);
         info("colorsplash", Material.MAGENTA_DYE, false);
         info("bubblybubble", Material.PRISMARINE_CRYSTALS, false);
         info("disintegration", Material.REDSTONE_LAMP, false);
@@ -88,10 +86,18 @@ public class KillEffectGUI extends GUI {
         info("constellation", Material.ENDER_EYE, false);
         info("fogenvelop", Material.WHITE_WOOL, false);
         info("jadecrystallize", Material.EMERALD_BLOCK, false);
-        info("northstarrecalls", Material.NETHER_STAR, false);
+        info("northstarrecalls", Material.SOUL_TORCH, false);
         info("prismaticlight", Material.AMETHYST_CLUSTER, false);
-        info("quillink", Material.FEATHER, false);
+        info("quillink", Material.WRITABLE_BOOK, false);
         info("fireworks", Material.FIREWORK_STAR, false);
+        info("shivermebones", Material.SKELETON_SKULL, false);
+        info("spiderverseportal", Material.CRYING_OBSIDIAN, false);
+        info("midnightlord", Material.BAT_SPAWN_EGG, false);
+        info("ascendant", Material.ELYTRA, false);
+        info("cultistritual", Material.CANDLE, false);
+        info("solarember", Material.MAGMA_BLOCK, false);
+        info("springbloom", Material.FLOWERING_AZALEA, false);
+        info("decimation", Material.WITHER_SKELETON_SKULL, false);
     }
 
     private static void info(String id, Material icon, boolean hero) {
@@ -163,6 +169,16 @@ public class KillEffectGUI extends GUI {
                 .build();
         if (equipped == null) highlightItem(none);
         inventoryItems.put(SLOT_NONE, none);
+        boolean auto = KillEffects.AUTO.equals(equipped);
+        List<Component> autoLore = new ArrayList<>(GuiText.lore("gui.kill-effects.auto-lore"));
+        autoLore.add(Component.empty());
+        autoLore.add(GuiText.component(auto ? "gui.kill-effects.equipped-lore" : "gui.kill-effects.auto-equip-lore"));
+        ItemStack autoItem = ItemBuilder.from(Material.COMPARATOR)
+                .name(GuiText.component(auto ? "gui.kill-effects.auto-name-equipped" : "gui.kill-effects.auto-name"))
+                .lore(autoLore)
+                .build();
+        if (auto) highlightItem(autoItem);
+        inventoryItems.put(SLOT_AUTO, autoItem);
         inventoryItems.put(SLOT_CLOSE, closeItem());
         if (page > 0) inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW)
                 .name(GuiText.component("gui.kill-effects.prev-page"))
@@ -173,7 +189,8 @@ public class KillEffectGUI extends GUI {
         KillEffects.KillEffect current = KillEffects.get(equipped);
         inventoryItems.put(SLOT_INFO, ItemBuilder.from(Material.BOOK)
                 .name(GuiText.component("gui.kill-effects.info-name", "effect",
-                        current != null ? current.displayName() : GuiText.raw("gui.kill-effects.info-none")))
+                        KillEffects.AUTO.equals(equipped) ? GuiText.raw("gui.kill-effects.auto-label")
+                                : current != null ? current.displayName() : GuiText.raw("gui.kill-effects.info-none")))
                 .lore(List.of(GuiText.component("gui.kill-effects.info-lore")))
                 .build());
         fillEmptySlots();
@@ -197,6 +214,14 @@ public class KillEffectGUI extends GUI {
         }
         if (slot == SLOT_CLOSE) {
             GUIManager.close(player);
+            return;
+        }
+        if (slot == SLOT_AUTO) {
+            boolean auto = KillEffects.AUTO.equals(KillEffects.selectedId(player));
+            KillEffects.select(player, auto ? null : KillEffects.AUTO);
+            if (auto) playClick();
+            else playConfirm();
+            refresh();
             return;
         }
         if (slot == SLOT_NONE) {

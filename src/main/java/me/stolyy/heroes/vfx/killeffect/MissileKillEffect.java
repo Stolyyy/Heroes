@@ -49,7 +49,7 @@ final class MissileKillEffect extends AbstractKillEffect {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         double a = r.nextDouble(0, Math.PI * 2);
         Location start = KillFx.chest(body).add(Math.cos(a) * 10, 22, Math.sin(a) * 10);
-        ItemStack missile = ItemBuilder.from(Material.STONE).modelData("tinman", "punch", "default").build();
+        ItemStack missile = ItemBuilder.from(Material.STONE).modelData("tinman", "punch", KillFx.ownerSkin("tinman")).build();
         Vector firstDir = KillFx.chest(body).toVector().subtract(start.toVector()).normalize();
         ItemDisplay rocket = world.spawn(AbstractDisplayBuilder.canonical(start), ItemDisplay.class, d -> {
             KillFx.tag(d);
@@ -100,6 +100,7 @@ final class MissileKillEffect extends AbstractKillEffect {
     private static void explode(ArmorStand body) {
         World world = body.getWorld();
         Location mid = KillFx.chest(body);
+        ModelKillEffects.craterBlast(mid, body.getLocation().getYaw());
         world.spawnParticle(Particle.EXPLOSION_EMITTER, mid, 1, 0, 0, 0, 0);
         world.spawnParticle(Particle.FLAME, mid, 40, 0.5, 0.5, 0.5, 0.15);
         world.spawnParticle(Particle.DUST, mid, 140, 1.0, 1.0, 1.0, 0, BLOOD);

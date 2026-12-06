@@ -8,34 +8,6 @@ stats:
 combat:
   jab_damage: 2.0
 
-energy:
-  starting_energy: 100
-  max_energy: 100
-  energy_per_tick: 0.75    # FILL — 15 energy/sec (~3.3s per 50-energy flight)
-  can_increase_energy: true
-
-mobility:
-  type: satoflight
-  max_jumps: 0
-  energy_cost: 50
-  duration: 1.0            # seconds per activation (2.0s during Four Eyes)
-  fly_speed: 0.1           # vanilla creative flight speed
-  loop_sound_interval: 10  # FILL
-  visuals:
-    start_sound:
-      sound: entity.breeze.jump
-      volume: 0.8
-      pitch: 1.3
-    end_sound:
-      sound: entity.breeze.land
-      volume: 0.5
-      pitch: 1.1
-    flight_visual:
-      type: PARTICLE
-      particle: CLOUD
-      count: 1
-      spread: 0.2
-
 abilities:
   primary:
     type: bloo
@@ -137,12 +109,11 @@ abilities:
   smash:
     type: foureyes
     name: Four Eyes
-    description: Empower newly cast orbs with larger size and wall-piercing, halve orb cooldowns, and double flight time.
+    description: Empower newly cast orbs with larger size and wall-piercing, and halve orb cooldowns.
     cooldown: 95.0        # FILL
     active_duration: 11.0
     orb_radius: 4.0
     orbs_pierce_walls: true
-    flight_duration: 2.0
     modifiers:
     - target: PRIMARY_COOLDOWN
       mult: 0.5

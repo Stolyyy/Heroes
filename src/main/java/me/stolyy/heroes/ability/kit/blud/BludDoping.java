@@ -35,8 +35,14 @@ public class BludDoping extends BaseAbility {
     private final int auraCountPerStack;
     private final double auraRadius;
 
+    // The action bar fades after about two seconds, so the stack readout is re-sent on this interval.
+    private static final int INDICATOR_INTERVAL_TICKS = 20;
+    // A gain, drop, max or empty message stays up this long before the readout takes the bar back.
+    private static final int TRANSIENT_HOLD_TICKS = 30;
+
     private int stacks = 0;
     private int auraTickCounter = 0;
+    private int indicatorTickCounter = 0;
 
     public BludDoping(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -63,7 +69,7 @@ public class BludDoping extends BaseAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (stacks >= maxStacks) {
-            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.blud-doping.max",
+            showTransient(hero, GameConfigManager.getMessage("ability.blud-doping.max",
                     Map.of("stacks", String.valueOf(stacks), "max", String.valueOf(maxStacks))));
             return false;
         }
@@ -74,7 +80,7 @@ public class BludDoping extends BaseAbility {
     public void perform(Hero hero) {
         setStacks(hero, stacks + 1);
         gainSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.blud-doping.gain",
+        showTransient(hero, GameConfigManager.getMessage("ability.blud-doping.gain",
                 Map.of("stacks", String.valueOf(stacks), "max", String.valueOf(maxStacks))));
     }
 
@@ -83,7 +89,7 @@ public class BludDoping extends BaseAbility {
             return false;
         }
         if (stacks <= 0) {
-            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.blud-doping.empty"));
+            showTransient(hero, GameConfigManager.getMessage("ability.blud-doping.empty"));
             return false;
         }
         return true;
@@ -93,8 +99,14 @@ public class BludDoping extends BaseAbility {
         cooldown.start();
         setStacks(hero, stacks - 1);
         dropSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.blud-doping.drop",
+        showTransient(hero, GameConfigManager.getMessage("ability.blud-doping.drop",
                 Map.of("stacks", String.valueOf(stacks), "max", String.valueOf(maxStacks))));
+    }
+
+    /** Shows a one-off message and keeps the standing readout off the action bar while it is read. */
+    private void showTransient(Hero hero, Component message) {
+        hero.getController().sendActionBar(message);
+        indicatorTickCounter = INDICATOR_INTERVAL_TICKS - TRANSIENT_HOLD_TICKS;
     }
 
     private void setStacks(Hero hero, int targetStacks) {
@@ -126,8 +138,13 @@ public class BludDoping extends BaseAbility {
 
     @Override
     protected void onTick(Hero hero) {
-        if (stacks <= 0 || auraIntervalTicks <= 0 || auraCountPerStack <= 0) return;
         if (hero.isRespawning() || hero.isEliminated()) return;
+        if (++indicatorTickCounter >= INDICATOR_INTERVAL_TICKS) {
+            indicatorTickCounter = 0;
+            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.blud-doping.indicator",
+                    Map.of("stacks", String.valueOf(stacks), "max", String.valueOf(maxStacks))));
+        }
+        if (stacks <= 0 || auraIntervalTicks <= 0 || auraCountPerStack <= 0) return;
         if (++auraTickCounter < auraIntervalTicks) return;
         auraTickCounter = 0;
 
@@ -162,15 +179,11 @@ public class BludDoping extends BaseAbility {
         }
     }
 
+    /** Stacks and their stat changes are kept across death and respawn; only a new match or losing the hero clears them. */
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         auraTickCounter = 0;
-        if (stacks != 0) {
-            stacks = 0;
-            clearModifiers(hero);
-            CosmeticManager.refreshPassiveCard(hero, this);
-        }
     }
 
     @Override

@@ -5,6 +5,8 @@ import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.ShardKind;
 import me.stolyy.heroes.progression.SkinShards;
+import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
@@ -124,8 +126,20 @@ public class ShardsGUI extends GUI {
         return item;
     }
 
+    /**
+     * Shards are opened, combined and forged only by a player who is free in the lobby. Returns true, after
+     * closing the menu and telling them, when {@code player} is in a game or in practice.
+     */
+    public static boolean refuseOutsideLobby(Player player) {
+        if (!GameManager.isPlayerInGame(player) && !PracticeManager.isPracticing(player)) return false;
+        player.closeInventory();
+        player.sendMessage(GameConfigManager.getMessage("shards.lobby-only"));
+        return true;
+    }
+
     @Override
     public void handleClick(InventoryClickEvent event) {
+        if (ShardsGUI.refuseOutsideLobby(player)) return;
         switch (event.getSlot()) {
             case SLOT_BROKEN -> forgeBroken();
             case SLOT_RANDOM_RARE -> consumeRandom(Rarity.RARE);

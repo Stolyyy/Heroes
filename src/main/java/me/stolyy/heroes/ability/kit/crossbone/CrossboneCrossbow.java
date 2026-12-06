@@ -25,9 +25,11 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
@@ -41,11 +43,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Crossbone's primary weapon ({@code type: barrage}): owns the vanilla {@link Material#CROSSBOW}
- * load/fire seam, authoritative {@link LoadedShot} state, hidden Quick Charge I/III swapping,
- * slot-9 dummy arrow gating, tracked vanilla arrows & fireworks, and Barrage's sequential stream.
+ * load/fire seam, authoritative {@link LoadedShot} state, hidden Quick Charge swapping,
+ * slot-9 dummy arrow gating, tracked vanilla arrows & fireworks (a shot's first projectile is the
+ * one vanilla fired, the rest are launched from the shooter), and Barrage's sequential stream.
  */
 public class CrossboneCrossbow extends BaseAbility {
     public interface ArrowHandler {
@@ -99,6 +103,9 @@ public class CrossboneCrossbow extends BaseAbility {
 
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
     private final Map<UUID, TrackedFirework> activeFireworks = new HashMap<>();
+
+    // Set only while handleShoot runs: vanilla's projectile for that event until a launch claims it.
+    private @Nullable Entity unclaimedVanillaShot;
 
     public CrossboneCrossbow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -222,24 +229,33 @@ public class CrossboneCrossbow extends BaseAbility {
         });
     }
 
+    /**
+     * Fires the loaded shot. Vanilla has already emptied the crossbow's charged projectiles, so the
+     * item and {@link #loadedShot} both end up empty. The shot's first launch takes the projectile
+     * vanilla created for this event; if nothing takes it (no shot loaded, outside the practice
+     * arena, or the crossbow still held the other item) the event is cancelled so it never spawns.
+     */
     public void handleShoot(Hero hero, EntityShootBowEvent event) {
-        event.setCancelled(true);
-
         LoadedShot shot = loadedShot;
         loadedShot = null;
         syncCrossbowItem(hero);
 
-        if (shot == null) return;
-        Controller controller = hero.getController();
-        if (controller == null) return;
-
-        Vector aim = controller.getEyeLocation().getDirection().normalize();
-        if (shot.source() != null) {
-            hero.triggerAbilityUse(shot.source());
-            shot.source().fireLoaded(hero, this, shot.shotCount(), aim);
-        } else {
-            hero.triggerAbilityUse(this);
-            startBarrage(hero, shot.shotCount());
+        unclaimedVanillaShot = event.getProjectile();
+        try {
+            if (shot == null) return;
+            Vector aim = hero.getController().getEyeLocation().getDirection().normalize();
+            if (shot.source() != null) {
+                hero.triggerAbilityUse(shot.source());
+                shot.source().fireLoaded(hero, this, shot.shotCount(), aim);
+            } else {
+                hero.triggerAbilityUse(this);
+                startBarrage(hero, shot.shotCount());
+            }
+        } finally {
+            if (unclaimedVanillaShot != null) {
+                unclaimedVanillaShot = null;
+                event.setCancelled(true);
+            }
         }
     }
 
@@ -261,7 +277,7 @@ public class CrossboneCrossbow extends BaseAbility {
                 : eye.getDirection().clone().normalize();
         fireSound.play(controller.getLocation(), controller);
 
-        launchTrackedArrow(hero, eye, dir, arrowSpeed, new ArrowHandler() {
+        launchTrackedArrow(hero, dir, arrowSpeed, new ArrowHandler() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow arrow) {
                 hitSound.play(victim.getEyeLocation(), h.getController());
@@ -281,22 +297,48 @@ public class CrossboneCrossbow extends BaseAbility {
         });
     }
 
-    public AbstractArrow launchTrackedArrow(Hero hero, Location origin, Vector direction, double speed, ArrowHandler handler) {
-        LivingEntity shooter = hero.getController().getEntity();
+    /**
+     * Launches an arrow from the shooter at {@code direction * speed}, with none of the shooter's own
+     * momentum, and tracks it for {@code handler}. Inside {@link #handleShoot} the first launch is the
+     * arrow vanilla fired; later ones (the rest of a Barrage stream) are launched the vanilla way.
+     */
+    public AbstractArrow launchTrackedArrow(Hero hero, Vector direction, double speed, ArrowHandler handler) {
         Vector velocity = direction.clone().normalize().multiply(speed);
-        Location spawnLoc = origin.clone().add(direction.clone().normalize().multiply(0.3));
-        Arrow arrow = origin.getWorld().spawn(spawnLoc, Arrow.class, spawned -> {
-            spawned.setShooter(shooter);
-            spawned.setVelocity(velocity);
-            spawned.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-            spawned.setCritical(false);
+        Arrow arrow = launch(hero, Arrow.class, a -> {
+            a.setVelocity(velocity);
+            a.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+            a.setCritical(false);
         });
         activeArrows.put(arrow.getUniqueId(), new TrackedArrow(arrow, handler));
         return arrow;
     }
 
-    public void trackFirework(Firework firework, FireworkHandler handler) {
-        activeFireworks.put(firework.getUniqueId(), new TrackedFirework(handler));
+    /**
+     * Firework counterpart of {@link #launchTrackedArrow}: {@code setup} configures the rocket before it
+     * enters the world, then its velocity is set to {@code direction * speed}.
+     */
+    public void launchTrackedFirework(Hero hero, Vector direction, double speed,
+                                      Consumer<Firework> setup, FireworkHandler handler) {
+        Vector velocity = direction.clone().normalize().multiply(speed);
+        Firework rocket = launch(hero, Firework.class, fw -> {
+            setup.accept(fw);
+            fw.setVelocity(velocity);
+        });
+        activeFireworks.put(rocket.getUniqueId(), new TrackedFirework(handler));
+    }
+
+    /**
+     * Claims the projectile vanilla created for the shoot event being handled when it is a {@code type},
+     * otherwise launches a new one from the shooter. {@code setup} runs before either enters the world.
+     */
+    private <T extends Projectile> T launch(Hero hero, Class<T> type, Consumer<? super T> setup) {
+        if (type.isInstance(unclaimedVanillaShot)) {
+            T projectile = type.cast(unclaimedVanillaShot);
+            unclaimedVanillaShot = null;
+            setup.accept(projectile);
+            return projectile;
+        }
+        return hero.getController().getEntity().launchProjectile(type, null, setup);
     }
 
     public boolean ownsArrow(UUID arrowId) {
@@ -348,7 +390,7 @@ public class CrossboneCrossbow extends BaseAbility {
         ItemStack slot0 = controller.getInventoryItem(CosmeticManager.SLOT_PRIMARY);
         if (slot0 != null && slot0.getType() == Material.CROSSBOW && slot0.getItemMeta() instanceof CrossbowMeta meta) {
             ArmedCrossbowShot armed = activeArmedShot(hero);
-            int targetQc = armed != null ? armed.quickChargeLevel() : defaultQuickCharge;
+            int targetQc = armed != null ? armed.quickChargeLevel(defaultQuickCharge) : defaultQuickCharge;
             int currentQc = meta.getEnchantLevel(Enchantment.QUICK_CHARGE);
             boolean dirty = false;
 

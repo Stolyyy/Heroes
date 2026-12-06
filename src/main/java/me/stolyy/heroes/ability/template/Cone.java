@@ -46,6 +46,10 @@ public class Cone extends BaseAbility {
     private int repeatTickCounter;
     private int loopSoundTickCounter;
     private final int replayDelayTicks;
+    // replay_at_cast: the one-shot replay is drawn where the cast was, not where the caster is now.
+    private final boolean replayAtCast;
+    private Location castOrigin;
+    private Vector castDirection;
     private final int repeatIntervalTicks;
     private final int loopSoundInterval;
 
@@ -65,6 +69,7 @@ public class Cone extends BaseAbility {
         this.hitIntervalMs = Configs.orTemplateInt(this.config, "hit_interval_ticks", "cone.hit_interval_ticks")
                 * Heroes.MS_PER_TICK;
         this.replayDelayTicks = Configs.orTemplateInt(this.config, "visuals.replay_delay_ticks", "cone.replay_delay_ticks");
+        this.replayAtCast = Configs.orTemplateBoolean(this.config, "visuals.replay_at_cast", "cone.replay_at_cast");
         this.repeatIntervalTicks = Configs.orTemplateInt(this.config, "visuals.repeat_interval_ticks", "cone.repeat_interval_ticks");
         this.loopSoundInterval = Configs.orTemplateInt(this.config, "visuals.loop_sound_interval", "cone.loop_sound_interval");
 
@@ -82,6 +87,8 @@ public class Cone extends BaseAbility {
     public void perform(Hero hero) {
         Location start = hero.getController().getEyeLocation();
         lingerDirection = start.getDirection();
+        castOrigin = start.clone();
+        castDirection = lingerDirection.clone();
         double effectiveRange = PracticeManager.clampPracticeRange(hero, start, lingerDirection, range);
         if (effectiveRange <= 0) return;
 
@@ -139,9 +146,14 @@ public class Cone extends BaseAbility {
                         }
                     }
                 }
-                // The replay may outlive the linger hitbox (see field comment) — it follows current aim.
+                // The replay may outlive the linger hitbox (see field comment). It is visual only and
+                // follows the current aim unless replay_at_cast pins it to the cast.
                 if (replayTicksLeft > 0 && --replayTicksLeft == 0) {
-                    displayVisuals(hero, eye, eye.getDirection());
+                    if (replayAtCast) {
+                        displayVisuals(hero, castOrigin.clone(), castDirection.clone());
+                    } else {
+                        displayVisuals(hero, eye, eye.getDirection());
+                    }
                 }
             }
         }

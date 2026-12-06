@@ -116,7 +116,7 @@ abilities:
     pull_start: 0.7                 # FILL - self reel speed at the start of a pull (walls and players)
     pull_accel_per_tick: 0.03       # FILL - added to the reel speed each tick the pull is held
     pull_max: 1.6                   # FILL - reel speed cap
-    pull_speed_target: 1.0          # FILL - how hard a hooked player is dragged to you
+    player_pull_ratio: 5.0          # FILL - Pokita : hooked player. They are dragged at your reel speed divided by this (5 = you are pulled five times as hard, 1 = you meet in the middle)
     max_pull_ticks: 100             # self-pull duration cap
     max_pull_ticks_target: 50       # FILL - shorter cap on dragging players (displacement is scary)
     drift_strength: 0.35        # FILL - A/D lateral steering strength during the pull

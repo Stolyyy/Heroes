@@ -111,6 +111,7 @@ public class ShardCombineGUI extends GUI {
 
     @Override
     public void handleClick(InventoryClickEvent event) {
+        if (ShardsGUI.refuseOutsideLobby(player)) return;
         int slot = event.getSlot();
         if (slot == SLOT_FORGE) {
             if (SkinShards.forgeBroken(player)) {

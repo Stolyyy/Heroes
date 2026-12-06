@@ -14,7 +14,6 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.util.Vector;
@@ -145,9 +144,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
         armed = false;
         resolveCooldown(hero);
 
-        Location eye = hero.getController().getEyeLocation();
-        LivingEntity shooter = hero.getController().getEntity();
         fireSound.play(hero.getController().getLocation(), hero.getController());
+        if (!PracticeManager.isWithinPracticeBounds(hero, hero.getController().getEyeLocation())) return;
 
         Vector forward = aim.clone().normalize();
         Vector right = forward.clone().crossProduct(WORLD_UP);
@@ -159,29 +157,27 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
         Vector upAxis = right.clone().crossProduct(forward).normalize();
 
         Map<UUID, Integer> volleyHitCounts = new HashMap<>();
-        int half = shotCount / 2;
-        for (int i = -half; i <= half; i++) {
+        // Centre rocket first: it is the one vanilla fired from the crossbow; the fan pairs are extra.
+        launchRocket(hero, weapon, forward, volleyHitCounts);
+        for (int i = 1; i <= shotCount / 2; i++) {
             double angleRad = Math.toRadians(i * spreadDeg);
-            Vector dir = i == 0 ? forward.clone() : forward.clone().rotateAroundAxis(upAxis, angleRad).normalize();
-            Location spawnLoc = eye.clone().add(dir.clone().multiply(0.5));
-            if (!PracticeManager.isWithinPracticeBounds(hero, spawnLoc)) continue;
-
-            Firework rocket = eye.getWorld().spawn(spawnLoc, Firework.class, fw -> {
-                fw.setShooter(shooter);
-                fw.setShotAtAngle(true);
-                fw.setTicksToDetonate(fuseTicks);
-                fw.setVelocity(dir.clone().multiply(speed));
-                FireworkMeta meta = fw.getFireworkMeta();
-                meta.addEffect(FireworkEffect.builder()
-                        .with(FireworkEffect.Type.BALL)
-                        .withColor(fireworkColors)
-                        .build());
-                meta.setPower(1);
-                fw.setFireworkMeta(meta);
-            });
-
-            weapon.trackFirework(rocket, (h, fw, loc) -> detonateRocket(h, loc, volleyHitCounts));
+            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, angleRad), volleyHitCounts);
+            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, -angleRad), volleyHitCounts);
         }
+    }
+
+    private void launchRocket(Hero hero, CrossboneCrossbow weapon, Vector dir, Map<UUID, Integer> volleyHitCounts) {
+        weapon.launchTrackedFirework(hero, dir, speed, fw -> {
+            FireworkMeta meta = fw.getFireworkMeta();
+            meta.addEffect(FireworkEffect.builder()
+                    .with(FireworkEffect.Type.BALL)
+                    .withColor(fireworkColors)
+                    .build());
+            meta.setPower(1);
+            fw.setFireworkMeta(meta);
+            // After the meta: setFireworkMeta re-rolls the fuse at random from the power.
+            fw.setTicksToDetonate(fuseTicks);
+        }, (h, fw, loc) -> detonateRocket(h, loc, volleyHitCounts));
     }
 
     private void detonateRocket(Hero hero, Location center, Map<UUID, Integer> volleyHitCounts) {

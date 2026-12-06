@@ -73,6 +73,8 @@ public class GreenHoodListener implements Listener {
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
         Vector aim = p.getEyeLocation().getDirection();
         Vector carried = arrow.getVelocity().subtract(aim.clone().multiply(force * VANILLA_BOW_SPEED));
+        // Vanilla adds the shooter's vertical speed while airborne; jumping or falling must not bend the shot.
+        carried.setY(0);
 
         bow.handleShoot(hero, event, aim, carried, charge, overchargeTicks, force);
     }

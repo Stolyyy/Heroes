@@ -21,7 +21,7 @@ public class ChainHook extends Projectile {
     private final double pullStart;
     private final double pullAccelPerTick;
     private final double pullMax;
-    private final double pullSpeedTarget;
+    private final double playerPullRatio;
     private final int maxPullTicks;
     private final int maxPullTicksTarget;
     private final int energyCostPerTick;
@@ -43,7 +43,10 @@ public class ChainHook extends Projectile {
         this.pullStart = Configs.requireDouble(this.config, "pull_start");
         this.pullAccelPerTick = Configs.requireDouble(this.config, "pull_accel_per_tick");
         this.pullMax = Configs.requireDouble(this.config, "pull_max");
-        this.pullSpeedTarget = Configs.requireDouble(this.config, "pull_speed_target");
+        this.playerPullRatio = Configs.requireDouble(this.config, "player_pull_ratio");
+        if (playerPullRatio <= 0) {
+            throw new IllegalStateException("ChainHook player_pull_ratio must be > 0, got " + playerPullRatio);
+        }
         this.maxPullTicks = Configs.requireInt(this.config, "max_pull_ticks");
         this.maxPullTicksTarget = Configs.requireInt(this.config, "max_pull_ticks_target");
         this.energyCostPerTick = Configs.requireInt(this.config, "energy_cost_per_tick");
@@ -132,7 +135,8 @@ public class ChainHook extends Projectile {
             Vector dir = anchor.toVector().subtract(hero.getController().getLocation().toVector()).normalize();
             Interactions.on(hero.getController().getEntity(), pullTarget)
                     .abilityName(getName())
-                    .knockback(pullSpeedTarget * Interactions.KB_DIVISOR)
+                    // Pokita : target. The hooked player is dragged at Pokita's own reel speed over the ratio.
+                    .knockback((pullSpeedSelf / playerPullRatio) * Interactions.KB_DIVISOR)
                     .direction(dir.multiply(-1))
                     .staticKnockback()
                     .processDirection(false)

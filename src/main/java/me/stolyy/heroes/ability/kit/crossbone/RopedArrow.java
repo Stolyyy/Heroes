@@ -138,10 +138,9 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     public void fireLoaded(Hero hero, CrossboneCrossbow weapon, int shotCount, Vector aim) {
         armed = false;
         inFlight = true;
-        Location eye = hero.getController().getEyeLocation();
         fireSound.play(hero.getController().getLocation(), hero.getController());
 
-        weapon.launchTrackedArrow(hero, eye, aim, speed, new CrossboneCrossbow.ArrowHandler() {
+        weapon.launchTrackedArrow(hero, aim, speed, new CrossboneCrossbow.ArrowHandler() {
             @Override
             public double maxRange() {
                 return maxRange;

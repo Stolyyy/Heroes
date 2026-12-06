@@ -10,14 +10,18 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /**
  * Airborne form of Mr. Monster's Faultline ({@code type: faultlinedunk}): a Donkey Kong
  * Forward-Air-style meteor dunk. Uses {@link BaseAbility}'s windup (form choice locked at press),
- * applies a brief aerial stall without restoring double jump, and launches airborne victims steeply
+ * applies a brief aerial stall without restoring double jump, drives Mr. Monster down at the dunk when
+ * there is a floor below him ({@code plunge_velocity}; over the void the stall stays, so the move never
+ * throws him to his death), and launches airborne victims steeply
  * downward ({@code kb_angle}) while launching grounded victims outward ({@code ground_kb_angle})
  * so standing targets are not driven straight into the floor.
  */
@@ -28,6 +32,8 @@ public class FaultlineDunk extends BaseAbility {
     private final double groundKbAngle;
     private final int stallTicks;
     private final double stallMinY;
+    private final double plungeVelocity;
+    private final double plungeGroundCheck;
 
     private final SoundEffect dunkSound;
     private final SoundEffect hitSound;
@@ -43,6 +49,12 @@ public class FaultlineDunk extends BaseAbility {
         this.groundKbAngle = Configs.requireDouble(this.config, "ground_kb_angle");
         this.stallTicks = Configs.requireInt(this.config, "stall_ticks");
         this.stallMinY = Configs.requireDouble(this.config, "stall_min_y");
+        this.plungeVelocity = Configs.requireDouble(this.config, "plunge_velocity");
+        this.plungeGroundCheck = Configs.requireDouble(this.config, "plunge_ground_check");
+        if (plungeVelocity < 0 || plungeGroundCheck <= 0) {
+            throw new IllegalStateException("FaultlineDunk requires plunge_velocity >= 0 and plunge_ground_check > 0, got "
+                    + plungeVelocity + " and " + plungeGroundCheck);
+        }
         this.dunkSound = new SoundEffect(Configs.requireSection(this.config, "visuals.dunk_sound"));
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.dunkVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.dunk_visual"));
@@ -84,6 +96,7 @@ public class FaultlineDunk extends BaseAbility {
                 .add(0, verticalOffset, 0);
 
         dunkSound.play(impactCenter, hero.getController());
+        plungeIfOverFloor(hero);
         dunkVisual.play(impactCenter, horizontal, hero.getSkin().getId());
 
         if (!PracticeManager.isWithinPracticeBounds(hero, impactCenter)) return;
@@ -104,6 +117,19 @@ public class FaultlineDunk extends BaseAbility {
                             .execute();
                 })
                 .check();
+    }
+
+    /** Ends the stall and sends Mr. Monster downward, but only when a real floor is below him. */
+    private void plungeIfOverFloor(Hero hero) {
+        if (plungeVelocity <= 0) return;
+        Location feet = hero.getController().getLocation();
+        RayTraceResult floor = WallDetection.rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0),
+                plungeGroundCheck);
+        if (floor == null || floor.getHitBlock() == null || floor.getHitBlock().getType() == Material.BARRIER) return;
+        stallTicksLeft = 0;
+        Vector vel = hero.getController().getVelocity();
+        vel.setY(Math.min(vel.getY(), -plungeVelocity));
+        hero.getController().setVelocity(vel);
     }
 
     @Override

@@ -69,6 +69,9 @@ public class PlayerController implements Controller {
     public void setFlySpeed(float speed) { player.setFlySpeed(speed); }
 
     @Override
+    public void setWalkSpeed(float speed) { player.setWalkSpeed(speed); }
+
+    @Override
     public boolean isOnGround() { return player.isOnGround(); }
 
     @Override

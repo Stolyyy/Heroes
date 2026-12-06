@@ -28,6 +28,8 @@ public interface Controller {
     void setFlying(boolean flying);
     boolean isFlying();
     void setFlySpeed(float speed);
+    /** Sets the client's walk speed (Bukkit scale, vanilla default 0.2); no-op on bots, which have no client. */
+    void setWalkSpeed(float speed);
     boolean isOnGround();
     BoundingBox getBoundingBox();
     Vector getVelocity();

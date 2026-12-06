@@ -974,7 +974,7 @@ gui:
 discord:
   status:
     header: "**Players online ({online})**"
-    player-list: "||{players}||"
+    player-list: "{players}"
     queue-line: "**{mode}:** in queue ({queued}) | in game ({ingame})"
     custom-line: "**Custom:** in game ({ingame})"
   mastery: "🏆 **{player}** mastered **{hero}** (level {level})"
@@ -1004,6 +1004,7 @@ ability:
     empty: "&7No Blud Doping stacks to drop"
     card-controls: "&8Shift: +1 stack | Q: -1 stack"
     card-stacks: "&cStacks: &f{stacks}/{max}"
+    indicator: "&cBlud Doping: &f{stacks}&7/{max}"   # standing action-bar readout while Blud is alive
   crossbone:
     armed: "&6{ability} &earmed — load crossbow to fire"
     no-arrows: "&cNo arrows in Quiver!"
@@ -1376,6 +1377,7 @@ skin:
 # /shards Command & Drop Messages
 shards:
   usage: "&eUsage: /shards"
+  lobby-only: "&cSkin Shards can only be opened in the lobby."
   admin-usage: "&eUsage: /shards <give <player> <random|hero|skin> <rare|legendary> [amount] | give <player> broken [amount] | check <player>>"
   drop: "&d✦ You received a &f{rarity} &dSkin Shard! Use &e/shards &dto open it."
   consumed: "&aUnlocked &e{skin} &a({rarity}) for &e{hero}&a!"

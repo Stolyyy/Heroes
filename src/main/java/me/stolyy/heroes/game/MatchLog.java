@@ -53,6 +53,36 @@ public final class MatchLog {
             MatchOutcome outcome
     ) {}
 
+    /**
+     * One finished game with every recorded participant, read from {@code match-log/*.jsonl}.
+     * {@code durationMs} is 0, and {@code endReason}, {@code winner} and {@code seriesRound} are null,
+     * when the line does not carry them.
+     */
+    public record MatchDetails(
+            long endedAt,
+            String mode,
+            String map,
+            long durationMs,
+            @Nullable String endReason,
+            @Nullable String winner,
+            @Nullable Integer seriesRound,
+            List<ParticipantRecord> participants
+    ) {}
+
+    /** One participant line of a {@link MatchDetails}; {@code name}, {@code uuid} and {@code hero} may be absent from old lines. */
+    public record ParticipantRecord(
+            @Nullable String uuid,
+            @Nullable String name,
+            String team,
+            @Nullable String hero,
+            boolean bot,
+            boolean leftEarly,
+            int kills,
+            int deaths,
+            double damageDealt,
+            MatchOutcome outcome
+    ) {}
+
     private record CustomMatchRecord(long endedAt, @Nullable String winner, Map<UUID, String> humanTeams) {}
 
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
@@ -148,23 +178,120 @@ public final class MatchLog {
         long endedAt = requireElement(obj, "endedAt").getAsLong();
         String mode = requireElement(obj, "mode").getAsString();
         String map = requireElement(obj, "map").getAsString();
-        long durationMs = obj.has("durationMs") && !obj.get("durationMs").isJsonNull()
-                ? obj.get("durationMs").getAsLong() : 0L;
-        JsonElement winnerEl = obj.get("winner");
-        String winner = (winnerEl != null && !winnerEl.isJsonNull()) ? winnerEl.getAsString() : null;
+        long durationMs = durationMs(obj);
+        String winner = optionalString(obj, "winner");
         String team = requireElement(matched, "team").getAsString();
-        JsonElement heroEl = matched.get("hero");
-        String hero = (heroEl != null && !heroEl.isJsonNull()) ? heroEl.getAsString() : "unknown";
+        String hero = optionalString(matched, "hero");
         int kills = requireElement(matched, "kills").getAsInt();
         int deaths = requireElement(matched, "deaths").getAsInt();
         double damageDealt = requireElement(matched, "damageDealt").getAsDouble();
 
-        MatchOutcome outcome;
-        if (winner == null) outcome = MatchOutcome.DRAW;
-        else if (winner.equals(team)) outcome = MatchOutcome.WIN;
-        else outcome = MatchOutcome.LOSS;
+        return new PlayerGameRecord(endedAt, mode, map, durationMs, hero == null ? "unknown" : hero,
+                kills, deaths, damageDealt, outcome(team, winner));
+    }
 
-        return new PlayerGameRecord(endedAt, mode, map, durationMs, hero, kills, deaths, damageDealt, outcome);
+    /**
+     * Finds the game that ended at {@code endedAt} with {@code playerId} as a human participant, in
+     * that month's log file. Returns null when the month lies outside the last {@code lookbackMonths}
+     * months (counted as {@link #recentGamesForPlayer} counts them) or no such line exists. Call from
+     * an async task.
+     */
+    public static @Nullable MatchDetails findGame(UUID playerId, long endedAt, int lookbackMonths) {
+        YearMonth month = YearMonth.from(Instant.ofEpochMilli(endedAt).atZone(ZoneOffset.UTC));
+        YearMonth oldest = YearMonth.now(ZoneOffset.UTC).minusMonths(lookbackMonths - 1L);
+        if (lookbackMonths <= 0 || month.isBefore(oldest)) return null;
+
+        Path file = Heroes.getInstance().getDataFolder().toPath().resolve("match-log").resolve(month + ".jsonl");
+        if (!Files.exists(file)) return null;
+
+        String targetUuid = playerId.toString();
+        // Cheap text filter before parsing: only lines that mention the timestamp can be the game.
+        String endedAtText = Long.toString(endedAt);
+        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String rawLine;
+            int lineNum = 0;
+            while ((rawLine = reader.readLine()) != null) {
+                lineNum++;
+                if (!rawLine.contains(endedAtText)) continue;
+                try {
+                    MatchDetails details = parseMatchDetails(rawLine, endedAt, targetUuid);
+                    if (details != null) return details;
+                } catch (JsonParseException | IllegalStateException | ClassCastException
+                        | IllegalArgumentException e) {
+                    Heroes.getInstance().getLogger().log(Level.WARNING,
+                            "Skipping malformed match log entry in " + file.getFileName() + ":" + lineNum, e);
+                }
+            }
+        } catch (IOException e) {
+            Heroes.getInstance().getLogger().log(Level.WARNING,
+                    "Failed to read match log " + file + " for game details", e);
+        }
+        return null;
+    }
+
+    private static @Nullable MatchDetails parseMatchDetails(String rawLine, long endedAt, String targetUuid) {
+        JsonObject obj = JsonParser.parseString(rawLine).getAsJsonObject();
+        if (requireElement(obj, "endedAt").getAsLong() != endedAt) return null;
+        JsonElement participantsEl = obj.get("participants");
+        if (participantsEl == null || !participantsEl.isJsonArray()) return null;
+
+        String winner = optionalString(obj, "winner");
+        List<ParticipantRecord> participants = new ArrayList<>();
+        boolean containsTarget = false;
+        for (JsonElement element : participantsEl.getAsJsonArray()) {
+            JsonObject p = element.getAsJsonObject();
+            String uuid = optionalString(p, "uuid");
+            boolean bot = optionalFlag(p, "isBot");
+            if (!bot && targetUuid.equals(uuid)) containsTarget = true;
+            String team = requireElement(p, "team").getAsString();
+            participants.add(new ParticipantRecord(
+                    uuid,
+                    optionalString(p, "name"),
+                    team,
+                    optionalString(p, "hero"),
+                    bot,
+                    optionalFlag(p, "leftEarly"),
+                    requireElement(p, "kills").getAsInt(),
+                    requireElement(p, "deaths").getAsInt(),
+                    requireElement(p, "damageDealt").getAsDouble(),
+                    outcome(team, winner)));
+        }
+        if (!containsTarget) return null;
+
+        JsonElement seriesEl = obj.get("series");
+        Integer seriesRound = seriesEl != null && seriesEl.isJsonObject()
+                ? requireElement(seriesEl.getAsJsonObject(), "round").getAsInt() : null;
+
+        return new MatchDetails(
+                endedAt,
+                requireElement(obj, "mode").getAsString(),
+                requireElement(obj, "map").getAsString(),
+                durationMs(obj),
+                optionalString(obj, "endReason"),
+                winner,
+                seriesRound,
+                List.copyOf(participants));
+    }
+
+    private static MatchOutcome outcome(String team, @Nullable String winner) {
+        if (winner == null) return MatchOutcome.DRAW;
+        return winner.equals(team) ? MatchOutcome.WIN : MatchOutcome.LOSS;
+    }
+
+    // Tolerant reads for fields that older log lines may not carry.
+    private static long durationMs(JsonObject obj) {
+        JsonElement el = obj.get("durationMs");
+        return el != null && !el.isJsonNull() ? el.getAsLong() : 0L;
+    }
+
+    private static @Nullable String optionalString(JsonObject obj, String field) {
+        JsonElement el = obj.get(field);
+        return el != null && !el.isJsonNull() ? el.getAsString() : null;
+    }
+
+    private static boolean optionalFlag(JsonObject obj, String field) {
+        JsonElement el = obj.get(field);
+        return el != null && !el.isJsonNull() && el.getAsBoolean();
     }
 
     private static JsonElement requireElement(JsonObject obj, String field) {

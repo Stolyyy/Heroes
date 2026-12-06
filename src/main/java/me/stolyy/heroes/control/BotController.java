@@ -83,6 +83,9 @@ public class BotController implements Controller {
     public void setFlySpeed(float speed) {}
 
     @Override
+    public void setWalkSpeed(float speed) {}
+
+    @Override
     public boolean isOnGround() {
         LivingEntity entity = getEntity();
         return entity != null && entity.isOnGround();

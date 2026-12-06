@@ -162,7 +162,7 @@ abilities:
   passives:
   - type: deadeye
     name: Deadeye
-    description: "Hold sneak to raise the scope: three clicks, then a hitscan shot fires on its own. Hold right click to look through it."
+    description: "Hold sneak to raise the scope, then hold right click: three clicks, then a hitscan shot fires on its own."
     activation: SNEAK
     cooldown: 6.0 # FILL
     click_count: 3

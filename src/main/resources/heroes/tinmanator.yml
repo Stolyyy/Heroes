@@ -197,6 +197,7 @@ abilities:
     bike_yaw_offset: 0 # turn the model if it drives backwards/sideways (180 = flip)
     seat_height: 0.7 # how high you sit above the ground on the bike
     visuals:
+      interpolation_ticks: 3 # FILL - ticks clients take to glide the bike to each new spot (0-59); more is smoother but trails the real position further
       bike_model:
         hero: tinmanator
         texture: bike

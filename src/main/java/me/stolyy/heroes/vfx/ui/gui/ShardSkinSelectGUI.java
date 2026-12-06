@@ -87,6 +87,7 @@ public class ShardSkinSelectGUI extends GUI {
 
     @Override
     public void handleClick(InventoryClickEvent event) {
+        if (ShardsGUI.refuseOutsideLobby(player)) return;
         int slot = event.getSlot();
         if (slot == SLOT_BACK) {
             returnToParent();

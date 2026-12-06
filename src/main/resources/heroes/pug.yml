@@ -64,6 +64,7 @@ abilities:
       # NOTE particles live ~6 ticks client-side — keep this past that so the pulses read as two
       # distinct borks instead of stacking into one over-dense cone.
       replay_delay_ticks: 8 # FILL
+      replay_at_cast: true # the second pulse is visual only and repeats the first one's spot and direction
       cone_visual:
         type: PARTICLE
         particle: NOTE

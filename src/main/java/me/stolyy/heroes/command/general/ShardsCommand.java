@@ -46,6 +46,7 @@ public class ShardsCommand extends HeroesCommand {
                 sender.sendMessage(Component.text("This command can only be used by players.", NamedTextColor.RED));
                 return;
             }
+            if (ShardsGUI.refuseOutsideLobby(player)) return;
             GUIManager.open(player, new ShardsGUI(player, null));
             return;
         }

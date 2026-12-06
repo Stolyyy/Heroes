@@ -15,6 +15,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -82,6 +83,12 @@ public class Deadeye extends Hitscan {
         }
 
         hero.suppressPrimary(2);
+        // Sneak only raises the scope: the count runs while the player looks through it, and starts
+        // over if they lower it. Bots have no client to scope with, so they count from the sneak press.
+        if (controller.isPlayer() && !isScoping((Player) controller.getEntity())) {
+            ticksElapsed = 0;
+            return;
+        }
         ticksElapsed++;
 
         int totalTicks = (clickCount + 1) * clickIntervalTicks;
@@ -100,6 +107,10 @@ public class Deadeye extends Hitscan {
         hero.suppressPrimary(postShotLockoutTicks);
         cooldown.start(0);
         fireSingleShot(hero);
+    }
+
+    private static boolean isScoping(Player player) {
+        return player.isHandRaised() && player.getActiveItem().getType() == Material.SPYGLASS;
     }
 
     /** Cancels an active charge, restoring the original weapon with no shot and no cooldown. */

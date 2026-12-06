@@ -21,11 +21,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Applies the default hero speed boost and single mid-air double jump to lobby players,
+ * Applies the default hero speed, jump height and single mid-air double jump to lobby players,
  * reading live parameters from {@code heroes/default.yml}.
  */
 public final class LobbyMobility {
     private static final double VANILLA_MOVEMENT_SPEED = 0.1;
+    private static final float VANILLA_WALK_SPEED = 0.2f;
     // Brief cooldown before ground-contact checks re-arm flight so client ground-lag right after
     // taking off from a standing double-tap does not immediately grant a second mid-air jump.
     private static final int LAND_REARM_DELAY_TICKS = 4;
@@ -50,21 +51,29 @@ public final class LobbyMobility {
                 && !PracticeManager.isPracticing(player);
     }
 
-    /** Applies lobby speed and arms the single mid-air double jump. */
+    /** Applies lobby speed and jump height and arms the single mid-air double jump. */
     public static void apply(Player player) {
         lastJumpTick.remove(player.getUniqueId());
+        // A walk lock (stun, pin) scales the client walk speed and normally restores it on release. A crash
+        // while locked would leave it in the saved player data with nothing to undo it, so the lobby resets
+        // it. Before the speed write below: CraftPlayer.setWalkSpeed also overwrites the MOVEMENT_SPEED base.
+        player.setWalkSpeed(VANILLA_WALK_SPEED);
         double speed = Configs.requireDouble(defaultConfig(), "stats.speed");
         AttributeInstance speedAttr = Objects.requireNonNull(player.getAttribute(Attribute.MOVEMENT_SPEED));
         speedAttr.setBaseValue(speed);
+        double jumpHeight = Configs.requireDouble(defaultConfig(), "stats.jump_height");
+        Objects.requireNonNull(player.getAttribute(Attribute.JUMP_STRENGTH)).setBaseValue(jumpHeight);
         player.setFlying(false);
         player.setAllowFlight(true);
     }
 
-    /** Restores vanilla movement speed and strips lobby double-jump flight permission. */
+    /** Restores vanilla movement speed and jump height and strips lobby double-jump flight permission. */
     public static void reset(Player player) {
         lastJumpTick.remove(player.getUniqueId());
         AttributeInstance speedAttr = Objects.requireNonNull(player.getAttribute(Attribute.MOVEMENT_SPEED));
         speedAttr.setBaseValue(VANILLA_MOVEMENT_SPEED);
+        AttributeInstance jumpAttr = Objects.requireNonNull(player.getAttribute(Attribute.JUMP_STRENGTH));
+        jumpAttr.setBaseValue(jumpAttr.getDefaultValue());
         player.setFlying(false);
         player.setAllowFlight(false);
     }

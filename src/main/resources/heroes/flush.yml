@@ -210,6 +210,8 @@ abilities:
     description: Press Q to cast Lightning Blitz as a phase - the bolt still stops at walls, but you dash the full distance straight through them. Uses Lightning Blitz's cooldown too.
     activation: DROP # Q key; set to SWAP for F
     cooldown: 8.0 # its own cooldown, on top of Lightning Blitz's
+    visuals:
+      interpolation_ticks: 2 # FILL - ticks clients take to glide you to each step of the phase (0-59); the dash ends this many ticks late so the glide finishes first
   - type: speedburst
     name: Speed Burst
     description: Every primary or secondary hit (and every 2nd jab) gives +7% movement speed, stacking up to 4 times. Stacks wear off one at a time.

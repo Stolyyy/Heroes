@@ -65,7 +65,7 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: Grounded — send out a terrain-following shockwave. Airborne — wind up a meteor dunk.
+    description: Grounded — send out a terrain-following shockwave. Airborne — wind up a meteor dunk that drives you down to the floor below.
     select: GROUNDED
     ground_proximity: 3.0  # within 3 blocks of non-barrier floor counts as grounded
     cooldown_mode: SHARED
@@ -114,6 +114,8 @@ abilities:
         ground_kb_angle: 20.0 # FILL — outward launch on grounded victims (never drives into floor)
         stall_ticks: 8     # FILL — brief aerial stall during dunk (does not restore double jump)
         stall_min_y: -0.05 # FILL
+        plunge_velocity: 1.2      # FILL — downward speed (blocks/tick) he is given at the dunk when a floor is below him; 0 = off
+        plunge_ground_check: 30.0 # FILL — how far down to look for that floor. With none (over the void) the stall above applies instead
         visuals:
           windup_sound:
             sound: entity.iron_golem.attack

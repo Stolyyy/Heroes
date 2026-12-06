@@ -6,12 +6,15 @@ import me.stolyy.heroes.util.GameConfigManager;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.components.MessageTopLevelComponent;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.exceptions.InvalidTokenException;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.InteractionHook;
+import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.MemberCachePolicy;
 import net.dv8tion.jda.api.utils.cache.CacheFlag;
@@ -28,13 +31,14 @@ import java.util.logging.Logger;
 
 /**
  * Embedded JDA Discord bot serving read-only slash commands ({@code /stats}, {@code /leaderboard},
- * {@code /games}, {@code /online}) registered on a single guild.
+ * {@code /games}, {@code /online}) registered on a single guild, and the select menus they attach.
  */
 public final class DiscordBot {
     static final Color EMBED_COLOR = new Color(0xF5A623);
 
     private static final Map<String, BotCommand> COMMANDS = new LinkedHashMap<>();
     private static final Map<Long, Long> USER_COOLDOWNS = new ConcurrentHashMap<>();
+    private static final Map<Long, Long> SELECT_COOLDOWNS = new ConcurrentHashMap<>();
 
     private static volatile JDA jda;
     private static volatile boolean shutdownRequested;
@@ -56,6 +60,7 @@ public final class DiscordBot {
     public static void start() {
         shutdownRequested = false;
         USER_COOLDOWNS.clear();
+        SELECT_COOLDOWNS.clear();
 
         String token = GameConfigManager.getDiscordBotToken().trim();
         if (token.isEmpty()) return;
@@ -128,6 +133,7 @@ public final class DiscordBot {
     public static void shutdown() {
         shutdownRequested = true;
         USER_COOLDOWNS.clear();
+        SELECT_COOLDOWNS.clear();
         JDA current = jda;
         jda = null;
         if (current != null) {
@@ -159,6 +165,31 @@ public final class DiscordBot {
                 .queue();
     }
 
+    static void replyEmbed(InteractionHook hook, EmbedBuilder embed, MessageTopLevelComponent component) {
+        hook.editOriginalEmbeds(embed.build())
+                .setComponents(component)
+                .setAllowedMentions(List.of())
+                .queue();
+    }
+
+    /** Applies {@code discord.bot.command-cooldown-seconds} per user; replies ephemerally and returns true when still cooling down. */
+    private static boolean rejectOnCooldown(Map<Long, Long> cooldowns, IReplyCallback event) {
+        long cooldownMs = GameConfigManager.getDiscordBotCommandCooldownSeconds() * 1000L;
+        if (cooldownMs <= 0) return false;
+        long userId = event.getUser().getIdLong();
+        long now = System.currentTimeMillis();
+        Long last = cooldowns.get(userId);
+        if (last != null && now - last < cooldownMs) {
+            event.reply(GameConfigManager.getMessageString("discord.bot.cooldown"))
+                    .setEphemeral(true)
+                    .setAllowedMentions(List.of())
+                    .queue();
+            return true;
+        }
+        cooldowns.put(userId, now);
+        return false;
+    }
+
     static String unknownPlayerMessage(String name) {
         return GameConfigManager.getMessageString("discord.bot.unknown-player")
                 .replace("{player}", DiscordWebhook.escapeMarkdown(name));
@@ -181,22 +212,25 @@ public final class DiscordBot {
                 return;
             }
 
-            long cooldownMs = GameConfigManager.getDiscordBotCommandCooldownSeconds() * 1000L;
-            if (cooldownMs > 0) {
-                long userId = event.getUser().getIdLong();
-                long now = System.currentTimeMillis();
-                Long last = USER_COOLDOWNS.get(userId);
-                if (last != null && now - last < cooldownMs) {
-                    event.reply(GameConfigManager.getMessageString("discord.bot.cooldown"))
-                            .setEphemeral(true)
-                            .setAllowedMentions(List.of())
-                            .queue();
-                    return;
-                }
-                USER_COOLDOWNS.put(userId, now);
-            }
+            if (rejectOnCooldown(USER_COOLDOWNS, event)) return;
 
             command.handle(event);
+        }
+
+        // No channel check: a select menu only exists on a reply the bot already sent in an allowed
+        // channel. Picks keep their own cooldown map so reading a game right after /games is not
+        // refused, while repeated picks (one log file read each) are still throttled per user.
+        @Override
+        public void onStringSelectInteraction(StringSelectInteractionEvent event) {
+            String componentId = event.getComponentId();
+            int separator = componentId.indexOf(BotCommand.COMPONENT_ID_SEPARATOR);
+            if (separator < 0) return;
+            BotCommand command = COMMANDS.get(componentId.substring(0, separator));
+            if (command == null) return;
+
+            if (rejectOnCooldown(SELECT_COOLDOWNS, event)) return;
+
+            command.select(event, componentId.substring(separator + 1));
         }
 
         @Override

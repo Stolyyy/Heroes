@@ -86,7 +86,7 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
     }
 
     @Override
-    public int quickChargeLevel() {
+    public int quickChargeLevel(int crossbowLevel) {
         return quickChargeLevel;
     }
 

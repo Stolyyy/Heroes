@@ -390,7 +390,7 @@ public class CrossboneCrossbow extends BaseAbility {
         ItemStack slot0 = controller.getInventoryItem(CosmeticManager.SLOT_PRIMARY);
         if (slot0 != null && slot0.getType() == Material.CROSSBOW && slot0.getItemMeta() instanceof CrossbowMeta meta) {
             ArmedCrossbowShot armed = activeArmedShot(hero);
-            int targetQc = armed != null ? armed.quickChargeLevel() : defaultQuickCharge;
+            int targetQc = armed != null ? armed.quickChargeLevel(defaultQuickCharge) : defaultQuickCharge;
             int currentQc = meta.getEnchantLevel(Enchantment.QUICK_CHARGE);
             boolean dirty = false;
 

@@ -60,6 +60,7 @@ public class Motorcycle extends BaseAbility {
     private final float bikeScale;
     private final double bikeYawOffset;
     private final double seatHeight;
+    private final int interpolationTicks;
     private final SoundEffect startSound, engineSound, ramSound, stopSound;
 
     /** Scales fuel burned per tick (Overclock runs leaner). */
@@ -90,6 +91,7 @@ public class Motorcycle extends BaseAbility {
         this.bikeScale = (float) Configs.requireDouble(this.config, "bike_scale");
         this.bikeYawOffset = Configs.requireDouble(this.config, "bike_yaw_offset");
         this.seatHeight = Configs.requireDouble(this.config, "seat_height");
+        this.interpolationTicks = RideDisplay.requireInterpolationTicks(this.config, "visuals.interpolation_ticks");
         this.startSound = SoundEffect.optional(this.config, "visuals.start_sound");
         this.engineSound = SoundEffect.optional(this.config, "visuals.engine_sound");
         this.ramSound = SoundEffect.optional(this.config, "visuals.ram_sound");
@@ -193,7 +195,7 @@ public class Motorcycle extends BaseAbility {
                 .spawn();
         trackedId = display.getUniqueId();
         TinmanatorListener.trackBike(trackedId);
-        ride = RideDisplay.mount(hero, display);
+        ride = RideDisplay.mount(hero, display, interpolationTicks);
         bikeDisplay = display;
         aimBike();
         hero.getEnergy().blockRegen(this);

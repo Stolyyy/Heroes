@@ -14,6 +14,7 @@ import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ModelRef;
 import me.stolyy.heroes.vfx.effect.ParticleBuilder;
+import me.stolyy.heroes.vfx.effect.RideDisplay;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
@@ -21,15 +22,18 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -53,6 +57,9 @@ public class LightningBlitz extends Dash {
     private enum Mode { NORMAL, BOLT_ONLY, PHASE }
 
     private static final double PHASE_PROBE_STEP = 0.25;
+    // Vanilla seats a player's feet this far (times their SCALE) below the point a vehicle carries
+    // them at; the phase ride is raised by it so Flush's feet stay on the planned path.
+    private static final double PLAYER_SEAT_DROP = 0.6;
     private static final ParticleBuilder CORNER_SPARK = ParticleBuilder.of(Particle.ELECTRIC_SPARK)
             .count(1).offset(0.03, 0.03, 0.03).extra(0.01);
     private static final ParticleBuilder PHASE_SPARK = ParticleBuilder.of(Particle.ELECTRIC_SPARK)
@@ -86,6 +93,7 @@ public class LightningBlitz extends Dash {
     private Location dashTarget;
     private double castSpeed;
     private PhaseDash phase;
+    private int phaseRideTicks;
 
     public LightningBlitz(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -136,10 +144,14 @@ public class LightningBlitz extends Dash {
                 && cooldown.isReady((int) hero.getEnergy().getCurrentEnergy());
     }
 
-    /** Phase cast (from {@link LightningPhase}): uses this ability's cooldown like a normal cast. */
-    void castPhase(Hero hero) {
+    /**
+     * Phase cast (from {@link LightningPhase}): uses this ability's cooldown like a normal cast. The
+     * dash that follows carries Flush on a ride smoothed over {@code rideInterpolationTicks}.
+     */
+    void castPhase(Hero hero, int rideInterpolationTicks) {
         Controller controller = hero.getController();
         mode = Mode.PHASE;
+        phaseRideTicks = rideInterpolationTicks;
         cooldown.start(activeDurationFor(hero));
         fireBolt(hero, boltRange);
         phaseSound.play(controller.getLocation(), controller);
@@ -255,7 +267,7 @@ public class LightningBlitz extends Dash {
         int steps = Math.max(1, (int) Math.ceil(dist / speed));
         double phaseSpeed = dist / steps;
         activationSound.play(start, controller);
-        phase = new PhaseDash(start.getWorld(), from, to, steps, phaseSpeed);
+        phase = new PhaseDash(hero, start.getWorld(), from, to, steps, phaseSpeed, phaseRideTicks);
     }
 
     /**
@@ -329,7 +341,7 @@ public class LightningBlitz extends Dash {
         return castSpeed;
     }
 
-    private void clearState() {
+    private void clearState(Hero hero) {
         if (bolt != null) {
             bolt.remove();
             bolt = null;
@@ -338,20 +350,23 @@ public class LightningBlitz extends Dash {
         echoBolts.clear();
         delayLeft = -1;
         dashTarget = null;
-        phase = null;
+        if (phase != null) {
+            phase.abort(hero);
+            phase = null;
+        }
         mode = Mode.NORMAL;
     }
 
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
-        clearState();
+        clearState(hero);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
-        clearState();
+        clearState(hero);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -402,7 +417,11 @@ public class LightningBlitz extends Dash {
         }
     }
 
-    /** Dash that phases through thin walls: steps along its path, hitting everyone it crosses. */
+    /**
+     * Dash that phases through thin walls: carries Flush along its path on an invisible ride (one
+     * step per tick, smoothed by clients), hitting everyone it crosses. Riding rather than a teleport
+     * per step keeps the motion continuous and never touches the camera's rotation.
+     */
     private final class PhaseDash {
         private final World world;
         private final Vector from;
@@ -411,28 +430,73 @@ public class LightningBlitz extends Dash {
         private final int steps;
         private final double exitSpeed;
         private final Set<UUID> hit = new HashSet<>();
+        private final double seatLift;
+        private final RideDisplay ride;
         private int step;
+        private int catchUpLeft;
 
-        PhaseDash(World world, Vector from, Vector to, int steps, double exitSpeed) {
+        PhaseDash(Hero hero, World world, Vector from, Vector to, int steps, double exitSpeed, int rideTicks) {
             this.world = world;
             this.from = from;
             this.to = to;
             this.dir = to.clone().subtract(from).normalize();
             this.steps = steps;
             this.exitSpeed = exitSpeed;
+            LivingEntity self = hero.getController().getEntity();
+            this.seatLift = PLAYER_SEAT_DROP * Objects.requireNonNull(self.getAttribute(Attribute.SCALE)).getValue();
+            ItemDisplay carrier = ItemDisplayBuilder.create(seat(from)).item(ItemStack.empty()).spawn();
+            this.ride = RideDisplay.mount(hero, carrier, rideTicks);
+            this.catchUpLeft = rideTicks;
         }
 
         /** Returns true when finished. */
         boolean tick(Hero hero) {
             Controller controller = hero.getController();
             LivingEntity self = controller.getEntity();
-            Location look = controller.getLocation();
-            if (!world.equals(look.getWorld())) return true;
+            if (!world.equals(self.getWorld())) {
+                abort(hero);
+                return true;
+            }
+            if (!ride.isValid() || !ride.carries(self)) {
+                // Thrown off early (in a match GameListener refuses the dismount, practice does not):
+                // cover the rest of the path at once so the cast still lands clear of any wall.
+                while (step < steps) strike(hero, controller, self);
+                land(hero, controller);
+                return true;
+            }
+            if (step < steps) {
+                ride.moveTo(seat(strike(hero, controller, self)));
+            } else {
+                catchUpLeft--;
+            }
+            // Ride on at the end until clients' smoothing reaches it, so getting off does not jump the view.
+            if (step < steps || catchUpLeft > 0) return false;
+            land(hero, controller);
+            return true;
+        }
 
+        void abort(Hero hero) {
+            ride.dismountAndRemove(hero);
+        }
+
+        private Location seat(Vector feet) {
+            return feet.toLocation(world).add(0, seatLift, 0);
+        }
+
+        private void land(Hero hero, Controller controller) {
+            ride.dismountAndRemove(hero);
+            Location look = controller.getLocation();
+            controller.teleport(new Location(world, to.getX(), to.getY(), to.getZ(), look.getYaw(), look.getPitch()));
+            WallDetection.unstick(controller);
+            controller.setVelocity(dir.clone().multiply(exitSpeed * exitVelocityFactor));
+            controller.setFallDistance(0f);
+        }
+
+        /** Advances one step, hitting everyone on that stretch of the path; returns the new feet position. */
+        private Vector strike(Hero hero, Controller controller, LivingEntity self) {
             Vector prev = from.clone().add(to.clone().subtract(from).multiply(step / (double) steps));
             step++;
             Vector at = from.clone().add(to.clone().subtract(from).multiply(step / (double) steps));
-            controller.teleport(new Location(world, at.getX(), at.getY(), at.getZ(), look.getYaw(), look.getPitch()));
 
             Location segStart = prev.toLocation(world).add(0, 0.9, 0);
             double segLen = at.distance(prev);
@@ -452,14 +516,7 @@ public class LightningBlitz extends Dash {
                 phaseDust.spawn(p);
                 if (i % 3 == 0) PHASE_SPARK.spawn(p);
             }
-
-            if (step >= steps) {
-                WallDetection.unstick(controller);
-                controller.setVelocity(dir.clone().multiply(exitSpeed * exitVelocityFactor));
-                controller.setFallDistance(0f);
-                return true;
-            }
-            return false;
+            return at;
         }
     }
 

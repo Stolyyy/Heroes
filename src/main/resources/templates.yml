@@ -147,7 +147,8 @@ status:
     block_jump: false           # no double jumps
     block_abilities: false      # no primary / secondary / smash / passive inputs (primary override still fires)
     block_jab: false
-    hold: false                 # pinned in place: no gravity, no knockback, displacement undone
+    hold: false                 # pinned in place: no gravity, no knockback, small drift pulled back
+    hold_break_distance: 1.5    # FILL - blocks; moved further than this off the hold's spot in one tick (a teleport) ends the hold
     break_on_knockback: false   # ends when hit by something that carries knockback
     speed_multiplier: 1.0       # movement speed multiplier while active (1.0 = no change)
     gravity_multiplier: 1.0     # gravity multiplier while active (1.0 = no change)

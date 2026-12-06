@@ -33,6 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -46,6 +47,17 @@ import java.util.function.ToDoubleFunction;
  */
 public final class StatusEffects {
     private static final double HOLD_EPSILON_SQ = 0.01 * 0.01;
+    // Held entities are pulled back by velocity, never teleported: a player teleport carries an
+    // absolute rotation, which snaps a turning victim's view back to where the server last saw it.
+    // The pull returns this share of the drift per tick. The server sees a player's answer to a
+    // velocity one round trip later, so too high a share overshoots and grows; 0.15 settles at
+    // pings up to roughly 300 ms, and leaves a held player who air-strafes (air control ignores
+    // walk speed) about 0.15 blocks off the anchor.
+    private static final double HOLD_PULL_PER_TICK = 0.15;
+    // For this many ticks after a hold starts, its anchor follows the victim instead of holding
+    // them: a client keeps its pre-hold momentum until the zero velocity reaches it, and that
+    // latency must be neither pulled back nor taken for a teleport out of the hold.
+    private static final int HOLD_SETTLE_TICKS = 6;
     private static final Object MOVE_MODIFIER_KEY = new Object();
     private static final Object HOLD_MODIFIER_KEY = new Object();
 
@@ -97,6 +109,7 @@ public final class StatusEffects {
             boolean blockAbilities,
             boolean blockJab,
             boolean hold,
+            double holdBreakDistance,
             boolean breakOnKnockback,
             double speedMultiplier,
             double gravityMultiplier,
@@ -176,6 +189,7 @@ public final class StatusEffects {
                     body.blockAbilities,
                     body.blockJab,
                     body.hold,
+                    body.holdBreakDistance,
                     body.breakOnKnockback,
                     body.speedMultiplier,
                     body.gravityMultiplier,
@@ -191,6 +205,7 @@ public final class StatusEffects {
                 boolean blockAbilities,
                 boolean blockJab,
                 boolean hold,
+                double holdBreakDistance,
                 boolean breakOnKnockback,
                 double speedMultiplier,
                 double gravityMultiplier,
@@ -208,6 +223,10 @@ public final class StatusEffects {
             boolean blockAbilities = resolveBoolean(ability, preset, defaults, "block_abilities");
             boolean blockJab = resolveBoolean(ability, preset, defaults, "block_jab");
             boolean hold = resolveBoolean(ability, preset, defaults, "hold");
+            double holdBreakDistance = resolveNonNegativeDouble(ability, preset, defaults, "hold_break_distance", label);
+            if (holdBreakDistance == 0) {
+                throw new IllegalStateException("Status '" + label + "' hold_break_distance must be > 0");
+            }
             boolean breakOnKnockback = resolveBoolean(ability, preset, defaults, "break_on_knockback");
 
             double speedMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "speed_multiplier", label);
@@ -235,7 +254,7 @@ public final class StatusEffects {
                     loopIntervalTicks
             );
             return new ResolvedBody(
-                    blockMove, blockJump, blockAbilities, blockJab, hold, breakOnKnockback,
+                    blockMove, blockJump, blockAbilities, blockJab, hold, holdBreakDistance, breakOnKnockback,
                     speedMultiplier, gravityMultiplier, knockbackTakenMultiplier, hitReductionMs,
                     feedback);
         }
@@ -338,7 +357,7 @@ public final class StatusEffects {
         private final @Nullable Hero applier;
         private long expiresAtMs;
         private final int appliedTick;
-        private final @Nullable Location holdAnchor;
+        private @Nullable Location holdAnchor;
         private final @Nullable Runnable onExpire;
         private int ticksElapsed;
 
@@ -482,17 +501,8 @@ public final class StatusEffects {
         }
         List<ActiveEffect> list = NON_HERO_EFFECTS.get(victim.getUniqueId());
         if (list == null) return;
-        List<ActiveEffect> removed = extractMatching(list, e -> e.spec.breakOnKnockback());
-        if (!removed.isEmpty()) {
-            syncNonHeroHold(victim, list);
-            if (list.isEmpty()) NON_HERO_EFFECTS.remove(victim.getUniqueId());
-            if (victim.isValid() && !victim.isDead()) {
-                Location loc = victim.getLocation();
-                for (ActiveEffect e : removed) {
-                    playEndFeedback(loc, null, e);
-                }
-            }
-        }
+        endNonHeroMatching(victim, list, e -> e.spec.breakOnKnockback());
+        if (list.isEmpty()) NON_HERO_EFFECTS.remove(victim.getUniqueId());
     }
 
     /** Shortens timed effects with {@code hit_reduction_ms > 0} on {@code victim} (ignoring same-tick applies). */
@@ -580,11 +590,8 @@ public final class StatusEffects {
                     playLoopFeedback(loc, null, e);
                 }
             }
-            if (list.isEmpty()) {
-                it.remove();
-            } else {
-                enforceNonHeroHold(living, list);
-            }
+            if (!list.isEmpty()) enforceNonHeroHold(living, list);
+            if (list.isEmpty()) it.remove();
         }
 
         if (expiredCallbacks != null) {
@@ -664,15 +671,16 @@ public final class StatusEffects {
     }
 
     public void removeFrom(Hero hero, Object source) {
-        List<ActiveEffect> removed = extractMatching(effects, e -> e.source == source);
-        if (removed.isEmpty()) return;
-        if (effects.isEmpty()) ACTIVE_HEROES.remove(hero);
-        syncModifiers(hero);
-        playHeroEndFeedback(hero, removed);
+        endMatching(hero, e -> e.source == source);
     }
 
     private void breakOnKnockback(Hero hero) {
-        List<ActiveEffect> removed = extractMatching(effects, e -> e.spec.breakOnKnockback());
+        endMatching(hero, e -> e.spec.breakOnKnockback());
+    }
+
+    /** Ends every effect matching {@code predicate} with end feedback and without {@code onExpire}. */
+    private void endMatching(Hero hero, Predicate<ActiveEffect> predicate) {
+        List<ActiveEffect> removed = extractMatching(effects, predicate);
         if (removed.isEmpty()) return;
         if (effects.isEmpty()) ACTIVE_HEROES.remove(hero);
         syncModifiers(hero);
@@ -785,8 +793,7 @@ public final class StatusEffects {
         fb.endVisual().play(loc);
     }
 
-    private static List<ActiveEffect> extractMatching(List<ActiveEffect> list,
-                                                      java.util.function.Predicate<ActiveEffect> predicate) {
+    private static List<ActiveEffect> extractMatching(List<ActiveEffect> list, Predicate<ActiveEffect> predicate) {
         List<ActiveEffect> removed = List.of();
         Iterator<ActiveEffect> it = list.iterator();
         while (it.hasNext()) {
@@ -806,13 +813,13 @@ public final class StatusEffects {
         if (shouldLockMove != moveLocked) {
             moveLocked = shouldLockMove;
             if (shouldLockMove) {
-                hero.getAttributes().addSpeedMultiplier(controller, MOVE_MODIFIER_KEY, 0.0);
+                hero.getAttributes().addWalkLock(controller, MOVE_MODIFIER_KEY);
                 hero.getAttributes().addJumpStrengthMultiplier(controller, MOVE_MODIFIER_KEY, 0.0);
                 if (controller instanceof BotController bot && bot.isNavigating()) {
                     bot.stopNavigation();
                 }
             } else {
-                hero.getAttributes().removeSpeedModifier(controller, MOVE_MODIFIER_KEY);
+                hero.getAttributes().removeWalkLock(controller, MOVE_MODIFIER_KEY);
                 hero.getAttributes().removeJumpStrengthModifier(controller, MOVE_MODIFIER_KEY);
             }
         }
@@ -864,45 +871,69 @@ public final class StatusEffects {
     }
 
     private void enforceHeroHold(Hero hero) {
-        Location anchor = firstHoldAnchor(effects);
-        if (anchor == null) return;
+        ActiveEffect hold = firstHold(effects);
+        if (hold == null) return;
         Controller controller = hero.getController();
-
-        controller.setVelocity(new Vector(0, 0, 0));
-        Location current = controller.getLocation();
-        if (current.getWorld().equals(anchor.getWorld())
-                && current.distanceSquared(anchor) > HOLD_EPSILON_SQ) {
-            Location snap = anchor.clone();
-            snap.setYaw(current.getYaw());
-            snap.setPitch(current.getPitch());
-            controller.teleport(snap);
+        Vector velocity = holdVelocity(hold, controller.getLocation());
+        if (velocity != null) {
+            controller.setVelocity(velocity);
+        } else {
+            endMatching(hero, e -> e.spec.hold());
         }
     }
 
     private static void syncNonHeroHold(LivingEntity victim, List<ActiveEffect> list) {
         AttributeInstance gravity = Objects.requireNonNull(victim.getAttribute(Attribute.GRAVITY));
-        boolean held = firstHoldAnchor(list) != null;
+        boolean held = firstHold(list) != null;
         gravity.setBaseValue(held ? 0.0 : gravity.getDefaultValue());
         if (held) victim.setVelocity(new Vector(0, 0, 0));
     }
 
     private static void enforceNonHeroHold(LivingEntity victim, List<ActiveEffect> list) {
-        Location anchor = firstHoldAnchor(list);
-        if (anchor == null) return;
-        victim.setVelocity(new Vector(0, 0, 0));
-        Location current = victim.getLocation();
-        if (current.getWorld().equals(anchor.getWorld())
-                && current.distanceSquared(anchor) > HOLD_EPSILON_SQ) {
-            Location snap = anchor.clone();
-            snap.setYaw(current.getYaw());
-            snap.setPitch(current.getPitch());
-            victim.teleport(snap);
+        ActiveEffect hold = firstHold(list);
+        if (hold == null) return;
+        Vector velocity = holdVelocity(hold, victim.getLocation());
+        if (velocity != null) {
+            victim.setVelocity(velocity);
+        } else {
+            endNonHeroMatching(victim, list, e -> e.spec.hold());
         }
     }
 
-    private static @Nullable Location firstHoldAnchor(List<ActiveEffect> list) {
+    /**
+     * The velocity that keeps a held entity on {@code hold}'s anchor this tick: zero, or a pull back
+     * for drift. Null when the entity is further than the hold's {@code hold_break_distance} from the
+     * anchor (or in another world), which only a teleport can do in one tick, so the hold has ended.
+     */
+    private static @Nullable Vector holdVelocity(ActiveEffect hold, Location current) {
+        if (Bukkit.getCurrentTick() - hold.appliedTick <= HOLD_SETTLE_TICKS) {
+            hold.holdAnchor = current.clone();
+            return new Vector();
+        }
+        Location anchor = hold.holdAnchor;
+        if (!current.getWorld().equals(anchor.getWorld())) return null;
+        Vector drift = anchor.toVector().subtract(current.toVector());
+        double driftSq = drift.lengthSquared();
+        double breakDistance = hold.spec.holdBreakDistance();
+        if (driftSq > breakDistance * breakDistance) return null;
+        return driftSq > HOLD_EPSILON_SQ ? drift.multiply(HOLD_PULL_PER_TICK) : new Vector();
+    }
+
+    /** Ends every non-hero effect matching {@code predicate} with end feedback and without {@code onExpire}. */
+    private static void endNonHeroMatching(LivingEntity victim, List<ActiveEffect> list, Predicate<ActiveEffect> predicate) {
+        List<ActiveEffect> removed = extractMatching(list, predicate);
+        if (removed.isEmpty()) return;
+        syncNonHeroHold(victim, list);
+        if (!victim.isValid() || victim.isDead()) return;
+        Location loc = victim.getLocation();
+        for (ActiveEffect e : removed) {
+            playEndFeedback(loc, null, e);
+        }
+    }
+
+    private static @Nullable ActiveEffect firstHold(List<ActiveEffect> list) {
         for (ActiveEffect e : list) {
-            if (e.spec.hold() && e.holdAnchor != null) return e.holdAnchor;
+            if (e.spec.hold()) return e;
         }
         return null;
     }

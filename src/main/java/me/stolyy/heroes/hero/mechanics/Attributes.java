@@ -9,7 +9,20 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class Attributes {
+    // Vanilla's default walk speed. Nothing else in the plugin sets walk speed, so this is the
+    // value a released walk lock restores (which also repairs one left behind by a crash).
+    private static final float VANILLA_WALK_SPEED = 0.2f;
+    // The client multiplies its field of view by (MOVEMENT_SPEED / abilities walk speed + 1) / 2,
+    // capped at 1.5, which is where a 0.2-speed hero always sits. A walk lock shrinks both speeds by
+    // this factor: walking stops for every practical purpose (about 2e-5 blocks per tick) while the
+    // ratio, and so the view, stays exactly as it was. A zero MOVEMENT_SPEED would drop the
+    // multiplier to 0.5 (a hard zoom), and a zero walk speed, which the client skips, to 1.0.
+    private static final double WALK_LOCK_SCALE = 1.0e-4;
+
     private HeroType type;
     private double baseWeight;
     private double baseMaxHealth;
@@ -29,6 +42,9 @@ public class Attributes {
     private final ModifierStack knockbackTakenMods = new ModifierStack();
     // Attacker-side counterpart to knockbackTakenMods: scales all knockback this hero DEALS.
     private final ModifierStack knockbackDealtMods = new ModifierStack();
+    private final Set<Object> walkLocks = new HashSet<>();
+    // Whether the controller's walk speed currently carries WALK_LOCK_SCALE.
+    private boolean walkSpeedScaled;
 
     public Attributes(HeroStats.AttributeStats stats) {
         apply(stats);
@@ -75,8 +91,27 @@ public class Attributes {
     public double getMaxHealth() { return baseMaxHealth; }
     public double getBaseMaxHealth() { return baseMaxHealth; }
 
-    public double getMovementSpeed() { return movementSpeedMods.evaluate(baseMovementSpeed, 0.0); }
+    /** Effective movement speed, including any walk lock. */
+    public double getMovementSpeed() {
+        double speed = movementSpeedMods.evaluate(baseMovementSpeed, 0.0);
+        return walkLocks.isEmpty() ? speed : speed * WALK_LOCK_SCALE;
+    }
     public double getBaseMovementSpeed() { return baseMovementSpeed; }
+
+    /**
+     * Stops walking under {@code key} without moving the player's field of view: movement speed and
+     * the client's walk speed shrink by the same factor. Locks under several keys do not stack;
+     * walking returns, at exactly the speed the modifiers give, once every key is removed.
+     */
+    public void addWalkLock(Controller controller, Object key) {
+        walkLocks.add(key);
+        syncSpeed(controller);
+    }
+
+    public void removeWalkLock(Controller controller, Object key) {
+        walkLocks.remove(key);
+        syncSpeed(controller);
+    }
 
     public void addSpeedMultiplier(Controller controller, Object key, double mult) {
         movementSpeedMods.putMult(key, mult);
@@ -94,7 +129,16 @@ public class Attributes {
     }
 
     private void syncSpeed(Controller controller) {
+        // Walk speed first: CraftPlayer.setWalkSpeed also overwrites the MOVEMENT_SPEED base.
+        syncWalkSpeed(controller);
         writeBase(controller, Attribute.MOVEMENT_SPEED, getMovementSpeed());
+    }
+
+    private void syncWalkSpeed(Controller controller) {
+        boolean locked = !walkLocks.isEmpty();
+        if (locked == walkSpeedScaled) return;
+        walkSpeedScaled = locked;
+        controller.setWalkSpeed(locked ? (float) (VANILLA_WALK_SPEED * WALK_LOCK_SCALE) : VANILLA_WALK_SPEED);
     }
 
     public double getJumpHeight() { return jumpStrengthMods.evaluate(baseJumpHeight, 0.0); }
@@ -195,5 +239,7 @@ public class Attributes {
         damageDealtMods.clear();
         knockbackTakenMods.clear();
         knockbackDealtMods.clear();
+        // The walk speed itself is restored by the next applyAttributes (Hero.cleanup -> resetStats).
+        walkLocks.clear();
     }
 }

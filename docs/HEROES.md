@@ -89,7 +89,7 @@ Every toggle and feedback key resolves in three layers — highest wins:
 
 1. **Ability block** (e.g. `abilities.secondary.status.*` in `heroes/<hero>.yml`)
 2. **Named preset** (`templates.yml` `status.presets.<preset>.*`, if `preset:` is set)
-3. **Defaults** (`templates.yml` `status.defaults.*` — all six toggles `false`, multipliers `1.0`, `hit_reduction_ms: 0`, `loop_interval_ticks: 10`, default `apply_sound`)
+3. **Defaults** (`templates.yml` `status.defaults.*` — all six toggles `false`, multipliers `1.0`, `hit_reduction_ms: 0`, `hold_break_distance`, `loop_interval_ticks: 10`, default `apply_sound`)
 
 - `preset:` is optional. `id:` names the effect — it selects the action bar label (`messages.yml` `status.indicator.<id>`) and is matched by `hero.status().has(id)`.
 - `id:` defaults to the `preset:` name. A block with neither `preset:` nor `id:`, an unknown `preset:`, or an `id:` without a `messages.yml` `status.indicator.<id>` entry fails loudly during `HeroBuilder.validateAll()`.
@@ -98,11 +98,11 @@ Every toggle and feedback key resolves in three layers — highest wins:
 
 ### Toggles (`true` enables the restriction / behaviour)
 
-- `block_move` — prevents walking and ground-jumping; victim still falls and takes knockback.
+- `block_move` — prevents walking and ground-jumping; victim still falls and takes knockback. Walking is stopped with a walk lock in `Attributes` that leaves the victim's field of view unchanged.
 - `block_jump` — blocks double jumps (including hero-specific mobility variants).
 - `block_abilities` — blocks primary, secondary, smash, and passive inputs (an active primary override still fires).
 - `block_jab` — blocks left-click jabs.
-- `hold` — pins the victim in place (zero gravity, ignores knockback, undoes displacement); implies `block_move` and `block_jump`.
+- `hold` — pins the victim in place (zero gravity, ignores knockback, small drift pulled back by velocity, never by a teleport, so the victim's view is never moved); implies `block_move` and `block_jump`. A victim found more than `hold_break_distance` blocks (default `status.defaults.hold_break_distance`) from the hold's spot, which only a teleport does in one tick, loses every `hold` effect on them. The spot follows the victim for the first few ticks so a client still carrying its pre-hold momentum is not pulled back or freed.
 - `break_on_knockback` — ends the effect early when the victim takes knockback.
 
 ### Modifiers & Hit Reduction

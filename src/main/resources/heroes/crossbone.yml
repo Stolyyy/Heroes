@@ -115,7 +115,7 @@ abilities:
   passives:
   - type: quiver
     name: Quiver
-    description: Holds up to 5 arrows. Regenerates while your crossbow is unloaded and idle; kept across respawn.
+    description: Holds up to 5 arrows. Regenerates even while your crossbow is loaded, pausing only while you load it; kept across respawn.
     activation: TICK
     max_arrows: 5
     starting_arrows: 5

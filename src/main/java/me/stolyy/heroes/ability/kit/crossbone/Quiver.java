@@ -15,8 +15,10 @@ import java.util.Map;
 
 /**
  * Crossbone's arrow pool passive ({@code type: quiver}).
- * Regenerates arrows only while the crossbow is unloaded and not actively being drawn, persists
- * arrow count and regen across death/respawn, and drives the XP level + progress bar HUD.
+ * Regenerates arrows at all times except while the crossbow is being drawn, so a loaded shot can
+ * be held while the pool refills behind it (up to {@code max_arrows} loaded plus {@code max_arrows}
+ * banked). Persists arrow count and regen across death/respawn, and drives the XP level + progress
+ * bar HUD.
  */
 public class Quiver extends BaseAbility {
     private final int maxArrows;
@@ -73,7 +75,10 @@ public class Quiver extends BaseAbility {
         return true;
     }
 
-    /** Returns previously committed arrows (e.g. unloading a Barrage or dying while loaded). */
+    /**
+     * Returns previously committed arrows (e.g. unloading a Barrage or dying while loaded). The pool
+     * may have refilled while the shot was held, so anything above {@code max_arrows} is dropped.
+     */
     public void refund(int count) {
         if (count <= 0) return;
         arrows = Math.min(maxArrows, arrows + count);
@@ -86,9 +91,8 @@ public class Quiver extends BaseAbility {
     protected void onTick(Hero hero) {
         if (hero.isEliminated()) return;
 
-        boolean canRegen = arrows < maxArrows
-                && !crossbow.isLoaded()
-                && !crossbow.isLoading(hero);
+        // Paused only for the draw itself; a loaded crossbow keeps regenerating.
+        boolean canRegen = arrows < maxArrows && !crossbow.isLoading(hero);
         if (canRegen) {
             regenAccumMs += Heroes.MS_PER_TICK;
             while (regenAccumMs >= regenMs && arrows < maxArrows) {

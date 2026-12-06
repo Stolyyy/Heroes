@@ -1,3 +1,8 @@
+# Reference only: the plugin never reads this file. Real map files live on the server in
+# plugins/Heroes/maps/, one per map, and are created in game with /ma create <name>.
+# It is kept out of a maps/ folder on purpose, so copying the resources over a live data folder
+# cannot replace the server's own map files.
+
 # Map Display Information
 name: "Sky Islands"
 display-item: GRASS_BLOCK

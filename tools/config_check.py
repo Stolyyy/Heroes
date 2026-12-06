@@ -29,7 +29,7 @@ import yaml
 from patchnotes import flatten, show
 
 # Shipped in the jar but never extracted to the data folder, or not a config at all.
-NOT_EXTRACTED = {"paper-plugin.yml", "bot-names.yml", "example-hero.yml", "example.yml"}
+NOT_EXTRACTED = {"paper-plugin.yml", "bot-names.yml", "example-hero.yml", "example-map.yml", "example.yml"}
 
 
 def load_flat(path):
@@ -56,7 +56,7 @@ def main():
     missing = extra = differing = 0
     for repo_file in sorted(repo_root.rglob("*.yml")):
         relative = repo_file.relative_to(repo_root)
-        if relative.parts[0] == "maps" or relative.name in NOT_EXTRACTED:
+        if relative.name in NOT_EXTRACTED:
             continue
         live_file = live_root / relative
         if not live_file.exists():

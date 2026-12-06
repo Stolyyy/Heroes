@@ -10,6 +10,9 @@ A duplicate key is reported because YAML silently keeps the last one, which hide
 An unquoted key such as off, yes or 010 is reported because YAML reads it as a boolean or a
 number, and the server then stores it under another name ("false", "true", "8"), so the plugin
 cannot find it by the name in the file. Quote the key ("off": ...) to keep it as text.
+A resources folder named like one the server fills itself (maps, player-stats, match-log,
+backups) is reported too: copying the resources over a live plugins/Heroes folder would replace
+the server's own files with it.
 
 Needs PyYAML (pip install pyyaml). Exits 1 when any file has a problem.
 """
@@ -17,6 +20,10 @@ import sys
 from pathlib import Path
 
 import yaml
+
+
+# Folders the server fills in plugins/Heroes and the repo must never ship (see the docstring).
+SERVER_ONLY_FOLDERS = ("maps", "player-stats", "match-log", "backups")
 
 
 class StrictLoader(yaml.SafeLoader):
@@ -76,6 +83,11 @@ def main():
     if not files:
         sys.exit(f"No .yml files under {root}")
     failures = 0
+    for folder in SERVER_ONLY_FOLDERS:
+        if (root / folder).exists():
+            failures += 1
+            print(f"FAIL {folder}/: this folder holds server data in plugins/Heroes; a folder of the "
+                  "same name here replaces it when the resources are copied over a live data folder")
     for path in files:
         problem = check(path)
         if problem:

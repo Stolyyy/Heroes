@@ -101,7 +101,7 @@ How code in this repository is written, where things go, and what to check befor
 - `/practice` puts you in the practice arena with target dummies that take knockback — fastest way to feel a change.
 - `/balance <hero> <path> <value>` edits a live YML value and reloads; `/balance templates <path> <value>` does the same for `templates.yml`; `/balance reload` reloads every hero and `templates.yml`. Applied edits are logged by date in `patch-notes.yml`.
 - `/forcehero <player> <hero>` selects any hero for a player (bypasses unlocks and `admin-only`); `/settings` opens the personal preferences GUI (`PreferencesGUI`).
-- `src/main/resources/example.yml` documents `visuals:` and `sound:` block shapes; `src/main/resources/example-hero.yml` is the full hero YML skeleton.
+- `src/main/resources/example.yml` documents `visuals:` and `sound:` block shapes; `src/main/resources/example-hero.yml` is the full hero YML skeleton; `src/main/resources/example-map.yml` shows a map file. Keep the resources tree free of a `maps/` folder: map files exist only on the server (`plugins/Heroes/maps/`), and a folder of that name here replaces them when the resources are copied over a live data folder.
 - `vfx/effect/ParticleBuilder`, `VisualEffect` (yml-driven), `SoundEffect`, `TextDisplayBuilder`, and `AbstractDisplayBuilder` are the visual primitives. Prefer them over raw `World.spawnParticle`.
 - Everything a hero does to its body goes through `control/Controller` (velocity, messages, action bar, titles, sounds, equipment), never `Player` directly. Bots share the same interface.
 - `physics/Hitbox` shapes (box sweep, cone, sphere, cylinder) are the hit tests; `physics/Interactions.on(attacker, victim)` is the only way to deal damage or knockback and must name the ability.

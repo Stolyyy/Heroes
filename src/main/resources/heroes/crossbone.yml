@@ -23,7 +23,7 @@ abilities:
     hit_radius: 0.35       # FILL
     spread_deg: 2.5        # FILL — slight stream spread
     burst_delay_ms: 100    # FILL — 2 ticks between arrows in stream
-    quick_charge_level: 1  # hidden Quick Charge I by default
+    quick_charge_level: 4  # FILL — hidden Quick Charge; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
     ult_charge_ms: 400     # FILL — 5 arrows = 2000ms (1 standard ranged hit)
     visuals:
       fire_sound:
@@ -71,12 +71,12 @@ abilities:
   smash:
     type: thundershot
     name: Thundershot
-    description: Arm before loading — next 3 shots load at Quick Charge III for free and call instant lightning that heavily slows enemies.
+    description: Arm before loading — next 3 shots load at Quick Charge IV for free and call instant lightning that heavily slows enemies.
     cooldown: 100.0        # FILL
     cooldown_starts: RESOLVE
     shots: 3
     armed_window: 12.0     # FILL — seconds before unused shots expire and start cooldown
-    quick_charge_level: 3  # hidden Quick Charge III while armed
+    quick_charge_level: 4  # FILL — hidden Quick Charge while armed; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
     speed: 3.2             # FILL
     damage: 8.0            # FILL
     knockback: 0.5         # FILL

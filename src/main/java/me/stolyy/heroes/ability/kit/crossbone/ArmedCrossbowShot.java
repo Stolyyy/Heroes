@@ -27,7 +27,7 @@ public interface ArmedCrossbowShot extends Armable {
         return false;
     }
 
-    /** Quick Charge enchantment level while this ability is armed (default 1; Thundershot uses 3). */
+    /** Quick Charge enchantment level while this ability is armed (default 1; Thundershot reads its {@code quick_charge_level}). */
     default int quickChargeLevel() {
         return 1;
     }

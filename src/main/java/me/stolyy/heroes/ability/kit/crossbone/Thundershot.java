@@ -18,7 +18,7 @@ import org.bukkit.util.Vector;
 
 /**
  * Crossbone's ultimate ({@code type: thundershot}): arms the next 3 crossbow loads with priority,
- * grants hidden Quick Charge III while armed, costs 0 Quiver arrows, and summons an instant
+ * grants hidden Quick Charge ({@code quick_charge_level}) while armed, costs 0 Quiver arrows, and summons an instant
  * silent lightning strike + {@link Aoe} slow blast at every bolt's contact point (passing through
  * ceilings). Cooldown starts on the final shot, expiry of {@code armed_window}, or death.
  */
@@ -110,10 +110,9 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
             shotsRemaining--;
         }
 
-        Location eye = hero.getController().getEyeLocation();
         fireSound.play(hero.getController().getLocation(), hero.getController());
 
-        weapon.launchTrackedArrow(hero, eye, aim, speed, new CrossboneCrossbow.ArrowHandler() {
+        weapon.launchTrackedArrow(hero, aim, speed, new CrossboneCrossbow.ArrowHandler() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow arrow) {
                 strikeAt(h, victim.getLocation());

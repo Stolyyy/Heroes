@@ -134,7 +134,7 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch until your next jab grabs an enemy — right-click to hurl them. Dying while armed spends the cooldown.
+    description: Arm Snatch until your next jab grabs an enemy — right-click to hurl them, as long as there is ground somewhere below you. Dying while armed spends the cooldown.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
     throw_window_ticks: 100 # FILL — 5s carry window; lapsing drops the victim

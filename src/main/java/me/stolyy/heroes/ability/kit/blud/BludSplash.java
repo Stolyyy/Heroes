@@ -24,14 +24,15 @@ import org.bukkit.util.Vector;
 /**
  * Blud's decelerating spinning disc ({@code type: bludsplash}).
  * Flies straight at full speed for {@code decel_start_distance} blocks, then slows evenly so it comes
- * to rest exactly at {@code range} (or stops early on a wall), spins in place through a fixed linger
- * window, and detonates an {@link Aoe} explosion.
+ * to rest exactly at {@code range} (or stops early on a wall) and spins in place. It detonates an
+ * {@link Aoe} explosion the moment it touches an enemy, in flight or at rest, or when the linger
+ * window runs out untouched.
  *
- * <p>The disc is an ordinary projectile hit: it strikes each victim once per throw, while travelling
- * or lingering, through the template's normal hit path ({@code kb_type}, {@code status:}, hit sound).
- * The hit location it reports is the disc's centre at the moment of contact, so
- * {@code kb_type: HIT_LOCATION} knocks the victim away from the disc's centre. The explosion is a
- * separate hit and lands on a victim the disc already struck.
+ * <p>The touch itself is an ordinary projectile hit through the template's normal hit path
+ * ({@code kb_type}, {@code status:}, hit sound), on the nearest enemy in the disc's path. The hit
+ * location it reports is the disc's centre at the moment of contact, so {@code kb_type: HIT_LOCATION}
+ * knocks the victim away from the disc's centre. The explosion goes off at that same point as a
+ * separate hit, and lands on the victim the disc struck as well as anyone else in its radius.
  */
 public class BludSplash extends Projectile {
     private static final double WALL_BACKOFF = 0.25;
@@ -79,6 +80,8 @@ public class BludSplash extends Projectile {
         private int flightTicks = 0;
         private boolean lingering = false;
         private int lingerRemaining = lingerTicks;
+        /** The disc's centre when it first touched an enemy; set by the contact hit, read right after the sweep. */
+        private Location contactPoint;
 
         DiscInstance(Hero hero, Location start, ShotParams shot) {
             super(hero, start, shot);
@@ -143,6 +146,7 @@ public class BludSplash extends Projectile {
                     double sweepLen = wallStop != null ? prevLoc.distance(wallStop) : stepLen;
                     if (sweepLen > 1e-6) {
                         sweepTravelContacts(prevLoc, sweepLen);
+                        if (burstOnContact()) return true;
                     }
 
                     if (wallStop != null) {
@@ -173,6 +177,7 @@ public class BludSplash extends Projectile {
 
             if (lingering) {
                 sweepLingerContacts();
+                if (burstOnContact()) return true;
                 lingerRemaining--;
                 if (lingerRemaining <= 0) {
                     explosion.detonate(hero, currentLoc);
@@ -183,6 +188,21 @@ public class BludSplash extends Projectile {
 
             displaySpinningVisuals();
             return false;
+        }
+
+        /**
+         * Ends the disc where it touched an enemy, straight after that contact hit. Also true when the
+         * contact hit itself ended the match, which tears the disc down before this is reached.
+         */
+        private boolean burstOnContact() {
+            if (expired) return true;
+            if (contactPoint == null) return false;
+            currentLoc.setX(contactPoint.getX());
+            currentLoc.setY(contactPoint.getY());
+            currentLoc.setZ(contactPoint.getZ());
+            explosion.detonate(hero, currentLoc);
+            finishWithHeading();
+            return true;
         }
 
         private void enterLinger() {
@@ -197,7 +217,7 @@ public class BludSplash extends Projectile {
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
-                    .pierce(true)
+                    .pierce(false)
                     .attackDamage(contactDamage())
                     .shareHitHistory(hitbox.hitHistory())
                     .onHit((victim, loc) -> contactHit(victim, contactCenter(victim, prevLoc, loc)))
@@ -235,11 +255,9 @@ public class BludSplash extends Projectile {
             return grown.contains(stepStart.toVector()) ? stepStart.clone() : reported.clone();
         }
 
-        /**
-         * One ordinary projectile hit, at most once per victim per disc: both sweeps share the
-         * instance's hit history, which the hitbox fills in after its callbacks run.
-         */
+        /** One ordinary projectile hit; the first one of a disc also marks where it bursts. */
         private void contactHit(LivingEntity victim, Location discCenter) {
+            if (contactPoint == null) contactPoint = discCenter.clone();
             Location from = discCenter.clone();
             // HIT_LOCATION knockback points from the hit location to the victim's centre. If the two
             // coincide there is no direction, so step the location back along the flight path.

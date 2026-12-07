@@ -781,9 +781,20 @@ gui:
 
   skin-gallery:
     title: "Skin Gallery"
+    title-hero: "Skin Gallery: {hero}"
     owned-lore: "<green>Owned"
     not-owned-lore: "<dark_gray>Not owned"
     preview-lore: "<yellow>Right-click to preview"
+    filter-name: "<gold>Filter by hero"
+    filter-all-lore: "<gray>Showing: <white>All heroes"
+    filter-hero-lore: "<gray>Showing: <white>{hero}"
+    filter-click-lore: "<yellow>Click to pick a hero"
+    filter-clear-lore: "<yellow>Right-click to show all heroes"
+    hero-title: "Skin Gallery: Pick a Hero"
+    hero-item-name: "<gold>{hero}"
+    hero-count-lore: "<gray>Skins: <white>{count}"
+    hero-click-lore: "<yellow>Click to see this hero's skins"
+    hero-all-name: "<gold>All heroes"
 
   skins:
     title: "{hero} Skins"
@@ -1021,6 +1032,7 @@ ability:
     armed: "&6Snatch armed — next jab grabs"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
+    throw-timer-no-ground: "&cNo ground below &7{seconds}s"
   tinmanator:
     out-of-fuel: "&cBike's out of fuel"
     kamikaze-not-riding: "&cGet on the bike first"
@@ -1363,6 +1375,7 @@ skin:
   admin-usage: "&eUsage: /skin <grant|revoke> <player> <hero> <skin>"
   no-hero-selected: "&cSelect a hero first, or specify one: /skin <hero>"
   unknown-hero: "&cHero not found: {hero}"
+  no-gallery-skins: "&c{hero} has no skins in the gallery."
   unknown-skin: "&cSkin not found for {hero}: {skin}"
   locked: "&cYou do not own the {skin} skin for {hero}."
   player-not-found: "&cPlayer not found: {player}"

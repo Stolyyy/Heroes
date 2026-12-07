@@ -16,6 +16,7 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.minion.MinionHero;
 import me.stolyy.heroes.hero.minion.MinionManager;
+import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.npc.types.GameBotNpc;
 import me.stolyy.heroes.physics.Interactions;
@@ -350,8 +351,13 @@ public class Game {
                 HeroManager.removeHero(uuid);
                 tickedHeroIds.remove(uuid);
                 if (isBotParticipant(uuid)) {
-                    ErrorReporter.report(this, "Bot " + uuid + " lost its entity mid-game — removing from match");
+                    GamePlayer lost = gamePlayers.get(uuid);
+                    NpcHandle handle = lost.bot().getNpcHandle();
+                    ErrorReporter.report(this, "Bot " + lost.bot().getName() + " (" + uuid + ") lost its entity mid-game"
+                            + (lost.respawning() ? " while waiting to respawn" : "") + ", removing it from the match. "
+                            + NpcServiceProvider.get().describeMissingEntity(handle));
                     removeBot(uuid);
+                    NpcServiceProvider.get().remove(handle.id());
                 }
                 continue;
             }
@@ -607,7 +613,11 @@ public class Game {
         KillEffects.clearGround(botUUID);
         for (Team team : teams.values()) team.remove(botUUID);
         GamePlayer gamePlayer = gamePlayers.get(botUUID);
-        if (gamePlayer != null) gamePlayer.markLeft();
+        if (gamePlayer != null) {
+            gamePlayer.markLeft();
+            // A bot removed mid-countdown must not stay on the respawn timer with no entity to bring back.
+            gamePlayer.setRespawning(false);
+        }
         gameBots.remove(botUUID);
         GameManager.unregisterEntity(botUUID);
         HeroManager.removeHero(botUUID);
@@ -833,8 +843,12 @@ public class Game {
     public void killOutOfBounds(Player player) { arena.killOutOfBounds(player); }
 
     public void handleEnvironmentalDamage(Player player, EntityDamageEvent event) {
-        if (gameState != GameState.IN_PROGRESS || isRespawning(player.getUniqueId())
-                || !isBotParticipant(player.getUniqueId())) {
+        if (gameState != GameState.IN_PROGRESS || !isBotParticipant(player.getUniqueId())) return;
+        if (isRespawning(player.getUniqueId())) {
+            // A bot waiting to respawn is out of play and nothing below watches its health, so vanilla
+            // damage (fire, a hazard at the spawn, a punch) could kill the NPC for real and Citizens
+            // would despawn it for good.
+            event.setCancelled(true);
             return;
         }
         if (player.getHealth() - event.getFinalDamage() <= Interactions.ZERO_HP_BUFFER) {

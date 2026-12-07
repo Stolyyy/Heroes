@@ -86,10 +86,10 @@ abilities:
   secondary:
     type: bludsplash
     name: Blud Splash
-    description: Launch a spinning blood disc that slows to a stop, cuts once on contact and explodes.
+    description: Launch a spinning blood disc that explodes on the first enemy it touches, or once it has come to rest.
     cooldown: 0.5          # FILL — anti-spam gate; energy is the real limiter
     energy_cost: 35        # FILL
-    damage: 5.0            # FILL — contact hit: once per victim per disc (the explosion is a separate hit)
+    damage: 5.0            # FILL — contact hit on the enemy the disc touches (the explosion it sets off is a separate hit)
     knockback: 1.5         # FILL — contact knockback (normal, not additive)
     kb_type: HIT_LOCATION  # contact knockback points from the disc's centre to the victim's centre
     range: 16              # FILL — the disc comes to rest exactly here (or at a wall)
@@ -100,7 +100,7 @@ abilities:
     pierces_players: true
     pierces_walls: false
     spin_deg_per_tick: 25
-    linger_ticks: 30       # FILL — 1.5s spin before detonation
+    linger_ticks: 30       # FILL — 1.5s spin at rest before it explodes on its own
     max_active: 0          # 0 = unlimited concurrent discs
     visuals:
       fire_sound:

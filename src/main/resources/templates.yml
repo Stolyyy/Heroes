@@ -28,6 +28,7 @@ active:
 
 ranged:
   range: 50.0
+  start_offset: 0.0        # blocks along the aim from the eye to where the shot starts; negative = behind the eye
   pierces_players: false
   pierces_walls: false
   kb_type: DIRECTION

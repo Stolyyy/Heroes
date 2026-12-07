@@ -30,6 +30,8 @@ public class GameBotNpc extends Npc {
         if (!service.isAvailable()) return;
 
         handle = service.create(id, location);
+        // A bot is a match participant: its chunk unloading under it must never despawn it.
+        service.setKeepChunkLoaded(handle, true);
 
         // Plain names <=16 chars avoid Citizens spawning a separate overhead hologram above the nametag.
         service.setDisplayName(handle, botName);

@@ -6,6 +6,7 @@ import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.VectorUtil;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -13,6 +14,7 @@ import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +33,8 @@ public abstract class RangedAbility extends BaseAbility {
     public enum KBType { DIRECTION, HIT_LOCATION, ATTACKER, PULL }
     public enum ImpactCause { HIT, WALL, EXPIRE }
 
+    private static final double START_OFFSET_WALL_GAP = 0.05;
+
     public record ShotParams(@Nullable Double damage, @Nullable Double knockback, double speed,
                              SoundEffect fireSound, VisualEffect trailVisual, VisualEffect hitVisual) {}
 
@@ -42,6 +46,9 @@ public abstract class RangedAbility extends BaseAbility {
     protected double minDamage;
     protected double dropoffDistance;
     protected double lastHitDistance;
+
+    /** Blocks along the aim from the caster's eye to where a shot starts; negative is behind the eye. */
+    protected double startOffset;
 
     protected double spreadDeg;
     protected boolean spreadAlternate;
@@ -93,6 +100,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.range = Configs.orTemplate(this.config, "range", "ranged.range");
         this.piercesPlayers = Configs.orTemplateBoolean(this.config, "pierces_players", "ranged.pierces_players");
         this.piercesWalls = Configs.orTemplateBoolean(this.config, "pierces_walls", "ranged.pierces_walls");
+        this.startOffset = Configs.orTemplate(this.config, "start_offset", "ranged.start_offset");
         this.kbType = KBType.valueOf(Configs.orTemplateString(this.config, "kb_type", "ranged.kb_type").toUpperCase());
 
         this.minDamage = Configs.orTemplate(this.config, "min_damage", "ranged.min_damage");
@@ -234,8 +242,21 @@ public abstract class RangedAbility extends BaseAbility {
     @Override
     public boolean piercesWalls() { return piercesWalls; }
 
+    /**
+     * Where a shot starts: the caster's eye, moved {@code start_offset} blocks along the aim. The move
+     * stops just short of a block in the way, so a shot pulled back behind a caster who has a wall at
+     * their back never starts inside it.
+     */
     protected Location getStartLocation(Hero hero) {
-        return hero.getController().getEyeLocation();
+        Location eye = hero.getController().getEyeLocation();
+        if (startOffset == 0) return eye;
+        Vector step = eye.getDirection().multiply(Math.signum(startOffset));
+        double distance = Math.abs(startOffset);
+        RayTraceResult wall = WallDetection.rayTraceBlock(eye, step, distance);
+        if (wall != null && wall.getHitBlock() != null) {
+            distance = Math.max(0, wall.getHitPosition().distance(eye.toVector()) - START_OFFSET_WALL_GAP);
+        }
+        return eye.add(step.multiply(distance));
     }
 
     protected Vector getDirection(Location location) {

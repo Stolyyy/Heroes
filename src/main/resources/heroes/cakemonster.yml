@@ -95,6 +95,7 @@ abilities:
     name: Regurgicake
     description: Spew a rapid spread of flying cakes in front of you.
     cooldown: 5.5
+    start_offset: -0.5     # FILL — the cakes start this far behind his eye
     damage: 2.0
     knockback: 0.6
     radius: 0.85

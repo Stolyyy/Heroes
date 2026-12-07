@@ -867,7 +867,7 @@ gui:
     hero-lore: "<gold>{hero}'s kill effect"
     general-lore: "<gray>General"
     description-lore: "<gray>{description}"
-    locked-lore: "<red>Locked: {requirement}"
+    locked-lore: "<red>Locked - reach {requirement}"
     equipped-lore: "<green>Equipped - click to take off"
     equip-lore: "<yellow>Left-click to equip"
     preview-lore: "<aqua>Right-click to preview"
@@ -932,13 +932,12 @@ gui:
       - "<yellow>Click to open!"
 
   shards:
-    title: "Shards"
+    title: "Skin Shards"
     broken-name: "<gray>Broken Shards"
     broken-input: "Broken Shards"   # plain text for the {input} of combine-cost-lore-n
     broken-lore:
       - "<gray>One for every game you finish."
       - "<gray>{need} forge a <aqua>Rare Skin Shard<gray>."
-    broken-kill-effect-lore: "<gray>{need} forge a <light_purple>Kill Effect Shard<gray> in Combine Shards."
     broken-progress-lore: "<gray>Next Rare Skin Shard: <white>{have}<gray>/<white>{need}"
     broken-forge-lore: "<yellow>Click to forge {need} into a Rare Skin Shard"
     broken-forge-name: "<aqua>Forge a Rare Skin Shard"
@@ -961,9 +960,6 @@ gui:
       - "<gray>10 Broken -> a Rare Skin Shard"
       - "<gray>2 Random -> next rarity or Hero Selection"
       - "<gray>2 Hero Selection -> Skin Selection"
-      - "<gray>10 Broken -> a Kill Effect Shard"
-      - "<gray>2 Kill Effect -> Hero Kill Effect"
-      - "<gray>3 Kill Effect -> Chosen Kill Effect"
       - ""
       - "<yellow>Click to open!"
     combine-title: "Combine Shards"
@@ -984,24 +980,6 @@ gui:
     skin-select-item-name: "<gold>{skin}"
     skin-select-hero-lore: "<gray>Hero: <white>{hero}"
     skin-select-click-lore: "<yellow>Click to unlock this skin"
-    # Kill Effect Shards. {kind} is shards.kill-effect-kind.<kind>.
-    kill-effect-name: "<light_purple>{kind}"
-    kill-effect-pool-lore: "<gray>Kill effects left to win: <white>{pool}"
-    kill-effect-open-random-lore: "<yellow>Click to open for a random kill effect"
-    kill-effect-open-hero-lore: "<yellow>Click to choose a hero"
-    kill-effect-open-chosen-lore: "<yellow>Click to choose an exact kill effect"
-    kill-effect-none-lore: "<red>You have none of these shards"
-    kill-effect-empty-pool-lore: "<red>No kill effects left to win"
-    kill-effect-forge-name: "<light_purple>Forge a Kill Effect Shard"
-    kill-effect-combine-name: "<light_purple>Craft a {kind}"
-    kill-effect-need-more-lore: "<red>Need {need} Kill Effect Shards"
-    kill-effect-hero-title: "Choose Hero (Kill Effect)"
-    kill-effect-hero-count-lore: "<gray>Kill effects you can win: <white>{count}"
-    kill-effect-hero-effect-lore: "<dark_gray>- <gray>{effect}"
-    kill-effect-hero-click-lore: "<yellow>Click to unlock a random one of these"
-    kill-effect-select-title: "Choose Kill Effect"
-    kill-effect-select-item-name: "<gold>{effect}"
-    kill-effect-select-click-lore: "<yellow>Click to unlock this kill effect"
 
 # Discord Webhook Messages
 discord:
@@ -1104,14 +1082,14 @@ ability:
 # Labels drawn inside an animation (sign, poster, titles, sound-effect) are MiniMessage.
 kill-effects:
   # {effect} {requirement}
-  locked: "&c{effect} is locked: {requirement}."
+  locked: "&c{effect} unlocks at {requirement}."
   preview:
     in-match: "&cYou cannot preview kill effects during a match."
     # {seconds}
     cooldown: "&cWait {seconds}s before previewing another kill effect."
     # {effect} {hero} (the random hero the preview body wears)
     playing: "&7{effect} on {hero}"
-  # Unlock requirements, shown after "Locked:" (gui.kill-effects.locked-lore) and "is locked:" (kill-effects.locked).
+  # Unlock requirements, shown after "Locked - reach" and "unlocks at".
   requirements:
     hero-level: "{hero} level {level}"
     smash-level: "Smash level {level}"
@@ -1131,10 +1109,6 @@ kill-effects:
     # {hero}
     own-legendary-skin: "own any legendary {hero} skin"
     special: "a special unlock (coming soon)"
-    # a plain general effect: only a Kill Effect Shard opens it
-    shard: "a Kill Effect Shard (/shards)"
-    # an effect a Kill Effect Shard can give that also unlocks another way; {requirement} is that other way
-    or-shard: "{requirement} or a Kill Effect Shard"
   # Per effect: name; hero (menu label, hero effects only) and description for effects listed in the menu.
   effects:
     missile:
@@ -1416,8 +1390,8 @@ skin:
 # /shards Command & Drop Messages
 shards:
   usage: "&eUsage: /shards"
-  lobby-only: "&cShards can only be opened in the lobby."
-  admin-usage: "&eUsage: /shards <give <player> <random|hero|skin> <rare|legendary> [amount] | give <player> broken [amount] | give <player> killeffect <random|hero|chosen> [amount] | check <player>>"
+  lobby-only: "&cSkin Shards can only be opened in the lobby."
+  admin-usage: "&eUsage: /shards <give <player> <random|hero|skin> <rare|legendary> [amount] | give <player> broken [amount] | check <player>>"
   drop: "&d✦ You received a &f{rarity} &dSkin Shard! Use &e/shards &dto open it."
   consumed: "&aUnlocked &e{skin} &a({rarity}) for &e{hero}&a!"
   none: "&cYou do not have any {rarity} Skin Shards."
@@ -1439,28 +1413,3 @@ shards:
   broken-not-enough: "&cYou need {need} Broken Shards to forge a Rare Skin Shard."
   broken-given: "&aGave {amount} Broken Shard(s) to {player}."
   broken-given-notify: "&dYou received {amount} &7Broken Shard(s)&d!"
-  # Kill Effect Shards. Their names, plain text: the {kind}, {input} and {output} below and in gui.shards.
-  kill-effect-kind:
-    random: "Kill Effect Shard"
-    hero: "Hero Kill Effect Shard"
-    chosen: "Chosen Kill Effect Shard"
-  # {effect}
-  kill-effect-won: "&aUnlocked the &e{effect} &akill effect! Equip it with &e/killeffect&a."
-  # {kind}
-  kill-effect-none: "&cYou do not have a {kind}."
-  kill-effect-empty-pool: "&cYou have unlocked every kill effect a {kind} can give. Your shard was kept."
-  # {need}
-  kill-effect-forged: "&aForged {need} Broken Shards into a &dKill Effect Shard&a!"
-  kill-effect-forge-not-enough: "&cYou need {need} Broken Shards to forge a Kill Effect Shard."
-  # {cost} {input} {output}
-  kill-effect-combined: "&aCombined &f{cost}x {input} &ainto &e1x {output}&a!"
-  kill-effect-combine-insufficient: "&cYou need {cost}x {input} to make a {output}."
-  kill-effect-unknown-kind: "&cUnknown kill effect shard kind: {kind} (expected random, hero, or chosen)"
-  # {player} {amount} {kind}
-  kill-effect-given: "&aGave {amount} {kind}(s) to {player}."
-  kill-effect-given-notify: "&dYou received {amount} &f{kind}&d(s)!"
-  # {random} {hero} {chosen}
-  check-kill-effect-line: "&7- &fKill Effect: &d{random} Random &7| &d{hero} Hero &7| &d{chosen} Chosen"
-  # {count} {effects} (their names, or check-kill-effects-owned-none)
-  check-kill-effects-owned: "&7- &fOwned kill effects ({count}): &e{effects}"
-  check-kill-effects-owned-none: "none"

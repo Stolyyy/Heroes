@@ -1,8 +1,6 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.hero.HeroConfig;
-import me.stolyy.heroes.progression.KillEffectShardKind;
-import me.stolyy.heroes.progression.KillEffectShards;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.ShardKind;
@@ -13,7 +11,6 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
-import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -29,24 +26,20 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Shard hub: row 1 forges Broken Shards and redeems {@link ShardKind#RANDOM} shards directly, row 2 opens hero pickers
+ * Skin Shard hub: row 1 forges Broken Shards and redeems {@link ShardKind#RANDOM} shards directly, row 2 opens hero pickers
  * for {@link ShardKind#HERO_SELECT}, row 3 opens skin pickers for {@link ShardKind#SKIN_SELECT},
- * and the bottom bar opens {@link ShardCombineGUI}. The right-hand column does the same for the three
- * {@link KillEffectShardKind Kill Effect Shards}.
+ * and the bottom bar opens {@link ShardCombineGUI}.
  */
 public class ShardsGUI extends GUI {
     private static final int SLOT_BROKEN = 2;
     private static final int SLOT_RANDOM_RARE = 4;
     private static final int SLOT_RANDOM_LEGENDARY = 6;
-    private static final int SLOT_KILL_EFFECT = 8;
 
     private static final int SLOT_HERO_RARE = 13;
     private static final int SLOT_HERO_LEGENDARY = 15;
-    private static final int SLOT_KILL_EFFECT_HERO = 17;
 
     private static final int SLOT_SKIN_RARE = 22;
     private static final int SLOT_SKIN_LEGENDARY = 24;
-    private static final int SLOT_KILL_EFFECT_CHOSEN = 26;
 
     private static final int SLOT_COMBINE = 31;
     private static final int SLOT_BACK = 35;
@@ -69,36 +62,6 @@ public class ShardsGUI extends GUI {
                         "rarity", SkinShards.formatRarity(rarity)))));
     }
 
-    /**
-     * Reports opening a Kill Effect Shard from {@code gui}: a win closes the menu, says so and plays the effect in front
-     * of the player; a refusal says why (the shard was kept). Returns true on a win.
-     */
-    static boolean reportKillEffect(GUI gui, KillEffectShardKind kind, KillEffectShards.ConsumeResult result) {
-        if (result.failure() != SkinShards.Failure.NONE) {
-            refuseKillEffect(gui, kind, result.failure());
-            return false;
-        }
-        Player player = gui.player;
-        KillEffects.KillEffect won = result.won();
-        GUIManager.close(player);
-        player.sendMessage(GameConfigManager.getMessage("shards.kill-effect-won", Map.of("effect", won.displayName())));
-        String hero = KillEffects.playReveal(player, won);
-        player.sendActionBar(GameConfigManager.getMessage("kill-effects.preview.playing",
-                Map.of("effect", won.displayName(), "hero", hero)));
-        return true;
-    }
-
-    /** Error sound and why a {@code kind} Kill Effect Shard cannot be opened right now. */
-    static void refuseKillEffect(GUI gui, KillEffectShardKind kind, SkinShards.Failure failure) {
-        String key = switch (failure) {
-            case NO_SHARDS -> "shards.kill-effect-none";
-            case EMPTY_POOL -> "shards.kill-effect-empty-pool";
-            case NONE -> throw new IllegalArgumentException("Not a refusal: " + failure);
-        };
-        gui.playError();
-        gui.player.sendMessage(GameConfigManager.getMessage(key, Map.of("kind", kind.displayName())));
-    }
-
     @Override
     protected void populate() {
         inventoryItems.clear();
@@ -116,12 +79,6 @@ public class ShardsGUI extends GUI {
 
         inventoryItems.put(SLOT_SKIN_RARE, shardItem(stats, ShardKind.SKIN_SELECT, Rarity.RARE, Material.ENCHANTED_BOOK, rarePool));
         inventoryItems.put(SLOT_SKIN_LEGENDARY, shardItem(stats, ShardKind.SKIN_SELECT, Rarity.LEGENDARY, Material.TOTEM_OF_UNDYING, legendaryPool));
-
-        int killEffectPool = KillEffectShards.eligible(player).size();
-        int heroKillEffectPool = KillEffectShards.eligibleByHero(player).values().stream().mapToInt(List::size).sum();
-        inventoryItems.put(SLOT_KILL_EFFECT, killEffectItem(stats, KillEffectShardKind.RANDOM, Material.FIRE_CHARGE, killEffectPool));
-        inventoryItems.put(SLOT_KILL_EFFECT_HERO, killEffectItem(stats, KillEffectShardKind.HERO, Material.BLAZE_POWDER, heroKillEffectPool));
-        inventoryItems.put(SLOT_KILL_EFFECT_CHOSEN, killEffectItem(stats, KillEffectShardKind.CHOSEN, Material.DRAGON_BREATH, killEffectPool));
 
         inventoryItems.put(SLOT_COMBINE, ItemBuilder.from(Material.ANVIL)
                 .name(GuiText.component("gui.shards.combine-button-name"))
@@ -169,27 +126,6 @@ public class ShardsGUI extends GUI {
         return item;
     }
 
-    /** A Kill Effect Shard: how many they own, how many effects it could still give, and what a click does. */
-    private ItemStack killEffectItem(PlayerStats stats, KillEffectShardKind kind, Material material, int poolSize) {
-        int count = stats.getKillEffectShards(kind);
-        List<Component> lore = new ArrayList<>();
-        lore.add(GuiText.component("gui.shards.owned-lore", "count", count));
-        lore.add(GuiText.component("gui.shards.kill-effect-pool-lore", "pool", poolSize));
-        lore.add(Component.empty());
-        if (count <= 0) {
-            lore.add(GuiText.component("gui.shards.kill-effect-none-lore"));
-        } else if (poolSize <= 0) {
-            lore.add(GuiText.component("gui.shards.kill-effect-empty-pool-lore"));
-        } else {
-            lore.add(GuiText.component("gui.shards.kill-effect-open-" + kind.key() + "-lore"));
-        }
-        return ItemBuilder.from(material)
-                .amount(Math.max(1, Math.min(64, count)))
-                .name(GuiText.component("gui.shards.kill-effect-name", "kind", kind.displayName()))
-                .lore(lore)
-                .build();
-    }
-
     /**
      * Shards are opened, combined and forged only by a player who is free in the lobby. Returns true, after
      * closing the menu and telling them, when {@code player} is in a game or in practice.
@@ -215,10 +151,6 @@ public class ShardsGUI extends GUI {
             case SLOT_SKIN_RARE -> openSelection(ShardKind.SKIN_SELECT, Rarity.RARE);
             case SLOT_SKIN_LEGENDARY -> openSelection(ShardKind.SKIN_SELECT, Rarity.LEGENDARY);
 
-            case SLOT_KILL_EFFECT -> reportKillEffect(this, KillEffectShardKind.RANDOM, KillEffectShards.consumeRandom(player));
-            case SLOT_KILL_EFFECT_HERO -> openKillEffectSelection(KillEffectShardKind.HERO);
-            case SLOT_KILL_EFFECT_CHOSEN -> openKillEffectSelection(KillEffectShardKind.CHOSEN);
-
             case SLOT_COMBINE -> GUIManager.open(player, new ShardCombineGUI(player, this));
             case SLOT_BACK -> {
                 if (returnTo != null) GUIManager.open(player, returnTo);
@@ -234,7 +166,6 @@ public class ShardsGUI extends GUI {
         List<Component> lore = new ArrayList<>();
         lore.add(GuiText.component("gui.shards.owned-lore", "count", count));
         lore.addAll(GuiText.lore("gui.shards.broken-lore", "need", need));
-        lore.add(GuiText.component("gui.shards.broken-kill-effect-lore", "need", KillEffectShards.BROKEN_COST));
         lore.add(Component.empty());
         lore.add(GuiText.component(count >= need ? "gui.shards.broken-forge-lore" : "gui.shards.broken-progress-lore",
                 "have", count % need, "need", need));
@@ -298,25 +229,6 @@ public class ShardsGUI extends GUI {
         GUI picker = kind == ShardKind.HERO_SELECT
                 ? new ShardHeroSelectGUI(player, rarity, this)
                 : new ShardSkinSelectGUI(player, rarity, this);
-        GUIManager.open(player, picker);
-    }
-
-    /** Opens the hero picker (Hero Kill Effect Shard) or the effect picker (Chosen Kill Effect Shard). */
-    private void openKillEffectSelection(KillEffectShardKind kind) {
-        if (PlayerStatsManager.getStats(player).getKillEffectShards(kind) <= 0) {
-            refuseKillEffect(this, kind, SkinShards.Failure.NO_SHARDS);
-            return;
-        }
-        boolean empty = kind == KillEffectShardKind.HERO
-                ? KillEffectShards.eligibleByHero(player).isEmpty()
-                : KillEffectShards.eligible(player).isEmpty();
-        if (empty) {
-            refuseKillEffect(this, kind, SkinShards.Failure.EMPTY_POOL);
-            return;
-        }
-        GUI picker = kind == KillEffectShardKind.HERO
-                ? new ShardKillEffectHeroGUI(player, this)
-                : new ShardKillEffectSelectGUI(player, this);
         GUIManager.open(player, picker);
     }
 

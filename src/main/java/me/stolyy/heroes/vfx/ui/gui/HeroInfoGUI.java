@@ -74,10 +74,12 @@ public class HeroInfoGUI extends GUI {
             lore.addAll(HeroItems.lockRequirementLore(heroName, "gui.hero.cost-purchase"));
         }
 
-        inventoryItems.put(SLOT_HEAD, ItemBuilder.from(unlocked ? Material.SPONGE : Material.PAPER)
+        ItemBuilder head = unlocked
+                ? HeroItems.heroIcon(heroName)
+                : ItemBuilder.from(Material.PAPER).modelData("gui", "heroes", "locked");
+        inventoryItems.put(SLOT_HEAD, head
                 .name(GuiText.component("gui.hero.selectable-name", "hero", HeroConfig.formatName(heroName)))
                 .lore(lore)
-                .modelData("gui", "heroes", unlocked ? heroName.toLowerCase() : "locked")
                 .build());
 
         inventoryItems.put(SLOT_PRIMARY, abilityItem(cfg, "abilities.primary",

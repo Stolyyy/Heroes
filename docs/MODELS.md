@@ -254,11 +254,9 @@ Only sponge/stick/stone selector files exist. Every key below on any other mater
 
 ### Already covered by sponge.json — EXISTS
 
-- `gui_heroes_<hero>` ×19 (HeroSelectGUI portraits, SPONGE): blud, botmon, bug, bulk,
-  cakemonster, cryomancer, greenhood, karakot, marauder, pochita, pug, punishgers,
-  railgunner, sgt, shoop, skullfire, spooderman, tinman, voidcrawler
-  → `item/gui/heroes/<hero>` (portrait art still needed for most).
-  These use the config-file key, so `gui_heroes_sgt` is correct (no space bug here).
+- Hero icons in menus (hero select, hero info, shard and skin gallery hero lists, bot settings) use the hero's
+  default head, `<asset key>_head_default` on SPONGE (`pokita_head_default`, `mrmonster_head_default`). The old
+  `gui_heroes_<hero>` keys are no longer read; `gui_heroes_locked` (PAPER) still is.
 - `gui_heroes_eliminated_<hero>` ×19 (series pick GUI) → all point at shared
   `item/gui/hero_eliminated` (split per-hero later if you want grayed portraits).
 

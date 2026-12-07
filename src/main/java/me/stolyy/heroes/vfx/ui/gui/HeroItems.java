@@ -66,11 +66,18 @@ public final class HeroItems {
         if (lobbyHints) {
             lore.add(GuiText.component("gui.hero.info-hint"));
         }
-        return ItemBuilder.from(Material.SPONGE)
+        return heroIcon(heroName)
                 .name(GuiText.component("gui.hero.selectable-name", "hero", HeroConfig.formatName(heroName)))
                 .lore(lore)
-                .modelData("gui", "heroes", heroName.toLowerCase())
                 .build();
+    }
+
+    /**
+     * A hero's icon in menus: its default head model, {@code <asset key>_head_default}. A hero whose head is in the
+     * pack therefore needs no menu key of its own.
+     */
+    public static ItemBuilder heroIcon(String heroName) {
+        return ItemBuilder.from(Material.SPONGE).modelData(HeroConfig.assetKey(heroName), "head", "default");
     }
 
     public static ItemStack lockedIcon(String heroName) {
@@ -94,10 +101,9 @@ public final class HeroItems {
     }
 
     public static ItemStack heroHead(String heroName, Component name, List<Component> lore) {
-        return ItemBuilder.from(Material.PLAYER_HEAD)
+        return heroIcon(heroName)
                 .name(name)
                 .lore(lore)
-                .modelData(heroName, "head", "default")
                 .build();
     }
 

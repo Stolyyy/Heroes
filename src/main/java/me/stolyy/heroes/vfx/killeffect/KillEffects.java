@@ -52,8 +52,8 @@ import java.util.function.ToDoubleFunction;
  */
 public final class KillEffects {
     /**
-     * Hero kill effects unlock at this hero level or from a Kill Effect Shard; plain general effects only from a shard
-     * ({@link KillEffectShards}); the rest by their Smash level or rule.
+     * Every hero kill effect unlocks at this hero level or from a Kill Effect Shard; plain general effects only from a
+     * shard ({@link KillEffectShards}); the rest by their Smash level or rule.
      */
     public static final int HERO_UNLOCK_LEVEL = 10;
 
@@ -113,7 +113,10 @@ public final class KillEffects {
                 return skin != null && skin.getRarity() == HeroSkin.Rarity.LEGENDARY;
             }, "spiderverseportal"));
 
-    /** Special-unlock showpieces. */
+    /**
+     * Special-unlock showpieces. General effects only: every hero effect ({@link #HERO_OF}) unlocks at
+     * {@link #HERO_UNLOCK_LEVEL}, so none has a rule here.
+     */
     private static final Map<String, Rule> RULES = Map.ofEntries(
             Map.entry("knockoutko", atLeast(PlayerStats::totalKills, 300, "kills")),
             Map.entry("fogenvelop", atLeast(PlayerStats::totalKills, 500, "kills")),
@@ -139,10 +142,6 @@ public final class KillEffects {
             Map.entry("ascendant", onHeroes(3, 20)),
             Map.entry("constellation", onHeroes(4, 10)),
             Map.entry("prismaticlight", onHeroes(5, 15)),
-            Map.entry("tentaclegrasp", heroLevel("gravyjones", 5)),
-            Map.entry("ashestoashes", heroLevel("tinmanator", 15)),
-            Map.entry("comicpanel", heroLevel("redpool", 20)),
-            Map.entry("outofthinair", heroLevel("voidcrawler", 20)),
             Map.entry("jadecrystallize", new Rule(KillEffects::rankOne, id -> requirementText("rank-one", Map.of()))),
             // Skin-unlocked effects: owning the skin unlocks the effect (usable on any hero).
             Map.entry("springbloom", ownsSkin("cryomancer", "sakuramancer")),
@@ -172,12 +171,6 @@ public final class KillEffects {
     private static Rule onHeroes(int count, int level) {
         return new Rule(s -> heroesAt(s, level) >= count,
                 id -> requirementText("heroes-level", Map.of("count", String.valueOf(count), "level", String.valueOf(level))));
-    }
-
-    /** A level on the effect's own hero, named by its {@link #heroLabel} (the hero may not be loaded). */
-    private static Rule heroLevel(String hero, int level) {
-        return new Rule(s -> s.getHeroLevelValue(hero) >= level,
-                id -> requirementText("hero-level", Map.of("hero", heroLabel(id), "level", String.valueOf(level))));
     }
 
     private static String requirementText(String key, Map<String, String> vars) {

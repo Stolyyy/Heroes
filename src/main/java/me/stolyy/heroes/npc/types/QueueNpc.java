@@ -9,13 +9,11 @@ import me.stolyy.heroes.npc.Npc;
 import me.stolyy.heroes.npc.NpcConfig;
 import me.stolyy.heroes.npc.NpcService;
 import me.stolyy.heroes.npc.NpcServiceProvider;
+import me.stolyy.heroes.npc.NpcTextLines;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
-import me.stolyy.heroes.vfx.effect.TextDisplayBuilder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.bukkit.Location;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 
@@ -26,9 +24,6 @@ import java.util.List;
  * Lobby queue NPC displaying mode label, active-player count, and waiting/queue count above its head.
  */
 public class QueueNpc extends Npc {
-
-    private static final double TEXT_BASE_HEIGHT = 2.3;
-    private static final double TEXT_SPACING = 0.3;
 
     private final GameMode mode;
     private final String displayName;
@@ -58,15 +53,8 @@ public class QueueNpc extends Npc {
         service.setTurnToPlayer(handle, true);
         service.spawn(handle);
 
-        for (int i = 0; i < 3; i++) {
-            double height = TEXT_BASE_HEIGHT + TEXT_SPACING * (2 - i);
-            Location lineLoc = location.clone().add(0, height, 0);
-            lines.add(TextDisplayBuilder.create(lineLoc)
-                    .text(Component.empty())
-                    .billboard(Display.Billboard.CENTER)
-                    .transparentBackground()
-                    .tag(DisplayTags.QUEUE_NPC_TEXT)
-                    .spawn());
+        for (int row = 0; row < 3; row++) {
+            lines.add(NpcTextLines.spawn(location, row, Component.empty(), DisplayTags.QUEUE_NPC_TEXT));
         }
         lines.get(0).text(MiniMessage.miniMessage().deserialize(displayName));
         updateText();

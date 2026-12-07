@@ -68,5 +68,17 @@ public interface NpcService {
 
     LivingEntity getBukkitEntity(NpcHandle handle);
 
+    /**
+     * Keeps the NPC's chunk loaded for as long as it stands in it. For combat NPCs, which must never be
+     * despawned because the chunk under them unloaded.
+     */
+    void setKeepChunkLoaded(NpcHandle handle, boolean keep);
+
+    /**
+     * For error reports when {@link #getBukkitEntity} unexpectedly returns null: what the provider
+     * knows about why the NPC has no usable entity.
+     */
+    String describeMissingEntity(NpcHandle handle);
+
     boolean isNpcEntity(Entity entity);
 }

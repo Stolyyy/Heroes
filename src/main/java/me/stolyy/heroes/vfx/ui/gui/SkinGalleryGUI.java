@@ -30,36 +30,61 @@ import java.util.Map;
  * {@code /skingallery}: every rarity skin of every hero (no default / masterskin), owned or not (heads as icons, hero then rarity order). Right-click
  * one to preview it in front of you - its card spins in and the skin rises beside it, as a Legendary shard pull does
  * ({@link ShardPullAnimation#preview}). Crouch to dismiss a preview early.
+ *
+ * <p>The gallery can be narrowed to one hero: {@code /skingallery <hero>}, or the filter button, which opens
+ * {@link SkinGalleryHeroGUI}. A filtered gallery is its own menu, since the hero is in the title.
  */
 public class SkinGalleryGUI extends GUI {
     private static final int PAGE_CAP = 45;
     private static final int SLOT_PREV = 45;
+    private static final int SLOT_FILTER = 47;
     private static final int SLOT_CLOSE = 49;
     private static final int SLOT_NEXT = 53;
 
     private final @Nullable GUI returnTo;
+    /** Hero id the gallery is narrowed to, or null for every hero. */
+    private final @Nullable String heroFilter;
     private final Pager pager = new Pager(PAGE_CAP);
     private final Map<Integer, SkinShards.PoolEntry> slotToEntry = new HashMap<>();
     private List<SkinShards.PoolEntry> all;
 
     public SkinGalleryGUI(Player player, @Nullable GUI returnTo) {
-        super(player, 54, GuiText.raw("gui.skin-gallery.title"));
+        this(player, returnTo, null);
+    }
+
+    public SkinGalleryGUI(Player player, @Nullable GUI returnTo, @Nullable String heroFilter) {
+        super(player, 54, heroFilter == null
+                ? GuiText.raw("gui.skin-gallery.title")
+                : GuiText.raw("gui.skin-gallery.title-hero", "hero", HeroConfig.formatName(heroFilter)));
         this.returnTo = returnTo;
+        this.heroFilter = heroFilter;
     }
 
     /** Every skin, heroes A-Z, each hero's skins normal -> rare -> legendary (unrated ones first). */
     public static List<SkinShards.PoolEntry> everySkin() {
-        List<String> heroIds = new ArrayList<>(HeroConfig.getAvailableNames());
-        heroIds.sort(Comparator.comparing(HeroConfig::formatName));
         List<SkinShards.PoolEntry> out = new ArrayList<>();
-        for (String heroId : heroIds) {
-            if (HeroConfig.isAdminOnly(heroId)) continue;
-            List<HeroSkin> skins = new ArrayList<>(CosmeticManager.selectableSkins(heroId));
-            skins.sort(Comparator.comparingInt(s -> s.getRarity() == null ? -1 : s.getRarity().ordinal()));
-            for (HeroSkin skin : skins) {
-                if (skin.getRarity() == null) continue; // default and masterskin aren't gallery skins
-                out.add(new SkinShards.PoolEntry(heroId, skin));
-            }
+        for (String heroId : galleryHeroes()) {
+            out.addAll(skinsOf(heroId));
+        }
+        return out;
+    }
+
+    /** Heroes with at least one gallery skin, A-Z by display name. */
+    public static List<String> galleryHeroes() {
+        List<String> heroIds = new ArrayList<>(HeroConfig.getAvailableNames());
+        heroIds.removeIf(heroId -> HeroConfig.isAdminOnly(heroId) || skinsOf(heroId).isEmpty());
+        heroIds.sort(Comparator.comparing(HeroConfig::formatName));
+        return heroIds;
+    }
+
+    /** One hero's gallery skins, normal -> rare -> legendary. Default and masterskin are not gallery skins. */
+    public static List<SkinShards.PoolEntry> skinsOf(String heroId) {
+        List<HeroSkin> skins = new ArrayList<>(CosmeticManager.selectableSkins(heroId));
+        skins.removeIf(skin -> skin.getRarity() == null);
+        skins.sort(Comparator.comparingInt(s -> s.getRarity().ordinal()));
+        List<SkinShards.PoolEntry> out = new ArrayList<>();
+        for (HeroSkin skin : skins) {
+            out.add(new SkinShards.PoolEntry(heroId, skin));
         }
         return out;
     }
@@ -72,7 +97,7 @@ public class SkinGalleryGUI extends GUI {
     protected void populate() {
         inventoryItems.clear();
         slotToEntry.clear();
-        if (all == null) all = everySkin();
+        if (all == null) all = heroFilter == null ? everySkin() : skinsOf(heroFilter);
         PlayerStats stats = PlayerStatsManager.getStats(player);
 
         List<SkinShards.PoolEntry> slice = pager.slice(all);
@@ -104,6 +129,17 @@ public class SkinGalleryGUI extends GUI {
         if (pager.hasPrev()) {
             inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.prev-page")).build());
         }
+        List<Component> filterLore = new ArrayList<>();
+        filterLore.add(heroFilter == null
+                ? GuiText.component("gui.skin-gallery.filter-all-lore")
+                : GuiText.component("gui.skin-gallery.filter-hero-lore", "hero", HeroConfig.formatName(heroFilter)));
+        filterLore.add(Component.empty());
+        filterLore.add(GuiText.component("gui.skin-gallery.filter-click-lore"));
+        if (heroFilter != null) filterLore.add(GuiText.component("gui.skin-gallery.filter-clear-lore"));
+        inventoryItems.put(SLOT_FILTER, ItemBuilder.from(Material.HOPPER)
+                .name(GuiText.component("gui.skin-gallery.filter-name"))
+                .lore(filterLore)
+                .build());
         inventoryItems.put(SLOT_CLOSE, returnTo != null ? backItem()
                 : ItemBuilder.from(Material.BARRIER).name(GuiText.component("gui.nav.close")).build());
         if (pager.hasNext(all.size())) {
@@ -117,6 +153,14 @@ public class SkinGalleryGUI extends GUI {
         if (slot == SLOT_CLOSE) {
             if (returnTo != null) GUIManager.open(player, returnTo);
             else GUIManager.close(player);
+            return;
+        }
+        if (slot == SLOT_FILTER) {
+            playClick();
+            // Right-click drops the filter; any other click opens the hero list.
+            GUIManager.open(player, heroFilter != null && event.isRightClick()
+                    ? new SkinGalleryGUI(player, returnTo)
+                    : new SkinGalleryHeroGUI(player, returnTo));
             return;
         }
         if (slot == SLOT_PREV && pager.prev()) {

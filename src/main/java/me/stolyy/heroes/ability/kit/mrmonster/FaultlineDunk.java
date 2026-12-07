@@ -10,10 +10,8 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /**
@@ -122,10 +120,7 @@ public class FaultlineDunk extends BaseAbility {
     /** Ends the stall and sends Mr. Monster downward, but only when a real floor is below him. */
     private void plungeIfOverFloor(Hero hero) {
         if (plungeVelocity <= 0) return;
-        Location feet = hero.getController().getLocation();
-        RayTraceResult floor = WallDetection.rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0),
-                plungeGroundCheck);
-        if (floor == null || floor.getHitBlock() == null || floor.getHitBlock().getType() == Material.BARRIER) return;
+        if (!WallDetection.hasFloorBelow(hero.getController().getLocation(), plungeGroundCheck)) return;
         stallTicksLeft = 0;
         Vector vel = hero.getController().getVelocity();
         vel.setY(Math.min(vel.getY(), -plungeVelocity));

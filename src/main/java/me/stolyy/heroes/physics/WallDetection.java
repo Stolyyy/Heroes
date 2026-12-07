@@ -2,6 +2,7 @@ package me.stolyy.heroes.physics;
 import me.stolyy.heroes.control.Controller;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -354,6 +355,20 @@ public class WallDetection {
 
     public static RayTraceResult rayTraceBlock(Location start, Vector direction, double maxDistance) {
         return start.getWorld().rayTraceBlocks(start, direction, maxDistance, FluidCollisionMode.NEVER, true);
+    }
+
+    /**
+     * True when a real block lies straight below {@code feet}, no further than {@code maxDistance}
+     * blocks down. Barriers do not count: they wall off the void, they are not a floor.
+     */
+    public static boolean hasFloorBelow(Location feet, double maxDistance) {
+        RayTraceResult floor = rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0), maxDistance);
+        return floor != null && floor.getHitBlock() != null && floor.getHitBlock().getType() != Material.BARRIER;
+    }
+
+    /** {@link #hasFloorBelow(Location, double)} all the way down to the bottom of the world. */
+    public static boolean hasFloorBelow(Location feet) {
+        return hasFloorBelow(feet, feet.getY() - feet.getWorld().getMinHeight() + 1.0);
     }
 
     public static void unstick(Controller controller) {

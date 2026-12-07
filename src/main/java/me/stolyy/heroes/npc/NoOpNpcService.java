@@ -30,5 +30,7 @@ public class NoOpNpcService implements NpcService {
     @Override public boolean isNavigating(NpcHandle handle) { return false; }
     @Override public void setNavigationSpeed(NpcHandle handle, float speed) {}
     @Override public LivingEntity getBukkitEntity(NpcHandle handle) { return null; }
+    @Override public void setKeepChunkLoaded(NpcHandle handle, boolean keep) {}
+    @Override public String describeMissingEntity(NpcHandle handle) { return "No NPC provider is loaded."; }
     @Override public boolean isNpcEntity(Entity entity) { return false; }
 }

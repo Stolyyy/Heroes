@@ -2,18 +2,25 @@ package me.stolyy.heroes.npc;
 
 import net.citizensnpcs.api.CitizensAPI;
 import net.citizensnpcs.api.ai.Navigator;
+import net.citizensnpcs.api.event.DespawnReason;
+import net.citizensnpcs.api.event.NPCDespawnEvent;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
 import net.citizensnpcs.api.trait.trait.Equipment;
 import net.citizensnpcs.trait.LookClose;
 import net.citizensnpcs.trait.RotationTrait;
 import net.citizensnpcs.trait.SkinTrait;
+import me.stolyy.heroes.Heroes;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 
@@ -26,8 +33,26 @@ import java.util.function.Supplier;
 
 /** Citizens2 implementation of {@link NpcService}; the only class importing Citizens types. */
 public class CitizensNpcService implements NpcService {
+    private static final String NPC_ID_KEY = "heroes_npc_id";
 
     private final Map<String, NPC> managedNpcs = new HashMap<>();
+    /** Why Citizens last despawned each managed NPC, kept for {@link #describeMissingEntity}. */
+    private final Map<String, DespawnReason> lastDespawnReasons = new HashMap<>();
+
+    public CitizensNpcService() {
+        Bukkit.getPluginManager().registerEvents(new DespawnListener(), Heroes.getInstance());
+    }
+
+    /** Records every despawn Citizens carries out on an NPC this service still manages. */
+    private final class DespawnListener implements Listener {
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        public void onDespawn(NPCDespawnEvent event) {
+            String id = event.getNPC().data().get(NPC_ID_KEY);
+            if (id != null && managedNpcs.containsKey(id)) {
+                lastDespawnReasons.put(id, event.getReason());
+            }
+        }
+    }
 
     @Override
     public boolean isAvailable() {
@@ -38,7 +63,7 @@ public class CitizensNpcService implements NpcService {
     public NpcHandle create(String id, Location location) {
         NPCRegistry registry = CitizensAPI.getNPCRegistry();
         NPC npc = registry.createNPC(EntityType.PLAYER, id);
-        npc.data().setPersistent("heroes_npc_id", id);
+        npc.data().setPersistent(NPC_ID_KEY, id);
         // Heroes rebuilds all NPCs from config or match state on demand, so never persist to Citizens saves.yml.
         npc.data().set(NPC.Metadata.SHOULD_SAVE, false);
         npc.spawn(location);
@@ -49,6 +74,7 @@ public class CitizensNpcService implements NpcService {
     @Override
     public void remove(String id) {
         NPC npc = managedNpcs.remove(id);
+        lastDespawnReasons.remove(id);
         if (npc != null) {
             npc.destroy();
         }
@@ -62,7 +88,7 @@ public class CitizensNpcService implements NpcService {
         NPCRegistry registry = CitizensAPI.getNPCRegistry();
         List<NPC> toRemove = new ArrayList<>();
         for (NPC npc : registry.sorted()) {
-            if (npc.data().has("heroes_npc_id")) {
+            if (npc.data().has(NPC_ID_KEY)) {
                 toRemove.add(npc);
             }
         }
@@ -216,6 +242,26 @@ public class CitizensNpcService implements NpcService {
             return le;
         }
         return null;
+    }
+
+    @Override
+    public void setKeepChunkLoaded(NpcHandle handle, boolean keep) {
+        getNpc(handle).data().set(NPC.Metadata.KEEP_CHUNK_LOADED, keep);
+    }
+
+    @Override
+    public String describeMissingEntity(NpcHandle handle) {
+        NPC npc = getNpc(handle);
+        DespawnReason reason = lastDespawnReasons.get(handle.id());
+        Entity entity = npc.getEntity();
+        String body = entity == null ? "it has no entity"
+                : "its entity is " + (entity.isDead() ? "dead" : "alive") + (entity.isValid() ? "" : " and not in the world");
+        Location stored = npc.getStoredLocation();
+        String where = stored == null || stored.getWorld() == null ? "unknown"
+                : stored.getWorld().getName() + " " + stored.getBlockX() + "," + stored.getBlockY() + "," + stored.getBlockZ()
+                        + (stored.isChunkLoaded() ? "" : " (chunk not loaded)");
+        return "Citizens despawn reason: " + (reason != null ? reason : "none recorded") + "; " + body
+                + "; last stored at " + where + ".";
     }
 
     @Override

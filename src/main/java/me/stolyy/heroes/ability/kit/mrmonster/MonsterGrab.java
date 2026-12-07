@@ -6,6 +6,7 @@ import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
@@ -33,7 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * landed jab or death ({@code cooldown_starts: RESOLVE}, so dying while armed burns the cooldown).
  * Marks the hotbar item with glint + armed text while armed, grants carried victims third-party
  * targeting immunity (via {@code GameManager.canTarget}), and releases before applying throw damage
- * and health-scaled knockback.
+ * and health-scaled knockback. He can only throw while standing on, or anywhere above, a real block:
+ * off the edge of the map the victim stays on his shoulder until the carry window lapses.
  */
 public class MonsterGrab extends BaseAbility {
     private static final Set<UUID> GRABBED = ConcurrentHashMap.newKeySet();
@@ -150,14 +152,21 @@ public class MonsterGrab extends BaseAbility {
         throwTicksLeft--;
         String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, throwTicksLeft) / 20.0);
         hero.getController().sendActionBar(GameConfigManager.getMessage(
-                "ability.monster-grab.throw-timer", Map.of("seconds", seconds)));
+                canThrow(hero) ? "ability.monster-grab.throw-timer" : "ability.monster-grab.throw-timer-no-ground",
+                Map.of("seconds", seconds)));
         if (throwTicksLeft <= 0) {
             release(hero);
         }
     }
 
+    /** A throw needs ground under him: on it, or any real block straight below however far down. */
+    private boolean canThrow(Hero hero) {
+        Controller controller = hero.getController();
+        return controller.isOnGround() || WallDetection.hasFloorBelow(controller.getLocation());
+    }
+
     private void executeThrow(Hero hero) {
-        if (!grabbing) return;
+        if (!grabbing || !canThrow(hero)) return;
         LivingEntity thrown = victim;
         Vector direction = hero.getController().getEyeLocation().getDirection();
         // Claude #3: release BEFORE applying the throw hit so GameManager.canTarget accepts it.

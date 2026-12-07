@@ -134,7 +134,7 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch until your next jab grabs an enemy — right-click to hurl them, as long as there is ground somewhere below you. Dying while armed spends the cooldown.
+    description: Arm Snatch until your next jab grabs an enemy — right-click to hurl them, as long as there is ground somewhere below you. Hurl them into a wall for extra damage. Dying while armed spends the cooldown.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
     throw_window_ticks: 100 # FILL — 5s carry window; lapsing drops the victim
@@ -142,6 +142,10 @@ abilities:
     throw_damage: 8.0      # FILL
     throw_knockback: 5.0   # FILL — health-scaled knockback along aim at throw time
     throw_lift: 1.2        # FILL — additive upward component on the hurl
+    wall_slam:             # a thrown victim who reaches a wall or ceiling while still moving fast slams into it
+      window_ticks: 30     # FILL — ticks after the throw in which they can still slam
+      min_speed: 0.5       # FILL — blocks per tick they must still be travelling
+      damage: 4.0          # FILL — one extra hit on the slam, no knockback (0 = sound and burst only)
     victim_status:
       id: grabbed
       block_abilities: true
@@ -160,6 +164,15 @@ abilities:
       throw_sound:
         sound: entity.player.attack.sweep
         pitch: 0.5
+      slam_sound:
+        sound: block.anvil.land
+        volume: 0.8
+        pitch: 0.7
+      slam_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+        count: 3
+        spread: 0.4
 
   passives:
   - type: monsterrage

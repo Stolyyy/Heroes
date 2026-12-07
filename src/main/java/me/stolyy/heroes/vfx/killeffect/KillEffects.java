@@ -368,7 +368,14 @@ public final class KillEffects {
      * Uses read-only hero level lookups to avoid mutating {@link PlayerStats#heroLevels()} during GUI/tick reads.
      */
     public static boolean isUnlocked(Player player, KillEffect effect) {
-        if (player.isOp()) return true; // ops can try every effect
+        return player.isOp() || hasEarned(player, effect); // ops can try every effect
+    }
+
+    /**
+     * {@link #isUnlocked} without the ops pass: what the player's own progress and shards have opened. Kill Effect
+     * Shards hand effects out by this, so an op's shards still have a pool and an op owns what they win.
+     */
+    public static boolean hasEarned(Player player, KillEffect effect) {
         if (isAdminOnly(effect) || SPECIAL_TBD.contains(effect.id())) return false;
         PlayerStats stats = PlayerStatsManager.getStats(player);
         if (stats.ownsKillEffect(effect.id())) return true; // won from a Kill Effect Shard

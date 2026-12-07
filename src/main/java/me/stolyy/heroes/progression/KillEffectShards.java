@@ -38,11 +38,14 @@ public final class KillEffectShards {
         return !KillEffects.isAdminOnly(effect) && !KillEffects.hasSpecialUnlock(effect);
     }
 
-    /** Pool effects {@code player} has not unlocked, in menu registration order. */
+    /**
+     * Pool effects {@code player} has not earned, in menu registration order. An op has every effect to use but
+     * has earned only what a player would have, so their shards work like anyone's.
+     */
     public static List<KillEffect> eligible(Player player) {
         List<KillEffect> out = new ArrayList<>();
         for (KillEffect effect : KillEffects.all()) {
-            if (inPool(effect) && !KillEffects.isUnlocked(player, effect)) out.add(effect);
+            if (inPool(effect) && !KillEffects.hasEarned(player, effect)) out.add(effect);
         }
         return out;
     }

@@ -331,6 +331,62 @@ public class PlayerStats {
         return true;
     }
 
+    // ---- Kill Effect Shards (KillEffectShards) and the kill effects won from them, owned for good (lowercase ids).
+    private final Map<KillEffectShardKind, Integer> killEffectShards = new EnumMap<>(KillEffectShardKind.class);
+    private final Set<String> ownedKillEffects = new HashSet<>();
+
+    public int getKillEffectShards(KillEffectShardKind kind) {
+        return killEffectShards.getOrDefault(kind, 0);
+    }
+
+    public void setKillEffectShards(KillEffectShardKind kind, int count) {
+        if (count <= 0) killEffectShards.remove(kind);
+        else killEffectShards.put(kind, count);
+    }
+
+    public void addKillEffectShards(KillEffectShardKind kind, int amount) {
+        if (amount > 0) setKillEffectShards(kind, getKillEffectShards(kind) + amount);
+    }
+
+    public boolean ownsKillEffect(String effectId) {
+        return ownedKillEffects.contains(effectId.toLowerCase(Locale.ROOT));
+    }
+
+    /** Grants ownership of {@code effectId}. Returns true if newly granted. */
+    public boolean grantKillEffect(String effectId) {
+        return ownedKillEffects.add(effectId.toLowerCase(Locale.ROOT));
+    }
+
+    public Set<String> ownedKillEffects() { return ownedKillEffects; }
+
+    /** Atomically spends {@code cost} Broken Shards for one {@link KillEffectShardKind#RANDOM} Kill Effect Shard. */
+    public synchronized boolean forgeKillEffectShard(int cost) {
+        if (cost <= 0 || brokenShards < cost) return false;
+        brokenShards -= cost;
+        addKillEffectShards(KillEffectShardKind.RANDOM, 1);
+        return true;
+    }
+
+    /** Atomically spends {@code cost} {@code from} Kill Effect Shards for one {@code to} shard. */
+    public synchronized boolean exchangeKillEffectShards(KillEffectShardKind from, int cost, KillEffectShardKind to) {
+        int current = getKillEffectShards(from);
+        if (cost <= 0 || current < cost) return false;
+        setKillEffectShards(from, current - cost);
+        addKillEffectShards(to, 1);
+        return true;
+    }
+
+    /**
+     * Atomically spends one {@code kind} Kill Effect Shard and grants {@code effectId}. False, with no change, when the
+     * player has no such shard or already owns the effect.
+     */
+    public synchronized boolean redeemKillEffectShard(KillEffectShardKind kind, String effectId) {
+        int current = getKillEffectShards(kind);
+        if (current <= 0 || !grantKillEffect(effectId)) return false;
+        setKillEffectShards(kind, current - 1);
+        return true;
+    }
+
     public int getElo(GameMode mode) {
         return elo.getOrDefault(mode, GameConfigManager.getStartingElo());
     }

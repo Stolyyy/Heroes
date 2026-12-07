@@ -5,6 +5,7 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.progression.KillEffectShards;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.ErrorReporter;
@@ -50,7 +51,10 @@ import java.util.function.ToDoubleFunction;
  * same world so the animation is visible.
  */
 public final class KillEffects {
-    /** Hero kill effects unlock at this hero level; general effects are open unless gated by Smash level or a rule. */
+    /**
+     * Hero kill effects unlock at this hero level or from a Kill Effect Shard; plain general effects only from a shard
+     * ({@link KillEffectShards}); the rest by their Smash level or rule.
+     */
     public static final int HERO_UNLOCK_LEVEL = 10;
 
     private static final long PREVIEW_COOLDOWN_MS = 5_000L;
@@ -364,9 +368,17 @@ public final class KillEffects {
      * Uses read-only hero level lookups to avoid mutating {@link PlayerStats#heroLevels()} during GUI/tick reads.
      */
     public static boolean isUnlocked(Player player, KillEffect effect) {
-        if (player.isOp()) return true; // ops can try every effect
+        return player.isOp() || hasEarned(player, effect); // ops can try every effect
+    }
+
+    /**
+     * {@link #isUnlocked} without the ops pass: what the player's own progress and shards have opened. Kill Effect
+     * Shards hand effects out by this, so an op's shards still have a pool and an op owns what they win.
+     */
+    public static boolean hasEarned(Player player, KillEffect effect) {
         if (isAdminOnly(effect) || SPECIAL_TBD.contains(effect.id())) return false;
         PlayerStats stats = PlayerStatsManager.getStats(player);
+        if (stats.ownsKillEffect(effect.id())) return true; // won from a Kill Effect Shard
         Integer all = ALL_HEROES_LEVEL.get(effect.id());
         if (all != null) {
             List<String> publicRoster = roster();
@@ -381,12 +393,30 @@ public final class KillEffects {
         Rule rule = RULES.get(effect.id());
         if (rule != null) return rule.test().test(stats);
         String hero = heroOf(effect);
-        if (hero == null) return true;
+        if (hero == null) return false; // a plain general effect opens only by owning it
         return stats.getHeroLevelValue(hero) >= HERO_UNLOCK_LEVEL;
     }
 
-    /** What unlocks {@code effect}, for "Locked - reach ..." text, or null if always open. */
-    public static @Nullable String requirement(KillEffect effect) {
+    /**
+     * True when something other than owning it or its hero's level opens {@code effect}: an every-hero level, a Smash
+     * level, a milestone or skin rule, or ops only until its unlock is decided.
+     */
+    public static boolean hasSpecialUnlock(KillEffect effect) {
+        String id = effect.id();
+        return ALL_HEROES_LEVEL.containsKey(id) || SMASH_LEVEL.containsKey(id) || RULES.containsKey(id)
+                || SPECIAL_TBD.contains(id);
+    }
+
+    /** What unlocks {@code effect}, for the "Locked: ..." texts, naming a Kill Effect Shard when the shard pool has it. */
+    public static String requirement(KillEffect effect) {
+        String earned = earnedRequirement(effect);
+        boolean shard = KillEffectShards.inPool(effect);
+        if (earned == null) return requirementText(shard ? "shard" : "special", Map.of());
+        return shard ? requirementText("or-shard", Map.of("requirement", earned)) : earned;
+    }
+
+    /** What unlocks {@code effect} besides owning it, or null for a plain general effect (owning it is the only way). */
+    private static @Nullable String earnedRequirement(KillEffect effect) {
         Integer all = ALL_HEROES_LEVEL.get(effect.id());
         if (all != null) return requirementText("every-hero-level", Map.of("level", String.valueOf(all)));
         Integer smash = SMASH_LEVEL.get(effect.id());
@@ -518,6 +548,15 @@ public final class KillEffects {
         if (!canPreview(player)) return null;
         previewCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + PREVIEW_COOLDOWN_MS);
         return previewInFront(player, effect, air);
+    }
+
+    /**
+     * Plays an effect just won from a Kill Effect Shard in front of {@code player} whatever their preview cooldown (the
+     * win is the reveal), and restarts the cooldown so a preview cannot pile on top. Returns the previewed hero's name.
+     */
+    public static String playReveal(Player player, KillEffect effect) {
+        previewCooldowns.put(player.getUniqueId(), System.currentTimeMillis() + PREVIEW_COOLDOWN_MS);
+        return previewInFront(player, effect, false);
     }
 
     /**

@@ -365,6 +365,7 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
+  # The nine newer heroes. Blud and Charkole have no head model in the pack yet, so they have no `head:`.
   tinmanator:
     name: "<color:#9aa0aa>Tinmanator</color>"
     hero: tinmanator
@@ -372,8 +373,8 @@ heroes:
       world: world
       x: 13.5
       y: 0.5
-      z: 491.5
-      yaw: 72
+      z: 489.5
+      yaw: 69
       pitch: 0
     armor:
       head:
@@ -387,10 +388,10 @@ heroes:
     hero: flush
     location:
       world: world
-      x: 9.5
+      x: 11.5
       y: 0.5
-      z: 490.5
-      yaw: 50
+      z: 489.5
+      yaw: 66
       pitch: 0
     armor:
       head:
@@ -404,10 +405,10 @@ heroes:
     hero: redpool
     location:
       world: world
-      x: 15.5
+      x: 12.5
       y: 0.5
-      z: 511.5
-      yaw: 90
+      z: 491.5
+      yaw: 76
       pitch: 0
     armor:
       head:
@@ -423,8 +424,8 @@ heroes:
       world: world
       x: 14.5
       y: 0.5
-      z: 493.5
-      yaw: 80
+      z: 492.5
+      yaw: 82
       pitch: 0
     armor:
       head:
@@ -432,6 +433,83 @@ heroes:
         texture: "Head"
         skin: "Default"
       color: "40,50,65"
+
+  mrmonster:
+    name: "<color:#b43c3c>Mr Monster</color>"
+    hero: mrmonster
+    location:
+      world: world
+      x: 12.5
+      y: 1.0
+      z: 487.5
+      yaw: 60
+      pitch: 0
+    armor:
+      head:
+        hero: "MrMonster"
+        texture: "Head"
+        skin: "Default"
+      color: "90,30,30"
+
+  charkole:
+    name: "<color:#d2551e>Charkole</color>"
+    hero: charkole
+    location:
+      world: world
+      x: -11.5
+      y: 0.5
+      z: 491.5
+      yaw: -76
+      pitch: 0
+    armor:
+      color: "50,30,25"
+
+  blud:
+    name: "<color:#c81e28>Blud</color>"
+    hero: blud
+    location:
+      world: world
+      x: -12.5
+      y: 0.5
+      z: 489.5
+      yaw: -69
+      pitch: 0
+    armor:
+      color: "140,20,25"
+
+  sato:
+    name: "<color:#288cff>Sato</color>"
+    hero: sato
+    location:
+      world: world
+      x: -13.5
+      y: 0.5
+      z: 492.5
+      yaw: -82
+      pitch: 0
+    armor:
+      head:
+        hero: "Sato"
+        texture: "Head"
+        skin: "Default"
+      color: "25,25,40"
+
+  crossbone:
+    name: "<color:#e1dccd>Crossbone</color>"
+    hero: crossbone
+    location:
+      world: world
+      x: -11.5
+      y: 1.0
+      z: 487.5
+      yaw: -60
+      pitch: 0
+    armor:
+      head:
+        hero: "Crossbone"
+        texture: "Head"
+        skin: "Default"
+      color: "225,220,205"
 
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:

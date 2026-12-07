@@ -192,11 +192,8 @@ restart:
 # Lobby hero NPC tags (per-viewer text above each hero NPC).
 lobby:
   npc:
-    # Height of the tag above the NPC's feet (blocks). Was 2.4; +0.3 to make room for the
-    # name hologram.
-    tag-height: 2.7
-    # First line of the tag for heroes the viewer has NOT unlocked (legacy & codes). The cost /
-    # level requirement lines are appended below it by the code.
+    # The line under a hero NPC's name for heroes the viewer has NOT unlocked (legacy & codes).
+    # The cost / level requirement lines go on the lines below it.
     locked-text: "&c&lLOCKED"
 
 poll:

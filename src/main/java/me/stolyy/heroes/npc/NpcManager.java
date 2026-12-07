@@ -5,6 +5,7 @@ import me.stolyy.heroes.npc.types.AnnouncerNpc;
 import me.stolyy.heroes.npc.types.HeroDisplayNpc;
 import me.stolyy.heroes.npc.types.QueueNpc;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -84,6 +85,16 @@ public class NpcManager {
             if (entity != null) entities.put(heroNpc.getHeroName(), entity);
         }
         return entities;
+    }
+
+    /** Returns where each spawned hero display NPC stands, keyed by lowercase hero config ID. */
+    public static Map<String, Location> heroNpcLocations() {
+        Map<String, Location> locations = new HashMap<>();
+        for (Npc npc : npcs.values()) {
+            if (!(npc instanceof HeroDisplayNpc heroNpc) || heroNpc.getHandle() == null) continue;
+            locations.put(heroNpc.getHeroName(), heroNpc.getLocation());
+        }
+        return locations;
     }
 
     /** Returns the lowercase hero config ID if {@code entity} belongs to a lobby hero display NPC, else null. */

@@ -289,6 +289,23 @@ public enum StatTarget {
             }
         }
     },
+    /** Applies to every passive on the hero. */
+    PASSIVE_COOLDOWN {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            for (Ability passive : hero.getPassiveAbilities()) {
+                if (op == Op.MULT) passive.addCooldownMultiplier(key, value);
+                else passive.addCooldownFlat(key, value);
+            }
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            for (Ability passive : hero.getPassiveAbilities()) {
+                passive.removeCooldownModifier(key);
+            }
+        }
+    },
     ENERGY_REGEN_PER_SECOND {
         @Override
         public void apply(Hero hero, Object key, Op op, double value) {

@@ -2,7 +2,7 @@ package me.stolyy.heroes.ability.kit.pochita;
 
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.template.Projectile;
-import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Pull;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -21,9 +21,7 @@ public class ChainHook extends Projectile {
     private final double pullStart;
     private final double pullAccelPerTick;
     private final double pullMax;
-    private final double playerPullRatio;
     private final int maxPullTicks;
-    private final int maxPullTicksTarget;
     private final int energyCostPerTick;
     private final double driftStrength;
     private final double verticalDriftStrength;
@@ -43,12 +41,7 @@ public class ChainHook extends Projectile {
         this.pullStart = Configs.requireDouble(this.config, "pull_start");
         this.pullAccelPerTick = Configs.requireDouble(this.config, "pull_accel_per_tick");
         this.pullMax = Configs.requireDouble(this.config, "pull_max");
-        this.playerPullRatio = Configs.requireDouble(this.config, "player_pull_ratio");
-        if (playerPullRatio <= 0) {
-            throw new IllegalStateException("ChainHook player_pull_ratio must be > 0, got " + playerPullRatio);
-        }
         this.maxPullTicks = Configs.requireInt(this.config, "max_pull_ticks");
-        this.maxPullTicksTarget = Configs.requireInt(this.config, "max_pull_ticks_target");
         this.energyCostPerTick = Configs.requireInt(this.config, "energy_cost_per_tick");
         this.driftStrength = Configs.requireDouble(this.config, "drift_strength");
         this.verticalDriftStrength = Configs.requireDouble(this.config, "vertical_drift_strength");
@@ -111,16 +104,16 @@ public class ChainHook extends Projectile {
 
         if (mode == PullMode.NONE) return;
 
-        int tickCap = mode == PullMode.PLAYER ? maxPullTicksTarget : maxPullTicks;
-
         if (!hero.getController().isSneaking()
-                || ++pullTicksElapsed > tickCap
+                || ++pullTicksElapsed > maxPullTicks
                 || !hero.getEnergy().tryConsume(hero.getController(), energyCostPerTick)) {
             cancelPull();
             return;
         }
 
-        if (mode == PullMode.PLAYER && (pullTarget == null || pullTarget.isDead() || !pullTarget.isValid())) {
+        // A hooked player is only an anchor that moves; it lapses once they die or respawn, so
+        // Pokita is never reeled across the map to a spawn point.
+        if (mode == PullMode.PLAYER && (!pullTarget.isValid() || !Hitbox.isAlive(pullTarget))) {
             cancelPull();
             return;
         }
@@ -129,18 +122,6 @@ public class ChainHook extends Projectile {
         double pullSpeedSelf = Math.min(pullMax, pullStart + pullAccelPerTick * pullTicksElapsed);
         if (Pull.toward(hero.getController(), anchor, pullSpeedSelf, arrivalDist, stepDrift(hero))) {
             cancelPull();
-            return;
-        }
-        if (mode == PullMode.PLAYER) {
-            Vector dir = anchor.toVector().subtract(hero.getController().getLocation().toVector()).normalize();
-            Interactions.on(hero.getController().getEntity(), pullTarget)
-                    .abilityName(getName())
-                    // Pokita : target. The hooked player is dragged at Pokita's own reel speed over the ratio.
-                    .knockback((pullSpeedSelf / playerPullRatio) * Interactions.KB_DIVISOR)
-                    .direction(dir.multiply(-1))
-                    .staticKnockback()
-                    .processDirection(false)
-                    .execute();
         }
     }
 

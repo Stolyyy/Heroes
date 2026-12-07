@@ -234,8 +234,14 @@ public class Interactions {
                 return false;
             }
 
-            Vector velocity = calculateVelocity(direction, finalKb, finalYKb);
-            if (hero != null) hero.triggerKnockbackTaken(attacker, velocity);
+            Vector knockbackVelocity = calculateVelocity(direction, finalKb, finalYKb);
+            Vector velocity = knockbackVelocity.clone();
+            if (accumulate || (additive && velocity.length() < victim.getVelocity().length())) {
+                velocity.add(victim.getVelocity());
+            }
+            // Listeners get the knockback this hit adds, not the merged result: a hero that writes
+            // its own velocity every tick (Chain Rev) would otherwise be handed its own drive back.
+            if (hero != null) hero.triggerKnockbackTaken(attacker, knockbackVelocity);
             applyVelocity(victim, velocity);
             return true;
         }
@@ -324,10 +330,6 @@ public class Interactions {
             }
 
             if (clamp) clampComponents(vel);
-
-            if (accumulate || (additive && vel.length() < victim.getVelocity().length())) {
-                vel.add(victim.getVelocity());
-            }
 
             return vel;
         }

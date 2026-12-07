@@ -11,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -44,13 +43,12 @@ public class SkinGalleryHeroGUI extends GUI {
         List<String> slice = pager.slice(heroes);
         for (int i = 0; i < slice.size(); i++) {
             String heroId = slice.get(i);
-            inventoryItems.put(i, ItemBuilder.from(Material.SPONGE)
+            inventoryItems.put(i, HeroItems.heroIcon(heroId)
                     .name(GuiText.component("gui.skin-gallery.hero-item-name", "hero", HeroConfig.formatName(heroId)))
                     .lore(List.of(
                             GuiText.component("gui.skin-gallery.hero-count-lore", "count", SkinGalleryGUI.skinsOf(heroId).size()),
                             Component.empty(),
                             GuiText.component("gui.skin-gallery.hero-click-lore")))
-                    .modelData("gui", "heroes", heroId.toLowerCase(Locale.ROOT))
                     .build());
             slotToHero.put(i, heroId);
         }

@@ -19,7 +19,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -65,10 +64,9 @@ public class ShardHeroSelectGUI extends GUI {
                     Component.empty(),
                     GuiText.component("gui.shards.hero-select-click-lore", "rarity", rarityName)
             );
-            ItemStack icon = ItemBuilder.from(Material.SPONGE)
+            ItemStack icon = HeroItems.heroIcon(heroId)
                     .name(GuiText.component("gui.shards.hero-select-item-name", "hero", HeroConfig.formatName(heroId)))
                     .lore(lore)
-                    .modelData("gui", "heroes", heroId.toLowerCase(Locale.ROOT))
                     .build();
             inventoryItems.put(i, icon);
             slotToHero.put(i, heroId);

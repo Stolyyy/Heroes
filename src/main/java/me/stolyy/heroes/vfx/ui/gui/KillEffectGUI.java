@@ -104,6 +104,24 @@ public class KillEffectGUI extends GUI {
         INFO.put(id, new Info(icon, hero));
     }
 
+    /** The effect's menu icon; paper when it has no menu entry. */
+    static Material icon(KillEffects.KillEffect effect) {
+        Info info = INFO.get(effect.id());
+        return info != null ? info.icon() : Material.PAPER;
+    }
+
+    /** The effect's first lore lines: whose effect it is (a hero's or General), then its description if it has a menu entry. */
+    static List<Component> headerLore(KillEffects.KillEffect effect) {
+        Info info = INFO.get(effect.id());
+        List<Component> lore = new ArrayList<>();
+        lore.add(info != null && info.hero()
+                ? GuiText.component("gui.kill-effects.hero-lore", "hero", KillEffects.heroLabel(effect))
+                : GuiText.component("gui.kill-effects.general-lore"));
+        if (info != null) lore.add(GuiText.component("gui.kill-effects.description-lore", "description",
+                GameConfigManager.getMessageString("kill-effects.effects." + effect.id() + ".description")));
+        return lore;
+    }
+
     private final Map<Integer, KillEffects.KillEffect> slotToEffect = new HashMap<>();
     private int page = 0;
     private int pages = 1;
@@ -137,24 +155,16 @@ public class KillEffectGUI extends GUI {
         page = Math.max(0, Math.min(page, pages - 1));
         int slot = 0;
         for (KillEffects.KillEffect e : all.subList(page * PER_PAGE, Math.min(all.size(), (page + 1) * PER_PAGE))) {
-            Info info = INFO.get(e.id());
-            boolean listed = info != null;
-            boolean heroEffect = listed && info.hero();
             boolean on = e.id().equals(equipped);
             boolean unlocked = KillEffects.isUnlocked(player, e);
-            List<Component> lore = new ArrayList<>();
-            lore.add(heroEffect ? GuiText.component("gui.kill-effects.hero-lore", "hero", KillEffects.heroLabel(e))
-                    : GuiText.component("gui.kill-effects.general-lore"));
-            if (listed) lore.add(GuiText.component("gui.kill-effects.description-lore", "description",
-                    GameConfigManager.getMessageString("kill-effects.effects." + e.id() + ".description")));
+            List<Component> lore = headerLore(e);
             lore.add(Component.empty());
             if (!unlocked) lore.add(GuiText.component("gui.kill-effects.locked-lore", "requirement", KillEffects.requirement(e)));
             else lore.add(GuiText.component(on ? "gui.kill-effects.equipped-lore" : "gui.kill-effects.equip-lore"));
             lore.add(GuiText.component("gui.kill-effects.preview-lore"));
             String nameKey = on ? "gui.kill-effects.item-name-equipped"
                     : unlocked ? "gui.kill-effects.item-name-unlocked" : "gui.kill-effects.item-name-locked";
-            Material icon = listed ? info.icon() : Material.PAPER;
-            ItemStack item = ItemBuilder.from(unlocked ? icon : Material.GRAY_DYE)
+            ItemStack item = ItemBuilder.from(unlocked ? icon(e) : Material.GRAY_DYE)
                     .name(GuiText.component(nameKey, "effect", e.displayName()))
                     .lore(lore)
                     .build();

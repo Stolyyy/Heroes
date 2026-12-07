@@ -86,7 +86,7 @@ public class AbilityListener implements Listener {
     /**
      * True while the use button is considered down: a use packet arrived within the last
      * {@link #HELD_WINDOW_MS}. True from the FIRST click (unlike the held-firing state,
-     * which needs two consecutive packets) — hold-sustained abilities (ChainRev) key off this.
+     * which needs two consecutive packets) — hold-sustained abilities (BludStream) key off this.
      */
     public static boolean isUseHeld(UUID uuid) {
         Long last = lastUseMs.get(uuid);

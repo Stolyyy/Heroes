@@ -230,13 +230,6 @@ public class PlayerStatsManager {
         }
         config.set("shard-pity", stats.getShardPity());
         if (stats.getBrokenShards() > 0) config.set("broken-shards", stats.getBrokenShards());
-        for (KillEffectShardKind kind : KillEffectShardKind.values()) {
-            int count = stats.getKillEffectShards(kind);
-            if (count > 0) config.set("kill-effect-shards." + kind.key(), count);
-        }
-        if (!stats.ownedKillEffects().isEmpty()) {
-            config.set("owned-kill-effects", new ArrayList<>(stats.ownedKillEffects()));
-        }
 
         for (Map.Entry<GameMode, Integer> entry : stats.elo().entrySet()) {
             config.set("elo." + entry.getKey().name(), entry.getValue());
@@ -312,12 +305,6 @@ public class PlayerStatsManager {
         }
         stats.setShardPity(config.getInt("shard-pity", 0));
         stats.setBrokenShards(config.getInt("broken-shards", 0));
-        for (KillEffectShardKind kind : KillEffectShardKind.values()) {
-            stats.setKillEffectShards(kind, config.getInt("kill-effect-shards." + kind.key(), 0));
-        }
-        for (String effectId : config.getStringList("owned-kill-effects")) {
-            stats.grantKillEffect(effectId);
-        }
         ConfigurationSection shardsSection = config.getConfigurationSection("shards");
         if (shardsSection != null) {
             for (String kindKey : shardsSection.getKeys(false)) {

@@ -20,7 +20,7 @@ abilities:
     name: Chain Rev
     description: Press once to rush where you aim, turning as sharply as you look. The saw carries enemies along in front of you, hitting them as you go, and knockback barely moves you while you rush.
     cooldown: 1.5
-    active_duration: 2.5            # one press rushes for this long
+    active_duration: 1.5            # FILL - one press rushes for this long. Was 2.5 as a hold cap, but energy ended a whiffed rev after about 1.65s
     speed: 1.0                      # rush speed along the full aim (in the air, or aiming up past airborne_pitch)
     grounded_speed: 1.15           # rush speed on the ground, along the horizontal aim
     radius: 2.0

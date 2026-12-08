@@ -133,7 +133,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("netarrow", NetArrow::new);
 
         // Mr. Monster
-        HeroBuilder.registerAbility("monsterdash", MonsterDash::new);
+        HeroBuilder.registerAbility("monsterleap", MonsterLeap::new);
         HeroBuilder.registerAbility("faultlinewave", FaultlineWave::new);
         HeroBuilder.registerAbility("faultlinedunk", FaultlineDunk::new);
         HeroBuilder.registerAbility("monstergrab", MonsterGrab::new);

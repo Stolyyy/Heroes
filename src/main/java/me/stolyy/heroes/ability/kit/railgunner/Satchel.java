@@ -34,10 +34,12 @@ public class Satchel extends Projectile {
     private int ticksSinceThrow;
 
     private final SoundEffect popSound;
+    private final SoundEffect plantSound;
 
     public Satchel(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.popSound = new SoundEffect(Configs.requireSection(this.config, "visuals.pop_sound"));
+        this.plantSound = new SoundEffect(Configs.requireSection(this.config, "visuals.plant_sound"));
         this.minVelocity = Configs.requireDouble(this.config, "satchel.min_velocity");
         this.maxVelocity = Configs.requireDouble(this.config, "satchel.max_velocity");
         this.stickyDuration = (long) (Configs.requireDouble(this.config, "satchel.duration") * 1000);
@@ -166,7 +168,7 @@ public class Satchel extends Projectile {
         ItemDisplay display = projVisual.spawnDisplay(loc, hero.getSkin().getId());
         planted = new Planted(loc, attached, display);
         plantedAtMs = System.currentTimeMillis();
-        hitSound.play(hero.getController().getLocation(), hero.getController());
+        plantSound.play(loc);
     }
 
     private void detonate(Hero hero) {
@@ -180,8 +182,8 @@ public class Satchel extends Projectile {
         if (!PracticeManager.isWithinPracticeBounds(hero, center)) return;
         popSound.play(center);
         hitVisual.play(center);
-        hitSound.play(hero.getController().getLocation(), hero.getController());
 
+        boolean[] dinged = {false};
         Hitbox.sphere(center, explosionRadius)
                 .caster(hero.getController().getEntity())
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
@@ -189,11 +191,15 @@ public class Satchel extends Projectile {
                     boolean isEnemy = GameManager.canTarget(hero.getController().getEntity(), victim);
 
                     if (isEnemy) {
-                        hit(hero, victim)
+                        boolean landed = hit(hero, victim)
                                 .damage(damage)
                                 .knockback(knockback)
                                 .fromLocation(center)
                                 .execute();
+                        if (landed && !dinged[0]) {
+                            dinged[0] = true;
+                            hitSound.play(hero.getController().getLocation(), hero.getController());
+                        }
                     } else {
                         ExplosionBoost.launch(center, victim, explosionRadius, minVelocity, maxVelocity);
                     }

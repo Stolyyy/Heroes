@@ -73,6 +73,11 @@ abilities:
         sound: entity.generic.explode
         volume: 1.5
         pitch: 1.2
+      # Played where the satchel sticks. FILL: placeholder until the pack has a satchel sound.
+      plant_sound:
+        sound: block.honey_block.place
+        volume: 1.2
+        pitch: 0.8
       fire_sound:
         sound: entity.chicken.hurt
       hit_sound:

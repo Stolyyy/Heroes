@@ -32,8 +32,9 @@ import java.util.Set;
 
 /**
  * {@code /skin [hero] [skin]} (alias {@code /cosmetic}) — opens the skin menu or equips an owned
- * skin directly, supports session-only admin previews behind {@value #PREVIEW_PERMISSION}
- * ({@code /skin preview clear} or selecting an unowned skin), and exposes admin subcommands
+ * skin directly, supports the session-only admin test skin behind {@value #PREVIEW_PERMISSION}
+ * (worn in games until logout: {@code /skin <hero> <skin>} on an unowned skin or shift + right-click in the
+ * skin menu; {@code /skin preview clear} ends it), and exposes admin subcommands
  * {@code /skin grant|revoke <player> <hero> <skin>} behind {@value #ADMIN_PERMISSION}.
  */
 public class SkinCommand extends HeroesCommand {
@@ -129,7 +130,7 @@ public class SkinCommand extends HeroesCommand {
             PlayerStats stats = PlayerStatsManager.getStats(player);
             if (!stats.ownsSkin(heroName, skin.getId())) {
                 if (player.hasPermission(PREVIEW_PERMISSION)) {
-                    SkinSelectGUI.applyPreview(player, heroName, skin);
+                    SkinSelectGUI.applyAdminPreview(player, heroName, skin);
                     return;
                 }
                 SoundBuilder.of(Sound.ENTITY_VILLAGER_NO).play(player);

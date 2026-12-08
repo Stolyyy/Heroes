@@ -243,7 +243,8 @@ public class EditSkinCommand extends HeroesCommand {
         }
         HeroConfig.reload(hero);
         player.sendMessage(Component.text(done + " on " + HeroConfig.formatName(hero) + " / " + id + ".", NamedTextColor.GREEN));
-        player.sendMessage(Component.text("Players see it from their next game. Check: /skin preview " + hero + " " + id,
+        player.sendMessage(Component.text("Players see it from their next game. Check: /skin " + hero + " " + id
+                + " (an unowned skin is worn until logout; /skin preview clear to stop)",
                 NamedTextColor.GRAY));
     }
 

@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game.map;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.util.YmlSurgeon;
@@ -59,9 +60,8 @@ public final class MapAdmin {
 
         World world = Bukkit.getWorld(template.worldFolderName());
         if (world == null) {
-            world = new WorldCreator(TEMPLATES_PREFIX + template.worldFolderName())
-                    .generator("VoidGenerator")
-                    .createWorld();
+            world = WorldInstances.load(new WorldCreator(TEMPLATES_PREFIX + template.worldFolderName())
+                    .generator("VoidGenerator"));
         }
         if (world != null) {
             WorldInstances.applyWorldRules(world);
@@ -94,9 +94,14 @@ public final class MapAdmin {
     /** Adds or removes {@code modes} in a map's {@code supported-modes} list and reloads on any change. */
     public static List<PoolChange> setPoolMembership(String mapName, List<GameMode> modes, boolean add) {
         File mapFile = mapConfigFile(mapName);
-        GameMap map = GameMapManager.findMapByName(mapName);
-        if (mapFile == null || map == null) {
+        if (mapFile == null) {
             throw new IllegalArgumentException("Map not found: " + mapName);
+        }
+        // The argument may be the file name; the loaded template is keyed by the YML's own name.
+        String displayName = Configs.requireString(YamlConfiguration.loadConfiguration(mapFile), "name");
+        GameMap map = GameMapManager.findMapByName(displayName);
+        if (map == null) {
+            throw new IllegalArgumentException("Map '" + displayName + "' (" + mapFile.getName() + ") is not loaded");
         }
 
         List<PoolChange> results = new ArrayList<>(modes.size());
@@ -294,6 +299,9 @@ public final class MapAdmin {
         if (files == null) return null;
         for (File f : files) {
             if (f.getName().replace(".yml", "").equalsIgnoreCase(mapName)) return f;
+        }
+        for (File f : files) {
+            if (mapName.equalsIgnoreCase(YamlConfiguration.loadConfiguration(f).getString("name"))) return f;
         }
         return null;
     }

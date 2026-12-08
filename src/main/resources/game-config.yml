@@ -168,6 +168,7 @@ kill-effects:
 
 # Discord webhooks. Leave a URL empty to disable that feed.
 discord:
+  invite: ""                 # full invite URL sent by /discord, e.g. https://discord.gg/<code>. Empty = "not set up" reply.
   error-webhook: ""          # exceptions caught in the game loop, with the game they happened in
   error-dedupe-minutes: 10   # same exception + top frame is posted at most once per this window
   error-max-per-hour: 20

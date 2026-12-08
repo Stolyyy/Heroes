@@ -27,7 +27,8 @@ Heroes use a component-based composition around `Hero`:
   - `Hitscan` — instant raycast cylinder hits with trails
   - `Cone` — frustum cone hitbox with optional linger duration
   - `Dash` — velocity movement with collision tracking
-  - `Shockwave` — expanding ground-impact wave
+  - `Shockwave` — expanding ground-impact wave, with an optional `CraterEffect` (`visuals.crater`) and one-shot `visuals.impact_visual`
+  - `LeapSlam` — leap along the aim, automatic descent with a hitbox, child `Shockwave` on landing, with kit hooks (Bulk Smash, Rampage)
   - `Tether` — minion leash to owner (paused while owner is respawning/eliminated)
   - `Aoe` — reusable explosion helper
 - **Kits** (`ability/kit/<hero>/`) — hero-specific subclasses registered by lowercase key in `AbilityRegistry.registerAll()`.
@@ -91,3 +92,7 @@ Everything a hero does to its body goes through `Controller` (`PlayerController`
 
 8. **Never hot-swap the plugin jar on a running server.**
    Always stop the server before replacing the jar.
+
+9. **World loads never nest.**
+   `Bukkit.createWorld` blocks the main thread but keeps handling incoming packets while it waits for chunks, so a click, command or quit can run in the middle of a load. A second load started there leaves the first one waiting forever and the watchdog stops the server. Scheduler tasks do not run inside that wait. Anything that loads a world (`Game.create`, `Game.createSuccessor`, `GameManager.changeMap`, `MapAdmin.loadTemplateForEditing`) therefore runs from `WorldInstances.whenIdle` (menus use `GUI.whenWorldsIdle`), and `WorldInstances.load` throws on a nested call.
+

@@ -132,7 +132,7 @@ public class CustomGameGUI extends GUI {
         if (leftArrowShown) {
             inventoryItems.put(0, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.nav.prev-page"))
-                    .modelData("gui", "general", "prev")
+                    .modelData("gui", "navigation", "prev")
                     .build());
         }
 
@@ -148,7 +148,7 @@ public class CustomGameGUI extends GUI {
             inventoryItems.put(SLOT_ARROW_OR_BOT, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.nav.next-page"))
                     .lore(GuiText.lore("gui.custom.next-page-lore", "count", spectatorPager.remainingAfter(spectators.size())))
-                    .modelData("gui", "general", "next")
+                    .modelData("gui", "navigation", "next")
                     .build());
         } else {
             inventoryItems.put(SLOT_ARROW_OR_BOT, ItemBuilder.from(Material.PAPER)

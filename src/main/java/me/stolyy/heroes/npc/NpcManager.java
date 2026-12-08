@@ -87,12 +87,16 @@ public class NpcManager {
         return entities;
     }
 
-    /** Returns where each spawned hero display NPC stands, keyed by lowercase hero config ID. */
-    public static Map<String, Location> heroNpcLocations() {
+    /**
+     * Brings the hero display NPCs' name lines in step with what {@code viewer} may see, and returns where
+     * each NPC they can see stands, keyed by lowercase hero config ID.
+     */
+    public static Map<String, Location> refreshHeroNpcsFor(Player viewer) {
         Map<String, Location> locations = new HashMap<>();
         for (Npc npc : npcs.values()) {
             if (!(npc instanceof HeroDisplayNpc heroNpc) || heroNpc.getHandle() == null) continue;
-            locations.put(heroNpc.getHeroName(), heroNpc.getLocation());
+            heroNpc.refreshNameLine(viewer);
+            if (!heroNpc.isHiddenFrom(viewer)) locations.put(heroNpc.getHeroName(), heroNpc.getLocation());
         }
         return locations;
     }

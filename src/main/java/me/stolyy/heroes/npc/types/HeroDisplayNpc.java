@@ -1,5 +1,7 @@
 package me.stolyy.heroes.npc.types;
 
+import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.npc.Npc;
 import me.stolyy.heroes.npc.NpcConfig;
@@ -45,6 +47,17 @@ public class HeroDisplayNpc extends Npc {
         return heroName;
     }
 
+    /** An admin-only hero stands in the lobby for ops only: everyone else sees neither the NPC nor its lines. */
+    public boolean isHiddenFrom(Player viewer) {
+        return HeroConfig.isAdminOnly(heroName) && !viewer.isOp();
+    }
+
+    /** Shows the name line to {@code viewer} or hides it, to match the NPC under it. */
+    public void refreshNameLine(Player viewer) {
+        if (isHiddenFrom(viewer)) viewer.hideEntity(Heroes.getInstance(), nameLine);
+        else viewer.showEntity(Heroes.getInstance(), nameLine);
+    }
+
     @Override
     public void spawn() {
         NpcService service = NpcServiceProvider.get();
@@ -61,11 +74,14 @@ public class HeroDisplayNpc extends Npc {
         // scoreboard's below-name line, which reads 0 for an NPC.
         service.setNameplateVisible(handle, false);
         service.setTurnToPlayer(handle, true);
+        service.setHiddenFrom(handle, this::isHiddenFrom);
         service.spawn(handle);
 
         nameLine = NpcTextLines.spawn(location, 0,
                 MiniMessage.miniMessage().deserialize(displayName).decorate(TextDecoration.BOLD),
                 DisplayTags.HERO_NPC_NAME);
+        // Hidden until refreshNameLine shows it to an op, so nobody else catches it for a moment on joining.
+        if (HeroConfig.isAdminOnly(heroName)) nameLine.setVisibleByDefault(false);
     }
 
     @Override

@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.ui.gui.HeroSelectGUI;
@@ -34,6 +35,10 @@ public class SetHeroCommand extends HeroesCommand {
         // carries that context; HeroManager sends the matching chat line and leaves the match
         // sidebar alone.
         if (args.length == 0) {
+            String selected = HeroManager.getHeroName(player);
+            player.sendMessage(selected == null
+                    ? GameConfigManager.getMessage("hero.current-none")
+                    : GameConfigManager.getMessage("hero.current", Map.of("hero", HeroConfig.formatName(selected))));
             GUIManager.open(player, GameManager.isPlayerInGame(player)
                     ? HeroSelectGUI.lobbyNextGame(player)
                     : HeroSelectGUI.lobby(player));

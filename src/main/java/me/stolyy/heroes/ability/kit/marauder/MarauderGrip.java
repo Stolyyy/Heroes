@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MarauderGrip extends Hitscan {
-    /** Everyone the cast in progress has seized, so its trail can run to each of them. */
+    /** Everyone the cast in progress has seized (a hit that was refused does not count), so its trail can run to each of them. */
     private final List<LivingEntity> seized = new ArrayList<>();
 
     public MarauderGrip(ConfigurationSection config, HeroSkin skin) {
@@ -28,7 +28,6 @@ public class MarauderGrip extends Hitscan {
     protected void playHitEffects(Hero attacker, LivingEntity victim, Location hitLoc) {
         hitSound.play(attacker.getController().getLocation(), attacker.getController());
         hitVisual.play(victim.getBoundingBox().getCenter().toLocation(victim.getWorld()));
-        seized.add(victim);
     }
 
     /** One trail from the caster to each enemy seized; a Grip that caught nobody still shows where it reached. */
@@ -59,6 +58,7 @@ public class MarauderGrip extends Hitscan {
                 .damage(calcDamage(attacker, victim))
                 .execute()) {
             applyHitStatus(attacker, victim);
+            seized.add(victim);
         }
     }
 

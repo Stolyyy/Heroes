@@ -175,9 +175,14 @@ final class MatchRewards {
         int earned = stats.smashLevel() / cadence - oldSmashLevel / cadence;
         if (earned <= 0) return;
         stats.addTokens(earned);
-        player.sendMessage(Component.text(
-                (earned == 1 ? "You earned an unlock token!" : "You earned " + earned + " unlock tokens!")
-                        + " Balance: " + stats.getTokenBalance(), NamedTextColor.GOLD));
+        // The level named is the last one that pays a token, which is the level just reached unless
+        // one game carried the player past it.
+        int milestone = stats.smashLevel() / cadence * cadence;
+        player.sendMessage(GameConfigManager.getMessage(
+                earned == 1 ? "progression.token-earned" : "progression.tokens-earned",
+                Map.of("level", String.valueOf(milestone),
+                        "count", String.valueOf(earned),
+                        "balance", String.valueOf(stats.getTokenBalance()))));
     }
 
     private void sendPersonalStats() {

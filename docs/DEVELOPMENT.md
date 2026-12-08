@@ -30,6 +30,7 @@ How code in this repository is written, where things go, and what to check befor
   - `templates.yml` (`util/TemplateConfig`) — ability template defaults
   - `lobby.yml` (`npc/NpcConfig`, `vfx/ui/visual/BoardDisplay` with `EloBoardSource` and `LevelBoardSource`, `vfx/ui/visual/MemorialDisplays`) — lobby spawn, NPCs, leaderboards
   - `messages.yml` (`GameConfigManager.getMessage*`) — player-facing strings
+  - `guide.yml` (`util/GuideConfig`) — `/guide` topics and their chat formatting; checked at load and reloaded by `/balance reload`
   - `bot-names.yml` (`util/BotNameManager`) — read directly from the plugin jar (not extracted to `plugins/Heroes/`)
 - `# FILL` comments in YML files mark balance/tuning placeholder values intended to be dialed in via playtests and `/balance` — they are not syntax errors.
 - `saveResource(false)` never overwrites existing files in a live `plugins/Heroes/` folder, so `src/main/resources/` is fresh-install defaults only. Server operators must mirror new keys into their live folder, and PRs must list every new/changed key.
@@ -99,7 +100,7 @@ How code in this repository is written, where things go, and what to check befor
 ## 7. Toolbox
 
 - `/practice` puts you in the practice arena with target dummies that take knockback — fastest way to feel a change.
-- `/balance <hero> <path> <value>` edits a live YML value and reloads; `/balance templates <path> <value>` does the same for `templates.yml`; `/balance reload` reloads every hero and `templates.yml`. Applied edits are logged by date in `patch-notes.yml`.
+- `/balance <hero> <path> <value>` edits a live YML value and reloads (`/balance <hero> [path]` prints a clickable tree; `primary`/`secondary`/`smash`/`passives` stand for `abilities.<slot>`; list entries are named by their `type:`, `target:` or `action:`); `/balance templates <path> <value>` does the same for `templates.yml`; `/balance reload` reloads every hero and `templates.yml`. Applied edits are logged by date in `patch-notes.yml`.
 - `/forcehero <player> <hero>` selects any hero for a player (bypasses unlocks and `admin-only`); `/settings` opens the personal preferences GUI (`PreferencesGUI`).
 - `src/main/resources/example.yml` documents `visuals:` and `sound:` block shapes; `src/main/resources/example-hero.yml` is the full hero YML skeleton; `src/main/resources/example-map.yml` shows a map file. Keep the resources tree free of a `maps/` folder: map files exist only on the server (`plugins/Heroes/maps/`), and a folder of that name here replaces them when the resources are copied over a live data folder.
 - `vfx/effect/ParticleBuilder`, `VisualEffect` (yml-driven), `SoundEffect`, `TextDisplayBuilder`, and `AbstractDisplayBuilder` are the visual primitives. Prefer them over raw `World.spawnParticle`.

@@ -103,6 +103,10 @@ progression:
   # Server-wide broadcast when a player hits the master-skin level on a hero.
   # {player} = player name, {hero} = hero display name, {level} = master-skin level
   master-skin-broadcast: "&d&lMASTER! &e{player} &7has mastered &6{hero} &7(Level {level})!"
+  # Sent with the unlock token a smash level pays (progression.yml levels.token-every-n-levels).
+  # {level} = the smash level that paid it, {balance} = tokens held now, {count} = tokens earned at once.
+  token-earned: "&6You earned an unlock token for reaching smash level {level}! Balance: {balance}"
+  tokens-earned: "&6You earned {count} unlock tokens for reaching smash level {level}! Balance: {balance}"
 
 # Scoreboards & In-Game Visuals (MiniMessage)
 scoreboard:

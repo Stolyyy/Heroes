@@ -242,12 +242,18 @@ public class ShardsGUI extends GUI {
                 .build();
     }
 
+    /** True when {@code player} is in a game or in practice: the menu still opens there, but no shard does. */
+    private static boolean outsideLobby(Player player) {
+        return GameManager.isPlayerInGame(player) || PracticeManager.isPracticing(player);
+    }
+
     /**
-     * Shards are opened, combined and forged only by a player who is free in the lobby. Returns true, after
-     * closing the menu and telling them, when {@code player} is in a game or in practice.
+     * A shard is opened only by a player who is free in the lobby, where the unlock animation plays.
+     * For the hero and skin pickers: returns true, after closing the menu and telling them, when
+     * {@code player} is in a game or in practice.
      */
     public static boolean refuseOutsideLobby(Player player) {
-        if (!GameManager.isPlayerInGame(player) && !PracticeManager.isPracticing(player)) return false;
+        if (!outsideLobby(player)) return false;
         player.closeInventory();
         player.sendMessage(GameConfigManager.getMessage("shards.lobby-only"));
         return true;
@@ -255,7 +261,6 @@ public class ShardsGUI extends GUI {
 
     @Override
     public void handleClick(InventoryClickEvent event) {
-        if (ShardsGUI.refuseOutsideLobby(player)) return;
         int slot = event.getSlot();
         if (slot == SLOT_BACK) {
             if (returnTo != null) GUIManager.open(player, returnTo);
@@ -270,8 +275,17 @@ public class ShardsGUI extends GUI {
         }
         Node node = Node.at(slot);
         if (node == null) return;
+        if (node == Node.BROKEN) {
+            forgeBroken();
+            return;
+        }
+        // In a game or in practice the menu is for looking and combining: opening waits for the lobby.
+        if (outsideLobby(player)) {
+            playError();
+            player.sendMessage(GameConfigManager.getMessage("shards.lobby-only"));
+            return;
+        }
         switch (node) {
-            case BROKEN -> forgeBroken();
             case RARE, LEGENDARY -> consumeRandom(node.rarity);
             default -> openSelection(node.kind, node.rarity);
         }

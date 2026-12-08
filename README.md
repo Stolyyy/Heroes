@@ -53,7 +53,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 |---|---|---|
 | `/setcharacter [hero]` | `/hero`, `/sethero` | Open hero select GUI or pick a hero by name |
 | `/skin [hero] [skin]` | `/cosmetic` | Open a hero's skin menu or equip an owned skin |
-| `/shards` | `/shard` | Open the Skin Shards menu to view and redeem shards, and forge Broken Shards |
+| `/shards` | `/shard` | Open the Skin Shards menu to view, combine and redeem shards. It opens in a game too, but a shard can only be opened in the lobby |
 | `/skingallery` | `/gallery`, `/skins` | Browse every skin and preview one with the shard reveal |
 | `/join <mode> [map]` | `/queue`, `/q`, `/play` | Join `1v1`, `2v2`, `custom`, or a preset lobby |
 | `/autoqueue <1v1\|2v2\|stop>` | `/aq` | Automatically requeue after ranked games |

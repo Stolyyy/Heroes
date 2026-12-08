@@ -3,6 +3,7 @@ package me.stolyy.heroes.command.admin;
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.hero.HeroConfig;
+import me.stolyy.heroes.util.GuideConfig;
 import me.stolyy.heroes.util.TemplateConfig;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -46,7 +47,8 @@ public class BalanceCommand extends HeroesCommand {
         if (heroName.equals("reload")) {
             TemplateConfig.reload();
             HeroConfig.load();
-            player.sendMessage(Component.text("Hero and template configurations reloaded.", NamedTextColor.GREEN));
+            GuideConfig.load();
+            player.sendMessage(Component.text("Hero, template and guide configurations reloaded.", NamedTextColor.GREEN));
             return;
         }
 

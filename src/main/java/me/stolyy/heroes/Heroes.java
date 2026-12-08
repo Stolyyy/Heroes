@@ -135,6 +135,7 @@ public final class Heroes extends JavaPlugin {
         lobbyLocation = NpcConfig.getLobbySpawn();
 
         GameConfigManager.reload();
+        me.stolyy.heroes.util.GuideConfig.load();
         GameModeConfigManager.reload();
         ProgressionConfig.load();
         GameMapManager.initialize();
@@ -265,6 +266,7 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new RestartCommand());
         registerCommand(new SkipMapCommand());
         registerCommand(new LeaderboardCommand());
+        registerCommand(new me.stolyy.heroes.command.general.GuideCommand());
         registerCommand(new me.stolyy.heroes.command.admin.AddSkinCommand());
         registerCommand(new me.stolyy.heroes.command.admin.EditSkinCommand());
     }

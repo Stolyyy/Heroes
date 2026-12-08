@@ -17,6 +17,10 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Void Crawler's ultimate ({@code type: voidshadowfury}): fills Void Energy, gives the caster
+ * night vision for the duration, and keeps enemies in range under a blinking darkness effect.
+ */
 public class VoidShadowFury extends ActiveAbility {
     private static final int DARKNESS_DURATION_TICKS = 60;
 
@@ -38,6 +42,9 @@ public class VoidShadowFury extends ActiveAbility {
         hero.getEnergy().blockRegen(this);
         hero.getEnergy().setEnergy(hero.getEnergy().getMaxEnergy());
         blinkTick = 0;
+        // Infinite and removed by hand: a timed night vision flickers through its last ten seconds.
+        hero.getController().addPotionEffect(new PotionEffect(
+                PotionEffectType.NIGHT_VISION, PotionEffect.INFINITE_DURATION, 0, false, false, false));
     }
 
     @Override
@@ -66,6 +73,7 @@ public class VoidShadowFury extends ActiveAbility {
 
     @Override
     protected void onDeactivate(Hero hero) {
+        hero.getController().removePotionEffect(PotionEffectType.NIGHT_VISION);
         clearDarkness();
         hero.getEnergy().unblockRegen(this);
     }

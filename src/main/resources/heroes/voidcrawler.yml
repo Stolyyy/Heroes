@@ -81,7 +81,7 @@ abilities:
   smash:
     type: voidshadowfury
     name: Shadow Furry
-    description: Fill your Void Energy, surge with speed, and cloak nearby enemies in flickering darkness.
+    description: Fill your Void Energy, surge with speed, see in the dark, and cloak nearby enemies in flickering darkness.
     cooldown: 120.0
     active_duration: 10.5
     radius: 40

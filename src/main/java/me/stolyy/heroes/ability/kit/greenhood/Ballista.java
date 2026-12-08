@@ -75,7 +75,7 @@ public class Ballista extends Hitscan implements ArmedShot {
     }
 
     @Override
-    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim, Vector carried,
+    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                                double charge, int overchargeTicks, double force) {
         armed = false;
         this.shotCharge = charge;

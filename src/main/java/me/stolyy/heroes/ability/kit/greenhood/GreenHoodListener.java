@@ -26,8 +26,6 @@ import java.util.UUID;
 /** Routes Bukkit bow draw/shoot/arrow-hit events to the shooter's {@link GreenHoodBow}. */
 public class GreenHoodListener implements Listener {
     public static final long FULL_DRAW_MS = 1000;
-    /** Blocks/tick vanilla gives a bow arrow per unit of draw force ({@code BowItem}: force * 3). */
-    public static final double VANILLA_BOW_SPEED = 3.0;
 
     private static final Map<UUID, Long> drawStart = new HashMap<>();
 
@@ -71,12 +69,10 @@ public class GreenHoodListener implements Listener {
         double force = event.getForce();
 
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
+        // The arrow leaves along the aim at the bow's own speed: none of the shooter's movement is added.
         Vector aim = p.getEyeLocation().getDirection();
-        Vector carried = arrow.getVelocity().subtract(aim.clone().multiply(force * VANILLA_BOW_SPEED));
-        // Vanilla adds the shooter's vertical speed while airborne; jumping or falling must not bend the shot.
-        carried.setY(0);
 
-        bow.handleShoot(hero, event, aim, carried, charge, overchargeTicks, force);
+        bow.handleShoot(hero, event, aim, charge, overchargeTicks, force);
     }
 
     @EventHandler

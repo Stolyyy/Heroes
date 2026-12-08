@@ -23,15 +23,17 @@ abilities:
     description: Draw the bow — hold past full draw to overcharge.
     cooldown: 0.0
     knockback: 1.8
-    speed_max: 4.0 # launch speed = max(min_force, vanilla draw force) * speed_max * force_multiplier
+    # Arrow launch speed = max(speed_min, draw force * speed_max) * the arrow type's force_multiplier.
+    # Draw force is vanilla's QUADRATIC curve (a tap is 0.1075, a full draw 1.0). The arrow leaves
+    # along the aim at exactly this speed: the shooter's own movement adds nothing.
+    speed_max: 4.0 # blocks per tick at full draw
+    speed_min: 2.0 # FILL — blocks per tick for a tap shot, before force_multiplier (was min_force 0.5 * speed_max)
     hit_radius: 1.33 # FILL — swept-box side length for NORMAL + modifier arrows
     normal:
       min_damage: 2.0
       max_damage: 7
-      # Per-arrow force: min_force floors vanilla's QUADRATIC draw force (tap bottoms out
-      # at 0.1075 — an arrow that nosedives in a couple of blocks); force_multiplier scales the
-      # resulting velocity for THIS arrow type only. Velocity only — damage reads linear charge.
-      min_force: 0.5 # FILL
+      # force_multiplier scales the launch speed for THIS arrow type only. Velocity only: damage
+      # reads linear charge.
       force_multiplier: 1.0 # FILL
       overcharge_damage_multiplier: 1.25
       max_overcharge_ticks: 40
@@ -148,7 +150,6 @@ abilities:
     net_radius: 4.0 # FILL
     damage: 5.0 # FILL
     knockback: 0 # FILL
-    min_force: 0.5 # FILL
     force_multiplier: 1.0 # FILL
     status:
       preset: net # root + slow + gravity + knockback multiplier + hit_reduction_ms, from templates.yml
@@ -221,7 +222,6 @@ abilities:
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
     trigger_delay_ticks: 8 # FILL — fuse between an enemy tripping the mine and the blast (dodge window)
-    min_force: 0.5 # FILL — per-arrow draw-force floor
     force_multiplier: 0.75 # FILL — per-arrow velocity scale
     visuals:
       arm_sound:

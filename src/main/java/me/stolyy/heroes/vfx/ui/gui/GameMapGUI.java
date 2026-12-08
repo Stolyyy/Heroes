@@ -5,6 +5,7 @@ import me.stolyy.heroes.game.GameState;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.MapFilter;
+import me.stolyy.heroes.game.map.MapRotation;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
@@ -18,7 +19,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 /** Paginated map picker with mode filtering and random selection for custom lobbies. */
@@ -32,7 +32,6 @@ public class GameMapGUI extends GUI {
     private static final int SLOT_NEXT_PAGE = 53;
 
     private final CustomGameGUI parentGUI;
-    private final Random random = new Random();
     private final Pager pager = new Pager(MAPS_PER_PAGE);
     private List<GameMap> filteredMaps;
     private GameMap selectedMap;
@@ -86,7 +85,7 @@ public class GameMapGUI extends GUI {
                     player.sendMessage(GuiText.component("gui.map.no-maps"));
                     SoundBuilder.of(Sound.BLOCK_NOTE_BLOCK_BASS).pitch(0.5f).play(player);
                 } else {
-                    selectedMap = filteredMaps.get(random.nextInt(filteredMaps.size()));
+                    selectedMap = MapRotation.pick(filteredMaps);
                     player.sendMessage(GuiText.component("gui.map.random-selected", "map", selectedMap.name()));
                     playSuccess();
                     update();

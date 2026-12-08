@@ -371,10 +371,7 @@ public class MatchSeries {
 
         Game oldGame = currentGame;
         MapPool pool = GameModeConfigManager.getMapPool(preset);
-        GameMap nextMap = GameMapManager.getRandomMapForPool(pool);
-        if (currentMap != null && nextMap.name().equals(currentMap.name())) {
-            nextMap = GameMapManager.getRandomMapForPool(pool);
-        }
+        GameMap nextMap = GameMapManager.getRandomMapForPool(pool, currentMap);
         currentMap = nextMap;
 
         Game newGame = oldGame.createSuccessor(nextMap);

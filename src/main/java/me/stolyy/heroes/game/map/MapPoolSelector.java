@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 
 /** Stateful custom-lobby map pool selector supporting Auto roster-based matching or explicit filters. */
@@ -73,12 +72,12 @@ public final class MapPoolSelector {
         return list;
     }
 
-    public @Nullable GameMap reroll(Game game, Random random) {
+    public @Nullable GameMap reroll(Game game) {
         List<GameMap> pool = poolMaps(game);
         GameMap current = game.settings().map();
         pool.removeIf(m -> current != null && m.name().equals(current.name()));
         if (pool.isEmpty()) return null;
-        return pool.get(random.nextInt(pool.size()));
+        return MapRotation.pick(pool);
     }
 
     private Set<GameMap> autoPoolMaps(AutoPool pool) {

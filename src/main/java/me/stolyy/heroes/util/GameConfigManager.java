@@ -77,6 +77,10 @@ public class GameConfigManager {
     public static FileConfiguration getGameConfig() { return gameConfig; }
     public static FileConfiguration getMessagesConfig() { return messagesConfig; }
 
+    /** Weight of the map picked last; 1.0 makes map picks plain uniform random. */
+    public static double getMapRotationRecentWeight() { return Configs.requireDouble(gameConfig, "map-rotation.recent-weight"); }
+    /** Picks it takes a just-picked map to climb back to full weight. */
+    public static int getMapRotationRecoveryPicks() { return Configs.requireInt(gameConfig, "map-rotation.recovery-picks"); }
     public static int getCountdownTime() { return Configs.requireInt(gameConfig, "timing.countdown"); }
     /** Which column (0-8) of the custom game GUI holds the utility buttons. 8 = rightmost, 4 = middle. */
     public static int getCustomGuiUtilityColumn() { return Configs.requireInt(gameConfig, "custom-gui.utility-column"); }

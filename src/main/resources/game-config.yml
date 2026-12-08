@@ -108,6 +108,14 @@ series:
   pick-timeout: 45          # FILL — seconds before a straggler is auto-locked into their current hero; 0 = wait forever
   waiting-title-delay: 3    # FILL — seconds into the pick phase before "Waiting on..." shows to the players who are ready
 
+# Random map picks (queue games, series rounds, custom lobby rerolls, mode changes and the map
+# menu's Random button) share one server-wide, in-memory history. The map picked last drops to
+# recent-weight and climbs linearly back to full weight (1.0) over the next recovery-picks picks;
+# maps not picked recently have weight 1.0. recent-weight: 1.0 makes picks plain uniform random.
+map-rotation:
+  recent-weight: 0.1     # FILL — (0, 1]; weight of the map that was just picked
+  recovery-picks: 6      # FILL — picks until a just-picked map is back to full weight (at least 1)
+
 # Default Game Settings (overridable per-game via GUI)
 defaults:
   game:

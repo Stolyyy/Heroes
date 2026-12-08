@@ -170,6 +170,7 @@ public class Game {
             secondsLeft = settings.timer();
             visuals.update();
             announcer.onMatchStart();
+            visuals.sendStartRoster();
 
             activeTasks.add(Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
                 if (gameState != GameState.IN_PROGRESS) return;

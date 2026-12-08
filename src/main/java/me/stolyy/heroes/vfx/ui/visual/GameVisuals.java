@@ -203,6 +203,49 @@ public class GameVisuals {
     }
 
     /**
+     * Chat roster at match start: one line per team (or one line of players when every team has a
+     * single member), each name in its team colour with the hero it plays on hover. Bots are listed
+     * like players. Sent to everyone in the game, spectators included.
+     */
+    public void sendStartRoster() {
+        Map<TeamColor, List<UUID>> rosters = new EnumMap<>(TeamColor.class);
+        for (TeamColor color : TeamColor.values()) {
+            if (color == TeamColor.SPECTATOR || game.members(color).isEmpty()) continue;
+            rosters.put(color, List.copyOf(game.members(color)));
+        }
+        boolean freeForAll = rosters.values().stream().allMatch(members -> members.size() == 1);
+
+        List<Component> lines = new ArrayList<>();
+        if (freeForAll) {
+            lines.add(GameConfigManager.getMessage("game.roster.ffa-header"));
+            List<Component> names = new ArrayList<>();
+            rosters.forEach((color, members) -> names.add(rosterName(color, members.get(0))));
+            lines.add(Component.join(JoinConfiguration.separator(GameConfigManager.getMessage("game.roster.separator")), names));
+        } else {
+            lines.add(GameConfigManager.getMessage("game.roster.header"));
+            rosters.forEach((color, members) -> {
+                String team = LegacyComponentSerializer.legacyAmpersand()
+                        .serialize(Component.text(color.displayName(), color.textColor()));
+                Component line = GameConfigManager.getMessage("game.roster.team", Map.of("team", team));
+                List<Component> names = members.stream().map(uuid -> rosterName(color, uuid)).toList();
+                lines.add(line.append(Component.join(
+                        JoinConfiguration.separator(GameConfigManager.getMessage("game.roster.separator")), names)));
+            });
+        }
+
+        for (Player p : game.onlinePlayers()) {
+            for (Component line : lines) p.sendMessage(line);
+        }
+    }
+
+    private Component rosterName(TeamColor color, UUID uuid) {
+        GamePlayer gamePlayer = game.getGamePlayer(uuid);
+        return Component.text(game.participantName(gamePlayer), color.textColor())
+                .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("game.roster.hero-hover",
+                        Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName())))));
+    }
+
+    /**
      * The viewer's own end-of-game recap: hero and duration, kills/deaths, damage dealt and taken,
      * each with its breakdown on hover. {@code xpByHero} is null when the player earned no XP.
      */

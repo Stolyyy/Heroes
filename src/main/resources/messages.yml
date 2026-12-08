@@ -19,6 +19,14 @@ game:
   respawning: "&eRespawning in &c{seconds} &eseconds..."
   countdown: "&eGame starting in &c{seconds}&e..."
   started: "&aThe game has started!"
+  # Chat roster sent when the match starts. Hovering a name shows its hero ({hero}).
+  # {team} is the team name in its colour.
+  roster:
+    header: "&6&lTeams"
+    ffa-header: "&6&lPlayers"
+    team: "{team}&7: "
+    separator: "&7, "
+    hero-hover: "&7Hero: &f{hero}"
 
 # Game End Messages
 end:

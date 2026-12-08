@@ -64,10 +64,10 @@ public interface Controller {
      * to any title sent through {@link #sendTitle} until that title has faded (see
      * {@link me.stolyy.heroes.vfx.ui.visual.StatusSubtitle}).
      */
-    void showStatusSubtitle(Component subtitle, int stayTicks);
+    void showStatusSubtitle(Object key, Component subtitle, int stayTicks);
 
     /** Removes the status subtitle if it is still the title on screen. */
-    void clearStatusSubtitle();
+    void clearStatusSubtitle(Object key);
 
     void setVelocity(Vector velocity);
 

@@ -1,5 +1,6 @@
 package me.stolyy.heroes.progression;
 
+import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.physics.Interactions;
@@ -211,6 +212,7 @@ public class PlayerStatsManager {
         config.set("selected-kill-effect", stats.selectedKillEffect());
         config.set("all-kill-effects", stats.allKillEffects());
         config.set("chat-pings", stats.isChatPingsEnabled());
+        config.set("status-display", stats.statusDisplay() == null ? null : stats.statusDisplay().name());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
             config.set("selected-skins." + skinEntry.getKey(), skinEntry.getValue());
@@ -285,6 +287,8 @@ public class PlayerStatsManager {
         stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
         stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
+        String statusDisplay = config.getString("status-display");
+        stats.setStatusDisplay(statusDisplay == null ? null : StatusDisplay.valueOf(statusDisplay));
         List<String> unlocked = config.getStringList("unlocked-heroes");
         if (unlocked.isEmpty()) {
             stats.setUnlockedHeroes(new HashSet<>(ProgressionConfig.getStartingHeroes()));

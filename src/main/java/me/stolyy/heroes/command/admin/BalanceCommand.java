@@ -29,9 +29,10 @@ public class BalanceCommand extends HeroesCommand {
             player.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
             player.sendMessage(Component.text("  /balance list - List all heroes", NamedTextColor.GRAY));
             player.sendMessage(Component.text("  /balance reload - Reload all configs", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance <hero|default|templates> - Show top-level keys", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance <hero|default|templates> <path> - Get value", NamedTextColor.GRAY));
+            player.sendMessage(Component.text("  /balance <hero|default|templates> - Show every key (click to edit)", NamedTextColor.GRAY));
+            player.sendMessage(Component.text("  /balance <hero|default|templates> <path> - Get a value or show a section", NamedTextColor.GRAY));
             player.sendMessage(Component.text("  /balance <hero|default|templates> <path> <value> - Set value", NamedTextColor.GRAY));
+            player.sendMessage(Component.text("  primary/secondary/smash/passives stand for abilities.<slot>; list entries go by type, target or action", NamedTextColor.GRAY));
             return;
         }
 
@@ -88,6 +89,14 @@ public class BalanceCommand extends HeroesCommand {
         if (!HeroConfig.exists(heroName)) {
             return Collections.emptyList();
         }
-        return TabComplete.startsWith(HeroConfig.getConfigKeys(heroName, path), args[args.length - 1]);
+        String[] typed = path.isEmpty() ? new String[0] : path.split("\\.");
+        String fullPath = String.join(".", HeroConfig.expandShorthand(heroName, typed));
+        List<String> options = new ArrayList<>(HeroConfig.getConfigKeys(heroName, fullPath));
+        if (typed.length == 0) {
+            for (String slot : HeroConfig.ABILITY_SHORTHANDS) {
+                if (!options.contains(slot)) options.add(slot);
+            }
+        }
+        return TabComplete.startsWith(options, args[args.length - 1]);
     }
 }

@@ -129,6 +129,7 @@ public final class SkinMuseum {
                     as.setPersistent(false);
                     as.setArms(true);
                     as.setCanPickupItems(false);
+                    as.setDisabledSlots(EquipmentSlot.values());
                     DisplayTags.tag(as, DisplayTags.SKIN_MUSEUM);
 
                     EntityEquipment eq = as.getEquipment();

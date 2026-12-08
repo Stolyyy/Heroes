@@ -45,6 +45,7 @@ public class PlayerStats {
 
     private int voidKills;
     private @Nullable String selectedKillEffect;
+    private boolean allKillEffects;
 
     // Read by the async chat renderer, hence volatile.
     private volatile boolean seasonChampion;
@@ -190,6 +191,10 @@ public class PlayerStats {
     public int voidKills() { return voidKills; }
     public void setVoidKills(int voidKills) { this.voidKills = Math.max(0, voidKills); }
     public void addVoidKill() { this.voidKills++; }
+
+    /** An op's test switch ({@code /killeffect all}): every kill effect counts as unlocked while it is on. */
+    public boolean allKillEffects() { return allKillEffects; }
+    public void setAllKillEffects(boolean allKillEffects) { this.allKillEffects = allKillEffects; }
 
     public @Nullable String selectedKillEffect() { return selectedKillEffect; }
     public void setSelectedKillEffect(@Nullable String effectId) {

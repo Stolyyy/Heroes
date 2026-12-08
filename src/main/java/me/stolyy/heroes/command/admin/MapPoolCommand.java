@@ -11,20 +11,24 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.EnumMap;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Per-mode map pool management: {@code /mappool <1v1|2v2|custom[,...]> <add|remove|list> [map]},
+ * Per-mode map pool management: {@code /mappool <1v1|2v2|custom[,...]> <add|remove|list> [map|*]} ({@code *} is every map),
  * plus {@code /mappool list} (every map with its modes) and {@code /mappool diff <modeA> <modeB>}.
  */
 public class MapPoolCommand extends HeroesCommand {
+    private static final String ALL_MAPS = "*";
 
     public MapPoolCommand() {
         super("mappool", "Manage which maps are in each game mode's pool",
-                "/mappool <list | diff <modeA> <modeB> | <mode[,mode...]> <add|remove|list> [map]>",
+                "/mappool <list | diff <modeA> <modeB> | <mode[,mode...]> <add|remove|list> [map|*]>",
                 List.of("mp", "map_pool"), "heroes.mappool", false);
     }
 
@@ -65,13 +69,17 @@ public class MapPoolCommand extends HeroesCommand {
             return;
         }
 
-        String mapName = args[2];
+        String mapName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+        boolean add = action.equals("add");
+        if (mapName.equals(ALL_MAPS)) {
+            changeAll(sender, modes, add);
+            return;
+        }
         if (MapAdmin.mapConfigFile(mapName) == null) {
             sender.sendMessage(Component.text("Map not found: " + mapName, NamedTextColor.RED));
             return;
         }
 
-        boolean add = action.equals("add");
         for (MapAdmin.PoolChange result : MapAdmin.setPoolMembership(mapName, modes, add)) {
             if (result.changed()) {
                 sender.sendMessage(Component.text((add ? "Added " : "Removed ") + mapName
@@ -79,6 +87,21 @@ public class MapPoolCommand extends HeroesCommand {
             } else {
                 sender.sendMessage(Component.text(result.mode().displayName() + ": " + result.error(), NamedTextColor.RED));
             }
+        }
+    }
+
+    /** Applies the change to every map; maps already in the wanted state are skipped quietly. */
+    private void changeAll(CommandSender sender, List<GameMode> modes, boolean add) {
+        Map<GameMode, Integer> changed = new EnumMap<>(GameMode.class);
+        for (String name : GameMapManager.getAllMapNames()) {
+            for (MapAdmin.PoolChange result : MapAdmin.setPoolMembership(name, modes, add)) {
+                if (result.changed()) changed.merge(result.mode(), 1, Integer::sum);
+            }
+        }
+        for (GameMode mode : modes) {
+            sender.sendMessage(Component.text((add ? "Added " : "Removed ") + changed.getOrDefault(mode, 0) + " map(s) "
+                    + (add ? "to " : "from ") + mode.displayName() + " pool, which now holds "
+                    + GameMapManager.getMapsForMode(mode).size() + ".", NamedTextColor.GREEN));
         }
     }
 
@@ -170,7 +193,9 @@ public class MapPoolCommand extends HeroesCommand {
                             ? !modes.stream().allMatch(m -> inPool(m, name))
                             : modes.stream().anyMatch(m -> inPool(m, name)))
                     .toList();
-            return TabComplete.startsWith(options, args[2]);
+            List<String> withAll = new ArrayList<>(options);
+            withAll.add(ALL_MAPS);
+            return TabComplete.startsWith(withAll, args[2]);
         }
         return Collections.emptyList();
     }

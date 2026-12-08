@@ -465,15 +465,18 @@ public class CustomGameGUI extends GUI {
     }
 
     private void rerollMap() {
-        GameMap next = poolSelector.reroll(game, random);
-        if (next == null) {
-            player.sendMessage(GuiText.component("gui.custom.errors.no-other-maps"));
-            return;
-        }
-        game = GameManager.changeMap(game, next);
-        player.sendMessage(GuiText.component("gui.custom.map-changed", "map", next.name()));
-        playSuccess();
-        update();
+        whenWorldsIdle(() -> {
+            if (game.gameState() != GameState.WAITING) return;
+            GameMap next = poolSelector.reroll(game, random);
+            if (next == null) {
+                player.sendMessage(GuiText.component("gui.custom.errors.no-other-maps"));
+                return;
+            }
+            game = GameManager.changeMap(game, next);
+            player.sendMessage(GuiText.component("gui.custom.map-changed", "map", next.name()));
+            playSuccess();
+            update();
+        });
     }
 
     private void handleAddBot() {

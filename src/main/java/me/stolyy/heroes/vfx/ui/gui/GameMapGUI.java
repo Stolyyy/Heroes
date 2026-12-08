@@ -1,6 +1,7 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.game.Game;
+import me.stolyy.heroes.game.GameState;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.MapFilter;
@@ -93,10 +94,14 @@ public class GameMapGUI extends GUI {
             }
             case SLOT_CONFIRM -> {
                 if (selectedMap != null) {
-                    game = GameManager.changeMap(game, selectedMap);
-                    parentGUI.setGame(game);
-                    GUIManager.open(player, parentGUI);
-                    player.sendMessage(GuiText.component("gui.map.changed", "map", selectedMap.name()));
+                    GameMap chosen = selectedMap;
+                    whenWorldsIdle(() -> {
+                        if (game.gameState() != GameState.WAITING) return;
+                        game = GameManager.changeMap(game, chosen);
+                        parentGUI.setGame(game);
+                        GUIManager.open(player, parentGUI);
+                        player.sendMessage(GuiText.component("gui.map.changed", "map", chosen.name()));
+                    });
                 }
             }
             case SLOT_NEXT_PAGE -> {

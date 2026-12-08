@@ -3,6 +3,7 @@ package me.stolyy.heroes.game.queue;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.GameMode;
+import me.stolyy.heroes.game.map.WorldInstances;
 import me.stolyy.heroes.game.RestartManager;
 import me.stolyy.heroes.party.Party;
 import me.stolyy.heroes.party.PartyManager;
@@ -146,7 +147,8 @@ public class QueueManager {
             enqueue(player, mode, null);
         }
 
-        updateQueue(mode);
+        // A match start loads a world, which must not happen inside the click or command that queued the player.
+        WorldInstances.whenIdle(() -> updateQueue(mode));
     }
 
     private static void enqueue(Player player, GameMode mode, @Nullable UUID partyId) {

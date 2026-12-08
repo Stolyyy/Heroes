@@ -16,6 +16,8 @@ public final class PlayerVisibility {
 
     /** Re-evaluates bidirectional visibility for {@code player} and all game bot tab listings. */
     public static void refreshVisibility(Player player) {
+        // Bukkit refuses show/hide calls from a disabled plugin, and has already dropped every hide it made.
+        if (!Heroes.getInstance().isEnabled()) return;
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other.equals(player)) continue;
             applyVisibility(player, other);

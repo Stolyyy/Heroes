@@ -298,6 +298,7 @@ public final class ShardPullAnimation {
                     a.setArms(true);
                     a.setBasePlate(false);
                     a.setCanPickupItems(false);
+                    a.setDisabledSlots(EquipmentSlot.values());
                     CosmeticManager.buildArmorEquipment(heroId, skin).forEach((slot, item) -> a.getEquipment().setItem(slot, item));
                     a.getEquipment().setItemInMainHand(CosmeticManager.buildPrimaryItem(heroId, skin));
                     me.stolyy.heroes.vfx.cosmetic.SkinPoses.apply(a, heroId, skin.getId()); // its gallery statue's pose

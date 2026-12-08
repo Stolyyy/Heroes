@@ -124,9 +124,13 @@ public class GameModeGUI extends GUI {
     }
 
     private void openPreset(GameModePreset preset) {
-        Game updated = applyPreset(preset);
-        SoundBuilder.of(Sound.ENTITY_PLAYER_LEVELUP).pitch(1.2f).play(player);
-        GUIManager.open(player, settingsGuiFor(preset, updated, player, partyGUI));
+        // A preset whose pool lacks the current map moves the lobby to a new one, which loads a world.
+        whenWorldsIdle(() -> {
+            if (game.gameState() != GameState.WAITING) return;
+            Game updated = applyPreset(preset);
+            SoundBuilder.of(Sound.ENTITY_PLAYER_LEVELUP).pitch(1.2f).play(player);
+            GUIManager.open(player, settingsGuiFor(preset, updated, player, partyGUI));
+        });
     }
 
     @Override

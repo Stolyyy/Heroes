@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.map.MapAdmin;
+import me.stolyy.heroes.game.map.WorldInstances;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.World;
@@ -72,6 +73,11 @@ public class MapAdminCommand extends HeroesCommand {
             player.sendMessage("Map names must be alphanumeric/underscore (it becomes the file, world folder and permission node).");
             return;
         }
+        WorldInstances.whenIdle(() -> createAndEnter(player, name));
+    }
+
+    private void createAndEnter(Player player, String name) {
+        if (!player.isOnline()) return;
         if (MapAdmin.mapConfigFile(name) != null) {
             player.sendMessage("A map with that name already exists.");
             return;
@@ -100,14 +106,17 @@ public class MapAdminCommand extends HeroesCommand {
             return;
         }
         if (deniedForMap(player, args[1])) return;
-        World worldToEdit = MapAdmin.loadTemplateForEditing(args[1]);
-        if (worldToEdit != null) {
-            player.teleport(worldToEdit.getSpawnLocation());
-            player.setGameMode(GameMode.CREATIVE);
-            player.sendMessage("Now editing template: " + args[1]);
-        } else {
-            player.sendMessage("Map not found.");
-        }
+        WorldInstances.whenIdle(() -> {
+            if (!player.isOnline()) return;
+            World worldToEdit = MapAdmin.loadTemplateForEditing(args[1]);
+            if (worldToEdit != null) {
+                player.teleport(worldToEdit.getSpawnLocation());
+                player.setGameMode(GameMode.CREATIVE);
+                player.sendMessage("Now editing template: " + args[1]);
+            } else {
+                player.sendMessage("Map not found.");
+            }
+        });
     }
 
     private void handleSaveCommand(Player player) {

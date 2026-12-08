@@ -194,6 +194,9 @@ public abstract class LeapSlam extends CompositeAbility {
 
         if (isDescending) {
             checkDescentHitbox(hero);
+            // Landing is reported on the change from air to ground, so a descent that starts on the ground (a ledge
+            // caught him during the rise) would never end and would keep the leap active.
+            if (hero.getController().isOnGround()) onLand(hero);
         }
     }
 

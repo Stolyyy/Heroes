@@ -7,11 +7,10 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.AbstractArrow;
@@ -21,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final int timerTicks;
@@ -37,6 +38,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final VisualEffect explosionVisual;
 
     private boolean armed;
+    private boolean recharging;
     private final List<Mine> mines = new ArrayList<>();
 
     public TripmineArrow(ConfigurationSection config, HeroSkin skin) {
@@ -69,7 +71,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         armed = true;
         Armable.disarmOthers(hero, this);
         armSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(Component.text("Tripmine armed — next shot", NamedTextColor.RED));
+        hero.getController().sendMessage(GameConfigManager.getMessage("ability.greenhood.tripmine-armed"));
     }
 
     @Override
@@ -84,6 +86,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
                 a.remove();
                 if (!PracticeManager.isWithinPracticeBounds(h, contact)) return;
                 mines.add(new Mine(h, contact, victim));
+                notifyTarget(h, "ability.greenhood.tripmine-stuck", victim);
             }
 
             @Override
@@ -102,6 +105,17 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         for (Mine mine : new ArrayList<>(mines)) {
             if (mine.tick()) mines.remove(mine);
         }
+        // The cooldown runs from the arming press, so it can finish while the shot is still loaded;
+        // that shot is the readiness then, and no line is sent.
+        boolean wasRecharging = recharging;
+        recharging = cooldown.getTimeRemaining() > 0;
+        if (wasRecharging && !recharging && !armed && !hero.isEliminated()) {
+            hero.getController().sendMessage(GameConfigManager.getMessage("ability.greenhood.tripmine-ready"));
+        }
+    }
+
+    private static void notifyTarget(Hero owner, String messagePath, LivingEntity target) {
+        owner.getController().sendMessage(GameConfigManager.getMessage(messagePath, Map.of("target", target.getName())));
     }
 
     @Override
@@ -158,13 +172,17 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
             ticksLeft--;
             if (ticksLeft % 5 == 0) markerVisual.play(loc);
 
-            boolean triggered = !Hitbox.sphere(loc, mineRadius)
+            Set<LivingEntity> inside = Hitbox.sphere(loc, mineRadius)
                     .exclude(self)
                     .excludeTeammates(self)
                     .harmless()
-                    .get().isEmpty();
+                    .get();
+            boolean triggered = !inside.isEmpty();
 
-            if (triggered) triggerSound.play(loc, owner.getController());
+            if (triggered) {
+                triggerSound.play(loc, owner.getController());
+                notifyTarget(owner, "ability.greenhood.tripmine-tripped", inside.iterator().next());
+            }
 
             if (triggered || ticksLeft <= 0) {
                 if (triggerDelayTicks > 0) {

@@ -313,6 +313,8 @@ public class BotController implements Controller {
     @Override public void sendActionBar(Component message) {}
     @Override public void sendTitle(Component title, Component subtitle) {}
     @Override public void sendTitle(Component title, Component subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {}
+    @Override public void showStatusSubtitle(Component subtitle, int stayTicks) {}
+    @Override public void clearStatusSubtitle() {}
     @Override public void updateEnergyDisplay(float percent, int value) {}
     @Override public void updateItemCooldown(int slotIndex, float progress) {}
 

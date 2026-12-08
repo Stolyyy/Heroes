@@ -249,7 +249,11 @@ public class CrossboneCrossbow extends BaseAbility {
                 shot.source().fireLoaded(hero, this, shot.shotCount(), aim);
             } else {
                 hero.triggerAbilityUse(this);
-                startBarrage(hero, shot.shotCount());
+                // The volley is what he holds when he fires, not what he held when he loaded: arrows the
+                // Quiver has grown back since the load join it, up to one full Quiver.
+                int grownBack = Math.min(quiver.getArrows(), quiver.getMaxArrows() - shot.shotCount());
+                quiver.consume(grownBack);
+                startBarrage(hero, shot.shotCount() + grownBack);
             }
         } finally {
             if (unclaimedVanillaShot != null) {

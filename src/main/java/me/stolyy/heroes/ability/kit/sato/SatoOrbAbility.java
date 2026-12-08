@@ -87,11 +87,16 @@ public abstract class SatoOrbAbility extends Projectile {
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (activeOrb() != null) return false;
-        boolean blurpleActive = hero.findAbility(Combinatorics.class)
+        return !isDeployed(hero) && super.canUse(hero);
+    }
+
+    /** An orb of his own in flight, or Blurple: either way no new orb until it ends. */
+    @Override
+    public boolean isDeployed(Hero hero) {
+        if (activeOrb() != null) return true;
+        return hero.findAbility(Combinatorics.class)
                 .map(Combinatorics::isBlurpleActive)
                 .orElse(false);
-        return !blurpleActive && super.canUse(hero);
     }
 
     /** Snapshots whether an orb spawned right now is empowered by Four Eyes. */

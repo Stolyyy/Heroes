@@ -50,6 +50,10 @@ public class Cone extends BaseAbility {
     private final boolean replayAtCast;
     private Location castOrigin;
     private Vector castDirection;
+    // fire_from_press: the cone comes out where the caster stood and aimed when the ability was pressed, and
+    // its lingering hitbox stays there, instead of both following the caster through the windup and the linger.
+    private final boolean fireFromPress;
+    private Location pressOrigin;
     private final int repeatIntervalTicks;
     private final int loopSoundInterval;
 
@@ -70,6 +74,7 @@ public class Cone extends BaseAbility {
                 * Heroes.MS_PER_TICK;
         this.replayDelayTicks = Configs.orTemplateInt(this.config, "visuals.replay_delay_ticks", "cone.replay_delay_ticks");
         this.replayAtCast = Configs.orTemplateBoolean(this.config, "visuals.replay_at_cast", "cone.replay_at_cast");
+        this.fireFromPress = Configs.orTemplateBoolean(this.config, "fire_from_press", "cone.fire_from_press");
         this.repeatIntervalTicks = Configs.orTemplateInt(this.config, "visuals.repeat_interval_ticks", "cone.repeat_interval_ticks");
         this.loopSoundInterval = Configs.orTemplateInt(this.config, "visuals.loop_sound_interval", "cone.loop_sound_interval");
 
@@ -84,8 +89,13 @@ public class Cone extends BaseAbility {
     }
 
     @Override
+    protected void onCast(Hero hero) {
+        if (fireFromPress) pressOrigin = hero.getController().getEyeLocation();
+    }
+
+    @Override
     public void perform(Hero hero) {
-        Location start = hero.getController().getEyeLocation();
+        Location start = fireFromPress ? pressOrigin : hero.getController().getEyeLocation();
         lingerDirection = start.getDirection();
         castOrigin = start.clone();
         castDirection = lingerDirection.clone();
@@ -130,12 +140,16 @@ public class Cone extends BaseAbility {
             } else {
                 Location eye = hero.getController().getEyeLocation();
                 if (lingerHitbox != null) {
-                    lingerDirection = eye.getDirection();
-                    lingerHitbox.moveTo(eye).reorient(lingerDirection).check();
+                    if (fireFromPress) {
+                        lingerHitbox.check();
+                    } else {
+                        lingerDirection = eye.getDirection();
+                        lingerHitbox.moveTo(eye).reorient(lingerDirection).check();
+                    }
                     if (lingerHitbox != null) {
                         if (repeatIntervalTicks > 0 && ++repeatTickCounter >= repeatIntervalTicks) {
                             repeatTickCounter = 0;
-                            displayVisuals(hero, eye, lingerDirection);
+                            displayVisuals(hero, fireFromPress ? castOrigin.clone() : eye, lingerDirection);
                         }
                         if (loopSoundInterval > 0 && ++loopSoundTickCounter >= loopSoundInterval) {
                             loopSoundTickCounter = 0;

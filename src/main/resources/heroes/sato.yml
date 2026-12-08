@@ -8,6 +8,13 @@ stats:
 combat:
   jab_damage: 2.0
 
+# Energy is the fuel for Blink (the sneak passive): holding sneak drains it, the bar refills on its own.
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.5 # FILL - a full bar in 10s
+  can_increase_energy: true
+
 abilities:
   primary:
     type: bloo
@@ -141,6 +148,42 @@ abilities:
       aura_interval: 8     # FILL
 
   passives:
+  - type: satoblink
+    name: Blink
+    description: Hold sneak to pour energy in, then let go to teleport forward — the longer the hold, the further you go.
+    activation: SNEAK
+    cooldown: 1.0            # FILL - starts when he lets go
+    cooldown_starts: RESOLVE
+    drain_per_tick: 4.0      # FILL - energy drained per tick while sneak is held (a full bar in 25 ticks)
+    min_energy: 25           # FILL - energy that has to be drained before a release teleports; below it nothing happens and the energy comes back
+    blocks_per_energy: 0.12  # FILL - blocks travelled per point drained (a full bar is 12 blocks, the minimum 3)
+    keep_momentum: false     # FILL - true = he keeps the velocity he had; false = he arrives standing still
+    visuals:
+      ready_sound:           # played to him when min_energy has been drained (placeholder)
+        sound: block.note_block.chime
+        scope: PLAYER
+        volume: 1.0
+        pitch: 1.6
+      blink_sound:           # optional, placeholder - at the arrival point
+        sound: entity.enderman.teleport
+        volume: 0.9
+        pitch: 1.4
+      charge_visual:         # optional, placeholder - on him every tick of the hold
+        type: PARTICLE
+        particle: DUST
+        color: 150,90,255
+        count: 2
+        spread: 0.3
+      depart_visual:         # optional, placeholder
+        type: PARTICLE
+        particle: REVERSE_PORTAL
+        count: 20
+        spread: 0.4
+      arrive_visual:         # optional, placeholder
+        type: PARTICLE
+        particle: REVERSE_PORTAL
+        count: 20
+        spread: 0.4
   - type: combinatorics
     name: Combinatorics
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.

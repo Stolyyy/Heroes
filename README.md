@@ -70,6 +70,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 | `/skipmap` | — | Start or vote in a custom-game map skip poll |
 | `/stuck` | `/s` | Unstick yourself inside an arena |
 | `/heroesversion` | `/hver` | Show the running Heroes build version |
+| `/discord` | | Send the Discord invite set in `discord.invite` |
 
 ### Admin Commands (default: OP)
 
@@ -77,7 +78,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 |---|---|---|---|
 | `/balance <hero\|reload> ...` | `/bal`, `/herobalance` | `heroes.balance` | Inspect/edit hero YML keys live and reload archetypes |
 | `/mapadmin <subcommand>` | `/ma`, `/maps`, `/editmap` | `heroes.mapadmin`, `heroes.mapadmin.create`, `heroes.mapadmin.map.<name>` | Create, edit, configure, and save map templates |
-| `/mappool <mode> <add\|remove>` | `/mp`, `/map_pool` | `heroes.mappool` | Manage which maps rotate in each mode |
+| `/mappool <mode> <add\|remove> <map\|*>` | `/mp`, `/map_pool` | `heroes.mappool` | Manage which maps rotate in each mode (`*` is every map; a map is named by its `name:` or its file name) |
 | `/forceready` | `/fr`, `/ready` | `heroes.forceready` | Reset ability cooldowns / charge ultimate |
 | `/forceend` | `/fe`, `/endgame` | `heroes.forceend` | Cancel an ongoing match without recording stats/Elo |
 | `/forcehero <player> <hero>` | `/forceselect` | `heroes.forcehero` | Forcibly select any hero for a player (bypasses unlocks and admin-only) |

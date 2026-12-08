@@ -983,6 +983,10 @@ gui:
 
 # Discord Webhook Messages
 discord:
+  # /discord. {link} is discord.invite from game-config.yml
+  invite: "&9Join the Discord: &b&n{link}"
+  invite-hover: "&7Click to open"
+  invite-unset: "&cNo Discord invite has been set up yet."
   status:
     header: "**Players online ({online})**"
     player-list: "{players}"
@@ -1368,6 +1372,10 @@ killeffect:
   "off": "&7Kill effect turned off."   # quoted: a bare off is read as a boolean key
   # {effect}
   set: "&7Kill effect set to &b{effect}"
+  # /killeffect all (ops only)
+  all-on: "&7Every kill effect now counts as unlocked for you. &8/killeffect all off to go back to the ones you earned."
+  all-off: "&7Back to the kill effects you have earned."
+  all-usage: "&eUsage: /killeffect all [on|off]"
 
 # /hero with no hero named: the chat line sent before the hero menu opens. {hero}
 hero:

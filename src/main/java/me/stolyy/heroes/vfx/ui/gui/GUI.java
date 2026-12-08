@@ -1,6 +1,7 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.game.GameBot;
+import me.stolyy.heroes.game.map.WorldInstances;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
@@ -26,6 +27,7 @@ public abstract class GUI implements InventoryHolder {
     protected Map<Integer, ItemStack> inventoryItems;
     protected Inventory inventory;
     protected Player player;
+    private boolean worldActionPending;
 
     public GUI(Player player, int size, String title) {
         this(player, size, Component.text(title));
@@ -61,6 +63,19 @@ public abstract class GUI implements InventoryHolder {
     }
 
     public void cleanup() { }
+
+    /**
+     * Runs a click that loads a world on the next tick (see {@link WorldInstances}), provided this menu is still the
+     * one the player has open by then. Further such clicks before it has run are dropped.
+     */
+    protected void whenWorldsIdle(Runnable action) {
+        if (worldActionPending) return;
+        worldActionPending = true;
+        WorldInstances.whenIdle(() -> {
+            worldActionPending = false;
+            if (player.isOnline() && GUIManager.getOpenGui(player) == this) action.run();
+        });
+    }
 
     public boolean isLocked() {
         return false;

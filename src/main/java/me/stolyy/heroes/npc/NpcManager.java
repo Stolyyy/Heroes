@@ -2,6 +2,7 @@ package me.stolyy.heroes.npc;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.npc.types.AnnouncerNpc;
+import me.stolyy.heroes.npc.types.GameBotNpc;
 import me.stolyy.heroes.npc.types.HeroDisplayNpc;
 import me.stolyy.heroes.npc.types.QueueNpc;
 import org.bukkit.Bukkit;
@@ -140,6 +141,7 @@ public class NpcManager {
     }
 
     public static void handleInteraction(String npcId, Player player) {
+        if (GameBotNpc.isBotId(npcId)) return;
         Npc npc = npcs.get(npcId);
         if (npc == null) {
             Heroes.getInstance().getLogger().warning("Interaction with unknown NPC id: " + npcId);
@@ -150,6 +152,7 @@ public class NpcManager {
 
     /** Right-click interaction handler; see {@link Npc#handleSecondaryInteraction}. */
     public static void handleSecondaryInteraction(String npcId, Player player) {
+        if (GameBotNpc.isBotId(npcId)) return;
         Npc npc = npcs.get(npcId);
         if (npc == null) {
             Heroes.getInstance().getLogger().warning("Secondary interaction with unknown NPC id: " + npcId);

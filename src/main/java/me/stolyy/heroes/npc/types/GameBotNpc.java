@@ -15,6 +15,11 @@ import org.bukkit.entity.Player;
 public class GameBotNpc extends Npc {
 
     private static final String ID_PREFIX = "game_bot_";
+
+    /** Game bots and practice dummies carry these ids; they are never registered as clickable lobby NPCs. */
+    public static boolean isBotId(String npcId) {
+        return npcId.startsWith(ID_PREFIX);
+    }
     private static int nextBotId = 0;
 
     private final String botName;

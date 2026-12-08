@@ -22,7 +22,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Per-match temporary world cloning, gamerule application, teardown, and boot-time orphan cleanup. */
+/**
+ * Per-match temporary world cloning, gamerule application, teardown, and boot-time orphan cleanup.
+ *
+ * <p>Loading a world blocks the main thread but keeps handling incoming packets while it waits for chunks, so a
+ * click or command that loads a world can run in the middle of another load. The inner load then leaves the outer
+ * one waiting forever and the watchdog stops the server. Scheduler tasks never run inside that wait, so every path
+ * that loads a world and is reached from a click, a command or a quit goes through {@link #whenIdle}, and
+ * {@link #load} refuses a nested call outright.
+ */
 public final class WorldInstances {
     private static final List<Map.Entry<String, GameRule<Boolean>>> BOOLEAN_RULES = List.of(
             Map.entry("SPAWN_MOBS", GameRules.SPAWN_MOBS),
@@ -39,8 +47,32 @@ public final class WorldInstances {
     private static Heroes plugin;
     private static File templatesFolder;
     private static File activeWorldsFolder;
+    private static boolean loading;
 
     private WorldInstances() {}
+
+    /** Runs {@code action} from the scheduler on the next tick, where no world load can be in progress. */
+    public static void whenIdle(Runnable action) {
+        Bukkit.getScheduler().runTask(plugin, action);
+    }
+
+    private static void requireIdle(String what) {
+        if (loading) {
+            throw new IllegalStateException("World load '" + what + "' started inside another world load;"
+                    + " its caller has to go through WorldInstances.whenIdle");
+        }
+    }
+
+    /** Loads a world; a call made while another load is still waiting for its chunks is refused. */
+    static World load(WorldCreator creator) {
+        requireIdle(creator.name());
+        loading = true;
+        try {
+            return creator.createWorld();
+        } finally {
+            loading = false;
+        }
+    }
 
     static void initialize(Heroes pluginInstance, File templates, File activeWorlds) {
         plugin = pluginInstance;
@@ -66,6 +98,7 @@ public final class WorldInstances {
     }
 
     public static GameMap createWorld(GameMap template) {
+        requireIdle(template.name());
         String worldName = template.worldFolderName() + "_" + UUID.randomUUID().toString().substring(0, 8);
         File templateWorldFolder = new File(templatesFolder, template.worldFolderName());
         File newWorldFolder = new File(activeWorldsFolder, worldName);
@@ -81,7 +114,7 @@ public final class WorldInstances {
             throw new IllegalStateException("Failed to copy template world '" + template.worldFolderName() + "'", e);
         }
 
-        World world = new WorldCreator(activeWorldsFolder.getName() + "/" + newWorldFolder.getName()).createWorld();
+        World world = load(new WorldCreator(activeWorldsFolder.getName() + "/" + newWorldFolder.getName()));
         if (world == null) {
             throw new IllegalStateException("Failed to load Bukkit world for map '" + template.name()
                     + "' from " + newWorldFolder.getPath());

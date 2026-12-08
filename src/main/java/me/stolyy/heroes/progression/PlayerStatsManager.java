@@ -209,6 +209,7 @@ public class PlayerStatsManager {
         config.set("season-champion", stats.isSeasonChampion());
         config.set("void-kills", stats.voidKills());
         config.set("selected-kill-effect", stats.selectedKillEffect());
+        config.set("all-kill-effects", stats.allKillEffects());
         config.set("chat-pings", stats.isChatPingsEnabled());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
@@ -282,6 +283,7 @@ public class PlayerStatsManager {
         String killEffect = config.getString("selected-kill-effect");
         // Freeze was replaced by Shattered Ice as Cryomancer's effect
         stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
+        stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
         List<String> unlocked = config.getStringList("unlocked-heroes");
         if (unlocked.isEmpty()) {

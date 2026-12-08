@@ -18,6 +18,7 @@ import me.stolyy.heroes.command.admin.UnlockCommand;
 import me.stolyy.heroes.command.general.AutoQueueCommand;
 import me.stolyy.heroes.command.general.AutoSpectateCommand;
 import me.stolyy.heroes.command.general.CharmsCommand;
+import me.stolyy.heroes.command.general.DiscordCommand;
 import me.stolyy.heroes.command.general.JoinCommand;
 import me.stolyy.heroes.command.general.KillEffectCommand;
 import me.stolyy.heroes.command.general.LeaderboardCommand;
@@ -195,28 +196,32 @@ public final class Heroes extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        DiscordBot.shutdown();
-        DiscordStatus.shutdown();
-        GUIManager.clear();
-        MapSkipPoll.clear();
-        Crater.restoreAll();
-        GameManager.clear();
-        MatchLog.clear();
-        HeroManager.clear();
-        MinionManager.clear();
-        PracticeManager.clear();
-        QueueManager.shutdown();
-        PartyManager.clear();
-        AutoSpectate.clear();
-        SpawnProtection.clear();
-        TinmanatorListener.clear();
-        BoardDisplay.despawnAll();
-        if (memorialDisplays != null) memorialDisplays.despawn();
-        if (skinMuseum != null) skinMuseum.despawn();
-        HeroNpcLevelTags.clearAll();
-        NpcManager.clear();
-        TeamGlow.shutdown();
-        PlayerStatsManager.shutdown();
+        try {
+            DiscordBot.shutdown();
+            DiscordStatus.shutdown();
+            GUIManager.clear();
+            MapSkipPoll.clear();
+            Crater.restoreAll();
+            GameManager.clear();
+            MatchLog.clear();
+            HeroManager.clear();
+            MinionManager.clear();
+            PracticeManager.clear();
+            QueueManager.shutdown();
+            PartyManager.clear();
+            AutoSpectate.clear();
+            SpawnProtection.clear();
+            TinmanatorListener.clear();
+            BoardDisplay.despawnAll();
+            if (memorialDisplays != null) memorialDisplays.despawn();
+            if (skinMuseum != null) skinMuseum.despawn();
+            HeroNpcLevelTags.clearAll();
+            NpcManager.clear();
+            TeamGlow.shutdown();
+        } finally {
+            // Player stats are saved even when a cleanup step above throws; the error still surfaces.
+            PlayerStatsManager.shutdown();
+        }
         HeroConfig.clear();
         CosmeticManager.clearPreviews();
         BloodTrail.clear();
@@ -261,6 +266,7 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new me.stolyy.heroes.command.general.SkinGalleryCommand());
         registerCommand(new SkinCommand());
         registerCommand(new KillEffectCommand());
+        registerCommand(new DiscordCommand());
         registerCommand(new VersionCommand());
         registerCommand(new RestartCommand());
         registerCommand(new SkipMapCommand());

@@ -24,15 +24,15 @@ abilities:
     description: Lunge twice along your aim — a fast setup lunge followed by a heavy re-aimable follow-up.
     cooldown: 5.0          # FILL — starts at cast
     cooldown_starts: CAST
-    delay_ticks: 3         # FILL — 3-tick coast/re-aim gap between dashes
+    delay_ticks: 1         # FILL — re-aim gap after Dash 1's hitbox_grace_ticks run out, before Dash 2
     dash1:
-      speed: 2.8           # FILL — short, fast setup lunge
-      duration: 3          # FILL — ticks
+      speed: 2.4           # FILL — with duration 0 this (x exit_velocity_factor) is the one-off pop he is given
+      duration: 0          # FILL — ticks; 0 = an instant pop, not a driven lunge (as Green Hood's Death's Grasp)
       radius: 1.7          # FILL
       damage: 4.0          # FILL
       knockback: 1.6       # FILL — static combo-linker knockback (no pitch override)
-      exit_velocity_factor: 0.75 # FILL — high glide momentum into gap
-      hitbox_grace_ticks: 0      # no stop/brake between Dash 1 and Dash 2
+      exit_velocity_factor: 1.0  # FILL — the whole pop is kept
+      hitbox_grace_ticks: 5      # FILL — how long the pop can still hit; must be at least 1 while duration is 0
       static_knockback: true
       use_dealt_multiplier: false # immune to Monster Within rage so Dash 1 -> Dash 2 never breaks
       vertical_knockback: 0.0
@@ -140,7 +140,7 @@ abilities:
     throw_window_ticks: 100 # FILL — 5s carry window; lapsing drops the victim
     throw_primary_lockout_ticks: 8 # FILL — swallows residual use-inputs on the throw click
     throw_damage: 8.0      # FILL
-    throw_knockback: 5.0   # FILL — health-scaled knockback along aim at throw time
+    throw_knockback: 3.5   # FILL — health-scaled knockback along aim at throw time
     throw_lift: 1.2        # FILL — additive upward component on the hurl
     wall_slam:             # a thrown victim who reaches a wall or ceiling while still moving fast slams into it
       window_ticks: 30     # FILL — ticks after the throw in which they can still slam

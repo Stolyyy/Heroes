@@ -20,7 +20,7 @@ abilities:
     damage: 2.2            # FILL — per arrow (up to 5 per volley)
     knockback: 0.45        # FILL — additive per arrow
     speed: 2.8             # FILL
-    hit_radius: 0.35       # FILL
+    hit_radius: 0.7        # FILL — every arrow he fires uses this (Barrage, Thundershot, Roped Arrow)
     spread_deg: 2.5        # FILL — slight stream spread
     burst_delay_ms: 100    # FILL — 2 ticks between arrows in stream
     quick_charge_level: 4  # FILL — hidden Quick Charge, also used by Firework Shot and Roped Arrow; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)

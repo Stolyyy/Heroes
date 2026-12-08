@@ -23,8 +23,8 @@ abilities:
     pierces_players: false
     pierces_walls: false
     boost_radius: 3.0      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
-    boost_min_velocity: 1.1   # FILL — tight min/max scaling
-    boost_max_velocity: 1.35   # FILL
+    boost_min_velocity: 1.25  # FILL — tight min/max scaling
+    boost_max_velocity: 1.5    # FILL
     aoe:
       damage: 6.0          # splash damage (direct hit takes 7.0 total, not 7 + 6)
       knockback: 1.8       # FILL
@@ -76,8 +76,8 @@ abilities:
     pierces_walls: false
     slow_multiplier: 0.65  # FILL — movement speed multiplier while channeling
     visuals:
-      spacing: 0.9
-      repeat_interval_ticks: 2
+      spacing: 0.7
+      repeat_interval_ticks: 1
       loop_sound_interval: 4
       activation_sound:
         sound: item.firecharge.use
@@ -105,10 +105,10 @@ abilities:
   smash:
     type: blastfurnace
     name: The Blast Furnace
-    description: Draw and loose a searing arrow that slows on impact before a meteor crashes down from above.
+    description: Draw and loose a searing arrow that calls a meteor down on the spot it lands.
     cooldown: 95.0        # FILL
     windup: 0.6            # FILL — dramatic Fuga wind-up
-    damage: 0.0            # arrow itself deals no separate hit; initial_explosion handles impact
+    damage: 0.0            # the arrow deals no hit of its own; the meteor does the damage
     knockback: 0.0
     radius: 0.7            # FILL
     range: 250.0           # effectively unlimited; expiring in void fizzles silently
@@ -143,29 +143,14 @@ abilities:
         particle: LAVA
         count: 2
         spread: 0.1
+    # Off: the arrow only marks where the meteor falls. With damage and knockback at 0 and no status,
+    # sound or visual keys here, nothing happens at the impact. Give it values again to bring a blast back.
     initial_explosion:
-      damage: 7.0          # FILL — mid-sized impact blast
-      knockback: 1.2       # FILL — small KB to keep victims near the meteor zone
-      radius: 4.5          # FILL
+      damage: 0.0
+      knockback: 0.0
+      radius: 4.5
       pierces_walls: false
       kb_type: HIT_LOCATION
-      status:
-        preset: slow
-        duration: 1.25     # FILL — slows victims until meteor lands
-        speed_multiplier: 0.5  # FILL
-      hit_sound:
-        sound: entity.experience_orb.pickup
-        scope: PLAYER
-      center_sound:
-        sound: entity.generic.explode
-        volume: 2.0
-        pitch: 0.85
-      center_visual:
-        type: PARTICLE
-        shape: SPHERE
-        particle: FLAME
-        radius: 3.5
-        points: 28
     meteor:
       delay_ticks: 25      # 1.25s from arrow impact to meteor landing
       fall_ticks: 15       # FILL — visible fall duration (purely visual; hits only on landing)

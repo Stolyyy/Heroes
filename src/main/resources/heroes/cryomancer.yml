@@ -120,6 +120,9 @@ abilities:
     cooldown: 10.0
     energy_cost: 65
     energy_cost_per_second: 8.0
+    # "warp: N" subtitle while the anchor is out (text and colours: messages.yml ability.cryomancer).
+    # It is re-sent when N changes or half this time has passed, and gives way to any other title.
+    hud_stay_ticks: 10 # FILL
     set_sound:
       sound: block.respawn_anchor.set_spawn   # FILL - distinct anchor-set cue (was a quiet crystal)
     recall_sound:

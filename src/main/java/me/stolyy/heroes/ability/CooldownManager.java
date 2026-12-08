@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability;
 
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
@@ -15,7 +16,6 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,6 +38,19 @@ public class CooldownManager {
 
         for (Map.Entry<Integer, Ability> entry : CosmeticManager.resolvePassiveSlots(hero).entrySet()) {
             updatePassiveVisuals(hero, entry.getValue(), entry.getKey(), energy, controller);
+        }
+        updateStatusSubtitle(hero, controller);
+    }
+
+    // The status-effect countdown for players who chose the subtitle; the action-bar choice rides
+    // the primary's bar in withStatusPrefix, and the chat choice shows no countdown.
+    private void updateStatusSubtitle(Hero hero, Controller controller) {
+        if (!controller.isPlayer()) return;
+        Component label = StatusDisplay.of(controller) == StatusDisplay.SUBTITLE ? statusIndicator(hero) : null;
+        if (label != null) {
+            controller.showStatusSubtitle(StatusEffects.class, label, GameConfigManager.getStatusSubtitleStayTicks());
+        } else {
+            controller.clearStatusSubtitle(StatusEffects.class);
         }
     }
 
@@ -249,6 +262,7 @@ public class CooldownManager {
     }
 
     private static Component withStatusPrefix(Hero hero, Component bar) {
+        if (StatusDisplay.of(hero.getController()) != StatusDisplay.ACTION_BAR) return bar;
         Component label = statusIndicator(hero);
         if (label == null) return bar;
         return label.append(Component.text(" | ", NamedTextColor.DARK_GRAY)).append(bar);
@@ -267,13 +281,8 @@ public class CooldownManager {
         }
         if (chosen == null) return null;
 
-        String raw = GameConfigManager.getMessageString("status.indicator." + chosen.id());
-        if (chosen.hasDuration()) {
-            raw = raw.replace("{seconds}", String.format(Locale.ROOT, "%.1f", chosen.remainingMs() / 1000.0));
-        } else {
-            raw = raw.replaceAll("\\s*(?:&[0-9a-fk-orA-FK-OR])*\\{seconds}s?", "").trim();
-        }
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
+        return LegacyComponentSerializer.legacyAmpersand()
+                .deserialize(StatusEffects.indicatorText(chosen, chosen.remainingMs()));
     }
 
     private static int statusDisplayPriority(StatusEffects.Spec spec) {

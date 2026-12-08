@@ -1,5 +1,6 @@
 package me.stolyy.heroes.hero.mechanics;
 
+import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.control.BotController;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
@@ -17,12 +18,14 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -387,6 +390,9 @@ public final class StatusEffects {
     }
 
     private final List<ActiveEffect> effects = new ArrayList<>();
+    // When each source last had an effect of its own land on this hero, announced or not: a source
+    // that keeps re-applying (a multi-hit slow) is announced once, not on every hit.
+    private final Map<Object, Long> lastAppliedBySource = new IdentityHashMap<>();
     private boolean moveLocked;
     private boolean holdLocked;
     private final Set<ActiveEffect> appliedSpeedEffects = new HashSet<>();
@@ -668,6 +674,47 @@ public final class StatusEffects {
             Controller controller = hero.getController();
             playApplyFeedback(controller.getLocation(), controller, effect);
         }
+        if (effect.applier() != hero) announce(hero, effect, isRefresh);
+    }
+
+    /**
+     * Tells the victim in chat what just landed on them and who it came from. A refresh, or a
+     * re-application from the same source inside {@code status-display.announce-quiet-seconds},
+     * is not announced again.
+     */
+    private void announce(Hero hero, ActiveEffect effect, boolean isRefresh) {
+        long now = System.currentTimeMillis();
+        Long last = lastAppliedBySource.put(effect.source, now);
+        if (isRefresh) return;
+        if (last != null && now - last < GameConfigManager.getStatusAnnounceQuietMs()) return;
+
+        String label = indicatorText(effect, effect.spec.durationMs());
+        Hero applier = effect.applier();
+        String raw;
+        if (applier == null) {
+            raw = GameConfigManager.getMessageString("status.announce.plain");
+        } else if (effect.source instanceof Ability ability) {
+            raw = GameConfigManager.getMessageString("status.announce.by-ability")
+                    .replace("{attacker}", applier.getController().getEntity().getName())
+                    .replace("{ability}", ability.getName());
+        } else {
+            raw = GameConfigManager.getMessageString("status.announce.by")
+                    .replace("{attacker}", applier.getController().getEntity().getName());
+        }
+        hero.getController().sendMessage(
+                LegacyComponentSerializer.legacyAmpersand().deserialize(raw.replace("{effect}", label)));
+    }
+
+    /**
+     * The {@code messages.yml status.indicator.<id>} text for {@code effect} with {@code ms} as its
+     * {@code {seconds}}; an effect with no fixed duration drops the seconds part.
+     */
+    public static String indicatorText(ActiveEffect effect, long ms) {
+        String raw = GameConfigManager.getMessageString("status.indicator." + effect.id());
+        if (effect.hasDuration()) {
+            return raw.replace("{seconds}", String.format(Locale.ROOT, "%.1f", ms / 1000.0));
+        }
+        return raw.replaceAll("\\s*(?:&[0-9a-fk-orA-FK-OR])*\\{seconds}s?", "").trim();
     }
 
     public void removeFrom(Hero hero, Object source) {

@@ -65,7 +65,7 @@ public class CryomancerTimeWarp extends BaseAbility {
     private void endWarp(Hero hero) {
         warpLoc = null;
         hero.getEnergy().removeRegenOverride(this);
-        hero.getController().clearStatusSubtitle();
+        hero.getController().clearStatusSubtitle(this);
     }
 
     /**
@@ -79,7 +79,7 @@ public class CryomancerTimeWarp extends BaseAbility {
         List<String> colors = GameConfigManager.getMessageStringList("ability.cryomancer.warp-colors");
         double fill = Math.min(1.0, current / afterCast);
         int band = Math.min(colors.size() - 1, (int) ((1.0 - fill) * colors.size()));
-        hero.getController().showStatusSubtitle(GameConfigManager.getMessage("ability.cryomancer.warp-subtitle",
+        hero.getController().showStatusSubtitle(this, GameConfigManager.getMessage("ability.cryomancer.warp-subtitle",
                 Map.of("energy", String.valueOf(current), "color", colors.get(band))), hudStayTicks);
     }
 

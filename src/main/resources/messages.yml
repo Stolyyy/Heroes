@@ -375,6 +375,18 @@ gui:
           - "<gray>normally with no sound."
           - ""
           - "<yellow>Click to enable"
+      status-display:
+        name: "<yellow>Effect Display: <white>{value}"
+        lore:
+          - "<gray>Where the countdown of a stun, slow or"
+          - "<gray>other effect on you is shown. Effects"
+          - "<gray>are always announced in chat."
+          - ""
+          - "<yellow>Click to change"
+        values:
+          ACTION_BAR: "Action Bar"
+          SUBTITLE: "Subtitle"
+          CHAT: "Chat Only"
     player:
       team-title: "{team} Team Settings"
       player-title: "Player Settings: {player}"
@@ -1049,6 +1061,12 @@ status:
     net: "&a&l# NETTED &f{seconds}s"
     slow: "&e&l⚡ SLOWED &f{seconds}s"
     grabbed: "&c&l✊ GRABBED"
+  # Chat line to the victim when an effect lands. {effect} is the indicator text above with the
+  # effect's full duration; {attacker} is the enemy's name and {ability} the ability it came from.
+  announce:
+    by-ability: "{effect} &7from &f{attacker}&7's &f{ability}"
+    by: "{effect} &7from &f{attacker}"
+    plain: "{effect}"
 
 # Ability Feedback Messages (action bar)
 ability:

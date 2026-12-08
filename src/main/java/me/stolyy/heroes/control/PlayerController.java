@@ -170,13 +170,13 @@ public class PlayerController implements Controller {
     }
 
     @Override
-    public void showStatusSubtitle(Component subtitle, int stayTicks) {
-        statusSubtitle.show(subtitle, stayTicks);
+    public void showStatusSubtitle(Object key, Component subtitle, int stayTicks) {
+        statusSubtitle.show(key, subtitle, stayTicks);
     }
 
     @Override
-    public void clearStatusSubtitle() {
-        statusSubtitle.clear();
+    public void clearStatusSubtitle(Object key) {
+        statusSubtitle.clear(key);
     }
 
     @Override

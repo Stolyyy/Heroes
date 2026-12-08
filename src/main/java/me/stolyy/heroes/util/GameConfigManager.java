@@ -1,5 +1,6 @@
 package me.stolyy.heroes.util;
 
+import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.game.PracticeArena;
@@ -83,6 +84,16 @@ public class GameConfigManager {
     public static int getMapRotationRecoveryPicks() { return Configs.requireInt(gameConfig, "map-rotation.recovery-picks"); }
     /** Visible characters per item lore line before it wraps at a space. */
     public static int getLoreWrapWidth() { return Configs.requireInt(gameConfig, "lore.wrap-width"); }
+    /** Status-effect display for players who never chose one: ACTION_BAR, SUBTITLE or CHAT. */
+    public static StatusDisplay getStatusDisplayDefault() {
+        return StatusDisplay.valueOf(Configs.requireString(gameConfig, "status-display.default"));
+    }
+    /** Ticks one send of the status-effect subtitle stays up; it is re-sent every half of this. */
+    public static int getStatusSubtitleStayTicks() { return Configs.requireInt(gameConfig, "status-display.subtitle-stay-ticks"); }
+    /** A source whose effect lands again on the same victim inside this many ms is not announced in chat again. */
+    public static long getStatusAnnounceQuietMs() {
+        return Math.round(Configs.requireDouble(gameConfig, "status-display.announce-quiet-seconds") * 1000.0);
+    }
     public static int getCountdownTime() { return Configs.requireInt(gameConfig, "timing.countdown"); }
     /** Which column (0-8) of the custom game GUI holds the utility buttons. 8 = rightmost, 4 = middle. */
     public static int getCustomGuiUtilityColumn() { return Configs.requireInt(gameConfig, "custom-gui.utility-column"); }

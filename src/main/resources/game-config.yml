@@ -160,6 +160,14 @@ custom-gui:
 lore:
   wrap-width: 40
 
+# Status effects (stun, slow, root...) on a player. Each one is announced to the victim in chat when
+# it lands. Where its live countdown shows is the player's own choice in the preferences menu:
+# ACTION_BAR (in front of the primary's bar), SUBTITLE, or CHAT (no countdown).
+status-display:
+  default: ACTION_BAR            # for players who never chose one
+  subtitle-stay-ticks: 10        # FILL — ticks one send of the subtitle stays up; re-sent every half of this
+  announce-quiet-seconds: 3.0    # FILL — a source that hits the same victim again inside this is not announced again
+
 # Bot cap for the custom game GUI's Add Bot button (map-change bot carryover ignores this).
 bots:
   max-per-game: 16

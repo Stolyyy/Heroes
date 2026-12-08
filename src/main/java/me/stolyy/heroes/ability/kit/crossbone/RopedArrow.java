@@ -48,6 +48,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     private final double ropeAnchorY;
 
     private CrossboneCrossbow crossbow;
+    private final ArmMode armMode;
     private boolean armed = false;
     private boolean inFlight = false;
 
@@ -64,6 +65,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     public RopedArrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.speed = Configs.requireDouble(this.config, "speed");
+        this.armMode = ArmMode.read(this.config);
         this.maxRange = Configs.requireDouble(this.config, "max_range");
         this.pullFraction = Configs.requireDouble(this.config, "pull_fraction");
         this.pullAccel = Configs.requireDouble(this.config, "pull_accel");
@@ -108,6 +110,11 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     }
 
     @Override
+    public ArmMode armMode() {
+        return armMode;
+    }
+
+    @Override
     public int arrowsToCommit(int availableArrows) {
         return availableArrows >= 1 ? 1 : -1;
     }
@@ -116,8 +123,7 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
     protected boolean canUse(Hero hero) {
         if (armed || inFlight || pulling) return false;
         if (crossbow.hasPriorityArmed(hero, this)) return false;
-        int effectiveArrows = crossbow.getQuiver().getArrows() + crossbow.refundableArrowsOnArm();
-        if (effectiveArrows < 1) {
+        if (crossbow.getQuiver().getArrows() < 1) {
             hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.no-arrows"));
             return false;
         }
@@ -126,12 +132,15 @@ public class RopedArrow extends BaseAbility implements ArmedCrossbowShot {
 
     @Override
     public void perform(Hero hero) {
-        Armable.disarmOthers(hero, this);
+        boolean firesNow = armMode == ArmMode.INSTANT_FIRE;
+        if (!firesNow) {
+            Armable.disarmOthers(hero, this);
+            armSound.play(hero.getController().getLocation(), hero.getController());
+            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.armed",
+                    Map.of("ability", getName())));
+        }
         armed = true;
         crossbow.onAbilityArmed(hero, this);
-        armSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.armed",
-                Map.of("ability", getName())));
     }
 
     @Override

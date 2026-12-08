@@ -20,10 +20,12 @@ import org.bukkit.util.Vector;
  */
 public class Flamethrower extends Cone {
     private final double slowMultiplier;
+    private final boolean additiveKnockback;
 
     public Flamethrower(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.slowMultiplier = Configs.requireDouble(this.config, "slow_multiplier");
+        this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
     }
 
     @Override
@@ -84,7 +86,7 @@ public class Flamethrower extends Cone {
     protected void applyInteraction(Hero hero, LivingEntity victim, Vector direction) {
         double dmg = calcDamage(hero, victim);
         double kb = calcKnockback(hero, victim);
-        if (hit(hero, victim).damage(dmg).knockback(kb).direction(direction).accumulate().execute()) {
+        if (hit(hero, victim).damage(dmg).knockback(kb).direction(direction).accumulate(additiveKnockback).execute()) {
             applyHitStatus(hero, victim);
         }
     }

@@ -67,7 +67,8 @@ abilities:
     cooldown: 7.0          # FILL — starts when stream ends or is cancelled
     active_duration: 2.25  # 45 ticks
     damage: 2.0            # per hit
-    knockback: 0.45        # FILL — additive knockback
+    knockback: 0.45        # FILL
+    additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
     hit_interval_ticks: 5
     ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
     range: 8.5             # FILL

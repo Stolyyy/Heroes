@@ -25,9 +25,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Crossbone's secondary ({@code type: fireworkshot}): arms the next crossbow load to commit the
- * largest odd number of Quiver arrows (1, 3, or 5) and fire a symmetric straight-line firework fan
- * with deterministic {@code fuse_ticks}, additive blast knockback, optional {@code max_hits_per_victim}
+ * Crossbone's secondary ({@code type: fireworkshot}): armed per its {@code arm_mode}, it spends the
+ * largest odd number of Quiver arrows (1, 3, or 5) when fired, as a symmetric straight-line firework fan
+ * with deterministic {@code fuse_ticks}, a {@code hit_radius} that detonates a rocket on the first enemy it touches, optional {@code max_hits_per_victim}
  * cap (0 = unlimited), and zero self-damage or self-boost.
  */
 public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
@@ -38,6 +38,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
     private final double spreadDeg;
     private final double blastRadius;
     private final int maxHitsPerVictim;
+    private final double hitRadius;
+    private final ArmMode armMode;
     private final List<Color> fireworkColors;
     private final SoundEffect armSound;
     private final SoundEffect fireSound;
@@ -55,6 +57,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
         this.spreadDeg = Configs.requireDouble(this.config, "spread_deg");
         this.blastRadius = Configs.requireDouble(this.config, "blast_radius");
         this.maxHitsPerVictim = Configs.requireInt(this.config, "max_hits_per_victim");
+        this.hitRadius = Configs.requireDouble(this.config, "hit_radius");
+        this.armMode = ArmMode.read(this.config);
         this.fireworkColors = parseColors(this.config);
         this.armSound = SoundEffect.optional(this.config, "visuals.arm_sound");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
@@ -106,6 +110,11 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
     }
 
     @Override
+    public ArmMode armMode() {
+        return armMode;
+    }
+
+    @Override
     public int arrowsToCommit(int availableArrows) {
         if (availableArrows <= 0) return -1;
         int capped = Math.min(5, availableArrows);
@@ -121,8 +130,7 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
     protected boolean canUse(Hero hero) {
         if (armed) return false;
         if (crossbow.hasPriorityArmed(hero, this)) return false;
-        int effectiveArrows = crossbow.getQuiver().getArrows() + crossbow.refundableArrowsOnArm();
-        if (effectiveArrows < 1) {
+        if (crossbow.getQuiver().getArrows() < 1) {
             hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.no-arrows"));
             return false;
         }
@@ -131,12 +139,15 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
 
     @Override
     public void perform(Hero hero) {
-        Armable.disarmOthers(hero, this);
+        boolean firesNow = armMode == ArmMode.INSTANT_FIRE;
+        if (!firesNow) {
+            Armable.disarmOthers(hero, this);
+            armSound.play(hero.getController().getLocation(), hero.getController());
+            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.armed",
+                    Map.of("ability", getName())));
+        }
         armed = true;
         crossbow.onAbilityArmed(hero, this);
-        armSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.armed",
-                Map.of("ability", getName())));
     }
 
     @Override
@@ -167,7 +178,7 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
     }
 
     private void launchRocket(Hero hero, CrossboneCrossbow weapon, Vector dir, Map<UUID, Integer> volleyHitCounts) {
-        weapon.launchTrackedFirework(hero, dir, speed, fw -> {
+        weapon.launchTrackedFirework(hero, dir, speed, hitRadius, fw -> {
             FireworkMeta meta = fw.getFireworkMeta();
             meta.addEffect(FireworkEffect.builder()
                     .with(FireworkEffect.Type.BALL)
@@ -207,7 +218,6 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
                             .damage(damage)
                             .knockback(knockback)
                             .direction(away)
-                            .accumulate()
                             .execute();
                 })
                 .check();

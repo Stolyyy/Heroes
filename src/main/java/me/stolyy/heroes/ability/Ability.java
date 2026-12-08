@@ -68,6 +68,12 @@ public interface Ability {
     default boolean isIndependent() { return false; }
 
     /**
+     * True while this ability is out in the world and cannot be cast again, with no cooldown running yet
+     * (an orb still flying whose cooldown starts when it ends). Its slot icon reads not ready for that stretch.
+     */
+    default boolean isDeployed(Hero hero) { return false; }
+
+    /**
      * Whether this ability's effect can reach a target through solid geometry. Melee, dash,
      * and buff/passive abilities default true — a wall check only makes sense for something
      * that travels, and {@code BotCombat} is the main consumer.

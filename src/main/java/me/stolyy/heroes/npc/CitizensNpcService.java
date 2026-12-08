@@ -7,6 +7,7 @@ import net.citizensnpcs.api.event.NPCDespawnEvent;
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
 import net.citizensnpcs.api.trait.trait.Equipment;
+import net.citizensnpcs.api.trait.trait.PlayerFilter;
 import net.citizensnpcs.trait.LookClose;
 import net.citizensnpcs.trait.RotationTrait;
 import net.citizensnpcs.trait.SkinTrait;
@@ -18,6 +19,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -29,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Citizens2 implementation of {@link NpcService}; the only class importing Citizens types. */
@@ -134,6 +137,12 @@ public class CitizensNpcService implements NpcService {
     @Override
     public void setNameplateVisible(NpcHandle handle, boolean visible) {
         getNpc(handle).data().setPersistent(NPC.Metadata.NAMEPLATE_VISIBLE, visible);
+    }
+
+    @Override
+    public void setHiddenFrom(NpcHandle handle, Predicate<Player> hidden) {
+        // The trait re-runs the filter as players come and go, so a change in the answer shows up on its own.
+        getNpc(handle).getOrAddTrait(PlayerFilter.class).setPlayerFilter(hidden::test);
     }
 
     @Override

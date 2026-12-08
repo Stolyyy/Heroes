@@ -60,7 +60,7 @@ public final class HeroNpcLevelTags {
         PlayerStats stats = PlayerStatsManager.getStats(viewer);
         int cap = ProgressionConfig.getMasterSkinLevel();
         List<TextDisplay> tags = new ArrayList<>();
-        for (Map.Entry<String, Location> entry : NpcManager.heroNpcLocations().entrySet()) {
+        for (Map.Entry<String, Location> entry : NpcManager.refreshHeroNpcsFor(viewer).entrySet()) {
             List<Component> rows = buildTagRows(viewer, entry.getKey(), stats, cap, lockedText);
             for (int i = 0; i < rows.size(); i++) {
                 // Row 0 is the NPC's own name line.

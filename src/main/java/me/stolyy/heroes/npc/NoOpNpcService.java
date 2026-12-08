@@ -3,7 +3,10 @@ package me.stolyy.heroes.npc;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.function.Predicate;
 
 /** Fallback {@link NpcService} when no NPC provider plugin is loaded. */
 public class NoOpNpcService implements NpcService {
@@ -19,6 +22,7 @@ public class NoOpNpcService implements NpcService {
     @Override public void setShowInTab(NpcHandle handle, boolean show) {}
     @Override public void setNameplateVisible(NpcHandle handle, boolean visible) {}
     @Override public void setTurnToPlayer(NpcHandle handle, boolean turn) {}
+    @Override public void setHiddenFrom(NpcHandle handle, Predicate<Player> hidden) {}
     @Override public void setProtected(NpcHandle handle, boolean protectedFlag) {}
     @Override public void spawn(NpcHandle handle) {}
     @Override public void despawn(NpcHandle handle) {}

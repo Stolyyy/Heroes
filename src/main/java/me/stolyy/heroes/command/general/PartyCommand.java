@@ -83,10 +83,8 @@ public class PartyCommand extends HeroesCommand {
     }
 
     private void ready(Player player, String[] args) {
-        if (args.length < 2) {
-            usage(player);
-            return;
-        }
+        // A bare "/party ready" is a ready check for a custom game, the usual party destination.
+        if (args.length < 2) args = new String[] {args[0], "custom"};
         if (args[1].equalsIgnoreCase("force")) {
             PartyReadyCheck.force(player);
             return;

@@ -3,8 +3,10 @@ package me.stolyy.heroes.npc;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Interface for NPC operations backed by an external NPC provider (e.g. Citizens). */
@@ -30,6 +32,12 @@ public interface NpcService {
     void setNameplateVisible(NpcHandle handle, boolean visible);
 
     void setTurnToPlayer(NpcHandle handle, boolean turn);
+
+    /**
+     * Hides the NPC from every player {@code hidden} accepts. The provider asks again each time a player
+     * comes into range, so the answer may change between calls.
+     */
+    void setHiddenFrom(NpcHandle handle, Predicate<Player> hidden);
 
     /**
      * Protected NPCs ignore incoming damage and external knockback; combat NPCs must set this

@@ -1,4 +1,5 @@
 name: Pokita
+admin-only: true   # held back from non-op players until his moveset is reworked
 
 stats:
   type: MELEE

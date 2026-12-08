@@ -111,7 +111,7 @@ abilities:
     aoe:
       radius: 1.5
       damage: 8.0
-      knockback: 2.0
+      knockback: 1.6
       pierces_walls: true
       hit_sound:
         sound: entity.experience_orb.pickup

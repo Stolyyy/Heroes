@@ -1369,6 +1369,11 @@ killeffect:
   # {effect}
   set: "&7Kill effect set to &b{effect}"
 
+# /hero with no hero named: the chat line sent before the hero menu opens. {hero}
+hero:
+  current: "&7Your hero: &e{hero}"
+  current-none: "&7You have no hero selected."
+
 # /skin Command Messages
 skin:
   usage: "&eUsage: /skin [hero] [skin]"

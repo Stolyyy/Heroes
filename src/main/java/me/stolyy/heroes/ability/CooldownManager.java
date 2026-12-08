@@ -53,9 +53,10 @@ public class CooldownManager {
                 // Variant families (Bug's directional secondary) render whichever timer actually
                 // gates the cast the player is aiming; every other ability returns its own cooldown.
                 Cooldown display = ability.getDisplayCooldown(hero);
-                boolean windingUp = ability instanceof BaseAbility base && base.isWindingUp();
-                boolean ready = !windingUp && display.isReady(currentEnergy);
-                float progress = windingUp ? 1.0f : display.getVisualProgress(currentEnergy);
+                // Winding up or already out in the world: not castable, with no cooldown running to show.
+                boolean busy = (ability instanceof BaseAbility base && base.isWindingUp()) || ability.isDeployed(hero);
+                boolean ready = !busy && display.isReady(currentEnergy);
+                float progress = busy ? 1.0f : display.getVisualProgress(currentEnergy);
 
                 // 1. Durability
                 ItemBuilder.applyDamage(item, computeDurabilityDamage(ammo, progress));

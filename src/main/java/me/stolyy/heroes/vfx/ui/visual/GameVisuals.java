@@ -15,6 +15,8 @@ import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import me.stolyy.heroes.command.general.GameStatsCommand;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -292,6 +294,10 @@ public class GameVisuals {
                         Map.of("damage", damageText(gamePlayer.damageTaken())))
                 .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("end.stats.taken-void",
                         Map.of("void_damage", damageText(gamePlayer.voidDamageTaken()))))));
+
+        p.sendMessage(GameConfigManager.getMessage("end.stats.full-link")
+                .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("end.stats.full-link-hover")))
+                .clickEvent(ClickEvent.runCommand("/" + GameStatsCommand.NAME)));
     }
 
     private String damageText(double damage) {

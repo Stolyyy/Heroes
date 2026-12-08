@@ -268,6 +268,8 @@ public class Game {
                 } else {
                     visuals.draw();
                 }
+                // Before recordWinLoss, whose recap carries the link to this snapshot.
+                LastGameStats.record(this, winningTeam);
                 rewards.recordWinLoss(winningTeam);
                 MatchLog.write(this, reason, winningTeam);
             }

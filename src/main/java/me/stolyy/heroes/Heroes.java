@@ -267,6 +267,7 @@ public final class Heroes extends JavaPlugin {
         registerCommand(new SkipMapCommand());
         registerCommand(new LeaderboardCommand());
         registerCommand(new me.stolyy.heroes.command.general.GuideCommand());
+        registerCommand(new me.stolyy.heroes.command.general.GameStatsCommand());
         registerCommand(new me.stolyy.heroes.command.admin.AddSkinCommand());
         registerCommand(new me.stolyy.heroes.command.admin.EditSkinCommand());
     }

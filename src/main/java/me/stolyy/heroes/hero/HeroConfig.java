@@ -4,6 +4,7 @@ import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.PatchNotesLog;
 import me.stolyy.heroes.util.YmlSurgeon;
+import me.stolyy.heroes.vfx.ui.gui.AbilityLoreValues;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -51,6 +52,7 @@ public class HeroConfig {
     public static void load() {
         heroConfigs.clear();
         adminOnlyHeroes.clear();
+        AbilityLoreValues.clear();
 
         File heroesFolder = new File(Heroes.getInstance().getDataFolder(), "heroes");
         if (!heroesFolder.exists()) {
@@ -80,6 +82,7 @@ public class HeroConfig {
                 if (config.getBoolean("admin-only", false)) {
                     adminOnlyHeroes.add(heroName.toLowerCase());
                 }
+                AbilityLoreValues.load(heroName, config);
                 loaded.add(heroName);
             } catch (Exception e) {
                 Heroes.getInstance().getLogger().log(Level.SEVERE, "Error loading hero file: " + file.getName(), e);
@@ -113,6 +116,7 @@ public class HeroConfig {
             config.options().copyDefaults(true);
         }
         heroConfigs.put(heroName.toLowerCase(), config);
+        AbilityLoreValues.load(heroName, config);
         // Keep the admin-only registry in step — load() derives it, so the per-hero path must too.
         if (config.getBoolean("admin-only", false)) adminOnlyHeroes.add(heroName.toLowerCase());
         else adminOnlyHeroes.remove(heroName.toLowerCase());

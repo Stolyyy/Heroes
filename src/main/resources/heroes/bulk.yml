@@ -23,6 +23,7 @@ abilities:
     type: bulkcar
     name: Bulk Car
     description: Hurl a massive car in a heavy arc that explodes on impact.
+    lore_values: [damage, knockback, {key: aoe.radius, label: "Blast radius"}, cooldown]
     cooldown: 5.25
     damage: 8.0
     knockback: 2.5
@@ -71,6 +72,7 @@ abilities:
     type: dash
     name: Bulk Dash
     description: Charge forward in a reckless shoulder tackle, knocking aside anyone in your path.
+    lore_values: [damage, knockback, cooldown]
     cooldown: 5.25
     damage: 8
     knockback: 2.5
@@ -90,6 +92,12 @@ abilities:
     type: bulksmash
     name: Bulk Smash
     description: Repeatedly leap skyward and crash down in devastating shockwaves.
+    lore_values:
+    - {key: shockwave.damage, label: "Slam damage"}
+    - {key: shockwave.knockback, label: "Slam knockback"}
+    - {key: shockwave.radius, label: "Slam radius"}
+    - {key: smash_count, label: "Slams"}
+    - cooldown
     cooldown: 110
     damage: 10.0
     knockback: 2.5

@@ -12,6 +12,7 @@ import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -82,15 +83,17 @@ public class HeroInfoGUI extends GUI {
                 .lore(lore)
                 .build());
 
-        inventoryItems.put(SLOT_PRIMARY, abilityItem(cfg, "abilities.primary",
+        inventoryItems.put(SLOT_PRIMARY, abilityItem(cfg, "primary",
                 "gui.hero-info.primary-label", "primary", Material.STICK));
-        inventoryItems.put(SLOT_SECONDARY, abilityItem(cfg, "abilities.secondary",
+        inventoryItems.put(SLOT_SECONDARY, abilityItem(cfg, "secondary",
                 "gui.hero-info.secondary-label", "secondary", Material.BLAZE_ROD));
-        inventoryItems.put(SLOT_SMASH, abilityItem(cfg, "abilities.smash",
+        inventoryItems.put(SLOT_SMASH, abilityItem(cfg, "smash",
                 "gui.hero-info.smash-label", "ultimate", Material.NETHER_STAR));
 
         int slot = PASSIVE_ROW_START;
-        for (Map<?, ?> passive : cfg.getMapList("abilities.passives")) {
+        List<Map<?, ?>> passives = cfg.getMapList("abilities.passives");
+        for (int i = 0; i < passives.size(); i++) {
+            Map<?, ?> passive = passives.get(i);
             if (slot > PASSIVE_ROW_END) break;
             Object name = passive.get("name");
             if (name == null || name.toString().isEmpty()) continue;
@@ -100,6 +103,7 @@ public class HeroInfoGUI extends GUI {
             if (desc != null && !desc.toString().isEmpty()) {
                 passiveLore.add(Component.text(desc.toString(), NamedTextColor.GRAY));
             }
+            passiveLore.addAll(AbilityLoreValues.passiveLines(heroName, i, passive));
             passiveLore.add(GuiText.component("gui.hero-info.passive-label"));
             inventoryItems.put(slot, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.hero-info.passive-name", "name", name))
@@ -117,12 +121,14 @@ public class HeroInfoGUI extends GUI {
                 .build());
     }
 
-    private ItemStack abilityItem(YamlConfiguration cfg, String path, String labelKey,
+    private ItemStack abilityItem(YamlConfiguration cfg, String slot, String labelKey,
                                   String modelTexture, Material material) {
-        String name = Configs.requireString(cfg, path + ".name");
-        String description = cfg.getString(path + ".description", "");
+        ConfigurationSection ability = Configs.requireSection(cfg, "abilities." + slot);
+        String name = Configs.requireString(ability, "name");
+        String description = ability.getString("description", "");
         List<Component> lore = new ArrayList<>();
         if (!description.isEmpty()) lore.add(Component.text(description, NamedTextColor.GRAY));
+        lore.addAll(AbilityLoreValues.lines(heroName, slot, ability));
         lore.add(GuiText.component(labelKey));
         return ItemBuilder.from(material)
                 .name(GuiText.component("gui.hero-info.active-name", "name", name))

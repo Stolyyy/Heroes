@@ -155,6 +155,11 @@ practice-arenas:
 custom-gui:
   utility-column: 8
 
+# Item lore (menus and hotbar items). Minecraft never wraps a tooltip, so any lore line longer than
+# wrap-width visible characters is broken onto more lines at a space, keeping its colour.
+lore:
+  wrap-width: 40
+
 # Bot cap for the custom game GUI's Add Bot button (map-change bot carryover ignores this).
 bots:
   max-per-game: 16

@@ -230,7 +230,7 @@ public class Game {
         for (GamePlayer gamePlayer : gamePlayers.values()) {
             if (!gamePlayer.respawning()) continue;
             gamePlayer.setRespawning(false);
-            Player p = Bukkit.getPlayer(gamePlayer.uuid());
+            Player p = resolveParticipantEntity(gamePlayer.uuid());
             if (p == null) continue;
             PlayerVisibility.refreshVisibility(p);
             GameEffects.unRestrictPlayer(p);

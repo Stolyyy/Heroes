@@ -36,6 +36,7 @@ public class FaultlineDunk extends BaseAbility {
     private final SoundEffect dunkSound;
     private final SoundEffect hitSound;
     private final VisualEffect dunkVisual;
+    private final VisualEffect telegraphVisual;
 
     private int stallTicksLeft = 0;
 
@@ -56,6 +57,7 @@ public class FaultlineDunk extends BaseAbility {
         this.dunkSound = new SoundEffect(Configs.requireSection(this.config, "visuals.dunk_sound"));
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.dunkVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.dunk_visual"));
+        this.telegraphVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.telegraph_visual"));
     }
 
     @Override
@@ -64,7 +66,14 @@ public class FaultlineDunk extends BaseAbility {
     }
 
     @Override
+    protected void onWindupStart(Hero hero) {
+        super.onWindupStart(hero);
+        drawTelegraph(hero);
+    }
+
+    @Override
     protected void onTick(Hero hero) {
+        if (isWindingUp()) drawTelegraph(hero);
         if (stallTicksLeft <= 0) return;
         if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null) {
             stallTicksLeft = 0;
@@ -78,20 +87,33 @@ public class FaultlineDunk extends BaseAbility {
         }
     }
 
+    /** Shows the dunk's hit sphere where it would land now, so it follows his aim through the windup. */
+    private void drawTelegraph(Hero hero) {
+        Vector horizontal = horizontalAim(hero);
+        Location impactCenter = impactCenter(hero, horizontal);
+        if (!PracticeManager.isWithinPracticeBounds(hero, impactCenter)) return;
+        telegraphVisual.play(impactCenter, horizontal, radius, hero.getSkin().getId());
+    }
+
+    private static Vector horizontalAim(Hero hero) {
+        Vector horizontal = hero.getController().getEyeLocation().getDirection().setY(0);
+        if (horizontal.lengthSquared() < 1.0E-6) {
+            return new Vector(1, 0, 0);
+        }
+        return horizontal.normalize();
+    }
+
+    private Location impactCenter(Hero hero, Vector horizontal) {
+        return hero.getController().getEyeLocation()
+                .add(horizontal.clone().multiply(forwardOffset))
+                .add(0, verticalOffset, 0);
+    }
+
     @Override
     public void perform(Hero hero) {
         LivingEntity self = hero.getController().getEntity();
-        Location eye = hero.getController().getEyeLocation();
-        Vector horizontal = eye.getDirection().setY(0);
-        if (horizontal.lengthSquared() < 1.0E-6) {
-            horizontal = new Vector(1, 0, 0);
-        } else {
-            horizontal.normalize();
-        }
-
-        Location impactCenter = eye.clone()
-                .add(horizontal.clone().multiply(forwardOffset))
-                .add(0, verticalOffset, 0);
+        Vector horizontal = horizontalAim(hero);
+        Location impactCenter = impactCenter(hero, horizontal);
 
         dunkSound.play(impactCenter, hero.getController());
         plungeIfOverFloor(hero);

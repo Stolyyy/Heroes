@@ -70,6 +70,12 @@ Copy `src/main/resources/example-hero.yml` to `src/main/resources/heroes/<id>.ym
 - `heroes/default.yml` supplies hero-level defaults (`stats`, `mobility`, `combat`, `energy`, `unlock`, death/kill sounds). Only override what differs.
 - `abilities.primary`, `abilities.secondary`, `abilities.smash`: each requires `type:` matching a key in `AbilityRegistry`.
 - `abilities.passives`: YAML list; each entry needs `type:` and `activation:` (`TICK`, `SNEAK`, `DROP`, or `SWAP`).
+- `lore_values:` (optional, on any of the three slots or a passive entry): which of that ability's own values the hero info menu lists under its description, in order. Pick the few that matter for that ability; there is no default list. Each entry is a key path relative to the ability (`damage`, `shockwave.radius`) or `{key: <path>, label: "<text>"}` to name it. Without an inline label the label is `messages.yml` `gui.hero-info.lore-values.labels.<last path segment>`. A top-level key the ability does not set shows its `templates.yml` `ability.<key>` default; a nested path must be set in the hero file. `cooldown`, `active_duration`, `windup` and `miss_cooldown` show as seconds (`5.0s`), `*_ticks` keys are divided by 20 and `*_ms` keys by 1000 and also show as seconds, booleans show as Yes/No, and everything else as written. A missing label, a path that resolves to nothing, or a path to a section is a `SEVERE` at hero load naming hero, slot and entry, and that slot then shows no values. `heroes/bulk.yml` is the worked example:
+  ```yaml
+  abilities:
+    primary:
+      lore_values: [damage, knockback, {key: aoe.radius, label: "Blast radius"}, cooldown]
+  ```
 - `skins.default` and `skins.masterskin`: armor pieces (`chest`, `legs`, `boots`) as leather RGB dyes (`R,G,B`) or sections with optional `material:`, `color:`, `equipment:` (custom worn-armor texture asset key in the resource pack), and `model: true` (sets item `custom_model_data` to `<asset>_<chest|legs|boots>_<skin>`), plus optional `hand:` or `piece_visuals:` overrides.
 - `unlock:`: `default-unlocked`, `token-cost`, and `smash-level-requirement`.
 - `admin-only: true`: optional flag that hides work-in-progress heroes from non-ops in `/hero` and `HeroSelectGUI`.

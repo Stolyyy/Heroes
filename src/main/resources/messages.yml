@@ -808,6 +808,25 @@ gui:
     cosmetics-name: "<light_purple>Cosmetics"
     cosmetics-lore:
       - "<gray>Pick this hero's skin"
+    # Ability values listed under a description when the hero yml sets lore_values on that ability.
+    lore-values:
+      line: "<dark_gray>• <gray>{label}: <white>{value}"
+      seconds: "{value}s"   # cooldown, active_duration, windup, miss_cooldown, *_ticks and *_ms keys
+      "yes": "Yes"
+      "no": "No"
+      # Label per key, by the last segment of the key path (shockwave.radius uses radius).
+      labels:
+        damage: "Damage"
+        knockback: "Knockback"
+        cooldown: "Cooldown"
+        radius: "Radius"
+        range: "Range"
+        speed: "Speed"
+        height: "Height"
+        energy_cost: "Energy cost"
+        charges: "Charges"
+        active_duration: "Duration"
+        windup: "Windup"
 
   skin-gallery:
     title: "Skin Gallery"

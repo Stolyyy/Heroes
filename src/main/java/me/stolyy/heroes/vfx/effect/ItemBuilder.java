@@ -4,6 +4,8 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.datacomponent.item.Equippable;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.ui.LoreWrap;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -66,10 +68,12 @@ public class ItemBuilder {
         return lore(Arrays.asList(lines));
     }
 
+    /** Sets the lore, wrapping any line longer than {@code lore.wrap-width} in game-config.yml. */
     public ItemBuilder lore(List<Component> lines) {
         if (meta != null) {
-            List<Component> stripped = new ArrayList<>(lines.size());
-            for (Component line : lines) {
+            List<Component> wrapped = LoreWrap.wrap(lines, GameConfigManager.getLoreWrapWidth());
+            List<Component> stripped = new ArrayList<>(wrapped.size());
+            for (Component line : wrapped) {
                 stripped.add(line.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
             }
             meta.lore(stripped);

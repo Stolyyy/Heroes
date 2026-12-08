@@ -806,13 +806,18 @@ gui:
     select-lore: "<yellow>Click to select"
     locked-lore: "<red>Unlocks at hero level {level}"
     locked-unowned-lore: "<red>Locked"
-    previewing-lore: "<light_purple>Previewing (until logout)"
-    preview-hint-lore: "<light_purple>Right-click to preview"
+    # Lobby preview (everyone): right-click shows a skin on the hero's lobby NPC, to that player only, for a few seconds.
+    lobby-preview-hint-lore: "<aqua>Right-click to see it on the lobby NPC"
+    lobby-previewed: "<aqua>Showing {skin} on the lobby {hero} for {seconds}s. Only you can see it."
+    lobby-preview-no-npc: "<red>There is no {hero} NPC here to show it on. Try again in the lobby."
+    # Admin test skin (heroes.skin.preview): shift + right-click or /skin <hero> <skin> wears an unowned skin in games until logout.
+    previewing-lore: "<light_purple>Admin test skin: worn in games until logout"
+    preview-hint-lore: "<light_purple>Shift + right-click: wear in games until logout (admin)"
     changed: "<green>{hero} skin set to {skin}."
     next-game: "<gray>It shows from your next game; your current match is unchanged."
-    previewed: "<light_purple>Previewing {hero} skin {skin} (session only — clears on logout)."
-    preview-cleared: "<green>Cleared all active skin previews."
-    preview-none: "<yellow>You have no active skin previews."
+    previewed: "<light_purple>Admin test skin: you wear {hero} skin {skin} in games until logout. /skin preview clear to stop."
+    preview-cleared: "<green>Cleared all your admin test skins."
+    preview-none: "<yellow>You are not wearing any admin test skins."
     preview-usage: "<yellow>Usage: /skin preview clear"
     rarity:
       normal: "<white>Normal"

@@ -58,6 +58,9 @@ queue-npcs:
       yaw: 180
       pitch: 0
 
+# Right-clicking a skin in the skin menu shows it on that hero's NPC below, to that player only, for this long.
+skin-preview-ticks: 200
+
 heroes:
   bug:
     name: "<light_purple>Bug</light_purple>"

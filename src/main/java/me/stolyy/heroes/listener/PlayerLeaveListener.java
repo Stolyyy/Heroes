@@ -7,6 +7,7 @@ import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
+import me.stolyy.heroes.vfx.ui.visual.HeroNpcSkins;
 import me.stolyy.heroes.party.PartyManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -25,6 +26,7 @@ public class PlayerLeaveListener implements Listener {
         GameManager.detach(player);
         LobbyMobility.reset(player);
         CosmeticManager.clearAllPreviews(player.getUniqueId());
+        HeroNpcSkins.forgetPreview(player.getUniqueId());
         KillEffects.clearPlayer(player.getUniqueId());
         PlayerStatsManager.unload(player.getUniqueId());
     }

@@ -183,6 +183,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("bloo", Bloo::new);
         HeroBuilder.registerAbility("radd", Radd::new);
         HeroBuilder.registerAbility("combinatorics", Combinatorics::new);
+        HeroBuilder.registerAbility("satoblink", SatoBlink::new);
         HeroBuilder.registerAbility("foureyes", FourEyes::new);
 
         // --- Sgt Shield ---

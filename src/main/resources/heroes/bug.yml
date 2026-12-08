@@ -37,7 +37,7 @@ abilities:
   secondary:
     type: bugspell
     name: Focus
-    description: Channel Soul into a spell — aim neutral to blast ahead, up to howl skyward, or down to dive and shatter the ground.
+    description: Channel Soul into a spell — aim neutral to blast ahead, up to howl skyward three times, or down to dive straight down and shatter the ground.
     select: AIM_PITCH
     # Tier one: the floor shared by all three spells. Tier two is the per-form cooldown below,
     # which nerfs spamming one spell without slowing the other two. Energy cost stays here so
@@ -49,11 +49,17 @@ abilities:
     down_pitch_min: 60.0
     forms:
       up:
-        type: cone
         name: Howling Wraiths
         cooldown: 0.0
-        damage: 8.0
-        knockback: 1.75
+        # Three pulses: each one redraws the cone and hits everyone inside it once. Every pulse but
+        # the last sets the victim's velocity to chain_knockback along the aim, so they are still
+        # inside for the next; the last one is a normal hit for knockback.
+        pulses: 3
+        pulse_interval_ticks: 6   # FILL - ticks between pulses
+        damage: 2.75              # FILL - per pulse (was one hit of 8.0)
+        chain_knockback: 0.3      # FILL - every pulse but the last
+        knockback: 1.75           # FILL - the last pulse
+        ult_charge_ms: 333        # FILL - per hit; three hits charge the ult like the old single hit (hybrid default 1000)
         radius: 6.0
         min_radius: 4.5   # FILL - cone starts this wide at the caster (frustum) instead of a point
         range: 10.0
@@ -110,6 +116,7 @@ abilities:
         damage: 7.0
         knockback: 2.3
         radius: 0.7
+        # The dive goes straight down and ends on landing (cast while standing, it lands at once).
         speed: 3.3
         duration: 10
         shockwave:

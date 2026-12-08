@@ -10,11 +10,12 @@ stats:
   type: RANGED
   weight: 2.0
 
+# The bar is Death's Grasp's recharge: it costs a full bar, and 0 to 100 takes 140 ticks (the old 7s cooldown).
 energy:
-  starting_energy: 0
-  max_energy: 0
-  energy_per_tick: 0
-  can_increase_energy: false
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.7143 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  can_increase_energy: true
 
 abilities:
   primary:
@@ -191,7 +192,8 @@ abilities:
     name: Death's Grasp
     description: Q — hurl yourself forward; anyone you strike is flung back the way you came.
     activation: DROP
-    cooldown: 7.0 # FILL
+    cooldown: 0.0 # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 100 # a full bar
     speed: 1.8 # FILL — single pounce-style impulse; gravity owns the arc from there
     duration: 0
     exit_velocity_factor: 1.0

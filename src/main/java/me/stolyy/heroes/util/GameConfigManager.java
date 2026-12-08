@@ -269,4 +269,13 @@ public class GameConfigManager {
     public static String getMessageString(String path) {
         return Configs.requireString(messagesConfig, path);
     }
+
+    /** Returns a required, non-empty raw string list from {@code messages.yml} without color deserialization. */
+    public static List<String> getMessageStringList(String path) {
+        List<String> list = messagesConfig.getStringList(path);
+        if (list.isEmpty()) {
+            throw new IllegalStateException("Missing or empty required message list '" + path + "' in messages.yml");
+        }
+        return list;
+    }
 }

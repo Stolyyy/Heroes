@@ -58,6 +58,17 @@ public interface Controller {
     void sendActionBar(Component message);
     void sendTitle(Component title, Component subtitle);
     void sendTitle(Component title, Component subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    /**
+     * Keeps an ability's status readout as a subtitle; call every tick while the state lasts. It yields
+     * to any title sent through {@link #sendTitle} until that title has faded (see
+     * {@link me.stolyy.heroes.vfx.ui.visual.StatusSubtitle}).
+     */
+    void showStatusSubtitle(Component subtitle, int stayTicks);
+
+    /** Removes the status subtitle if it is still the title on screen. */
+    void clearStatusSubtitle();
+
     void setVelocity(Vector velocity);
 
     /**

@@ -13,10 +13,11 @@ stats:
 combat:
   jab_damage: 2.0
 
+# The bar is Deadeye's recharge: a shot costs a full bar, and 0 to 100 takes 120 ticks (the old 6s cooldown).
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0
+  energy_per_tick: 0.8334 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -170,7 +171,8 @@ abilities:
     name: Deadeye
     description: "Hold sneak to raise the scope, then hold right click: three clicks, then a hitscan shot fires on its own."
     activation: SNEAK
-    cooldown: 6.0 # FILL
+    cooldown: 0.0 # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 100 # a full bar, paid when the shot fires; a cancelled charge costs nothing
     click_count: 3
     click_interval_ticks: 3
     post_shot_lockout_ticks: 5 # FILL

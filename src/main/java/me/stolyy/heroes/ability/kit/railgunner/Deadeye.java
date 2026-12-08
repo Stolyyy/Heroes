@@ -59,10 +59,11 @@ public class Deadeye extends Hitscan {
 
     @Override
     public void perform(Hero hero) {
-        // execute() already started the cooldown at the sneak press. Clear it: the cooldown is
-        // started again only when the shot fires, so a cancelled charge costs nothing.
+        // execute() already started the cooldown and paid the energy at the sneak press. Undo both:
+        // they are paid again only when the shot fires, so a cancelled charge costs nothing.
         // (reset() would restart the full cooldown from now, not clear it.)
         cooldown.forceReady();
+        hero.getEnergy().changeEnergy(getEnergyCost());
         charging = true;
         ticksElapsed = 0;
         equipScope(hero);
@@ -106,6 +107,7 @@ public class Deadeye extends Hitscan {
         restorePrimaryItem(hero);
         hero.suppressPrimary(postShotLockoutTicks);
         cooldown.start(0);
+        hero.getEnergy().changeEnergy(-getEnergyCost());
         fireSingleShot(hero);
     }
 
@@ -113,7 +115,7 @@ public class Deadeye extends Hitscan {
         return player.isHandRaised() && player.getActiveItem().getType() == Material.SPYGLASS;
     }
 
-    /** Cancels an active charge, restoring the original weapon with no shot and no cooldown. */
+    /** Cancels an active charge, restoring the original weapon with no shot, no cooldown and no energy spent. */
     public void cancel(Hero hero) {
         if (!charging) return;
         charging = false;

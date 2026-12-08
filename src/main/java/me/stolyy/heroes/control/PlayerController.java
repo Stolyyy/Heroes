@@ -3,6 +3,7 @@ package me.stolyy.heroes.control;
 import me.stolyy.heroes.hero.AbilityListener;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.vfx.ui.visual.StatusSubtitle;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.GameMode;
@@ -27,9 +28,11 @@ import java.util.UUID;
 
 public class PlayerController implements Controller {
     private final Player player;
+    private final StatusSubtitle statusSubtitle;
 
     public PlayerController(Player player) {
         this.player = player;
+        this.statusSubtitle = new StatusSubtitle(player);
     }
 
     @Override
@@ -152,6 +155,7 @@ public class PlayerController implements Controller {
 
     @Override
     public void sendTitle(Component title, Component subtitle) {
+        statusSubtitle.yieldTo(Title.DEFAULT_TIMES);
         player.showTitle(Title.title(title, subtitle));
     }
 
@@ -161,7 +165,18 @@ public class PlayerController implements Controller {
                 Duration.ofMillis(fadeInTicks * 50L),
                 Duration.ofMillis(stayTicks * 50L),
                 Duration.ofMillis(fadeOutTicks * 50L));
+        statusSubtitle.yieldTo(times);
         player.showTitle(Title.title(title, subtitle, times));
+    }
+
+    @Override
+    public void showStatusSubtitle(Component subtitle, int stayTicks) {
+        statusSubtitle.show(subtitle, stayTicks);
+    }
+
+    @Override
+    public void clearStatusSubtitle() {
+        statusSubtitle.clear();
     }
 
     @Override

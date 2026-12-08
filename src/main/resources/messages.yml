@@ -1121,6 +1121,23 @@ ability:
     limb-arm-both: "&cBoth arms - both guns ({got}/4)"
     limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
     limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
+  cryomancer:
+    # Subtitle while the Time Warp anchor is out. {energy} is the current energy, {color} one of
+    # warp-colors below.
+    warp-subtitle: "&bwarp: {color}{energy}"
+    # Fullest to emptiest. The energy left after paying the cast (max - energy_cost) is split into
+    # as many equal bands as there are entries; the top band takes the first colour.
+    warp-colors:
+    - "&2" # green
+    - "&a" # light green
+    - "&e" # yellow
+    - "&c" # red
+  greenhood:
+    # Tripmine Arrow status lines, sent to the Green Hood player's chat. {target} is the enemy's name.
+    tripmine-armed: "&cTripmine armed &7- your next shot plants it"
+    tripmine-stuck: "&cTripmine stuck to &f{target}"
+    tripmine-tripped: "&cTripmine tripped by &f{target}"
+    tripmine-ready: "&aTripmine ready"
 
 # Kill effects (/killeffect). Chat and action-bar lines use & colour codes; effect names, hero labels,
 # descriptions and requirements are plain text dropped into those lines and into gui.kill-effects (MiniMessage).

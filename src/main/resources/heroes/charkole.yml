@@ -8,6 +8,13 @@ stats:
 combat:
   jab_damage: 2.0
 
+# The bar is Flame Dash's recharge: it costs a full bar, and 0 to 100 takes 130 ticks (the old 6.5s cooldown).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.7693 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  can_increase_energy: true
+
 abilities:
   primary:
     type: fireball
@@ -199,7 +206,8 @@ abilities:
     name: Flame Dash
     description: Sneak to surge forward in flames; sneak again to detonate early for distance-scaled damage.
     activation: SNEAK
-    cooldown: 6.5          # FILL
+    cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 100       # a full bar
     speed: 1.15            # FILL
     duration: 15           # FILL — ~17 blocks max travel
     hitbox_grace_ticks: 0  # end explosion triggers immediately when dash ends

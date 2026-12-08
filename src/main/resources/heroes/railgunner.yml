@@ -58,15 +58,15 @@ abilities:
       max: 2
       regen: 4.0 # one charge back every N seconds — FILL/tune
     damage: 3
-    knockback: 1.75
+    knockback: 1.5
     radius: 1.0
     range: 35
     speed: 1.2
     gravity: 0.08
     kb_type: HIT_LOCATION
     satchel:
-      min_velocity: 1.0
-      max_velocity: 2.0
+      min_velocity: 0.85
+      max_velocity: 1.7
       duration: 30
       radius: 4.0
     visuals:
@@ -99,7 +99,8 @@ abilities:
     armed_item_skin: default
     description: Fire a massive rocket that explodes on contact
     cooldown: 60
-    active_duration: 4 # arm window — fire before it lapses or the rocket is lost; FILL/tune
+    windup: 0.4 # FILL — arming period in seconds after the press: the railgun cannot fire and the rocket is not armed yet
+    active_duration: 4 # arm window, counted from the end of the arming period — fire before it lapses or the rocket is lost; FILL/tune
     damage: 16.0
     # Must stay above aoe.knockback: the direct victim is excluded from the splash, so anything
     # lower makes landing the rocket weaker than clipping the ground beside them.

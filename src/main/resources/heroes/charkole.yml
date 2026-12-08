@@ -74,7 +74,8 @@ abilities:
     cooldown: 7.0          # FILL — starts when stream ends or is cancelled
     active_duration: 2.25  # 45 ticks
     damage: 2.0            # per hit
-    knockback: 0.45        # FILL — additive knockback
+    knockback: 0.45        # FILL
+    additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
     hit_interval_ticks: 5
     ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
     range: 8.5             # FILL
@@ -83,6 +84,9 @@ abilities:
     pierces_walls: false
     slow_multiplier: 0.65  # FILL — movement speed multiplier while channeling
     visuals:
+      # The stream is drawn from this many blocks below the eyes (1.62 = the soles, 0 = from the eyes)
+      # to the point the hitbox ends at. The hitbox itself stays on the crosshair line.
+      origin_drop: 1.3 # FILL
       spacing: 0.7
       repeat_interval_ticks: 1
       loop_sound_interval: 4

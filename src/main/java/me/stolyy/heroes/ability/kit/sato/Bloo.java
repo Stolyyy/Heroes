@@ -11,6 +11,7 @@ import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -22,11 +23,14 @@ import org.bukkit.util.Vector;
 /**
  * Sato's primary ({@code type: bloo}): a large guided orb that continuously pulls nearby enemies
  * toward its center (stronger closer to center, additive onto measured velocity, weight-reduced,
- * capped by {@code max_pull_speed}), accelerates when holding right-click, and deals zero-knockback
- * multi-hits.
+ * capped by {@code max_pull_speed}) and deals zero-knockback multi-hits. A fresh right-click
+ * while the orb is out and still guided speeds it up by {@code boost_multiplier} for the rest of
+ * its flight, up to {@code max_boosts} times per orb; a held button is not a fresh click.
  */
 public class Bloo extends SatoOrbAbility {
     private final double boostMultiplier;
+    private final int maxBoosts;
+    private final SoundEffect boostSound;
     private final double pullRadius;
     private final double pullStrengthCentre;
     private final double pullStrengthEdge;
@@ -35,10 +39,19 @@ public class Bloo extends SatoOrbAbility {
     private final double pullWeightScale;
 
     private int pullTickCounter = 0;
+    private int boostsUsed = 0;
+    // A boost needs a fresh click: the button has to come up after the launch (or the last boost)
+    // first, otherwise holding right-click would boost on the very next held-fire sample.
+    private boolean useReleased = false;
 
     public Bloo(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.boostMultiplier = Configs.requireDouble(this.config, "boost_multiplier");
+        this.maxBoosts = Configs.requireInt(this.config, "max_boosts");
+        if (this.maxBoosts < 0) {
+            throw new IllegalStateException("Bloo max_boosts must be >= 0, got " + maxBoosts);
+        }
+        this.boostSound = SoundEffect.optional(this.config, "visuals.boost_sound");
         this.pullRadius = Configs.requireDouble(this.config, "pull_radius");
         this.pullStrengthCentre = Configs.requireDouble(this.config, "pull_strength_centre");
         this.pullStrengthEdge = Configs.requireDouble(this.config, "pull_strength_edge");
@@ -52,17 +65,36 @@ public class Bloo extends SatoOrbAbility {
 
     @Override
     protected double speedMultiplierFor(Hero hero, OrbInstance orb) {
-        return orb.isGuided() && hero.getController().isUseHeld() ? boostMultiplier : 1.0;
+        return Math.pow(boostMultiplier, boostsUsed);
+    }
+
+    @Override
+    protected boolean canRecast(Hero hero) {
+        OrbInstance orb = activeOrb();
+        return orb != null && orb.isGuided() && useReleased && boostsUsed < maxBoosts;
+    }
+
+    @Override
+    protected boolean tryRecast(Hero hero) {
+        OrbInstance orb = activeOrb();
+        if (orb == null) return false;
+        boostsUsed++;
+        useReleased = false;
+        boostSound.play(orb.getLocation(), hero.getController());
+        return true;
     }
 
     @Override
     protected void onOrbSpawned(Hero hero, OrbInstance orb) {
         super.onOrbSpawned(hero, orb);
         pullTickCounter = 0;
+        boostsUsed = 0;
+        useReleased = false;
     }
 
     @Override
     protected void onOrbPostMove(Hero hero, OrbInstance orb) {
+        if (!hero.getController().isUseHeld()) useReleased = true;
         if (++pullTickCounter < pullIntervalTicks) return;
         pullTickCounter = 0;
         applyPullField(hero, orb);

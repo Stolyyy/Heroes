@@ -23,9 +23,12 @@ import java.util.regex.Pattern;
  * Here the file is edited as text: walk the indentation to the one line that owns the value,
  * replace the value token, touch nothing else.
  *
- * <p>Path semantics mirror {@link me.stolyy.heroes.hero.HeroConfig}'s list-aware resolution:
- * a segment is a mapping key, except when the current node is a list — then the segment matches
- * the list item whose {@code type:} equals it (e.g. {@code abilities.passives.bulkslam.damage}).
+ * <p>Path semantics mirror {@link YmlPaths}: a segment is a mapping key, except when the current
+ * node is a list — then the segment matches the list item whose identifier field
+ * ({@link YmlPaths#LIST_ENTRY_IDS}: {@code type:}, {@code target:}, ...) equals it (e.g.
+ * {@code abilities.passives.bulkslam.damage}, {@code abilities.smash.modifiers.DAMAGE_TAKEN.mult}).
+ * The identifier must sit on the item's dash line ({@code - target: DAMAGE_TAKEN}), as it does in
+ * every shipped yml.
  *
  * <p>Every locate failure throws {@link IllegalStateException} naming what could not be found —
  * the file is never written on failure, and the edited text must re-parse as YAML before the
@@ -115,7 +118,7 @@ public final class YmlSurgeon {
 
     // Walks segments through the lines and returns the line index of the FINAL segment's key
     // line. Windows narrow as the walk descends: a mapping segment narrows to the key's block,
-    // a list-type segment narrows to the matched "- type:" item's block.
+    // a list-entry segment narrows to the matched "- <id>:" item's block.
     private static int locate(File file, List<String> lines, String[] segments) {
         int start = 0;
         int end = lines.size();
@@ -125,7 +128,7 @@ public final class YmlSurgeon {
             String segment = segments[si];
             int found = findMappingKey(lines, start, end, minIndent, segment);
             if (found < 0) {
-                found = findListItemByType(lines, start, end, minIndent, segment);
+                found = findListItemById(lines, start, end, minIndent, segment);
                 if (found < 0) {
                     throw new IllegalStateException("Could not locate '" + segment + "' (in path "
                             + String.join(".", segments) + ") in " + file.getName());
@@ -162,9 +165,9 @@ public final class YmlSurgeon {
         return -1;
     }
 
-    private static int findListItemByType(List<String> lines, int start, int end, int minIndent, String typeName) {
-        Pattern p = Pattern.compile("^(\\s*)- type:\\s*" + Pattern.quote(typeName) + "\\s*(#.*)?$",
-                Pattern.CASE_INSENSITIVE);
+    private static int findListItemById(List<String> lines, int start, int end, int minIndent, String id) {
+        Pattern p = Pattern.compile("^(\\s*)- (?:" + String.join("|", YmlPaths.LIST_ENTRY_IDS) + "):\\s*"
+                + Pattern.quote(id) + "\\s*(#.*)?$", Pattern.CASE_INSENSITIVE);
         for (int i = start; i < end; i++) {
             String line = lines.get(i);
             if (isBlankOrComment(line)) continue;

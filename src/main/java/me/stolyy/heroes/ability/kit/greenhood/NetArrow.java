@@ -24,7 +24,6 @@ import java.util.UUID;
 
 public class NetArrow extends BaseAbility implements ArmedShot {
     private final double netRadius;
-    private final double minForce;
     private final double forceMultiplier;
     private final StatusEffects.Spec status;
     private final SoundEffect activationSound;
@@ -38,7 +37,6 @@ public class NetArrow extends BaseAbility implements ArmedShot {
     public NetArrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.netRadius = Configs.requireDouble(this.config, "net_radius");
-        this.minForce = Configs.requireDouble(this.config, "min_force");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
         this.status = StatusEffects.Spec.fromConfig(this.config);
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
@@ -70,12 +68,12 @@ public class NetArrow extends BaseAbility implements ArmedShot {
     }
 
     @Override
-    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim, Vector carried,
+    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                                double charge, int overchargeTicks, double force) {
         armed = false;
         liveArrows.add(arrow.getUniqueId());
-        double speed = bow.launchSpeed(force, minForce, forceMultiplier);
-        bow.launch(arrow, aim, speed, carried, new ArrowShot() {
+        double speed = bow.launchSpeed(force, forceMultiplier);
+        bow.launch(arrow, aim, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 Location contact = a.getLocation();

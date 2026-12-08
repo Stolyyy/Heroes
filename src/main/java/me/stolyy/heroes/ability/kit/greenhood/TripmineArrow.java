@@ -30,7 +30,6 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final double mineKnockback;
 
     private final int triggerDelayTicks;
-    private final double minForce;
     private final double forceMultiplier;
     private final SoundEffect armSound;
     private final SoundEffect triggerSound;
@@ -49,7 +48,6 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.mineDamage = Configs.requireDouble(this.config, "tripmine_damage");
         this.mineKnockback = Configs.requireDouble(this.config, "tripmine_knockback");
         this.triggerDelayTicks = Configs.requireInt(this.config, "trigger_delay_ticks");
-        this.minForce = Configs.requireDouble(this.config, "min_force");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
         this.triggerSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
@@ -77,11 +75,11 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     }
 
     @Override
-    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim, Vector carried,
+    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                                double charge, int overchargeTicks, double force) {
         armed = false;
-        double speed = bow.launchSpeed(force, minForce, forceMultiplier);
-        bow.launch(arrow, aim, speed, carried, new ArrowShot() {
+        double speed = bow.launchSpeed(force, forceMultiplier);
+        bow.launch(arrow, aim, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 Location contact = a.getLocation();

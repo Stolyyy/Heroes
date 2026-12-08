@@ -6,6 +6,6 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.util.Vector;
 
 interface ArmedShot extends Armable {
-    boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim, Vector carried,
+    boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                         double charge, int overchargeTicks, double force);
 }

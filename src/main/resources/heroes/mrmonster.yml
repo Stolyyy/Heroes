@@ -19,48 +19,81 @@ energy:
 
 abilities:
   primary:
-    type: monsterdash
+    type: monsterleap
     name: Rampage
-    description: Lunge twice along your aim — a fast setup lunge followed by a heavy re-aimable follow-up.
-    cooldown: 5.0          # FILL — starts at cast
+    description: Leap along your aim, carrying anyone you hit up with you, then slam back down into a small crater. Sneak to leap without the slam.
+    cooldown: 5.0          # FILL — seconds, starts at cast; the sneak leap (no slam) costs the same
     cooldown_starts: CAST
-    delay_ticks: 1         # FILL — re-aim gap after Dash 1's hitbox_grace_ticks run out, before Dash 2
-    dash1:
-      speed: 2.4           # FILL — with duration 0 this (x exit_velocity_factor) is the one-off pop he is given
-      duration: 0          # FILL — ticks; 0 = an instant pop, not a driven lunge (as Green Hood's Death's Grasp)
-      radius: 1.7          # FILL
+    damage: 5.0            # FILL — descent hit damage
+    knockback: 2.4         # FILL — descent hit knockback (normal scaled, spikes downward)
+    radius: 1.5            # FILL — blocks, sphere around him that hits each enemy once on the way down
+    launch_delay_ticks: 0  # FILL — ticks from press to launch; 0 = at the press (Bulk Smash: 10)
+    launch_horizontal_strength: 1.0  # FILL — blocks/tick along the aim at launch (Bulk Smash: 2.0)
+    launch_vertical_strength: 1.0    # FILL — blocks/tick upward at launch (Bulk Smash: 2.0)
+    descent_delay_ticks: 10          # FILL — ticks from launch to the automatic descent (Bulk Smash: 20)
+    descent_horizontal_strength: 1.0 # FILL — blocks/tick along the aim at descent (Bulk Smash: 2.0)
+    descent_vertical_strength: 1.0   # FILL — blocks/tick downward at descent (Bulk Smash: 2.0)
+    rise_hit:              # travels with him from launch until the descent; each enemy is hit once
+      radius: 1.7          # FILL — blocks, sphere around him
+      damage: 3.0          # FILL — then the victim is sent along his launch velocity (static, ignores Monster Within rage)
+    shockwave:             # small landing hit; victims of the descent hit are not hit again
       damage: 4.0          # FILL
-      knockback: 1.6       # FILL — static combo-linker knockback (no pitch override)
-      exit_velocity_factor: 1.0  # FILL — the whole pop is kept
-      hitbox_grace_ticks: 5      # FILL — how long the pop can still hit; must be at least 1 while duration is 0
-      static_knockback: true
-      use_dealt_multiplier: false # immune to Monster Within rage so Dash 1 -> Dash 2 never breaks
-      vertical_knockback: 0.0
-    dash2:
-      speed: 2.4           # FILL — slightly longer, slightly slower finisher
-      duration: 5          # FILL — ticks
-      radius: 1.7          # FILL
-      damage: 5.5          # FILL
-      knockback: 2.4       # FILL — normal scaled KB along dash direction
-      exit_velocity_factor: 0.25 # FILL
-      hitbox_grace_ticks: 2      # FILL
-      static_knockback: false
-      use_dealt_multiplier: true
-      vertical_knockback: 0.0
+      knockback: 2.0       # FILL
+      radius: 2.5          # FILL — blocks
+      height: 1.5          # FILL — blocks
+      pierces_walls: false
+      show_block_wave: false # the crater below replaces the travelling ring of blocks
+      visuals:
+        activation_sound:
+          sound: entity.generic.explode
+          volume: 0.6
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        impact_visual:     # plays once at the landing, sized to the shockwave radius
+          type: PARTICLE
+          shape: RING
+          points: 20
+          particles:
+          - particle: BLOCK_CRUMBLE
+            material: DIRT # REQUIRED for block-data particles
+            count: 3
+            spread: 0.25
+          - particle: CAMPFIRE_COSY_SMOKE
+            count: 1
+            spread: 0.2
+        crater:            # floor copies only, never edits blocks
+          rim_width: 1.2     # FILL — blocks, band at the crater's edge whose floor blocks heave into a rim
+          rim_lift: 0.45     # FILL — blocks the rim rises
+          rim_tilt_deg: 25.0 # FILL — degrees the rim blocks tip outward
+          rise_ticks: 2      # FILL — ticks to heave up
+          hold_ticks: 14     # FILL — ticks the rim stays up
+          settle_ticks: 8    # FILL — ticks to settle back
+          debris_count: 6    # FILL — floor chips flung out of the middle
+          debris_speed: 0.3  # FILL — blocks/tick outward
+          debris_up_speed: 0.45 # FILL — blocks/tick upward
+          debris_gravity: 0.08  # FILL — blocks/tick lost each tick
+          debris_scale: 0.35    # FILL — chip size, blocks
+          debris_ticks: 16      # FILL — ticks a chip lasts at most
     visuals:
       activation_sound:
-        sound: mrmonster.active1 # pack sound; plays for BOTH dashes
+        sound: mrmonster.active1 # pack sound
+      descent_sound:
+        sound: entity.iron_golem.attack
+        pitch: 0.6
       hit_sound:
         sound: entity.player.attack.knockback
-      dash_visual:
+      launch_visual:
         type: PARTICLE
         particle: CLOUD
         count: 8
         spread: 0.3
-      trail_visual:
+      descent_visual:
         type: PARTICLE
         particle: CRIT
-        count: 3
+        count: 6
+        spread: 0.3
 
   secondary:
     type: protean
@@ -130,6 +163,14 @@ abilities:
             type: PARTICLE
             particle: SONIC_BOOM
             count: 1
+          telegraph_visual: # drawn every tick of the windup on the dunk's hit sphere (centre and radius follow his aim)
+            type: PARTICLE
+            shape: SPHERE
+            points: 28       # FILL — particles per tick on the sphere's surface
+            particles:
+            - particle: DUST
+              color: RED
+              size: 1.0
 
   smash:
     type: monstergrab
@@ -240,7 +281,7 @@ strategy:
   ult_min_target_hp_percent: 0.25
   ult_min_self_hp_percent: 0.30
   ability_ranges:
-    primary: 12.0
+    primary: 7.0 # FILL — blocks; the leap carries him about this far forward
     secondary: 8.0
     smash: 3.0
 

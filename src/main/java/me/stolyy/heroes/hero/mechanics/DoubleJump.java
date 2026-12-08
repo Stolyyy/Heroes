@@ -18,7 +18,7 @@ public class DoubleJump {
     protected int jumpsUsed;
     protected double xStrength;
     protected double yStrength;
-    protected double forwardMomentumKeep;
+    protected double momentumCarry;
 
     // Effects
     protected SoundEffect sound;
@@ -35,7 +35,7 @@ public class DoubleJump {
         this.jumpsUsed = 0;
         this.xStrength = stats.xStrength();
         this.yStrength = stats.yStrength();
-        this.forwardMomentumKeep = stats.forwardMomentumKeep();
+        this.momentumCarry = stats.momentumCarry();
 
         this.sound = stats.jumpSound();
         this.effect = stats.jumpEffect();
@@ -62,16 +62,12 @@ public class DoubleJump {
 
     protected void applyVelocity(Hero hero) {
         Controller controller = hero.getController();
-        Vector horizontal = controller.getLocation().getDirection().multiply(xStrength).setY(0);
-        double hLen = horizontal.length();
-        if (hLen > 1e-6 && forwardMomentumKeep > 0) {
-            Vector heading = horizontal.clone().multiply(1.0 / hLen);
-            double along = hero.getMeasuredVelocity().setY(0).dot(heading);
-            double speed = Math.max(hLen, along * forwardMomentumKeep);
-            horizontal = heading.multiply(speed);
-        }
-        horizontal.setY(yStrength);
-        controller.setVelocity(horizontal);
+        // The velocity he already carries (a launch or knockback, not his own running) plus the jump along his
+        // look direction; the upward part is always exactly y_strength.
+        Vector jump = controller.getVelocity().multiply(momentumCarry)
+                .add(controller.getLocation().getDirection().multiply(xStrength));
+        jump.setY(yStrength);
+        controller.setVelocity(jump);
     }
 
     protected void playEffects(Hero hero) {

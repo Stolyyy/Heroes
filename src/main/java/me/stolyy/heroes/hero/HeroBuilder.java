@@ -200,16 +200,16 @@ public class HeroBuilder {
                 statDouble(config, "stats.step_height"),
                 statDouble(config, "stats.scale"));
 
-        double forwardMomentumKeep = statDouble(config, "mobility.forward_momentum_keep");
-        if (!Double.isFinite(forwardMomentumKeep) || forwardMomentumKeep < 0) {
-            throw new IllegalStateException("mobility.forward_momentum_keep must be finite and >= 0, got "
-                    + forwardMomentumKeep);
+        double momentumCarry = statDouble(config, "mobility.momentum_carry");
+        if (!Double.isFinite(momentumCarry) || momentumCarry < 0) {
+            throw new IllegalStateException("mobility.momentum_carry must be finite and >= 0, got "
+                    + momentumCarry);
         }
         HeroStats.JumpStats jumpStats = new HeroStats.JumpStats(
                 statInt(config, "mobility.max_jumps"),
                 statDouble(config, "mobility.x_strength"),
                 statDouble(config, "mobility.y_strength"),
-                forwardMomentumKeep,
+                momentumCarry,
                 new SoundEffect(statSection(config, "mobility.sound")),
                 new VisualEffect(statSection(config, "mobility.effect"))
         );

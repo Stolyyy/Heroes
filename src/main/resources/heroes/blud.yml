@@ -54,6 +54,7 @@ abilities:
         slow_multiplier: 0.85    # FILL
         damage: 1.0              # FILL
         knockback: 0.35          # FILL
+        additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
         range: 35                # FILL
         radius: 0.6              # FILL
         pierces_players: true

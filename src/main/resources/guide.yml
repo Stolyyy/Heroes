@@ -1,0 +1,166 @@
+# /guide pages. All text is MiniMessage (<gray>, <yellow>, <bold>, ...).
+#
+# Add a topic by adding a block under topics: and (optionally) its id to home.topics.
+# Per topic:
+#   name:      shown as the page header and in links
+#   summary:   shown when hovering a link to the topic
+#   lines:     the page text, one chat line each
+#   actions:   optional buttons; each has a label and exactly one of
+#                run: "/command"      (runs it on click)
+#                suggest: "/command " (puts it in the chat box)
+#   see_also:  optional list of other topic ids, shown as links
+#   permission: optional; players without it cannot see or open the page
+# A missing topic in home.topics or see_also, or an action with neither run nor suggest,
+# stops the plugin at load with a message naming the key.
+
+title: "<gold><bold>Heroes Guide"
+home:
+  intro: "<gray>Pick a topic (hover for a summary, click to open):"
+  topics: [basics, heroes, cosmetics, kill-effects, shards, parties, modes, practice, settings]
+
+# Chat pieces around the pages. {name} and {summary} are a topic's, {label} and {command} an action's.
+format:
+  topic-entry: "<dark_gray> - <yellow>{name}"
+  topic-hover: "<gray>{summary}<newline><dark_gray>Click to open"
+  page-header: "<gold><bold>{name}"
+  action-run: "<green>[{label}]"
+  action-suggest: "<aqua>[{label}]"
+  action-run-hover: "<gray>Click to run <white>{command}"
+  action-suggest-hover: "<gray>Click to type <white>{command}</white> in your chat box"
+  see-also: "<gray>See also: "
+  see-also-entry: "<yellow>{name}"
+  separator: "<dark_gray>, "
+  back: "<dark_gray>[<gray>Back to topics<dark_gray>]"
+  back-hover: "<gray>Show every topic"
+  unknown-topic: "<red>There is no guide topic called {topic}. Type /guide to see them all."
+
+topics:
+  basics:
+    name: "Basics"
+    summary: "How a match works and how to fight."
+    lines:
+      - "<gray>Knock enemies off the map or finish them off to take a life. The last team with lives left wins; if time runs out, the team with the most lives left wins."
+      - "<gray>At 0 HP you are still alive, but the next hit kills you."
+      - "<yellow>Right-click<gray> with slot 1 held: primary. <yellow>Key 2<gray>: secondary. <yellow>Key 3<gray>: ultimate (Smash)."
+      - "<yellow>Left-click<gray>: jab. <yellow>Double-tap jump<gray>: double jump. Sneak, F and Q trigger some heroes' passives."
+      - "<gray>Your Smash recharges over time, faster when your hits land."
+      - "<gray>Stuck in a block? <yellow>/stuck<gray>. Leave a game or queue with <yellow>/lobby<gray>."
+    actions:
+      - label: "Back to the lobby"
+        run: "/lobby"
+    see_also: [heroes, modes, practice]
+
+  heroes:
+    name: "Heroes"
+    summary: "Pick a hero, read its kit, level it up."
+    lines:
+      - "<gray>Every hero has a primary, a secondary, an ultimate and passives."
+      - "<gray>In the hero menu, left-click a hero to pick it and right-click to read its kit."
+      - "<gray>Locked heroes cost an unlock token; you earn tokens as your heroes level up."
+      - "<gray>Playing a hero levels it up. Level 10 unlocks its kill effect, level 20 its Master Skin."
+    actions:
+      - label: "Choose a hero"
+        run: "/hero"
+      - label: "Pick by name"
+        suggest: "/hero "
+    see_also: [cosmetics, kill-effects, practice]
+
+  cosmetics:
+    name: "Skins"
+    summary: "Change how your heroes look."
+    lines:
+      - '<gray><yellow>/skin<gray> opens the skins of your current hero; <yellow>/skin \<hero><gray> opens another hero''s.'
+      - "<gray><yellow>/skingallery<gray> shows every skin; right-click one to preview it."
+      - "<gray>You get skins from Skin Shards, and a Master Skin at hero level 20."
+    actions:
+      - label: "My skins"
+        run: "/skin"
+      - label: "Skins for a hero"
+        suggest: "/skin "
+      - label: "Skin gallery"
+        run: "/skingallery"
+    see_also: [shards, kill-effects]
+
+  kill-effects:
+    name: "Kill Effects"
+    summary: "An effect that plays on players you kill."
+    lines:
+      - "<gray>Each hero's own kill effects unlock at that hero's level 10. Others unlock through stats like kills, wins and Smash level."
+      - "<gray>In the menu, left-click to equip and right-click to preview (previews work in the lobby only)."
+      - "<gray><yellow>/killeffect none<gray> turns yours off."
+    actions:
+      - label: "Kill effects"
+        run: "/killeffect"
+      - label: "Preview one"
+        suggest: "/killeffect preview "
+    see_also: [heroes, cosmetics]
+
+  shards:
+    name: "Skin Shards"
+    summary: "Earn shards from games and turn them into skins."
+    lines:
+      - "<gray>Every game you play to the end gives a Broken Shard; 10 of them forge a Random Rare Skin Shard."
+      - "<gray>Using a shard grants a skin you do not own yet."
+      - "<gray>Combine two shards into a better one: a random skin, then a hero of your choice, then the exact skin."
+      - "<gray>Open <yellow>/shards<gray> in the lobby."
+    actions:
+      - label: "Open shards"
+        run: "/shards"
+    see_also: [cosmetics]
+
+  parties:
+    name: "Parties"
+    summary: "Play with friends."
+    lines:
+      - '<gray><yellow>/party invite \<player><gray> invites someone; they join with <yellow>/party accept \<leader><gray>.'
+      - "<gray>Only the party leader can join games. <yellow>/party ready [mode]<gray> asks everyone first, then joins (custom by default)."
+      - '<gray>Talk to your party with <yellow>/pc \<message><gray>.'
+      - "<gray>Also: <yellow>/party list, leave, disband, transfer, kick<gray>."
+    actions:
+      - label: "Invite a player"
+        suggest: "/party invite "
+      - label: "My party"
+        run: "/party list"
+    see_also: [modes]
+
+  modes:
+    name: "Game Modes"
+    summary: "Ranked queues, custom games and presets."
+    lines:
+      - "<gray><yellow>/join 1v1<gray> and <yellow>/join 2v2<gray> are ranked queues (Elo). <yellow>/autoqueue<gray> requeues you after each game."
+      - "<gray><yellow>/join custom<gray> hosts a custom game: add bots, pick the map and settings, then start."
+      - "<gray>Presets open a custom game with special rules: tdm, evolution, series, nuzlocke, ironman, boss."
+      - '<gray>Watch with <yellow>/spectate<gray>; check <yellow>/leaderboard<gray> and <yellow>/stats \<player><gray>.'
+    actions:
+      - label: "Queue 1v1"
+        run: "/join 1v1"
+      - label: "Queue 2v2"
+        run: "/join 2v2"
+      - label: "Custom game"
+        run: "/join custom"
+      - label: "Preset"
+        suggest: "/join "
+    see_also: [parties, basics]
+
+  practice:
+    name: "Practice"
+    summary: "Try a hero on target dummies."
+    lines:
+      - "<gray><yellow>/practice<gray> puts you in the nearest practice arena with target dummies. Pick a hero first."
+      - "<gray>Your ultimate starts ready, so you can try every ability."
+      - "<gray>Leave with <yellow>/practice<gray> again, or walk out of the arena."
+    actions:
+      - label: "Practice"
+        run: "/practice"
+    see_also: [heroes, basics]
+
+  settings:
+    name: "Settings"
+    summary: "Your personal preferences."
+    lines:
+      - "<gray><yellow>/settings<gray> opens your preferences, such as whether you hear a ping when someone @mentions you in chat."
+      - "<gray>Custom game settings live in the custom game menu instead."
+    actions:
+      - label: "Open settings"
+        run: "/settings"
+    see_also: [modes]

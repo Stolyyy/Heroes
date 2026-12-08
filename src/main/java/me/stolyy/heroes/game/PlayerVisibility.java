@@ -18,14 +18,26 @@ public final class PlayerVisibility {
     public static void refreshVisibility(Player player) {
         // Bukkit refuses show/hide calls from a disabled plugin, and has already dropped every hide it made.
         if (!Heroes.getInstance().isEnabled()) return;
+        if (!Interactions.isRealPlayer(player)) {
+            // Citizens bots are not in Bukkit.getOnlinePlayers(); update every real viewer's
+            // visibility and tab listing for this bot instead of calling hide/list on the NPC.
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                if (!Interactions.isRealPlayer(viewer)) continue;
+                applyVisibility(viewer, player);
+                applyListing(viewer, player);
+            }
+            return;
+        }
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other.equals(player)) continue;
             applyVisibility(player, other);
             applyVisibility(other, player);
         }
-        // Scope Citizens bot tab entries to viewers inside that bot's game after applyVisibility.
-        for (Game game : GameManager.getActiveGames()) {
+        // Citizens bots are absent from getOnlinePlayers(), so re-evaluate both visibility and
+        // tab listing against every live game's bots (including WAITING custom lobbies).
+        for (Game game : GameManager.getLiveGames()) {
             for (Player botEntity : game.botEntities()) {
+                applyVisibility(player, botEntity);
                 applyListing(player, botEntity);
             }
         }

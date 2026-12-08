@@ -170,6 +170,7 @@ public class Game {
             secondsLeft = settings.timer();
             visuals.update();
             announcer.onMatchStart();
+            visuals.sendStartRoster();
 
             activeTasks.add(Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
                 if (gameState != GameState.IN_PROGRESS) return;
@@ -230,7 +231,7 @@ public class Game {
         for (GamePlayer gamePlayer : gamePlayers.values()) {
             if (!gamePlayer.respawning()) continue;
             gamePlayer.setRespawning(false);
-            Player p = Bukkit.getPlayer(gamePlayer.uuid());
+            Player p = resolveParticipantEntity(gamePlayer.uuid());
             if (p == null) continue;
             PlayerVisibility.refreshVisibility(p);
             GameEffects.unRestrictPlayer(p);
@@ -267,6 +268,8 @@ public class Game {
                 } else {
                     visuals.draw();
                 }
+                // Before recordWinLoss, whose recap carries the link to this snapshot.
+                LastGameStats.record(this, winningTeam);
                 rewards.recordWinLoss(winningTeam);
                 MatchLog.write(this, reason, winningTeam);
             }

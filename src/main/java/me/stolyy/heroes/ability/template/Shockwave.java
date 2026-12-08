@@ -10,6 +10,7 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.BlockDisplayBuilder;
+import me.stolyy.heroes.vfx.effect.CraterEffect;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
@@ -24,7 +25,9 @@ import java.util.UUID;
 
 /**
  * Directional ground shockwave template sweeping consecutive column checks and optional rising
- * floor block displays.
+ * floor block displays. Optional {@code visuals.impact_visual} plays once at the full radius when
+ * it fires, and optional {@code visuals.crater} ({@link CraterEffect}) draws an impact crater of
+ * that radius, for landings that should read as a crater rather than a travelling wave.
  */
 public class Shockwave extends BaseAbility {
     protected double height;
@@ -32,7 +35,8 @@ public class Shockwave extends BaseAbility {
     protected boolean showBlockWave;
     
     protected SoundEffect activationSound, hitSound;
-    protected VisualEffect waveVisual, hitVisual;
+    protected VisualEffect waveVisual, hitVisual, impactVisual;
+    protected @Nullable CraterEffect crater;
 
     public Shockwave(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -49,6 +53,8 @@ public class Shockwave extends BaseAbility {
 
         this.waveVisual = VisualEffect.optional(this.config, "visuals.wave_visual");
         this.hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
+        this.impactVisual = VisualEffect.optional(this.config, "visuals.impact_visual");
+        this.crater = CraterEffect.optional(this.config, "visuals.crater");
     }
 
     @Override
@@ -62,6 +68,11 @@ public class Shockwave extends BaseAbility {
         if (arena != null && !arena.contains(center)) return;
 
         activationSound.play(center, hero.getController());
+        double visualRadius = arena != null ? Math.min(radius, arena.maxRadiusInsideXZ(center)) : radius;
+        impactVisual.play(center, new Vector(0, 1, 0), visualRadius, hero.getSkin().getId());
+        if (crater != null) {
+            crater.play(center, radius, loc -> arena == null || arena.contains(loc));
+        }
         new ShockwaveTask(hero, center, arena, sharedHitHistory).runTaskTimer(Heroes.getInstance(), 0, 1);
     }
 

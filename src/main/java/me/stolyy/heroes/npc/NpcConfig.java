@@ -107,6 +107,15 @@ public class NpcConfig {
     public record QueueNpcData(GameMode mode, String name,
                                Location location, String skin) {}
 
+    /** How long a skin-menu right-click preview stays on a hero NPC, from {@code skin-preview-ticks} in lobby.yml. */
+    public static int getSkinPreviewTicks() {
+        int ticks = Configs.requireInt(config, "skin-preview-ticks");
+        if (ticks <= 0) {
+            throw new IllegalStateException("lobby.yml skin-preview-ticks must be > 0, got " + ticks);
+        }
+        return ticks;
+    }
+
     /**
      * Gets the lobby spawn location from {@code lobby.spawn} in lobby.yml.
      * Throws loudly if the section, coordinates, or world are missing.

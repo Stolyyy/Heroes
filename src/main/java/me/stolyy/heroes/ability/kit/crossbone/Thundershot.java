@@ -31,6 +31,7 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
     private final SoundEffect activationSound;
     private final SoundEffect fireSound;
 
+    private final ArmMode armMode;
     private CrossboneCrossbow crossbow;
     private int shotsRemaining = 0;
     private long armedExpiresAtMs = 0L;
@@ -40,6 +41,7 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
         this.maxShots = Configs.requireInt(this.config, "shots");
         this.armedWindowMs = Math.round(Configs.requireDouble(this.config, "armed_window") * 1000.0);
         this.quickChargeLevel = Configs.requireInt(this.config, "quick_charge_level");
+        this.armMode = ArmMode.read(this.config);
         this.speed = Configs.requireDouble(this.config, "speed");
         this.aoe = new Aoe(Configs.requireSection(this.config, "aoe"), this);
         this.activationSound = SoundEffect.optional(this.config, "visuals.activation_sound");
@@ -72,6 +74,11 @@ public class Thundershot extends BaseAbility implements ArmedCrossbowShot {
     @Override
     public ShotKind shotKind() {
         return ShotKind.THUNDERSHOT;
+    }
+
+    @Override
+    public ArmMode armMode() {
+        return armMode;
     }
 
     @Override

@@ -15,6 +15,8 @@ import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import me.stolyy.heroes.command.general.GameStatsCommand;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
@@ -33,6 +35,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,41 +45,85 @@ import java.util.Set;
 import java.util.UUID;
 
 public class GameVisuals {
+    // Separator entry above the viewer's own lines; distinct from the "§<ordinal>" team separators.
+    private static final String OWN_LINES_SPACER = "§7§r";
+
     private final Game game;
-    private final Scoreboard scoreboard;
-    private final Objective sidebar;
-    private final Objective tabHealth;
-    private final Objective belowNameHealth;
+    // One scoreboard per viewer, so the sidebar can carry that viewer's own hero and kills. Every board
+    // holds the same teams and health scores; only the sidebar differs.
+    private final Map<UUID, Board> boards = new HashMap<>();
+    private final Map<String, Integer> healthScores = new HashMap<>();
 
     private BukkitTask countdownTask;
 
+    private record Board(Scoreboard scoreboard, Objective sidebar, Objective tabHealth, Objective belowNameHealth) {
+        void clearSidebar() {
+            for (String entry : scoreboard.getEntries()) {
+                sidebar.getScore(entry).resetScore();
+            }
+        }
+
+        void setSidebar(Map<String, Integer> lines) {
+            for (Map.Entry<String, Integer> line : lines.entrySet()) {
+                sidebar.getScore(line.getKey()).setScore(line.getValue());
+            }
+        }
+    }
+
     public GameVisuals(Game game) {
         this.game = game;
+    }
+
+    private Board boardFor(Player viewer) {
+        Board existing = boards.get(viewer.getUniqueId());
+        if (existing != null) return existing;
 
         ScoreboardManager manager = Bukkit.getScoreboardManager();
-        scoreboard = manager.getNewScoreboard();
+        Scoreboard scoreboard = manager.getNewScoreboard();
 
-        this.sidebar = scoreboard.registerNewObjective(
+        Objective sidebar = scoreboard.registerNewObjective(
                 "GameInfo", Criteria.DUMMY, GuiText.component("scoreboard.game.title"));
-        this.sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
+        sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         Component healthSymbol = GuiText.component("scoreboard.game.health-symbol");
-        this.tabHealth = scoreboard.registerNewObjective("tabHealth", Criteria.DUMMY, healthSymbol);
-        this.tabHealth.setDisplaySlot(DisplaySlot.PLAYER_LIST);
+        Objective tabHealth = scoreboard.registerNewObjective("tabHealth", Criteria.DUMMY, healthSymbol);
+        tabHealth.setDisplaySlot(DisplaySlot.PLAYER_LIST);
 
-        this.belowNameHealth = scoreboard.registerNewObjective("belowNameHealth", Criteria.DUMMY, healthSymbol);
-        this.belowNameHealth.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        Objective belowNameHealth = scoreboard.registerNewObjective("belowNameHealth", Criteria.DUMMY, healthSymbol);
+        belowNameHealth.setDisplaySlot(DisplaySlot.BELOW_NAME);
+
+        Board board = new Board(scoreboard, sidebar, tabHealth, belowNameHealth);
+        for (Map.Entry<String, Integer> health : healthScores.entrySet()) {
+            tabHealth.getScore(health.getKey()).setScore(health.getValue());
+            belowNameHealth.getScore(health.getKey()).setScore(health.getValue());
+        }
+        syncScoreboardTeams(board.scoreboard(), teamMemberships());
+        boards.put(viewer.getUniqueId(), board);
+        return board;
     }
 
     public void updateHealthScore(Player player, int health) {
-        tabHealth.getScore(player.getName()).setScore(health);
-        belowNameHealth.getScore(player.getName()).setScore(health);
+        healthScores.put(player.getName(), health);
+        for (Board board : boards.values()) {
+            board.tabHealth().getScore(player.getName()).setScore(health);
+            board.belowNameHealth().getScore(player.getName()).setScore(health);
+        }
     }
 
     public void reset() {
         cancelTasks();
-        for(String entry : scoreboard.getEntries()){
-            sidebar.getScore(entry).resetScore();
+        for (Board board : boards.values()) {
+            board.clearSidebar();
+        }
+        applyScoreboardToAll();
+    }
+
+    // Replaces every sidebar with the same single end-of-game line.
+    private void showEndLine(Component text) {
+        reset();
+        String scoreText = LegacyComponentSerializer.legacySection().serialize(text);
+        for (Board board : boards.values()) {
+            board.sidebar().getScore(scoreText).setScore(1);
         }
         applyScoreboardToAll();
     }
@@ -116,11 +165,7 @@ public class GameVisuals {
     }
 
     public void draw() {
-        reset();
-        Component drawComponent = GameConfigManager.getMessage("end.draw.title");
-        String scoreText = LegacyComponentSerializer.legacySection().serialize(drawComponent);
-        sidebar.getScore(scoreText).setScore(1);
-        applyScoreboardToAll();
+        showEndLine(GameConfigManager.getMessage("end.draw.title"));
 
         for (Player p : game.onlinePlayers()) {
             for (Component line : GameConfigManager.getMessageList("end.draw.chat", Map.of())) {
@@ -130,11 +175,7 @@ public class GameVisuals {
     }
 
     public void win(Team team, Map<String, String> placeholders) {
-        reset();
-        Component winComponent = GameConfigManager.getMessage("end.victory.title", placeholders);
-        String scoreText = LegacyComponentSerializer.legacySection().serialize(winComponent);
-        sidebar.getScore(scoreText).setScore(1);
-        applyScoreboardToAll();
+        showEndLine(GameConfigManager.getMessage("end.victory.title", placeholders));
 
         for (Player p : game.onlinePlayers()) {
             // Eliminated players sit on SPECTATOR by now — judge them by their original team
@@ -161,6 +202,49 @@ public class GameVisuals {
                 p.sendMessage(GameConfigManager.getMessage("end.defeat.title", placeholders));
             }
         }
+    }
+
+    /**
+     * Chat roster at match start: one line per team (or one line of players when every team has a
+     * single member), each name in its team colour with the hero it plays on hover. Bots are listed
+     * like players. Sent to everyone in the game, spectators included.
+     */
+    public void sendStartRoster() {
+        Map<TeamColor, List<UUID>> rosters = new EnumMap<>(TeamColor.class);
+        for (TeamColor color : TeamColor.values()) {
+            if (color == TeamColor.SPECTATOR || game.members(color).isEmpty()) continue;
+            rosters.put(color, List.copyOf(game.members(color)));
+        }
+        boolean freeForAll = rosters.values().stream().allMatch(members -> members.size() == 1);
+
+        List<Component> lines = new ArrayList<>();
+        if (freeForAll) {
+            lines.add(GameConfigManager.getMessage("game.roster.ffa-header"));
+            List<Component> names = new ArrayList<>();
+            rosters.forEach((color, members) -> names.add(rosterName(color, members.get(0))));
+            lines.add(Component.join(JoinConfiguration.separator(GameConfigManager.getMessage("game.roster.separator")), names));
+        } else {
+            lines.add(GameConfigManager.getMessage("game.roster.header"));
+            rosters.forEach((color, members) -> {
+                String team = LegacyComponentSerializer.legacyAmpersand()
+                        .serialize(Component.text(color.displayName(), color.textColor()));
+                Component line = GameConfigManager.getMessage("game.roster.team", Map.of("team", team));
+                List<Component> names = members.stream().map(uuid -> rosterName(color, uuid)).toList();
+                lines.add(line.append(Component.join(
+                        JoinConfiguration.separator(GameConfigManager.getMessage("game.roster.separator")), names)));
+            });
+        }
+
+        for (Player p : game.onlinePlayers()) {
+            for (Component line : lines) p.sendMessage(line);
+        }
+    }
+
+    private Component rosterName(TeamColor color, UUID uuid) {
+        GamePlayer gamePlayer = game.getGamePlayer(uuid);
+        return Component.text(game.participantName(gamePlayer), color.textColor())
+                .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("game.roster.hero-hover",
+                        Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName())))));
     }
 
     /**
@@ -210,6 +294,10 @@ public class GameVisuals {
                         Map.of("damage", damageText(gamePlayer.damageTaken())))
                 .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("end.stats.taken-void",
                         Map.of("void_damage", damageText(gamePlayer.voidDamageTaken()))))));
+
+        p.sendMessage(GameConfigManager.getMessage("end.stats.full-link")
+                .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("end.stats.full-link-hover")))
+                .clickEvent(ClickEvent.runCommand("/" + GameStatsCommand.NAME)));
     }
 
     private String damageText(double damage) {
@@ -234,24 +322,22 @@ public class GameVisuals {
     }
 
     public void update() {
-        syncScoreboardTeams();
-
-        for (String entry : scoreboard.getEntries()) {
-            sidebar.getScore(entry).resetScore();
-        }
+        Map<TeamColor, Set<String>> memberships = teamMemberships();
+        Map<String, Integer> sidebar = new LinkedHashMap<>();
 
         String timeStr = formatTime(game.secondsLeft());
         Component timeComponent = GuiText.component("scoreboard.game.time-line", "time", timeStr);
         String timeScoreText = LegacyComponentSerializer.legacySection().serialize(timeComponent);
-        sidebar.getScore(timeScoreText).setScore(game.settings().timer());
+        sidebar.put(timeScoreText, game.settings().timer());
 
         // Roster count, not onlinePlayers — bot NPCs get sidebar lines too.
+        int ownLinesTop = game.rosterSize() + 3;
         int line = game.rosterSize() + 1;
 
         line = switch (game.gameModePreset()) {
-            case TDM -> renderTeamKillLines(line);
-            case EVOLUTION -> renderEvolutionLines(line);
-            case DEFAULT, SERIES, NUZLOCKE, IRONMAN, BOSS -> renderLivesLines(line);
+            case TDM -> renderTeamKillLines(sidebar, line);
+            case EVOLUTION -> renderEvolutionLines(sidebar, line);
+            case DEFAULT, SERIES, NUZLOCKE, IRONMAN, BOSS -> renderLivesLines(sidebar, line);
         };
 
         List<Player> spectators = game.onlinePlayers().stream()
@@ -259,32 +345,50 @@ public class GameVisuals {
                 .toList();
 
         if (!spectators.isEmpty()) {
-            sidebar.getScore("§f").setScore(--line);
+            sidebar.put("§f", --line);
             Component spectatorsHeader = GuiText.component("scoreboard.game.spectators-header");
-            sidebar.getScore(LegacyComponentSerializer.legacySection().serialize(spectatorsHeader)).setScore(--line);
+            sidebar.put(LegacyComponentSerializer.legacySection().serialize(spectatorsHeader), --line);
 
             for (Player p : spectators) {
                 Component spectatorComponent = GuiText.component("scoreboard.game.spectator-entry", "player", p.getName());
                 String spectatorScoreText = LegacyComponentSerializer.legacySection().serialize(spectatorComponent);
-                sidebar.getScore(spectatorScoreText).setScore(--line);
+                sidebar.put(spectatorScoreText, --line);
             }
         }
 
+        for (Player viewer : game.onlinePlayers()) {
+            Board board = boardFor(viewer);
+            syncScoreboardTeams(board.scoreboard(), memberships);
+            board.clearSidebar();
+            board.setSidebar(sidebar);
+            board.setSidebar(ownLines(viewer, ownLinesTop));
+        }
+
         applyScoreboardToAll();
+    }
+
+    // The viewer's own hero and kills, between the timer and the roster. Pure spectators have no
+    // GamePlayer, and participants have no hero until the match starts, so they get none.
+    private Map<String, Integer> ownLines(Player viewer, int top) {
+        GamePlayer gamePlayer = game.getGamePlayer(viewer.getUniqueId());
+        if (gamePlayer == null || gamePlayer.currentHeroName() == null) return Map.of();
+        LegacyComponentSerializer legacy = LegacyComponentSerializer.legacySection();
+        Map<String, Integer> lines = new LinkedHashMap<>();
+        lines.put(legacy.serialize(GuiText.component("scoreboard.game.own-hero-line",
+                "hero", HeroConfig.formatName(gamePlayer.currentHeroName()))), top);
+        lines.put(legacy.serialize(GuiText.component("scoreboard.game.own-kills-line",
+                "kills", gamePlayer.kills())), top - 1);
+        lines.put(OWN_LINES_SPACER, top - 2);
+        return lines;
     }
 
     // Scoreboard teams give nametags and tab-list names their team color (players AND bot
     // NPCs — both are name-keyed entries). Memberships are re-derived from game state on
     // every update() — cheaper than hooking every join/leave/team-change path individually,
     // since update() already runs on all of them.
-    private void syncScoreboardTeams() {
+    private Map<TeamColor, Set<String>> teamMemberships() {
+        Map<TeamColor, Set<String>> memberships = new EnumMap<>(TeamColor.class);
         for (TeamColor color : TeamColor.values()) {
-            org.bukkit.scoreboard.Team sbTeam = scoreboard.getTeam("hg_" + color.name());
-            if (sbTeam == null) {
-                sbTeam = scoreboard.registerNewTeam("hg_" + color.name());
-                sbTeam.color(color == TeamColor.SPECTATOR ? NamedTextColor.GRAY : color.textColor());
-            }
-
             Set<String> current = new HashSet<>();
             for (UUID uuid : game.members(color)) {
                 String name = game.liveEntityName(uuid);
@@ -301,6 +405,19 @@ public class GameVisuals {
                     current.add(minion.getBodyDisplay().getDisplay().getUniqueId().toString());
                 }
             }
+            memberships.put(color, current);
+        }
+        return memberships;
+    }
+
+    private static void syncScoreboardTeams(Scoreboard scoreboard, Map<TeamColor, Set<String>> memberships) {
+        for (TeamColor color : TeamColor.values()) {
+            org.bukkit.scoreboard.Team sbTeam = scoreboard.getTeam("hg_" + color.name());
+            if (sbTeam == null) {
+                sbTeam = scoreboard.registerNewTeam("hg_" + color.name());
+                sbTeam.color(color == TeamColor.SPECTATOR ? NamedTextColor.GRAY : color.textColor());
+            }
+            Set<String> current = memberships.get(color);
             for (String entry : new HashSet<>(sbTeam.getEntries())) {
                 if (!current.contains(entry)) sbTeam.removeEntry(entry);
             }
@@ -313,7 +430,7 @@ public class GameVisuals {
     // Default sidebar: per-participant lines with remaining lives, grouped by team. Iterates the
     // team ROSTERS (name-resolved like syncScoreboardTeams), not onlinePlayers — bot NPCs are
     // participants with lives and were invisible on the old player-only sidebar.
-    private int renderLivesLines(int line) {
+    private int renderLivesLines(Map<String, Integer> sidebar, int line) {
         for (TeamColor color : TeamColor.values()) {
             if (color == TeamColor.SPECTATOR) continue;
 
@@ -324,7 +441,7 @@ public class GameVisuals {
                     .toList();
 
             if (!members.isEmpty()) {
-                sidebar.getScore("§" + color.ordinal()).setScore(--line);
+                sidebar.put("§" + color.ordinal(), --line);
                 for (UUID uuid : members) {
                     String livesStr = " ♥" + game.getGamePlayer(uuid).currentLives();
                     String killsStr = " ⚔" + game.getGamePlayer(uuid).kills();
@@ -333,14 +450,14 @@ public class GameVisuals {
                             .append(Component.text(livesStr, NamedTextColor.WHITE))
                             .append(Component.text(killsStr, NamedTextColor.GRAY));
                     String playerScoreText = LegacyComponentSerializer.legacySection().serialize(playerComponent);
-                    sidebar.getScore(playerScoreText).setScore(--line);
+                    sidebar.put(playerScoreText, --line);
                 }
             }
         }
         return line;
     }
 
-    private int renderTeamKillLines(int line) {
+    private int renderTeamKillLines(Map<String, Integer> sidebar, int line) {
         int killLimit = game.modeConfig().killLimit();
         for (TeamColor color : TeamColor.values()) {
             if (color == TeamColor.SPECTATOR) continue;
@@ -353,12 +470,12 @@ public class GameVisuals {
                     ? killsCount + "/" + killLimit
                     : String.valueOf(killsCount);
             Component teamLine = Component.text(color.displayName() + " " + kills).color(color.textColor());
-            sidebar.getScore(LegacyComponentSerializer.legacySection().serialize(teamLine)).setScore(--line);
+            sidebar.put(LegacyComponentSerializer.legacySection().serialize(teamLine), --line);
         }
         return line;
     }
 
-    private int renderEvolutionLines(int line) {
+    private int renderEvolutionLines(Map<String, Integer> sidebar, int line) {
         int killLimit = game.modeConfig().killLimit();
         for (TeamColor color : TeamColor.values()) {
             if (color == TeamColor.SPECTATOR) continue;
@@ -369,7 +486,7 @@ public class GameVisuals {
                     .toList();
             if (members.isEmpty()) continue;
 
-            sidebar.getScore("§" + color.ordinal()).setScore(--line);
+            sidebar.put("§" + color.ordinal(), --line);
             for (UUID uuid : members) {
                 GamePlayer gamePlayer = game.getGamePlayer(uuid);
                 String name = game.liveEntityName(uuid);
@@ -384,7 +501,7 @@ public class GameVisuals {
                 }
                 if (text.length() > 40) text = text.substring(0, 40); // scoreboard line length limit
                 Component playerComponent = Component.text(text).color(color.textColor());
-                sidebar.getScore(LegacyComponentSerializer.legacySection().serialize(playerComponent)).setScore(--line);
+                sidebar.put(LegacyComponentSerializer.legacySection().serialize(playerComponent), --line);
             }
         }
         return line;
@@ -398,7 +515,7 @@ public class GameVisuals {
         Component header = GuiText.component("scoreboard.game.tab-header");
         Component footer = Component.text(LocalDate.now().format(DateTimeFormatter.ofPattern("MM/dd/yyyy")), NamedTextColor.GRAY);
         for (Player p : game.onlinePlayers()) {
-            p.setScoreboard(scoreboard);
+            p.setScoreboard(boardFor(p).scoreboard());
             p.sendPlayerListHeaderAndFooter(header, footer);
         }
     }

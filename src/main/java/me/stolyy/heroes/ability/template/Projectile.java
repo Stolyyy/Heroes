@@ -31,6 +31,7 @@ public class Projectile extends RangedAbility {
     protected double speed;
     protected double gravity;
     protected boolean returns;
+    protected boolean resetHitsOnReturn;
     protected double catchRadius;
     protected double returnRangeMult;
     protected double spinDegPerTick;
@@ -62,6 +63,7 @@ public class Projectile extends RangedAbility {
         this.speed = Configs.orTemplate(this.config, "speed", "projectile.speed");
         this.gravity = Configs.orTemplate(this.config, "gravity", "projectile.gravity");
         this.returns = Configs.orTemplateBoolean(this.config, "returns", "projectile.returns");
+        this.resetHitsOnReturn = Configs.orTemplateBoolean(this.config, "reset_hits_on_return", "projectile.reset_hits_on_return");
         this.catchRadius = Configs.orTemplate(this.config, "catch_radius", "projectile.catch_radius");
         this.returnRangeMult = Configs.orTemplate(this.config, "return_range_mult", "projectile.return_range_mult");
         this.spinDegPerTick = Configs.orTemplate(this.config, "spin_deg_per_tick", "projectile.spin_deg_per_tick");
@@ -182,7 +184,7 @@ public class Projectile extends RangedAbility {
         protected double flightRange() { return range; }
         protected Location returnAnchor() { return hero.getController().getEyeLocation(); }
         protected boolean returnPiercesWalls() { return piercesWalls; }
-        protected boolean clearHitsOnReturn() { return true; }
+        protected boolean clearHitsOnReturn() { return resetHitsOnReturn; }
         protected boolean shouldStartReturn() { return distanceTraveled >= flightRange(); }
         protected boolean steer() { return true; }
         protected boolean onBounce(@Nullable BlockFace face, Location wallLoc) { return false; }

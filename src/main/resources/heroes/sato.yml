@@ -12,7 +12,7 @@ abilities:
   primary:
     type: bloo
     name: Bloo
-    description: Launch a guided pulling orb that drags enemies inward; hold right click to speed it up.
+    description: Launch a guided pulling orb that drags enemies inward; right click again to speed it up.
     cooldown: 1.5
     cooldown_starts: RESOLVE
     damage: 2.5            # FILL — per-hit damage (up to 5 hits per victim)
@@ -20,7 +20,10 @@ abilities:
     radius: 3.0
     speed: 0.45            # FILL — constant forward travel speed (blocks/tick)
     lateral_speed: 0.35    # FILL — max lateral tracking speed toward crosshair line (blocks/tick)
-    boost_multiplier: 1.5  # FILL — multiplier on forward & lateral speed while holding right click
+    # A fresh right click while the orb is out and still guided speeds it up for the rest of its
+    # flight. Holding the button from the launch does not count as a second click.
+    boost_multiplier: 1.5  # FILL — multiplier on forward & lateral speed per boost
+    max_boosts: 1          # boosts allowed per orb (0 = no boost)
     lifetime_ticks: 60     # 3.0s
     hit_interval_ticks: 12
     max_hits: 5
@@ -39,6 +42,10 @@ abilities:
       fire_sound:
         sound: entity.illusioner.cast_spell
         pitch: 1.3
+      boost_sound: # optional, placeholder — played at the orb when the second click boosts it
+        sound: entity.illusioner.cast_spell
+        volume: 0.8
+        pitch: 1.8
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER
@@ -137,7 +144,7 @@ abilities:
   - type: combinatorics
     name: Combinatorics
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
-    merge_distance_factor: 1.0   # multiplied by (rBloo + rRadd) to trigger merge
+    merge_radius: 6.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
     visuals:
       merge_sound:
         sound: entity.warden.sonic_boom

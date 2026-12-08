@@ -1,13 +1,14 @@
 package me.stolyy.heroes.hero;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.command.admin.BalanceTree;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.PatchNotesLog;
+import me.stolyy.heroes.util.YmlPaths;
 import me.stolyy.heroes.util.YmlSurgeon;
 import me.stolyy.heroes.vfx.ui.gui.AbilityLoreValues;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
@@ -229,45 +230,47 @@ public class HeroConfig {
     // Balance command helpers
     // -----------------------------------------------------------------------
 
+    /** Ability slots {@code /balance} accepts without the {@code abilities.} prefix. */
+    public static final List<String> ABILITY_SHORTHANDS = List.of("primary", "secondary", "smash", "passives");
+
+    /**
+     * Expands a leading ability-slot shorthand ({@code primary.damage} to {@code abilities.primary.damage})
+     * unless the hero's yml has that name as a top-level key of its own.
+     */
+    public static String[] expandShorthand(String heroName, String[] segments) {
+        if (segments.length == 0 || !ABILITY_SHORTHANDS.contains(segments[0].toLowerCase(Locale.ROOT))
+                || getConfig(heroName).contains(segments[0])) {
+            return segments;
+        }
+        String[] expanded = new String[segments.length + 1];
+        expanded[0] = "abilities";
+        System.arraycopy(segments, 0, expanded, 1, segments.length);
+        return expanded;
+    }
+
     /**
      * Gets available keys at a given path in the hero config.
-     * Supports list traversal by type name (e.g., "abilities.passives" returns type names).
+     * Supports list traversal by entry id (e.g., "abilities.passives" returns type names, see {@link YmlPaths}).
      * Used for tab completion.
      */
     public static List<String> getConfigKeys(String heroName, String path) {
         YamlConfiguration config = getConfig(heroName);
         if (config == null) return Collections.emptyList();
-
-        if (path.isEmpty()) {
-            return new ArrayList<>(config.getKeys(false));
-        }
-
-        // Try standard config section first
-        ConfigurationSection section = config.getConfigurationSection(path);
-        if (section != null) {
-            return new ArrayList<>(section.getKeys(false));
-        }
-
-        // Try resolving through lists (by type lookup)
-        Object resolved = resolveValue(config, path.split("\\."));
-        return keysOf(resolved);
+        return YmlPaths.childKeys(YmlPaths.resolve(config, path.split("\\.")));
     }
 
     /**
      * Gets a leaf value from the hero config.
-     * Supports list traversal by type name (e.g., "abilities.passives.bulkslam.damage").
+     * Supports list traversal by entry id (e.g., "abilities.passives.bulkslam.damage",
+     * "abilities.smash.modifiers.DAMAGE_TAKEN.mult").
      * Returns null for non-leaf values (sections, lists, maps).
      */
     public static String getValue(String heroName, String path) {
         YamlConfiguration config = getConfig(heroName);
         if (config == null) return null;
 
-        Object resolved = resolveValue(config, path.split("\\."));
-        if (resolved == null || resolved instanceof ConfigurationSection
-                || resolved instanceof List || resolved instanceof Map) {
-            return null;
-        }
-        return resolved.toString();
+        Object resolved = YmlPaths.resolve(config, path.split("\\."));
+        return YmlPaths.isScalar(resolved) ? resolved.toString() : null;
     }
 
     /**
@@ -327,26 +330,21 @@ public class HeroConfig {
      * Handles the balance command logic for get/set operations.
      */
     public static boolean handleConfigCommand(Player player, String heroName, String[] pathArgs) {
-        if (pathArgs.length == 0) {
-            List<String> keys = getConfigKeys(heroName, "");
-            player.sendMessage(Component.text("Available keys: " + String.join(", ", keys), NamedTextColor.AQUA));
-            return true;
-        }
-
-        String fullPath = String.join(".", pathArgs);
-        String pathWithoutLast = String.join(".", Arrays.copyOfRange(pathArgs, 0, pathArgs.length - 1));
+        String fullPath = String.join(".", expandShorthand(heroName, pathArgs));
+        String pathWithoutLast = String.join(".",
+                expandShorthand(heroName, Arrays.copyOfRange(pathArgs, 0, Math.max(0, pathArgs.length - 1))));
 
         // Try as GET first
-        String currentValue = getValue(heroName, fullPath);
-        if (currentValue != null) {
-            player.sendMessage(Component.text(fullPath + " = " + currentValue, NamedTextColor.GREEN));
+        Object node = YmlPaths.resolve(getConfig(heroName), fullPath.split("\\."));
+        if (YmlPaths.isScalar(node)) {
+            player.sendMessage(Component.text(fullPath + " = " + node, NamedTextColor.GREEN));
             return true;
         }
 
-        // Check if it's a section (show children)
-        List<String> children = getConfigKeys(heroName, fullPath);
-        if (!children.isEmpty()) {
-            player.sendMessage(Component.text(fullPath + " children: " + String.join(", ", children), NamedTextColor.AQUA));
+        // A section: show everything under it
+        if (node != null) {
+            BalanceTree.send(player, heroName, Arrays.asList(pathArgs), node,
+                    heroName.equalsIgnoreCase("default") ? null : "default");
             return true;
         }
 
@@ -369,68 +367,4 @@ public class HeroConfig {
         player.sendMessage(Component.text("Path not found: " + fullPath, NamedTextColor.RED));
         return true;
     }
-
-    // -----------------------------------------------------------------------
-    // List-aware path resolution (for passives and other YAML list sections)
-    // -----------------------------------------------------------------------
-
-    // Walks a path that may traverse YAML lists by matching the "type" field.
-    // e.g., ["abilities", "passives", "bulkslam", "damage"] resolves through the
-    // passives list to find the entry with type=bulkslam, then returns its damage value.
-    private static Object resolveValue(YamlConfiguration config, String[] segments) {
-        Object current = config;
-        for (String segment : segments) {
-            current = navigateNext(current, segment);
-            if (current == null) return null;
-        }
-        return current;
-    }
-
-    private static Object navigateNext(Object current, String segment) {
-        if (current instanceof ConfigurationSection section) {
-            return section.get(segment);
-        } else if (current instanceof Map<?, ?> map) {
-            return map.get(segment);
-        } else if (current instanceof List<?> list) {
-            return findListEntryByType(list, segment);
-        }
-        return null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> findListEntryByType(List<?> list, String typeName) {
-        for (Object item : list) {
-            if (item instanceof Map<?, ?> map) {
-                Object type = map.get("type");
-                if (type != null && type.toString().equalsIgnoreCase(typeName)) {
-                    return (Map<String, Object>) map;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static List<String> keysOf(Object obj) {
-        if (obj instanceof ConfigurationSection section) {
-            return new ArrayList<>(section.getKeys(false));
-        }
-        if (obj instanceof List<?> list) {
-            List<String> types = new ArrayList<>();
-            for (Object item : list) {
-                if (item instanceof Map<?, ?> map && map.containsKey("type")) {
-                    types.add(map.get("type").toString());
-                }
-            }
-            return types;
-        }
-        if (obj instanceof Map<?, ?> map) {
-            List<String> keys = new ArrayList<>();
-            for (Object key : map.keySet()) {
-                keys.add(key.toString());
-            }
-            return keys;
-        }
-        return Collections.emptyList();
-    }
-
 }

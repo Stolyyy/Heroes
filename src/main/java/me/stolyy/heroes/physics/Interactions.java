@@ -141,6 +141,8 @@ public class Interactions {
         public InteractionBuilder additive(boolean b) { this.additive = b; return this; }
         /** Always add the computed knockback to the victim's current velocity: it slows momentum before it pushes back. */
         public InteractionBuilder accumulate() { this.accumulate = true; return this; }
+        /** {@code true} always adds this knockback to the victim's velocity; {@code false} leaves the normal rule. */
+        public InteractionBuilder accumulate(boolean b) { this.accumulate = b; return this; }
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
         }

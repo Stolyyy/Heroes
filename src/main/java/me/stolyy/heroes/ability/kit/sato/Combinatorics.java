@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * child ability, and starts Bloo/Radd's deferred cooldowns when Blurple expires.
  */
 public class Combinatorics extends BaseAbility {
-    private final double mergeDistanceFactor;
+    private final double mergeRadius;
     private final SoundEffect mergeSound;
     private final VisualEffect mergeVisual;
     private final BlurpleAbility blurple;
@@ -29,9 +29,9 @@ public class Combinatorics extends BaseAbility {
 
     public Combinatorics(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.mergeDistanceFactor = Configs.requireDouble(this.config, "merge_distance_factor");
-        if (!Double.isFinite(this.mergeDistanceFactor) || this.mergeDistanceFactor <= 0) {
-            throw new IllegalStateException("Combinatorics merge_distance_factor must be > 0, got " + mergeDistanceFactor);
+        this.mergeRadius = Configs.requireDouble(this.config, "merge_radius");
+        if (!Double.isFinite(this.mergeRadius) || this.mergeRadius <= 0) {
+            throw new IllegalStateException("Combinatorics merge_radius must be > 0, got " + mergeRadius);
         }
         this.mergeSound = SoundEffect.optional(this.config, "visuals.merge_sound");
         this.mergeVisual = VisualEffect.optional(this.config, "visuals.merge_visual");
@@ -82,8 +82,8 @@ public class Combinatorics extends BaseAbility {
         Location raddLoc = raddOrb.getLocation();
         if (blooLoc.getWorld() == null || !blooLoc.getWorld().equals(raddLoc.getWorld())) return;
 
-        double mergeDist = (blooOrb.effectiveRadius() + raddOrb.effectiveRadius()) * mergeDistanceFactor;
-        if (blooLoc.distanceSquared(raddLoc) > mergeDist * mergeDist) return;
+        // Blocks between the two orb centres, whatever size the orbs are (Four Eyes does not widen it).
+        if (blooLoc.distanceSquared(raddLoc) > mergeRadius * mergeRadius) return;
 
         Location midpoint = blooLoc.clone().add(raddLoc).multiply(0.5);
         boolean ultActive = hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);

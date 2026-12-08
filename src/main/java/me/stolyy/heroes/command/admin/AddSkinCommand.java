@@ -146,7 +146,8 @@ public class AddSkinCommand extends HeroesCommand {
         if (hand != null) took.add("weapon");
         player.sendMessage(Component.text("Saved: " + String.join(", ", took)
                 + ". The rest is the default skin's. It's in the skin picker and shard pools now.", NamedTextColor.GRAY));
-        player.sendMessage(Component.text("Try it: /skin preview " + hero + " " + id
+        player.sendMessage(Component.text("Wear it in games: /skin " + hero + " " + id
+                + " (or shift + right-click it in the skin menu; /skin preview clear to stop)"
                 + "   Undo: /addskin remove " + hero + " " + id, NamedTextColor.GRAY));
     }
 

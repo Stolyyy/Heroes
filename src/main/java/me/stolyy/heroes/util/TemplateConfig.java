@@ -1,6 +1,7 @@
 package me.stolyy.heroes.util;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.command.admin.BalanceTree;
 import me.stolyy.heroes.hero.HeroConfig;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,11 +14,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * templates.yml: defaults shared by every hero for template-level keys. A hero's own yml overrides
@@ -65,19 +64,13 @@ public final class TemplateConfig {
 
     public static List<String> getConfigKeys(String path) {
         if (config == null) return Collections.emptyList();
-        if (path.isEmpty()) return new ArrayList<>(config.getKeys(false));
-        ConfigurationSection section = config.getConfigurationSection(path);
-        return section != null ? new ArrayList<>(section.getKeys(false)) : Collections.emptyList();
+        return YmlPaths.childKeys(YmlPaths.resolve(config, path.split("\\.")));
     }
 
     public static String getValue(String path) {
         if (config == null || path.isEmpty()) return null;
-        Object value = config.get(path);
-        if (value == null || value instanceof ConfigurationSection
-                || value instanceof List || value instanceof Map) {
-            return null;
-        }
-        return value.toString();
+        Object value = YmlPaths.resolve(config, path.split("\\."));
+        return YmlPaths.isScalar(value) ? value.toString() : null;
     }
 
     public static boolean setValue(String path, String value) {
@@ -120,22 +113,15 @@ public final class TemplateConfig {
     }
 
     public static boolean handleConfigCommand(Player player, String[] pathArgs) {
-        if (pathArgs.length == 0) {
-            List<String> keys = getConfigKeys("");
-            player.sendMessage(Component.text("Available keys: " + String.join(", ", keys), NamedTextColor.AQUA));
-            return true;
-        }
-
         String fullPath = String.join(".", pathArgs);
-        String currentValue = getValue(fullPath);
-        if (currentValue != null) {
-            player.sendMessage(Component.text(fullPath + " = " + currentValue, NamedTextColor.GREEN));
+        Object node = YmlPaths.resolve(config, fullPath.split("\\."));
+        if (YmlPaths.isScalar(node)) {
+            player.sendMessage(Component.text(fullPath + " = " + node, NamedTextColor.GREEN));
             return true;
         }
 
-        List<String> children = getConfigKeys(fullPath);
-        if (!children.isEmpty()) {
-            player.sendMessage(Component.text(fullPath + " children: " + String.join(", ", children), NamedTextColor.AQUA));
+        if (node != null) {
+            BalanceTree.send(player, "templates", Arrays.asList(pathArgs), node, null);
             return true;
         }
 

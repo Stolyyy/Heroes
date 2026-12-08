@@ -26,7 +26,7 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 | `hitscan` | `Hitscan` | Instant ray shots/beams, optional `aoe:`, optional `visuals.activation_sound`, optional on-hit `status:` |
 | `dash` | `Dash` | Linear dashes with swept hitboxes and exit velocity, optional on-hit `status:` |
 | `cone` | `Cone` | Frustum cone blasts with optional linger, optional on-hit `status:` |
-| `shockwave` | `Shockwave` | Radial ground shockwaves with block-wave visuals |
+| `shockwave` | `Shockwave` | Radial ground shockwaves with block-wave visuals, or a crater (`visuals.crater`) |
 | `buff` | `ActiveAbility` | Timed stat-buff ultimates/actives driven by YAML `modifiers:` (`StatTarget`) and optional `active_skin:` |
 | `protean` | `ProteanAbility` | Multi-form slot (`forms:` map) selected by `SELECTED`, `FOLLOW`, `GROUNDED`, `AIM_PITCH`, or `SNEAKING` |
 | `formswap` | `FormSwap` | Generic mode-swap ability cycling a `SELECTED` `ProteanAbility` slot (`target:`, optional `reverse_on_sneak:`) |
@@ -48,7 +48,7 @@ Composable utilities in `ability/template/` (owned by custom abilities, not regi
 When an ability genuinely needs custom mechanics:
 
 1. Create a package `src/main/java/me/stolyy/heroes/ability/kit/<hero>/`.
-2. Extend the closest template in `ability/template/` (`BaseAbility`, `ActiveAbility`, `CompositeAbility`, `Hitscan`, `Projectile`, `Cone`, `Dash`, `Shockwave`).
+2. Extend the closest template in `ability/template/` (`BaseAbility`, `ActiveAbility`, `CompositeAbility`, `Hitscan`, `Projectile`, `Cone`, `Dash`, `Shockwave`, `LeapSlam`).
    - Constructor signature must match `(ConfigurationSection config, HeroSkin skin)` and pass both to `super(config, skin)`.
    - Always read config values from `this.config` (not the raw constructor `config` parameter) so per-skin ability overrides apply.
    - Read required values with `Configs.require*` — no silent fallbacks.

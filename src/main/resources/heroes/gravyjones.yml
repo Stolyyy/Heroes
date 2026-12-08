@@ -211,7 +211,7 @@ abilities:
     cooldown: 0.4 # between throws
     max_charges: 3
     recharge: 6.0 # seconds per keg regained
-    throw_speed: 1.4
+    throw_speed: 1.0
     throw_lift: 0.2
     throw_gravity: 0.05
     decay_interval: 1 # seconds per HP lost (3 -> 1)

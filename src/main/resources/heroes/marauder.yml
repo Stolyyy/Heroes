@@ -129,6 +129,7 @@ abilities:
     speed: 1.5
     pierces_players: true
     returns: true
+    reset_hits_on_return: false # each enemy is hit once per throw, not again on the way back
     spin_deg_per_tick: 34.4
     kb_type: HIT_LOCATION
     visuals:

@@ -63,10 +63,14 @@ public class SkinSelectGUI extends GUI {
         return (rows + 1) * 9;
     }
 
-    /** Clears any session preview for {@code heroName}, persists the owned selection, refreshes NPCs, and plays feedback. */
+    /**
+     * Clears any admin test skin and lobby preview for {@code heroName}, persists the owned selection, refreshes NPCs,
+     * and plays feedback.
+     */
     public static void applySelection(Player player, String heroName, HeroSkin skin) {
         CosmeticManager.clearPreview(player.getUniqueId(), heroName);
         PlayerStatsManager.getStats(player).setSkinForHero(heroName, skin.getId());
+        HeroNpcSkins.endPreview(player, heroName);
         HeroNpcSkins.refresh(player, heroName);
         player.sendMessage(GuiText.component("gui.skins.changed",
                 "hero", HeroConfig.formatName(heroName),
@@ -75,8 +79,32 @@ public class SkinSelectGUI extends GUI {
         SoundBuilder.of(Sound.ENTITY_PLAYER_LEVELUP).pitch(1.2f).play(player);
     }
 
-    /** Activates a session-only preview for an unowned skin without touching ownership or saved selection. */
-    public static void applyPreview(Player player, String heroName, HeroSkin skin) {
+    /**
+     * Shows {@code skin} on the hero's lobby NPC to {@code player} only, for a few seconds. Any player, any skin;
+     * it never reaches games. Closes the menu so the NPC can be seen.
+     */
+    public static void applyLobbyPreview(Player player, String heroName, HeroSkin skin) {
+        String hero = HeroConfig.formatName(heroName);
+        if (!HeroNpcSkins.showPreview(player, heroName, skin)) {
+            SoundBuilder.of(Sound.ENTITY_VILLAGER_NO).play(player);
+            player.sendMessage(GuiText.component("gui.skins.lobby-preview-no-npc", "hero", hero));
+            return;
+        }
+        GUIManager.close(player);
+        int ticks = HeroNpcSkins.previewTicks();
+        String seconds = ticks % 20 == 0 ? String.valueOf(ticks / 20) : String.format(Locale.ROOT, "%.1f", ticks / 20.0);
+        player.sendMessage(GuiText.component("gui.skins.lobby-previewed", Map.of(
+                "hero", hero,
+                "skin", skin.getDisplayName(),
+                "seconds", seconds)));
+        SoundBuilder.of(Sound.UI_BUTTON_CLICK).play(player);
+    }
+
+    /**
+     * Admin test tool behind {@link SkinCommand#PREVIEW_PERMISSION}: wears an unowned skin until logout, in games
+     * too, without touching ownership or the saved selection.
+     */
+    public static void applyAdminPreview(Player player, String heroName, HeroSkin skin) {
         CosmeticManager.setPreview(player.getUniqueId(), heroName, skin.getId());
         HeroNpcSkins.refresh(player, heroName);
         player.sendMessage(GuiText.component("gui.skins.previewed",
@@ -135,6 +163,7 @@ public class SkinSelectGUI extends GUI {
             } else {
                 lore.add(GuiText.component("gui.skins.locked-unowned-lore"));
             }
+            lore.add(GuiText.component("gui.skins.lobby-preview-hint-lore"));
             if (!owned && !isPreviewed && canPreview) {
                 lore.add(GuiText.component("gui.skins.preview-hint-lore"));
             }
@@ -193,13 +222,17 @@ public class SkinSelectGUI extends GUI {
         if (skin == null) return;
 
         boolean owned = PlayerStatsManager.getStats(player).ownsSkin(heroName, skin.getId());
-        if (!owned) {
-            if (event.isRightClick() && player.hasPermission(SkinCommand.PREVIEW_PERMISSION)) {
-                applyPreview(player, heroName, skin);
+        if (event.isRightClick()) {
+            if (event.isShiftClick() && !owned && player.hasPermission(SkinCommand.PREVIEW_PERMISSION)) {
+                applyAdminPreview(player, heroName, skin);
                 populate();
                 update();
-                return;
+            } else {
+                applyLobbyPreview(player, heroName, skin);
             }
+            return;
+        }
+        if (!owned) {
             playError();
             if (!lockedSlots.contains(slot)) {
                 populate();

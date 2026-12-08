@@ -50,6 +50,7 @@ projectile:
   gravity: 0.0
   trail_spacing: 2.0
   returns: false           # true for boomerangs / returning shields
+  reset_hits_on_return: true # true = a returning projectile can hit again on its way back; false = one hit per victim per throw
   catch_radius: 1.5        # blocks from owner to catch returning projectile
   return_range_mult: 2.0   # max return distance = flightRange * return_range_mult
   spin_deg_per_tick: 0.0   # local-Y display spin per tick

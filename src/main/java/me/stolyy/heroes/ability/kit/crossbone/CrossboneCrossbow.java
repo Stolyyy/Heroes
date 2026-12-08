@@ -12,6 +12,7 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
@@ -47,7 +48,7 @@ import java.util.function.Consumer;
 
 /**
  * Crossbone's primary weapon ({@code type: barrage}): owns the vanilla {@link Material#CROSSBOW}
- * load/fire seam, authoritative {@link LoadedShot} state, hidden Quick Charge swapping,
+ * load/fire seam, authoritative {@link LoadedShot} state, each armed shot's {@link ArmMode}, hidden Quick Charge swapping,
  * slot-9 dummy arrow gating, tracked vanilla arrows & fireworks (a shot's first projectile is the
  * one vanilla fired, the rest are launched from the shooter), and Barrage's sequential stream.
  */
@@ -79,23 +80,36 @@ public class CrossboneCrossbow extends BaseAbility {
 
     private static final class TrackedFirework {
         final FireworkHandler handler;
+        final double hitRadius;
+        Location prevLoc;
         boolean exploded = false;
 
-        TrackedFirework(FireworkHandler handler) {
+        TrackedFirework(FireworkHandler handler, double hitRadius, Location origin) {
             this.handler = handler;
+            this.hitRadius = hitRadius;
+            this.prevLoc = origin;
         }
     }
+
+    // Vanilla crossbow draw time: 25 ticks, 5 fewer per Quick Charge level.
+    private static final int VANILLA_DRAW_TICKS = 25;
+    private static final int DRAW_TICKS_PER_QUICK_CHARGE = 5;
 
     private final double arrowSpeed;
     private final double hitRadius;
     private final double spreadDeg;
     private final long burstDelayMs;
     private final int defaultQuickCharge;
+    private final boolean additiveKnockback;
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
+    private final SoundEffect drawnSound;
 
     private Quiver quiver;
     private @Nullable LoadedShot loadedShot;
+
+    // True once the full-draw cue has played for the draw in progress.
+    private boolean drawnCuePlayed = false;
 
     // Barrage sequential stream state
     private int barrageRemaining = 0;
@@ -114,8 +128,10 @@ public class CrossboneCrossbow extends BaseAbility {
         this.spreadDeg = Configs.requireDouble(this.config, "spread_deg");
         this.burstDelayMs = Configs.requireLong(this.config, "burst_delay_ms");
         this.defaultQuickCharge = Configs.requireInt(this.config, "quick_charge_level");
+        this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
+        this.drawnSound = new SoundEffect(Configs.requireSection(this.config, "visuals.drawn_sound"));
     }
 
     @Override
@@ -147,11 +163,6 @@ public class CrossboneCrossbow extends BaseAbility {
         return active.getType() == Material.CROSSBOW;
     }
 
-    /** Returns arrows that would be refunded to Quiver if an armed ability replaces a loaded shot. */
-    public int refundableArrowsOnArm() {
-        return loadedShot != null ? loadedShot.committedArrows() : 0;
-    }
-
     /** True when another priority armed ability (e.g. Thundershot) currently blocks secondary arming. */
     public boolean hasPriorityArmed(Hero hero, @Nullable ArmedCrossbowShot except) {
         for (Ability ability : hero.getAbilities()) {
@@ -175,49 +186,32 @@ public class CrossboneCrossbow extends BaseAbility {
     }
 
     /**
-     * Called by an {@link ArmedCrossbowShot} immediately after arming. Unloads any currently loaded
-     * shot (refunding committed arrows back to Quiver) so the next load builds the armed shot, and
-     * refreshes Quick Charge + slot-9 arrow state.
+     * Called by an {@link ArmedCrossbowShot} immediately after arming: applies its {@link ArmMode} to the
+     * crossbow, then refreshes Quick Charge + slot-9 arrow state.
      */
     public void onAbilityArmed(Hero hero, ArmedCrossbowShot newlyArmed) {
-        if (loadedShot != null && loadedShot.source() != newlyArmed) {
-            if (loadedShot.committedArrows() > 0) {
-                quiver.refund(loadedShot.committedArrows());
+        switch (newlyArmed.armMode()) {
+            case LOAD_NEXT -> { }
+            case OVERRIDE -> {
+                if (loadedShot != null) loadedShot = LoadedShot.of(newlyArmed);
             }
-            loadedShot = null;
+            case INSTANT_LOAD -> loadedShot = LoadedShot.of(newlyArmed);
+            case INSTANT_FIRE -> fire(hero, LoadedShot.of(newlyArmed));
         }
         syncCrossbowItem(hero);
     }
 
     public void handleLoad(Hero hero, EntityLoadCrossbowEvent event) {
         event.setConsumeItem(false);
-        if (loadedShot != null) {
-            // Already loaded in Java state; resync item and ignore duplicate load.
+        if (!canStartLoad(hero)) {
+            // Already loaded in Java state (resync the item and ignore the duplicate), or nothing to load with.
             event.setCancelled(true);
             syncCrossbowItem(hero);
             return;
         }
 
         ArmedCrossbowShot armed = activeArmedShot(hero);
-        if (armed != null) {
-            int commit = armed.arrowsToCommit(quiver.getArrows());
-            if (commit < 0 || !quiver.consume(commit)) {
-                event.setCancelled(true);
-                syncCrossbowItem(hero);
-                return;
-            }
-            int shotCount = armed.shotCountForLoad(commit);
-            loadedShot = new LoadedShot(armed.shotKind(), shotCount, commit, armed.usesFireworkVisual(), armed);
-            armed.onLoaded(hero, commit);
-        } else {
-            int commit = quiver.consumeAll();
-            if (commit <= 0) {
-                event.setCancelled(true);
-                syncCrossbowItem(hero);
-                return;
-            }
-            loadedShot = new LoadedShot(ShotKind.BARRAGE, commit, commit, false, null);
-        }
+        loadedShot = armed != null ? LoadedShot.of(armed) : LoadedShot.BARRAGE;
 
         // Let EntityLoadCrossbowEvent finish cleanly so vanilla exits the drawing state, then
         // re-apply authoritative CrossbowMeta (needed for FIREWORK_ROCKET visuals since vanilla
@@ -236,30 +230,52 @@ public class CrossboneCrossbow extends BaseAbility {
      * arena, or the crossbow still held the other item) the event is cancelled so it never spawns.
      */
     public void handleShoot(Hero hero, EntityShootBowEvent event) {
+        dropDisarmedLoad();
         LoadedShot shot = loadedShot;
         loadedShot = null;
         syncCrossbowItem(hero);
 
         unclaimedVanillaShot = event.getProjectile();
         try {
-            if (shot == null) return;
-            Vector aim = hero.getController().getEyeLocation().getDirection().normalize();
-            if (shot.source() != null) {
-                hero.triggerAbilityUse(shot.source());
-                shot.source().fireLoaded(hero, this, shot.shotCount(), aim);
-            } else {
-                hero.triggerAbilityUse(this);
-                // The volley is what he holds when he fires, not what he held when he loaded: arrows the
-                // Quiver has grown back since the load join it, up to one full Quiver.
-                int grownBack = Math.min(quiver.getArrows(), quiver.getMaxArrows() - shot.shotCount());
-                quiver.consume(grownBack);
-                startBarrage(hero, shot.shotCount() + grownBack);
-            }
+            if (shot != null) fire(hero, shot);
         } finally {
             if (unclaimedVanillaShot != null) {
                 unclaimedVanillaShot = null;
                 event.setCancelled(true);
             }
+        }
+    }
+
+    /**
+     * Fires {@code shot} and pays for it now: arrows leave the Quiver when a shot fires, never when it loads, so a
+     * Barrage is as many arrows as the Quiver holds at this moment.
+     */
+    private void fire(Hero hero, LoadedShot shot) {
+        Vector aim = hero.getController().getEyeLocation().getDirection().normalize();
+        ArmedCrossbowShot source = shot.source();
+        if (source == null) {
+            int volley = quiver.consumeAll();
+            if (volley <= 0) return;
+            hero.triggerAbilityUse(this);
+            startBarrage(hero, volley);
+            return;
+        }
+        int commit = source.arrowsToCommit(quiver.getArrows());
+        if (commit < 0) {
+            // Another shot spent the arrows since this one was loaded.
+            source.disarm();
+            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.crossbone.no-arrows"));
+            return;
+        }
+        quiver.consume(commit);
+        hero.triggerAbilityUse(source);
+        source.fireLoaded(hero, this, source.shotCountForLoad(commit), aim);
+    }
+
+    /** A loaded armed shot whose ability has been disarmed since (its window ran out, another was armed) is an ordinary load again. */
+    private void dropDisarmedLoad() {
+        if (loadedShot != null && loadedShot.source() != null && !loadedShot.source().isArmed()) {
+            loadedShot = LoadedShot.BARRAGE;
         }
     }
 
@@ -289,7 +305,7 @@ public class CrossboneCrossbow extends BaseAbility {
                         .damage(damage)
                         .knockback(knockback)
                         .direction(arrow.getVelocity())
-                        .accumulate()
+                        .accumulate(additiveKnockback)
                         .execute();
                 arrow.remove();
             }
@@ -319,16 +335,17 @@ public class CrossboneCrossbow extends BaseAbility {
 
     /**
      * Firework counterpart of {@link #launchTrackedArrow}: {@code setup} configures the rocket before it
-     * enters the world, then its velocity is set to {@code direction * speed}.
+     * enters the world, then its velocity is set to {@code direction * speed}. The rocket detonates on the
+     * first enemy that comes within {@code hitRadius} of its path (0 leaves that to vanilla's own collision).
      */
-    public void launchTrackedFirework(Hero hero, Vector direction, double speed,
+    public void launchTrackedFirework(Hero hero, Vector direction, double speed, double hitRadius,
                                       Consumer<Firework> setup, FireworkHandler handler) {
         Vector velocity = direction.clone().normalize().multiply(speed);
         Firework rocket = launch(hero, Firework.class, fw -> {
             setup.accept(fw);
             fw.setVelocity(velocity);
         });
-        activeFireworks.put(rocket.getUniqueId(), new TrackedFirework(handler));
+        activeFireworks.put(rocket.getUniqueId(), new TrackedFirework(handler, hitRadius, rocket.getLocation()));
     }
 
     /**
@@ -471,8 +488,26 @@ public class CrossboneCrossbow extends BaseAbility {
         return true;
     }
 
+    private int drawTicks(Hero hero) {
+        ArmedCrossbowShot armed = activeArmedShot(hero);
+        int quickCharge = armed != null ? armed.quickChargeLevel(defaultQuickCharge) : defaultQuickCharge;
+        return Math.max(0, VANILLA_DRAW_TICKS - DRAW_TICKS_PER_QUICK_CHARGE * quickCharge);
+    }
+
     @Override
     protected void onTick(Hero hero) {
+        dropDisarmedLoad();
+
+        // 0. Cue the moment the draw is complete; releasing is still up to the player.
+        if (isLoading(hero) && hero.getController().getEntity() instanceof Player drawing) {
+            if (!drawnCuePlayed && drawing.getActiveItemUsedTime() >= drawTicks(hero)) {
+                drawnCuePlayed = true;
+                drawnSound.play(drawing.getLocation(), hero.getController());
+            }
+        } else {
+            drawnCuePlayed = false;
+        }
+
         // 1. Advance sequential Barrage stream.
         if (barrageRemaining > 0 && !hero.isEliminated() && !hero.isRespawning()) {
             barrageTickCounter++;
@@ -523,15 +558,35 @@ public class CrossboneCrossbow extends BaseAbility {
             }
         }
 
-        // 3. Clean out invalid fireworks (e.g. removed out-of-bounds).
-        for (UUID fwId : new ArrayList<>(activeFireworks.keySet())) {
+        // 3. Clean out invalid fireworks (e.g. removed out-of-bounds) and detonate one on the first enemy its
+        //    path touches; the blast itself comes from the explode event that follows.
+        for (Map.Entry<UUID, TrackedFirework> entry : new ArrayList<>(activeFireworks.entrySet())) {
+            UUID fwId = entry.getKey();
+            TrackedFirework tracked = entry.getValue();
             var entity = Bukkit.getEntity(fwId);
             if (!(entity instanceof Firework fw) || !fw.isValid()) {
                 activeFireworks.remove(fwId);
-            } else if (!PracticeManager.isWithinPracticeBounds(hero, fw.getLocation())) {
+                continue;
+            }
+            Location current = fw.getLocation();
+            if (!PracticeManager.isWithinPracticeBounds(hero, current)) {
                 activeFireworks.remove(fwId);
                 fw.remove();
+                continue;
             }
+            if (tracked.exploded || tracked.hitRadius <= 0 || shooter == null) continue;
+            Vector delta = current.toVector().subtract(tracked.prevLoc.toVector());
+            if (delta.lengthSquared() < 0.0001) continue;
+            boolean touched = !Hitbox.box(tracked.prevLoc, delta, tracked.hitRadius, tracked.hitRadius, delta.length())
+                    .exclude(shooter)
+                    .excludeTeammates(shooter)
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation())
+                            && GameManager.canTarget(shooter, victim))
+                    .pierce(false)
+                    .get()
+                    .isEmpty();
+            tracked.prevLoc = current;
+            if (touched) fw.detonate();
         }
 
         // 4. Keep slot 0 & slot 9 in sync as Quiver regenerates or armed state changes.
@@ -545,12 +600,7 @@ public class CrossboneCrossbow extends BaseAbility {
         super.onDeath(hero);
         barrageRemaining = 0;
         barrageTickCounter = 0;
-        if (loadedShot != null) {
-            if (loadedShot.committedArrows() > 0 && quiver != null) {
-                quiver.refund(loadedShot.committedArrows());
-            }
-            loadedShot = null;
-        }
+        loadedShot = null;
         syncCrossbowItem(hero);
     }
 

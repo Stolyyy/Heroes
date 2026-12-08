@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BludStream extends Hitscan {
     private final double energyPerTick;
+    private final boolean additiveKnockback;
     private final boolean pauseRegen;
     private final double slowMultiplier;
     private final double falloffStart;
@@ -41,6 +42,7 @@ public class BludStream extends Hitscan {
     public BludStream(ConfigurationSection config, HeroSkin skin, AbilityType explicitType) {
         super(config, skin, explicitType);
         this.energyPerTick = Configs.requireDouble(this.config, "energy_per_tick");
+        this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
         this.pauseRegen = Configs.requireBoolean(this.config, "pause_regen");
         this.slowMultiplier = Configs.requireDouble(this.config, "slow_multiplier");
         this.falloffStart = Configs.requireDouble(this.config, "falloff_start");
@@ -113,7 +115,7 @@ public class BludStream extends Hitscan {
                 .damage(damage * mult)
                 .knockback(knockback)
                 .direction(currentDirection)
-                .accumulate()
+                .accumulate(additiveKnockback)
                 .execute();
     }
 

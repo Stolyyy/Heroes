@@ -175,12 +175,14 @@ public class PunishgersWeapon extends ProteanAbility {
         private final double kbFalloffStart;
         private final double kbFalloffEnd;
         private final double kbFalloffMinMult;
+        private final boolean additiveKnockback;
 
         MinigunMode(ConfigurationSection config, HeroSkin skin) {
             super(config, skin, AbilityType.PRIMARY);
             this.kbFalloffStart = Configs.requireDouble(this.config, "kb_falloff_start");
             this.kbFalloffEnd = Configs.requireDouble(this.config, "kb_falloff_end");
             this.kbFalloffMinMult = Configs.requireDouble(this.config, "kb_falloff_min_mult");
+            this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
         }
 
         @Override
@@ -189,7 +191,7 @@ public class PunishgersWeapon extends ProteanAbility {
                     .damage(calcDamage(attacker, victim))
                     .knockback(calcKnockback(attacker, victim))
                     .direction(currentDirection)
-                    .accumulate()
+                    .accumulate(additiveKnockback)
                     .knockbackFalloff(kbFalloffStart, kbFalloffEnd, kbFalloffMinMult)
                     .execute();
         }

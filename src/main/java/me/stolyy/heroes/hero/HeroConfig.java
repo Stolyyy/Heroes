@@ -68,6 +68,7 @@ public class HeroConfig {
         File[] files = heroesFolder.listFiles((dir, name) -> name.endsWith(".yml") && !name.equals("default.yml"));
         if (files == null) return;
 
+        List<String> loaded = new ArrayList<>();
         for (File file : files) {
             String heroName = file.getName().replace(".yml", "");
             try {
@@ -79,11 +80,14 @@ public class HeroConfig {
                 if (config.getBoolean("admin-only", false)) {
                     adminOnlyHeroes.add(heroName.toLowerCase());
                 }
-                Heroes.getInstance().getLogger().info("Loaded hero archetype: " + heroName);
+                loaded.add(heroName);
             } catch (Exception e) {
                 Heroes.getInstance().getLogger().log(Level.SEVERE, "Error loading hero file: " + file.getName(), e);
             }
         }
+        Collections.sort(loaded);
+        Heroes.getInstance().getLogger().info(
+                "Loaded " + loaded.size() + " hero archetypes: " + String.join(", ", loaded));
         me.stolyy.heroes.vfx.cosmetic.ModelSkinAliases.rebuild();
     }
 

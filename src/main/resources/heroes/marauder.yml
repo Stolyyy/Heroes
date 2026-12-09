@@ -12,6 +12,15 @@ stats:
 
 combat:
   jab_damage: 5.0
+  # He jabs with the saber: its own swing and hit sounds instead of the default punch.
+  swing_sound:
+    sound: melee.marauder.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.marauder.meleehit
+    volume: 1.0
+    pitch: 1.0
 
 energy:
   starting_energy: 100

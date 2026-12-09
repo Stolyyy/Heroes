@@ -21,6 +21,8 @@ import org.bukkit.util.Vector;
  * stopping short of walls. Nothing happens, and the energy comes back, unless at least
  * {@code min_energy} was drained; {@code visuals.ready_sound} plays to him when that much has been.
  * The cooldown starts at the release, so the ability needs {@code cooldown_starts: RESOLVE}.
+ * While he holds, his gravity is scaled by {@code charge_gravity_multiplier}. With
+ * {@code once_per_airtime} a blink cannot be started again until he has stood on something.
  */
 public class SatoBlink extends BaseAbility {
     private static final double SWEEP_STEP = 0.25;
@@ -29,6 +31,8 @@ public class SatoBlink extends BaseAbility {
     private final double minEnergy;
     private final double blocksPerEnergy;
     private final boolean keepMomentum;
+    private final double chargeGravityMultiplier;
+    private final boolean oncePerAirtime;
 
     private final SoundEffect chargeSound;
     private final SoundEffect readySound;
@@ -41,6 +45,8 @@ public class SatoBlink extends BaseAbility {
     private boolean charging;
     private double drained;
     private boolean readyAnnounced;
+    // Set by a blink and cleared the next time he stands on something (once_per_airtime).
+    private boolean spentInAir;
 
     public SatoBlink(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -51,6 +57,12 @@ public class SatoBlink extends BaseAbility {
         this.minEnergy = Configs.requireDouble(this.config, "min_energy");
         this.blocksPerEnergy = Configs.requireDouble(this.config, "blocks_per_energy");
         this.keepMomentum = Configs.requireBoolean(this.config, "keep_momentum");
+        this.chargeGravityMultiplier = Configs.requireDouble(this.config, "charge_gravity_multiplier");
+        this.oncePerAirtime = Configs.requireBoolean(this.config, "once_per_airtime");
+        if (!(chargeGravityMultiplier >= 0)) {
+            throw new IllegalStateException(
+                    "SatoBlink charge_gravity_multiplier must be >= 0, got " + chargeGravityMultiplier);
+        }
         if (!(drainPerTick > 0)) {
             throw new IllegalStateException("SatoBlink drain_per_tick must be > 0, got " + drainPerTick);
         }
@@ -71,7 +83,7 @@ public class SatoBlink extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !charging;
+        return !charging && !(oncePerAirtime && spentInAir);
     }
 
     /** Charging: not castable again, with no cooldown running yet. */
@@ -86,11 +98,16 @@ public class SatoBlink extends BaseAbility {
         drained = 0;
         readyAnnounced = false;
         hero.getEnergy().blockRegen(this);
+        hero.getAttributes().addGravityMultiplier(hero.getController(), this, chargeGravityMultiplier);
         chargeSound.play(hero.getController().getLocation(), hero.getController());
     }
 
     @Override
     protected void onTick(Hero hero) {
+        if (spentInAir && !hero.isRespawning() && !hero.isEliminated()
+                && WallDetection.isGrounded(hero.getController().getEntity())) {
+            spentInAir = false;
+        }
         if (!charging) return;
         if (hero.isRespawning() || hero.isEliminated()
                 || hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
@@ -121,16 +138,21 @@ public class SatoBlink extends BaseAbility {
             cancel(hero);
             return;
         }
+        endCharge(hero);
+        blink(hero, drained * blocksPerEnergy);
+        spentInAir = true;
+        resolveCooldown(hero);
+    }
+
+    private void endCharge(Hero hero) {
         charging = false;
         hero.getEnergy().unblockRegen(this);
-        blink(hero, drained * blocksPerEnergy);
-        resolveCooldown(hero);
+        hero.getAttributes().removeGravityModifier(hero.getController(), this);
     }
 
     /** Ends a charge with no teleport and no cooldown, and gives back the energy it drained. */
     private void cancel(Hero hero) {
-        charging = false;
-        hero.getEnergy().unblockRegen(this);
+        endCharge(hero);
         hero.getEnergy().changeEnergy((float) drained);
         drained = 0;
         cancelDeferredCooldown();
@@ -165,6 +187,7 @@ public class SatoBlink extends BaseAbility {
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         if (charging) cancel(hero);
+        spentInAir = false;
     }
 
     @Override

@@ -5,6 +5,15 @@ stats:
 
 combat:
   jab_damage: 4.0
+  # He jabs with the nail: sword sounds instead of the default punch.
+  swing_sound:
+    sound: melee.sword.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.sword.meleehit
+    volume: 1.0
+    pitch: 1.0
 
 energy:
   starting_energy: 0

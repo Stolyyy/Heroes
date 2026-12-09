@@ -73,7 +73,7 @@ public final class TemplateConfig {
         return YmlPaths.isScalar(value) ? value.toString() : null;
     }
 
-    public static boolean setValue(String path, String value) {
+    public static boolean setValue(String path, String value, String editor) {
         File file = getFile();
         if (!file.exists()) return false;
 
@@ -108,7 +108,7 @@ public final class TemplateConfig {
                     + now + ") — " + file.getName() + " was restored unchanged");
         }
         HeroConfig.load();
-        PatchNotesLog.record("templates", path, oldValue, now);
+        PatchNotesLog.record("templates", path, oldValue, now, editor);
         return true;
     }
 
@@ -129,7 +129,7 @@ public final class TemplateConfig {
             String pathWithoutLast = String.join(".", Arrays.copyOfRange(pathArgs, 0, pathArgs.length - 1));
             String value = pathArgs[pathArgs.length - 1];
             try {
-                if (setValue(pathWithoutLast, value)) {
+                if (setValue(pathWithoutLast, value, player.getName())) {
                     player.sendMessage(Component.text("Set " + pathWithoutLast + " = " + value, NamedTextColor.GREEN));
                     return true;
                 }

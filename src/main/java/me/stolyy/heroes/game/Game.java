@@ -27,6 +27,7 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.ErrorReporter;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.glow.TeamGlow;
+import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
 import me.stolyy.heroes.vfx.ui.visual.GameVisuals;
@@ -443,6 +444,14 @@ public class Game {
     // === Roster & Match Transfers ===
 
     public void addPlayer(Player player, TeamColor teamColor) {
+        // A menu left open from the lobby (shards, cosmetics...) does not come along into the game.
+        if (GUIManager.hasOpenGui(player)) GUIManager.close(player);
+        admit(player, teamColor);
+    }
+
+    // The join itself. A map change moves players between games through here directly, so the host's
+    // custom game menu is handled by that flow and not shut from under them.
+    private void admit(Player player, TeamColor teamColor) {
         PracticeManager.exitPractice(player, false);
         LobbyMobility.reset(player);
 
@@ -685,7 +694,7 @@ public class Game {
     public void transferPlayerTo(Game next, Player p, TeamColor team, @Nullable String heroOverride) {
         GamePlayer oldState = gamePlayers.get(p.getUniqueId());
         silentRemove(p);
-        next.addPlayer(p, team);
+        next.admit(p, team);
         GamePlayer newState = next.getGamePlayer(p.getUniqueId());
         newState.settings().copy(oldState.settings());
         if (heroOverride != null) newState.setHeroOverride(heroOverride);

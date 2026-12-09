@@ -39,6 +39,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
     private final double blastRadius;
     private final int maxHitsPerVictim;
     private final double hitRadius;
+    private final double centerDamage;
+    private final double centerKnockback;
     private final ArmMode armMode;
     private final List<Color> fireworkColors;
     private final SoundEffect armSound;
@@ -58,6 +60,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
         this.blastRadius = Configs.requireDouble(this.config, "blast_radius");
         this.maxHitsPerVictim = Configs.requireInt(this.config, "max_hits_per_victim");
         this.hitRadius = Configs.requireDouble(this.config, "hit_radius");
+        this.centerDamage = Configs.requireDouble(this.config, "center_damage");
+        this.centerKnockback = Configs.requireDouble(this.config, "center_knockback");
         this.armMode = ArmMode.read(this.config);
         this.fireworkColors = parseColors(this.config);
         this.armSound = SoundEffect.optional(this.config, "visuals.arm_sound");
@@ -169,15 +173,16 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
 
         Map<UUID, Integer> volleyHitCounts = new HashMap<>();
         // Centre rocket first: it is the one vanilla fired from the crossbow; the fan pairs are extra.
-        launchRocket(hero, weapon, forward, volleyHitCounts);
+        launchRocket(hero, weapon, forward, volleyHitCounts, true);
         for (int i = 1; i <= shotCount / 2; i++) {
             double angleRad = Math.toRadians(i * spreadDeg);
-            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, angleRad), volleyHitCounts);
-            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, -angleRad), volleyHitCounts);
+            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, angleRad), volleyHitCounts, false);
+            launchRocket(hero, weapon, forward.clone().rotateAroundAxis(upAxis, -angleRad), volleyHitCounts, false);
         }
     }
 
-    private void launchRocket(Hero hero, CrossboneCrossbow weapon, Vector dir, Map<UUID, Integer> volleyHitCounts) {
+    private void launchRocket(Hero hero, CrossboneCrossbow weapon, Vector dir,
+                              Map<UUID, Integer> volleyHitCounts, boolean center) {
         weapon.launchTrackedFirework(hero, dir, speed, hitRadius, fw -> {
             FireworkMeta meta = fw.getFireworkMeta();
             meta.addEffect(FireworkEffect.builder()
@@ -188,10 +193,11 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
             fw.setFireworkMeta(meta);
             // After the meta: setFireworkMeta re-rolls the fuse at random from the power.
             fw.setTicksToDetonate(fuseTicks);
-        }, (h, fw, loc) -> detonateRocket(h, loc, volleyHitCounts));
+        }, (h, fw, loc) -> detonateRocket(h, loc, volleyHitCounts, center));
     }
 
-    private void detonateRocket(Hero hero, Location center, Map<UUID, Integer> volleyHitCounts) {
+    /** The centre rocket of the fan blasts for {@code center_damage} / {@code center_knockback}; the side ones for {@code damage} / {@code knockback}. */
+    private void detonateRocket(Hero hero, Location center, Map<UUID, Integer> volleyHitCounts, boolean centerRocket) {
         explodeSound.play(center, hero.getController());
         explodeVisual.play(center, hero.getSkin().getId());
 
@@ -215,8 +221,8 @@ public class FireworkShot extends BaseAbility implements ArmedCrossbowShot {
                     }
                     hitSound.play(victim.getEyeLocation(), hero.getController());
                     hit(hero, victim)
-                            .damage(damage)
-                            .knockback(knockback)
+                            .damage(centerRocket ? centerDamage : damage)
+                            .knockback(centerRocket ? centerKnockback : knockback)
                             .direction(away)
                             .execute();
                 })

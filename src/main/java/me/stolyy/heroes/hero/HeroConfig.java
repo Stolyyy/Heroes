@@ -283,7 +283,7 @@ public class HeroConfig {
      * hero yml (inline {@code # FILL} notes and everything inside ability lists). Throws
      * {@link IllegalStateException} with the reason when the path can't be located.
      */
-    public static boolean setValue(String heroName, String path, String value) {
+    public static boolean setValue(String heroName, String path, String value, String editor) {
         File file = getFile(heroName);
         if (!file.exists()) return false;
 
@@ -322,7 +322,7 @@ public class HeroConfig {
             throw new IllegalStateException("Edit verification failed ('" + path + "' reads back as "
                     + now + ") — " + file.getName() + " was restored unchanged");
         }
-        PatchNotesLog.record(heroName.toLowerCase(Locale.ROOT), path, oldValue, now);
+        PatchNotesLog.record(heroName.toLowerCase(Locale.ROOT), path, oldValue, now, editor);
         return true;
     }
 
@@ -352,7 +352,7 @@ public class HeroConfig {
         if (pathArgs.length >= 2) {
             String value = pathArgs[pathArgs.length - 1];
             try {
-                if (setValue(heroName, pathWithoutLast, value)) {
+                if (setValue(heroName, pathWithoutLast, value, player.getName())) {
                     player.sendMessage(Component.text("Set " + pathWithoutLast + " = " + value, NamedTextColor.GREEN));
                     return true;
                 }

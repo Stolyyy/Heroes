@@ -182,6 +182,15 @@ public class GameVisuals {
             // so a dead player whose teammate clinched the win still sees VICTORY.
             var color = game.originalColor(p.getUniqueId());
             if (color == null) color = game.playerColor(p.getUniqueId());
+            if (color == TeamColor.SPECTATOR) {
+                // Someone who only ever watched did not lose anything: they are told who won.
+                p.showTitle(Titles.of(
+                        GameConfigManager.getMessage("end.victory.subtitle", placeholders), Component.empty(), Titles.END));
+                for (Component line : GameConfigManager.getMessageList("end.victory.chat", placeholders)) {
+                    p.sendMessage(line);
+                }
+                continue;
+            }
             Team playerTeam = game.getTeams().get(color);
             if (playerTeam == team) {
                 p.showTitle(Titles.of(
@@ -198,7 +207,8 @@ public class GameVisuals {
                 }
             } else {
                 p.showTitle(Titles.of(
-                        GuiText.component("scoreboard.game.defeat-title"), Component.empty(), Titles.END));
+                        GuiText.component("scoreboard.game.defeat-title"),
+                        GameConfigManager.getMessage("end.defeat.subtitle", placeholders), Titles.END));
                 p.sendMessage(GameConfigManager.getMessage("end.defeat.title", placeholders));
             }
         }
@@ -332,6 +342,9 @@ public class GameVisuals {
 
         // Roster count, not onlinePlayers — bot NPCs get sidebar lines too.
         int ownLinesTop = game.rosterSize() + 3;
+        // The map sits under the timer for everyone, above the viewer's own lines.
+        sidebar.put(LegacyComponentSerializer.legacySection().serialize(GuiText.component(
+                "scoreboard.game.map-line", "map", game.settings().map().name())), ownLinesTop + 1);
         int line = game.rosterSize() + 1;
 
         line = switch (game.gameModePreset()) {

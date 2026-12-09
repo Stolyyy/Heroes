@@ -46,8 +46,10 @@ abilities:
     arm_mode: INSTANT_LOAD # LOAD_NEXT (a loaded shot stays; this is used at the next load), OVERRIDE (a loaded shot becomes this), INSTANT_LOAD (as OVERRIDE, and an empty crossbow is loaded at once), INSTANT_FIRE (fires on activation)
     cooldown: 7.0          # FILL
     cooldown_starts: RESOLVE
-    damage: 7.5            # FILL — per rocket (all rockets in fan can hit same target)
-    knockback: 2.5        # FILL — per rocket blast
+    damage: 7.5            # FILL — per side rocket (all rockets in fan can hit same target)
+    knockback: 2.5        # FILL — per side rocket blast
+    center_damage: 10.0    # FILL — the middle rocket, the one along the crosshair (a 1-arrow shot is only this one)
+    center_knockback: 3.0  # FILL — the middle rocket's blast
     speed: 1.6             # FILL — vanilla crossbow firework velocity
     fuse_ticks: 25         # FILL — exact fuse, no RNG. Until #151 this key never applied and rockets burst after a random 20-31 ticks; 25 keeps that reach
     spread_deg: 7.5        # FILL — angle between adjacent rockets in fan

@@ -20,8 +20,10 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class GameListener implements Listener {
@@ -133,6 +135,11 @@ public class GameListener implements Listener {
         Game game = GameManager.getPlayerGame(player);
         if (isValidGame(game)) {
             game.handleEnvironmentalDamage(player, event);
+        } else if (Interactions.isRealPlayer(player) && !KEPT_OUTSIDE_A_MATCH.contains(event.getCause())) {
+            // Lobby, practice, and a game that has not started or has ended: nothing in the world
+            // hurts a player there (drowning, fire, cactus...). Ability damage never reaches this
+            // line, and the void and /kill still work so nobody is stranded under the map.
+            event.setCancelled(true);
         }
     }
 
@@ -144,6 +151,11 @@ public class GameListener implements Listener {
     public static void clear() {
         suffocationTicks.clear();
     }
+
+    private static final Set<EntityDamageEvent.DamageCause> KEPT_OUTSIDE_A_MATCH = EnumSet.of(
+            EntityDamageEvent.DamageCause.VOID,
+            EntityDamageEvent.DamageCause.KILL,
+            EntityDamageEvent.DamageCause.SUICIDE);
 
     private static boolean isValidGame(Game game) {
         return game != null && game.gameState() == GameState.IN_PROGRESS;

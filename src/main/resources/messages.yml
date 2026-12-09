@@ -135,6 +135,7 @@ scoreboard:
     respawn-done-title: "<yellow>Welcome Back!"
     respawn-done-subtitle: "<green>Go!"
     time-line: "<yellow>Time: {time}"
+    map-line: "<gray>Map: <white>{map}"
     own-hero-line: "<gray>Hero: <white>{hero}"
     own-kills-line: "<gray>Kills: <white>{kills}"
     spectators-header: "<gray>Spectators"

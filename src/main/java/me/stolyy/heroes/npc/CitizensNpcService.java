@@ -69,6 +69,10 @@ public class CitizensNpcService implements NpcService {
         npc.data().setPersistent(NPC_ID_KEY, id);
         // Heroes rebuilds all NPCs from config or match state on demand, so never persist to Citizens saves.yml.
         npc.data().set(NPC.Metadata.SHOULD_SAVE, false);
+        // Bots are dressed on the entity itself. Citizens builds a new entity whenever it respawns an
+        // NPC (its chunk unloading and loading again, a move to another world), and only what this
+        // trait remembers is put back on it: the trait copies what the entity wears as it changes.
+        npc.getOrAddTrait(Equipment.class);
         npc.spawn(location);
         managedNpcs.put(id, npc);
         return new NpcHandle(id, npc);

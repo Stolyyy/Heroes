@@ -158,6 +158,8 @@ abilities:
     min_energy: 25           # FILL - energy that has to be drained before a release teleports; below it nothing happens and the energy comes back
     blocks_per_energy: 0.12  # FILL - blocks travelled per point drained (a full bar is 12 blocks, the minimum 3)
     keep_momentum: false     # FILL - true = he keeps the velocity he had; false = he arrives standing still
+    charge_gravity_multiplier: 0.4 # FILL - his gravity while sneak is held (1.0 = normal fall, 0 = he hangs in the air)
+    once_per_airtime: true   # true = after a blink he has to stand on something before he can start another
     visuals:
       ready_sound:           # played to him when min_energy has been drained (placeholder)
         sound: block.note_block.chime

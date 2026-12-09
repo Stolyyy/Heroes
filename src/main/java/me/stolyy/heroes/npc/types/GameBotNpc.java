@@ -15,6 +15,11 @@ import org.bukkit.entity.Player;
 public class GameBotNpc extends Npc {
 
     private static final String ID_PREFIX = "game_bot_";
+
+    /** Game bots and practice dummies carry these ids; they are never registered as clickable lobby NPCs. */
+    public static boolean isBotId(String npcId) {
+        return npcId.startsWith(ID_PREFIX);
+    }
     private static int nextBotId = 0;
 
     private final String botName;
@@ -30,6 +35,8 @@ public class GameBotNpc extends Npc {
         if (!service.isAvailable()) return;
 
         handle = service.create(id, location);
+        // A bot is a match participant: its chunk unloading under it must never despawn it.
+        service.setKeepChunkLoaded(handle, true);
 
         // Plain names <=16 chars avoid Citizens spawning a separate overhead hologram above the nametag.
         service.setDisplayName(handle, botName);

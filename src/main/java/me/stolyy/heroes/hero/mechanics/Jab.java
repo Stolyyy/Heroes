@@ -21,11 +21,11 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class Jab {
-    /** Returns {@code player}'s active hero when eligible to jab (not respawning or action-locked). */
+    /** Returns {@code player}'s active hero when eligible to jab (not respawning or jab-blocked). */
     public static @Nullable Hero readyHeroFor(Player player) {
         if (GameManager.isRespawning(player)) return null;
         Hero hero = HeroManager.getHero(player);
-        return (hero == null || hero.actionsLocked()) ? null : hero;
+        return (hero == null || hero.status().blocks(StatusEffects.Restriction.JAB)) ? null : hero;
     }
     private double cooldown; // in milliseconds
     private double damage;
@@ -58,11 +58,14 @@ public class Jab {
     private int lastAttemptTick = Integer.MIN_VALUE;
     // Tick a jab last CONNECTED, so the two paths of one click can never both land.
     private int lastLandedTick = Integer.MIN_VALUE;
+    // Per-tick dedup for main-hand swing callbacks (onJabSwing).
+    private int lastSwingTick = Integer.MIN_VALUE;
 
     private SoundEffect swingSound;
     private SoundEffect hitSound;
 
     private Consumer<LivingEntity> onHit;
+    private Runnable onSwing;
 
     public Jab(HeroStats.CombatStats stats) {
         apply(stats, null);
@@ -101,6 +104,17 @@ public class Jab {
         this.onHit = callback;
     }
 
+    public void onSwing(Runnable callback) {
+        this.onSwing = callback;
+    }
+
+    private void notifySwing() {
+        int tick = Bukkit.getCurrentTick();
+        if (tick == lastSwingTick) return;
+        lastSwingTick = tick;
+        if (onSwing != null) onSwing.run();
+    }
+
     /**
      * Client-authoritative jab against a victim the attacker's own client picked. The client
      * raytraced that target against what it was actually drawing, so this path carries none of
@@ -109,13 +123,17 @@ public class Jab {
      * attack that resolved a target takes; bots supply their target directly.
      */
     public boolean performJab(Controller attacker, LivingEntity victim) {
-        if (!claimAttempt(true)) return false;
+        if (!claimAttempt(true)) {
+            notifySwing();
+            return false;
+        }
 
         applyJab(attacker, victim);
 
         Player player = (attacker.getEntity() instanceof Player p) ? p : null;
         if (hitSound != null) hitSound.play(attacker.getLocation(), player);
         startCooldown();
+        notifySwing();
         return true;
     }
 
@@ -126,7 +144,10 @@ public class Jab {
      * plays the swing sound and costs no cooldown.
      */
     public boolean attemptJab(Controller attacker) {
-        if (!claimAttempt(false)) return false;
+        if (!claimAttempt(false)) {
+            notifySwing();
+            return false;
+        }
 
         LivingEntity self = attacker.getEntity();
         Set<LivingEntity> victims = Hitbox.box(
@@ -141,11 +162,13 @@ public class Jab {
         Player player = (self instanceof Player p) ? p : null;
         if (victims.isEmpty()) {
             playSwingSound(attacker, player);
+            notifySwing();
             return false;
         }
         for (LivingEntity victim : victims) applyJab(attacker, victim);
         if (hitSound != null) hitSound.play(attacker.getLocation(), player);
         startCooldown();
+        notifySwing();
         return true;
     }
 
@@ -169,6 +192,19 @@ public class Jab {
         int tick = Bukkit.getCurrentTick();
         lastLandedTick = tick;
         readyAtTick = tick + (int) Math.round(getCooldown() / 50.0);
+    }
+
+    /** True when this jab is off cooldown and has not already landed on the current tick. */
+    public boolean isReady() {
+        int tick = Bukkit.getCurrentTick();
+        return tick >= readyAtTick && tick != lastLandedTick;
+    }
+
+    /** Consumes the jab cooldown for a landed punch on a non-living world target (e.g. a powder keg). */
+    public void consumeCooldown() {
+        lastAttemptTick = Bukkit.getCurrentTick();
+        startCooldown();
+        notifySwing();
     }
 
     // Plays the miss sound at most once per cooldown, so spam-clicking does not machine-gun it.

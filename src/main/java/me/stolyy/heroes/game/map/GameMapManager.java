@@ -11,16 +11,15 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 /** Map template catalog, YML parsing, and mode/pool lookups. */
@@ -52,14 +51,13 @@ public class GameMapManager {
         return Collections.unmodifiableSet(templateMaps);
     }
 
-    /** Picks a random template map registered for {@code mode}; throws if that pool is empty. */
+    /** Picks a template map registered for {@code mode} through {@link MapRotation}; throws if that pool is empty. */
     public static GameMap getRandomMap(GameMode mode) {
         Set<GameMap> pool = mapPools.get(mode);
         if (pool == null || pool.isEmpty()) {
             throw new IllegalStateException("No maps configured for game mode " + mode);
         }
-        List<GameMap> list = new ArrayList<>(pool);
-        return list.get(ThreadLocalRandom.current().nextInt(list.size()));
+        return MapRotation.pick(pool);
     }
 
     public static Set<GameMap> getMapsForMode(GameMode mode) {
@@ -85,14 +83,24 @@ public class GameMapManager {
         };
     }
 
-    /** Picks a random template map matching {@code pool}; throws if the resolved pool is empty. */
+    /** Picks a template map matching {@code pool} through {@link MapRotation}; throws if the resolved pool is empty. */
     public static GameMap getRandomMapForPool(MapPool pool) {
-        Set<GameMap> maps = getMapsForPool(pool);
+        return getRandomMapForPool(pool, null);
+    }
+
+    /**
+     * As {@link #getRandomMapForPool(MapPool)}, but never returns {@code avoid} unless it is the only
+     * map in the pool: a series round must not replay the map it just played.
+     */
+    public static GameMap getRandomMapForPool(MapPool pool, @Nullable GameMap avoid) {
+        Set<GameMap> maps = new LinkedHashSet<>(getMapsForPool(pool));
         if (maps.isEmpty()) {
             throw new IllegalStateException("No maps configured for map pool " + pool);
         }
-        List<GameMap> list = new ArrayList<>(maps);
-        return list.get(ThreadLocalRandom.current().nextInt(list.size()));
+        if (avoid != null && maps.size() > 1) {
+            maps.removeIf(m -> m.name().equals(avoid.name()));
+        }
+        return MapRotation.pick(maps);
     }
 
     /** Looks up a template map by name (case-insensitive). Returns null if not found. */

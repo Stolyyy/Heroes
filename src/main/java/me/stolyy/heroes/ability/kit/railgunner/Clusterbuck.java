@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.railgunner;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.util.Configs;
@@ -11,6 +12,12 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.Vector;
 
+/**
+ * Railgunner's ultimate ({@code type: clusterbuck}): the press announces the ult and starts the
+ * arming period ({@code windup}), during which the railgun cannot fire. When it ends the launcher
+ * is in hand and the next right-click fires the rocket; an unfired rocket lapses with the arm
+ * window ({@code active_duration}).
+ */
 public class Clusterbuck extends Projectile {
     private final SoundEffect activationSound;
 
@@ -31,9 +38,28 @@ public class Clusterbuck extends Projectile {
         this.kickY = Configs.requireDouble(this.config, "kick_y");
     }
 
+    public boolean isArmed() {
+        return armed;
+    }
+
+    @Override
+    protected void playActivationSound(Hero hero) {
+        // The activation sound plays at the press in onCast(); suppress a replay when fire() calls super.perform().
+    }
+
+    @Override
+    protected void onCast(Hero hero) {
+        hero.findAbility(Deadeye.class).ifPresent(deadeye -> deadeye.cancel(hero));
+        activationSound.play(hero.getController().getLocation(), hero.getController());
+        long armingMs = windupMs(hero);
+        if (armingMs > 0) {
+            hero.suppressPrimary((int) Math.ceil(armingMs / (double) Heroes.MS_PER_TICK));
+        }
+    }
+
     @Override
     public void perform(Hero hero) {
-        activationSound.play(hero.getController().getLocation(), hero.getController());
+        hero.findAbility(Deadeye.class).ifPresent(deadeye -> deadeye.cancel(hero));
         armed = true;
         CosmeticManager.setHeldModel(hero, armedItemTexture, armedItemSkin);
         hero.setPrimaryOverride(() -> fire(hero));

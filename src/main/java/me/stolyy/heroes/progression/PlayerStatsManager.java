@@ -1,8 +1,10 @@
 package me.stolyy.heroes.progression;
 
+import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
@@ -49,6 +51,9 @@ public class PlayerStatsManager {
     // ConcurrentHashMap because seed and autosave publish from an async thread; entries are
     // immutable records, so cross-thread publication via the map is safe.
     private static final Map<UUID, BoardEntry> boardIndex = new ConcurrentHashMap<>();
+    private static final long RANK_ONE_CACHE_MS = 5_000L;
+    private static Set<String> rankOneCache = Set.of();
+    private static long rankOneCacheAt;
 
     public static void initialize() {
         statsFolder = new File(Heroes.getInstance().getDataFolder(), "player-stats");
@@ -81,7 +86,10 @@ public class PlayerStatsManager {
                     }
                 }
             }
-            Bukkit.getScheduler().runTask(plugin, BoardDisplay::refreshAll);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                invalidateRankOneCache();
+                BoardDisplay.refreshAll();
+            });
         });
     }
 
@@ -147,7 +155,12 @@ public class PlayerStatsManager {
     public static void saveStats(UUID playerId) {
         PlayerStats stats = cache.get(playerId);
         if (stats == null) return;
+        saveStats(stats);
+    }
 
+    /** Persists a stats instance (cached or offline-loaded) to disk and refreshes the board snapshot. */
+    public static void saveStats(PlayerStats stats) {
+        UUID playerId = stats.playerId();
         File file = new File(statsFolder, playerId + ".yml");
         YamlConfiguration config = new YamlConfiguration();
         serializeStats(stats, config);
@@ -156,7 +169,9 @@ public class PlayerStatsManager {
         // keeps the index current for a player about to be evicted from the cache on quit.
         // On the async autosave thread this reads the same live fields serializeStats just read;
         // no new exposure beyond the pre-existing autosave pattern.
-        boardIndex.put(playerId, BoardEntry.of(stats));
+        if (stats.lastKnownName() != null) {
+            boardIndex.put(playerId, BoardEntry.of(stats));
+        }
 
         try {
             config.save(file);
@@ -176,6 +191,7 @@ public class PlayerStatsManager {
         if (autoSaveTask != null && !autoSaveTask.isCancelled()) {
             autoSaveTask.cancel();
         }
+        invalidateRankOneCache();
         saveAll();  // final synchronous save
     }
 
@@ -192,10 +208,31 @@ public class PlayerStatsManager {
         config.set("equipped-charms", stats.equippedCharms().stream().toList());
         config.set("token-balance", stats.getTokenBalance());
         config.set("season-champion", stats.isSeasonChampion());
+        config.set("void-kills", stats.voidKills());
+        config.set("selected-kill-effect", stats.selectedKillEffect());
+        config.set("all-kill-effects", stats.allKillEffects());
+        config.set("chat-pings", stats.isChatPingsEnabled());
+        config.set("status-display", stats.statusDisplay() == null ? null : stats.statusDisplay().name());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
             config.set("selected-skins." + skinEntry.getKey(), skinEntry.getValue());
         }
+        for (Map.Entry<String, Set<String>> ownedEntry : stats.ownedSkins().entrySet()) {
+            if (!ownedEntry.getValue().isEmpty()) {
+                config.set("owned-skins." + ownedEntry.getKey(), new ArrayList<>(ownedEntry.getValue()));
+            }
+        }
+        for (Map.Entry<ShardKind, Map<HeroSkin.Rarity, Integer>> kindEntry : stats.shards().entrySet()) {
+            String kindKey = kindEntry.getKey().storageKey();
+            for (Map.Entry<HeroSkin.Rarity, Integer> rarityEntry : kindEntry.getValue().entrySet()) {
+                if (rarityEntry.getValue() > 0) {
+                    config.set("shards." + kindKey + "." + rarityEntry.getKey().name().toLowerCase(Locale.ROOT),
+                            rarityEntry.getValue());
+                }
+            }
+        }
+        config.set("shard-pity", stats.getShardPity());
+        if (stats.getBrokenShards() > 0) config.set("broken-shards", stats.getBrokenShards());
 
         for (Map.Entry<GameMode, Integer> entry : stats.elo().entrySet()) {
             config.set("elo." + entry.getKey().name(), entry.getValue());
@@ -244,6 +281,14 @@ public class PlayerStatsManager {
         // seed — that IS the migration path for existing players.
         stats.setTokenBalance(config.getInt("token-balance", ProgressionConfig.getStartingTokens()));
         stats.setSeasonChampion(config.getBoolean("season-champion", false));
+        stats.setVoidKills(config.getInt("void-kills", 0));
+        String killEffect = config.getString("selected-kill-effect");
+        // Freeze was replaced by Shattered Ice as Cryomancer's effect
+        stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
+        stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
+        stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
+        String statusDisplay = config.getString("status-display");
+        stats.setStatusDisplay(statusDisplay == null ? null : StatusDisplay.valueOf(statusDisplay));
         List<String> unlocked = config.getStringList("unlocked-heroes");
         if (unlocked.isEmpty()) {
             stats.setUnlockedHeroes(new HashSet<>(ProgressionConfig.getStartingHeroes()));
@@ -254,6 +299,58 @@ public class PlayerStatsManager {
         if (skinsSection != null) {
             for (String heroName : skinsSection.getKeys(false)) {
                 stats.setSkinForHero(heroName, skinsSection.getString(heroName));
+            }
+        }
+        ConfigurationSection ownedSkinsSection = config.getConfigurationSection("owned-skins");
+        if (ownedSkinsSection != null) {
+            for (String heroName : ownedSkinsSection.getKeys(false)) {
+                for (String skinId : ownedSkinsSection.getStringList(heroName)) {
+                    stats.grantSkin(heroName, skinId);
+                }
+            }
+        }
+        stats.setShardPity(config.getInt("shard-pity", 0));
+        stats.setBrokenShards(config.getInt("broken-shards", 0));
+        ConfigurationSection shardsSection = config.getConfigurationSection("shards");
+        if (shardsSection != null) {
+            for (String kindKey : shardsSection.getKeys(false)) {
+                ShardKind kind;
+                try {
+                    kind = ShardKind.valueOf(kindKey.toUpperCase(Locale.ROOT));
+                } catch (IllegalArgumentException e) {
+                    Heroes.getInstance().getLogger().warning(
+                            "Ignoring unknown shard kind '" + kindKey + "' in stats for " + playerId);
+                    continue;
+                }
+                ConfigurationSection raritySection = shardsSection.getConfigurationSection(kindKey);
+                if (raritySection == null) continue;
+                for (String rarityKey : raritySection.getKeys(false)) {
+                    if (rarityKey.equalsIgnoreCase("normal")) {
+                        // the normal tier was cut (2026-12-05): its shards become Broken Shards at the same value
+                        // (2 normal used to make 1 rare; now SkinShards.BROKEN_PER_RARE broken do). Saving drops the key.
+                        int count = raritySection.getInt(rarityKey, 0);
+                        if (count > 0) {
+                            int worth = switch (kind) { // in random shards: 2 random made 1 hero select, 2 of those 1 skin select
+                                case RANDOM -> 1;
+                                case HERO_SELECT -> 2;
+                                case SKIN_SELECT -> 4;
+                            };
+                            int broken = count * worth * SkinShards.BROKEN_PER_NORMAL;
+                            stats.addBrokenShards(broken);
+                            Heroes.getInstance().getLogger().info("Converted " + count + " normal " + kindKey
+                                    + " shards to " + broken + " Broken Shards for " + playerId);
+                        }
+                        continue;
+                    }
+                    try {
+                        HeroSkin.Rarity rarity = HeroSkin.Rarity.valueOf(rarityKey.toUpperCase(Locale.ROOT));
+                        int count = raritySection.getInt(rarityKey, 0);
+                        if (count > 0) stats.setShardCount(kind, rarity, count);
+                    } catch (IllegalArgumentException e) {
+                        Heroes.getInstance().getLogger().warning(
+                                "Ignoring unknown shard rarity '" + rarityKey + "' in stats for " + playerId);
+                    }
+                }
             }
         }
 
@@ -325,6 +422,14 @@ public class PlayerStatsManager {
             }
         }
 
+        // Migration for older player files: any hero already at or above the master level owns masterskin.
+        int masterLevel = ProgressionConfig.getMasterSkinLevel();
+        for (Map.Entry<String, HeroLevel> entry : stats.heroLevels().entrySet()) {
+            if (entry.getValue().level() >= masterLevel) {
+                stats.grantSkin(entry.getKey(), "masterskin");
+            }
+        }
+
         return stats;
     }
 
@@ -337,6 +442,42 @@ public class PlayerStatsManager {
             total += required;
         }
         return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    /**
+     * True when {@code playerName} holds the #1 Elo spot in any ranked ({@link GameMode#hasElo()}) mode.
+     * Cached briefly on the main thread and computed via a linear max scan (no full sort).
+     */
+    public static boolean isRankOneInAnyRankedMode(String playerName) {
+        if (playerName == null || playerName.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        if (now - rankOneCacheAt >= RANK_ONE_CACHE_MS) {
+            List<BoardEntry> pool = boardPool();
+            Set<String> leaders = new HashSet<>();
+            for (GameMode mode : GameMode.values()) {
+                if (!mode.hasElo()) continue;
+                int bestElo = Integer.MIN_VALUE;
+                for (BoardEntry entry : pool) {
+                    if (!entry.playedModes().contains(mode)) continue;
+                    int elo = entry.elo().getOrDefault(mode, 0);
+                    if (elo > bestElo) bestElo = elo;
+                }
+                if (bestElo == Integer.MIN_VALUE) continue;
+                for (BoardEntry entry : pool) {
+                    if (entry.playedModes().contains(mode) && entry.elo().getOrDefault(mode, 0) == bestElo) {
+                        leaders.add(entry.name().toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
+            rankOneCache = leaders;
+            rankOneCacheAt = now;
+        }
+        return rankOneCache.contains(playerName.toLowerCase(Locale.ROOT));
+    }
+
+    public static void invalidateRankOneCache() {
+        rankOneCacheAt = 0L;
+        rankOneCache = Set.of();
     }
 
     /**

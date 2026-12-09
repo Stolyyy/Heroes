@@ -21,15 +21,16 @@ energy:
 
 abilities:
   primary:
-    type: spooderdash
+    type: dash
     name: SPOODA KICK
+    description: Lunge forward with a sharp kick that spikes enemies downward.
     cooldown: 2.0
-    damage: 7
+    damage: 6.0
     knockback: 2.5
     radius: 1.5
     speed: 3.0
     duration: 3
-    kb_pitch_deg: -25
+    kb_pitch_deg: -15
     visuals:
       activation_sound:
         sound: melee.punch.meleemiss
@@ -44,6 +45,7 @@ abilities:
   secondary:
     type: spooderweb
     name: Shooting Ropes
+    description: Fire a web line that yanks enemies toward you; missing adds a cooldown penalty.
     cooldown: 2.5
     damage: 8
     knockback: 2.25
@@ -77,7 +79,7 @@ abilities:
     name: Cave Spooderman
     description: Unleash the cave — faster movement, venomous jabs, buddies on demand.
     cooldown: 90.0 # FILL/tune
-    active_duration: 12.0 # ult duration — FILL/tune
+    active_duration: 10.0 # ult duration — FILL/tune
     speed_multiplier: 1.25 # movement buff while active — FILL/tune
     dot_damage: 1.0 # per DOT pulse — FILL/tune
     dot_interval_ticks: 20 # FILL/tune
@@ -92,7 +94,7 @@ abilities:
   passives:
   - type: spooderfriends
     name: Friends
-    description: null
+    description: Landing jabs spawns spooder buddies to hunt down your opponents.
     jabs_per_minion: 3
     max_minions: 3
     minion_duration: 7
@@ -156,7 +158,7 @@ abilities:
   - type: spooderclimb
     name: Climb
     activation: SNEAK
-    description: null
+    description: Hold sneak against a wall to spend energy and climb straight up it.
     climb_speed: 0.4
     climb_cost: 4.0
 
@@ -189,6 +191,101 @@ skins:
           # from 1.45. Must be dialed in-game until the legs actually touch the ground.
           anchor_y: 0.75
           model_yaw: 0    # FILL - degrees; set 180 if the model faces backwards in testing
+
+  "2099":
+    name: "Spooderman 2099"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:2099"
+      legs: 17,43,119
+      boots: 17,43,119
+    piece_visuals: # 2099 Spooder Buddies (blue and red, in the suit's colours)
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "2099"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "2099"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  "2099_classic":
+    name: "Spooderman 2099 (Classic)"
+    rarity: rare
+    armor:
+      chest: 4,39,55
+      legs: 4,39,55
+      boots: 4,39,55
+  symbiote:
+    name: "Symbiote"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:skin_gold"
+      legs: 45,40,63
+      boots: 45,40,63
+    piece_visuals: # symbiote Spooder Buddies
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "symbiote"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "symbiote"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  comic_symbiote:
+    name: "Comic Symbiote"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:symbiote"
+      legs: 0,3,42
+      boots: 0,3,42
+    piece_visuals: # comic_symbiote Spooder Buddies
+      spooderbuddy:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "comic_symbiote"
+        body:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: "comic_symbiote"
+          scale: 1.6
+          anchor_y: 0.75
+          model_yaw: 0
+  noir:
+    name: "Spooder-Noir"
+    rarity: rare
+    armor:
+      chest:
+        equipment: "minecraft:skin_netherite"
+      legs:
+        equipment: "minecraft:skin_netherite"
+      boots: 25,25,25
+  zombie:
+    name: "Zombie Spooderman"
+    rarity: rare
+    armor:
+      chest: 63,81,53
+      legs: 130,136,165
+      boots: 63,81,53
+  coornege:
+    name: "Coornege"
+    rarity: legendary
+    armor:
+      chest: 232,39,32
+      legs: 29,29,33
+      boots: 232,39,32
+
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

@@ -8,6 +8,7 @@ import me.stolyy.heroes.game.GamePlayer;
 import me.stolyy.heroes.game.GameState;
 import me.stolyy.heroes.game.Team;
 import me.stolyy.heroes.game.TeamColor;
+import me.stolyy.heroes.game.map.WorldInstances;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.map.MapPool;
@@ -360,14 +361,17 @@ public class MatchSeries {
         if (phase == Phase.TRANSITIONING || seriesOver) return;
         phase = Phase.TRANSITIONING;
         cancelWatchdog();
+        // Reached from a pick click or a quit as well as from timers, and the next round loads a world.
+        WorldInstances.whenIdle(this::openNextRound);
+    }
+
+    private void openNextRound() {
+        if (seriesOver) return;
         roundNumber++;
 
         Game oldGame = currentGame;
         MapPool pool = GameModeConfigManager.getMapPool(preset);
-        GameMap nextMap = GameMapManager.getRandomMapForPool(pool);
-        if (currentMap != null && nextMap.name().equals(currentMap.name())) {
-            nextMap = GameMapManager.getRandomMapForPool(pool);
-        }
+        GameMap nextMap = GameMapManager.getRandomMapForPool(pool, currentMap);
         currentMap = nextMap;
 
         Game newGame = oldGame.createSuccessor(nextMap);

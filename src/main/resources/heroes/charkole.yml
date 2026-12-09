@@ -1,0 +1,305 @@
+name: Charkole
+admin-only: true   # new hero — hidden from non-op players until playtested
+
+stats:
+  type: RANGED
+  weight: 2.0
+
+combat:
+  jab_damage: 2.0
+
+# The bar is Flame Dash's recharge: it costs a full bar, and 0 to 100 takes 130 ticks (the old 6.5s cooldown).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.7693 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  can_increase_energy: true
+
+abilities:
+  primary:
+    type: fireball
+    name: Fireball
+    description: Launch a fireball that explodes on impact and can boost you when detonated nearby.
+    cooldown: 1.4          # FILL — Frostbolt reference is 1.4s
+    damage: 7.0            # direct hit damage
+    knockback: 2.0         # FILL
+    radius: 1.1            # FILL — Frostbolt reference
+    range: 70.0            # FILL
+    speed: 1.7             # FILL — straight flight, Frostbolt feel
+    gravity: 0.0
+    pierces_players: false
+    pierces_walls: false
+    boost_radius: 3.0      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
+    boost_min_velocity: 1.25  # FILL — tight min/max scaling
+    boost_max_velocity: 1.5    # FILL
+    aoe:
+      damage: 6.0          # splash damage (direct hit takes 7.0 total, not 7 + 6)
+      knockback: 1.8       # FILL
+      radius: 2.25         # FILL — slightly smaller than boost_radius
+      pierces_walls: false
+      kb_type: HIT_LOCATION
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      center_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+      center_sound:
+        sound: entity.generic.explode
+        volume: 0.9
+        pitch: 1.3
+    visuals:
+      fire_sound:
+        sound: entity.blaze.shoot
+        pitch: 1.1
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      projectile_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 6
+        spread: 0.2
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SMOKE
+        count: 2
+        spread: 0.1
+
+  secondary:
+    type: flamethrower
+    name: Flamethrower
+    description: Commit to a steady stream of fire that pierces enemies; casting another ability cancels it.
+    cooldown: 7.0          # FILL — starts when stream ends or is cancelled
+    active_duration: 2.25  # 45 ticks
+    damage: 2.0            # per hit
+    knockback: 0.45        # FILL
+    additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
+    hit_interval_ticks: 5
+    ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
+    range: 8.5             # FILL
+    min_radius: 0.4        # FILL — narrow frustum start
+    radius: 1.4            # FILL — narrow frustum end
+    pierces_walls: false
+    slow_multiplier: 0.65  # FILL — movement speed multiplier while channeling
+    visuals:
+      # The stream is drawn from this many blocks below the eyes (1.62 = the soles, 0 = from the eyes)
+      # to the point the hitbox ends at. The hitbox itself stays on the crosshair line.
+      origin_drop: 1.3 # FILL
+      spacing: 0.7
+      repeat_interval_ticks: 1
+      loop_sound_interval: 4
+      activation_sound:
+        sound: item.firecharge.use
+        pitch: 0.9
+      loop_sound:
+        sound: block.fire.ambient
+        volume: 0.9
+        pitch: 1.2
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+        volume: 0.4
+      cone_visual:
+        type: PARTICLE
+        shape: ORIENTED_RING
+        particle: FLAME
+        points: 8
+        extra: 0.02
+      hit_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 4
+        spread: 0.25
+
+  smash:
+    type: blastfurnace
+    name: The Blast Furnace
+    description: Draw and loose a searing arrow that calls a meteor down on the spot it lands.
+    cooldown: 95.0        # FILL
+    windup: 0.6            # FILL — dramatic Fuga wind-up
+    damage: 0.0            # the arrow deals no hit of its own; the meteor does the damage
+    knockback: 0.0
+    radius: 0.7            # FILL
+    range: 250.0           # effectively unlimited; expiring in void fizzles silently
+    speed: 3.0             # fully charged vanilla bow speed (blocks/tick)
+    gravity: 0.05          # vanilla arrow gravity
+    pierces_players: false
+    pierces_walls: false
+    visuals:
+      windup_sound:
+        sound: entity.blaze.ambient
+        scope: GLOBAL
+        volume: 2.0
+        pitch: 0.7
+      windup_visual:
+        type: PARTICLE
+        shape: RING
+        particle: FLAME
+        radius: 1.4
+        points: 16
+      fire_sound:
+        sound: entity.arrow.shoot
+        volume: 1.5
+        pitch: 0.7
+      projectile_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 6
+        spread: 0.15
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: LAVA
+        count: 2
+        spread: 0.1
+    # Off: the arrow only marks where the meteor falls. With damage and knockback at 0 and no status,
+    # sound or visual keys here, nothing happens at the impact. Give it values again to bring a blast back.
+    initial_explosion:
+      damage: 0.0
+      knockback: 0.0
+      radius: 4.5
+      pierces_walls: false
+      kb_type: HIT_LOCATION
+    meteor:
+      delay_ticks: 25      # 1.25s from arrow impact to meteor landing
+      fall_ticks: 15       # FILL — visible fall duration (purely visual; hits only on landing)
+      spawn_height: 35.0   # FILL — roof-scan start height above impact (capped at map inner ceiling)
+      fall_sound:
+        sound: entity.ghast.fireball
+        volume: 2.0
+        pitch: 0.55
+      meteor_visual:
+        type: PARTICLE
+        shape: SPHERE
+        particle: FLAME
+        radius: 1.8
+        points: 24
+      trail_visual:
+        type: PARTICLE
+        particle: CAMPFIRE_COSY_SMOKE
+        count: 4
+        spread: 0.4
+      explosion:
+        damage: 13.0       # FILL — heavy meteor blast
+        knockback: 5.5     # FILL — strong outward KB
+        radius: 6.0        # FILL — larger AoE than initial explosion
+        pierces_walls: false   # roofs shield players underneath unless blast reaches around
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        center_sound:
+          sound: entity.dragon_fireball.explode
+          scope: GLOBAL
+          volume: 2.5
+          pitch: 0.65
+        center_visual:
+          type: PARTICLE
+          particle: EXPLOSION_EMITTER
+          count: 3
+          spread: 1.5
+
+  passives:
+  - type: flamedash
+    name: Flame Dash
+    description: Sneak to surge forward in flames; sneak again to detonate early for distance-scaled damage.
+    activation: SNEAK
+    cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 100       # a full bar
+    speed: 1.15            # FILL
+    duration: 15           # FILL — ~17 blocks max travel
+    hitbox_grace_ticks: 0  # end explosion triggers immediately when dash ends
+    exit_velocity_factor: 0.25 # FILL
+    pitch_divisor: 2.0     # look pitch halved then clamped to ±max_pitch_deg
+    max_pitch_deg: 30.0
+    interrupt_grace_ticks: 4   # FILL — short window before incoming dmg/KB can fizzle the dash
+    wall_stall_speed: 0.15     # FILL — measured velocity threshold to end & detonate against walls
+    visuals:
+      activation_sound:
+        sound: entity.blaze.shoot
+        pitch: 0.85
+      dash_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 14
+        spread: 0.5
+        extra: 0.08
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 6
+        spread: 0.35
+        extra: 0.03
+      fizzle_sound:
+        sound: block.fire.extinguish
+        volume: 1.1
+        pitch: 1.1
+      fizzle_visual:
+        type: PARTICLE
+        particle: CAMPFIRE_COSY_SMOKE
+        count: 14
+        spread: 0.45
+        extra: 0.05
+    explosion:
+      radius: 3.5          # FILL
+      min_damage: 4.0      # FILL — scales linearly with straight-line distance travelled
+      max_damage: 10.0     # FILL
+      min_knockback: 1.8   # FILL
+      max_knockback: 3.8   # FILL
+      pierces_walls: false
+      center_sound:
+        sound: entity.generic.explode
+        volume: 1.2
+        pitch: 1.1
+      center_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      hit_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 8
+        spread: 0.3
+
+skins:
+  default:
+    armor:
+      chest: 50,30,25
+      legs: 35,20,18
+      boots: 210,85,20
+  masterskin:
+    armor:
+      chest: 25,20,25
+      legs: 20,15,20
+      boots: 80,190,255
+
+# Bot config (placeholder — Charkole is in bots.yml disabled_heroes while in playtest)
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+strategy:
+  preferred_distance: 14.0
+  chase_range: 35
+  can_double_jump: true
+  far_distance: 50
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 35.0
+    secondary: 8.0
+    smash: 40.0
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

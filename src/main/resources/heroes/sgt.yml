@@ -20,14 +20,9 @@ abilities:
   primary:
     type: shieldbash
     name: Shield Bash
-    description: Wind up, then lunge shield-first. A parry makes it instant.
+    description: Wind up, then lunge shield-first.
     cooldown: 2.0
-    # FILL — was delay_ticks, tuned as the CHARGED telegraph. Now that the windup is on the
-    # BASE bash (empowered lunges instantly) every uncharged bash is this much slower, so the
-    # value wants retuning rather than reuse.
-    windup: 0.1
-    empowered_windup: 0.0 # 0 = the parry-charged lunge fires on the click
-    empowered_speed_multiplier: 1.25
+    windup: 0.1 # FILL
     speed: 3.0
     duration: 3
     damage: 6.0
@@ -57,14 +52,13 @@ abilities:
     cooldown: 6.0
     damage: 7.0 # FILL
     knockback: 2.5 # FILL
-    range: 20 # FILL
+    range: 13 # FILL
     speed: 2.5 # FILL — raised with the range so the return leg doesn't drag
     radius: 1.5
     gravity: 0.0
-    seek_radius: 4.0 # FILL
-    large_seek_radius: 6.0 # FILL
-    arming_distance: 4.0 # no target seeking until it has flown this far — FILL/tune
-    empowered_range_multiplier: 1.25 # parry-charged throw; captured per flight at cast time
+    seek_radius: 3.0 # FILL
+    large_seek_radius: 5.0 # FILL
+    arming_distance: 5.0 # no target seeking until it has flown this far — FILL/tune
     pierces_players: true
     returns: true
     visuals:
@@ -91,8 +85,9 @@ abilities:
     cooldown: 2.0 # inter-use gate only — charges come from the STOCK regen below
     damage: 5.0 # FILL
     knockback: 6.0 # FILL — knockback is what scores kills, and radius 50 hits the whole map
+    min_kb_pitch_deg: 10 # floor on knockback pitch (0 = never spikes downward, purely horizontal at minimum)
     radius: 50 # no line-of-sight gating: this reaches every enemy, through walls
-    windup: 0.5 # 500ms self-telegraph; a parry-charged cast fires instantly instead
+    windup: 0.75 # 500ms self-telegraph
     ammo:
       mode: STOCK
       max: 2
@@ -115,26 +110,24 @@ abilities:
   passives:
   - type: parry
     name: Parry
-    description: Block everything for an instant; a successful parry empowers your
-      next ability.
+    description: Brace your shield to halve damage and negate knockback; a successful
+      parry refunds energy and grants a burst of speed.
     activation: SNEAK
     cooldown: 0.0
     active_duration: 0.65
-    energy_cost: 40
-    energy_refund: 20
+    energy_cost: 100
+    energy_refund: 65
     parry_window_ms: 250
-    success_invuln_ms: 250
+    success_invuln_ms: 150
     # Victim-side multipliers the window (and the post-success grace) forces onto damage and
-    # knockback TAKEN. 0 = total block. Block detection does NOT depend on these being 0 —
-    # Interactions fires the taken-triggers on every hit — so both are safe to raise. But at 0
-    # the damage write is skipped entirely, which is the only reason a parried hit at 0 HP
-    # cannot kill; above 0 it can.
-    parry_damage_taken_multiplier: 0 # FILL
-    parry_knockback_taken_multiplier: 0 # FILL
-    buff_damage_dealt_multiplier: 1.2
-    buff_knockback_dealt_multiplier: 1.2
-    buff_duration: 2.0
-    charged_message: <gold>⛨ Parry charged — next ability empowered</gold>
+    # knockback TAKEN. Block detection does NOT depend on these being 0 — Interactions fires
+    # the taken-triggers on every hit. At 0.5 a parried hit deals half damage and can kill at
+    # 0 HP, which is intended.
+    parry_damage_taken_multiplier: 0.5
+    parry_knockback_taken_multiplier: 0
+    buff_speed_multiplier: 1.2 # FILL
+    buff_duration: 1.75
+    charged_message: <gold>⛨ Parried — speed boosted</gold>
     visuals:
       activation_sound:
         sound: minecraft:item.armor.equip_netherite
@@ -151,7 +144,7 @@ abilities:
         scope: PLAYER
       success_title:
         title: <gold>⛨
-        subtitle: <yellow>Next ability empowered
+        subtitle: <yellow>Speed boosted
         fade_in_ticks: 0
         stay_ticks: 20
         fade_out_ticks: 10
@@ -167,6 +160,35 @@ skins:
       chest: 60,90,160
       legs: 120,120,130
       boots: 60,90,160
+
+  peasant:
+    name: "Peasant"
+    rarity: rare
+    armor:
+      chest: 168,139,138
+      legs: 58,29,28
+      boots: 58,29,28
+  bucks:
+    name: "Bucks"
+    rarity: rare
+    armor:
+      chest: 67,55,46
+      legs: 50,41,34
+      boots: 34,28,23
+  sergeant_america:
+    name: "Sergeant America"
+    rarity: legendary
+    armor:
+      chest: 0,95,204
+      legs: 219,21,21
+      boots: 219,21,21
+  multitasker:
+    name: "Multitasker"
+    rarity: legendary
+    armor:
+      chest: 255,255,255
+      legs: 25,25,25
+      boots: 245,245,245
 
 # Bot config (B28.4) — placeholder values; tune for feel. Parry is reactive — bots won't
 # parry well without a custom per-hero AI hook (stretch goal, see B28.7 note).

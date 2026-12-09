@@ -3,8 +3,10 @@ package me.stolyy.heroes.ability.template;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.VectorUtil;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -12,6 +14,7 @@ import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,6 +33,8 @@ public abstract class RangedAbility extends BaseAbility {
     public enum KBType { DIRECTION, HIT_LOCATION, ATTACKER, PULL }
     public enum ImpactCause { HIT, WALL, EXPIRE }
 
+    private static final double START_OFFSET_WALL_GAP = 0.05;
+
     public record ShotParams(@Nullable Double damage, @Nullable Double knockback, double speed,
                              SoundEffect fireSound, VisualEffect trailVisual, VisualEffect hitVisual) {}
 
@@ -41,6 +46,9 @@ public abstract class RangedAbility extends BaseAbility {
     protected double minDamage;
     protected double dropoffDistance;
     protected double lastHitDistance;
+
+    /** Blocks along the aim from the caster's eye to where a shot starts; negative is behind the eye. */
+    protected double startOffset;
 
     protected double spreadDeg;
     protected boolean spreadAlternate;
@@ -59,6 +67,7 @@ public abstract class RangedAbility extends BaseAbility {
 
     protected final Map<UUID, Long> persistentHitHistory = new HashMap<>();
     private @Nullable ShotParams activeShot;
+    private @Nullable Map<UUID, Long> activeWorldTargetHistory;
 
     /**
      * For Hitscan: distance step (blocks) between trail particle emissions along the shot line.
@@ -71,9 +80,10 @@ public abstract class RangedAbility extends BaseAbility {
     /** When true, projectile trail emissions live as long as the projectile lives, then despawn together. */
     protected boolean trailPersists;
 
-    protected SoundEffect fireSound, hitSound, wallSound;
+    protected SoundEffect activationSound, fireSound, hitSound, wallSound;
     protected VisualEffect trailVisual, hitVisual, wallVisual;
     protected @Nullable Aoe aoe;
+    protected final @Nullable StatusEffects.Spec hitStatus;
 
     /**
      * Set by subclasses before invoking {@link #onHit(Hero, LivingEntity, Location)}
@@ -90,6 +100,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.range = Configs.orTemplate(this.config, "range", "ranged.range");
         this.piercesPlayers = Configs.orTemplateBoolean(this.config, "pierces_players", "ranged.pierces_players");
         this.piercesWalls = Configs.orTemplateBoolean(this.config, "pierces_walls", "ranged.pierces_walls");
+        this.startOffset = Configs.orTemplate(this.config, "start_offset", "ranged.start_offset");
         this.kbType = KBType.valueOf(Configs.orTemplateString(this.config, "kb_type", "ranged.kb_type").toUpperCase());
 
         this.minDamage = Configs.orTemplate(this.config, "min_damage", "ranged.min_damage");
@@ -109,6 +120,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.trailSpacingDistance = Configs.orTemplate(this.config, "visuals.trail_spacing_distance", "ranged.trail_spacing_distance");
         this.trailPersists = Configs.orTemplateBoolean(this.config, "visuals.trail_persists", "ranged.trail_persists");
 
+        this.activationSound = SoundEffect.optional(this.config, "visuals.activation_sound");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
         this.wallSound = SoundEffect.optional(this.config, "visuals.wall_sound");
@@ -118,10 +130,17 @@ public abstract class RangedAbility extends BaseAbility {
         this.wallVisual = VisualEffect.optional(this.config, "visuals.wall_visual");
 
         this.aoe = this.config.contains("aoe") ? new Aoe(Configs.requireSection(this.config, "aoe"), this) : null;
+        this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
+    }
+
+    /** Plays {@code visuals.activation_sound} on cast. Override to suppress when played elsewhere (e.g. windup or arming). */
+    protected void playActivationSound(Hero hero) {
+        activationSound.play(hero.getController());
     }
 
     @Override
     public void perform(Hero hero) {
+        playActivationSound(hero);
         persistentHitHistory.clear();
         activeBurstTotal = burstCountFor(hero);
         if (!burstUntilInactive && activeBurstTotal <= 0) return;
@@ -153,6 +172,9 @@ public abstract class RangedAbility extends BaseAbility {
         super.onOwnerLost(hero);
         burstActive = false;
         persistentHitHistory.clear();
+        if (hitStatus != null || (aoe != null && aoe.hasStatus())) {
+            StatusEffects.removeAllFrom(this);
+        }
     }
 
     @Override
@@ -184,12 +206,19 @@ public abstract class RangedAbility extends BaseAbility {
     }
 
     protected void withActiveShot(@Nullable ShotParams shot, Runnable action) {
+        withActiveShot(shot, activeWorldTargetHistory, action);
+    }
+
+    protected void withActiveShot(@Nullable ShotParams shot, @Nullable Map<UUID, Long> worldTargetHistory, Runnable action) {
         ShotParams previous = this.activeShot;
+        Map<UUID, Long> previousHistory = this.activeWorldTargetHistory;
         this.activeShot = shot;
+        this.activeWorldTargetHistory = worldTargetHistory;
         try {
             action.run();
         } finally {
             this.activeShot = previous;
+            this.activeWorldTargetHistory = previousHistory;
         }
     }
 
@@ -213,8 +242,21 @@ public abstract class RangedAbility extends BaseAbility {
     @Override
     public boolean piercesWalls() { return piercesWalls; }
 
+    /**
+     * Where a shot starts: the caster's eye, moved {@code start_offset} blocks along the aim. The move
+     * stops just short of a block in the way, so a shot pulled back behind a caster who has a wall at
+     * their back never starts inside it.
+     */
     protected Location getStartLocation(Hero hero) {
-        return hero.getController().getEyeLocation();
+        Location eye = hero.getController().getEyeLocation();
+        if (startOffset == 0) return eye;
+        Vector step = eye.getDirection().multiply(Math.signum(startOffset));
+        double distance = Math.abs(startOffset);
+        RayTraceResult wall = WallDetection.rayTraceBlock(eye, step, distance);
+        if (wall != null && wall.getHitBlock() != null) {
+            distance = Math.max(0, wall.getHitPosition().distance(eye.toVector()) - START_OFFSET_WALL_GAP);
+        }
+        return eye.add(step.multiply(distance));
     }
 
     protected Vector getDirection(Location location) {
@@ -241,7 +283,7 @@ public abstract class RangedAbility extends BaseAbility {
         if (aoe != null) {
             double fallbackDmg = (activeShot != null && activeShot.damage() != null) ? activeShot.damage() : damage;
             double fallbackKb = (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
-            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb);
+            aoe.detonate(location, trajectory, attacker, excludeVictim, fallbackDmg, fallbackKb, null, activeWorldTargetHistory);
         }
     }
 
@@ -257,23 +299,31 @@ public abstract class RangedAbility extends BaseAbility {
         return (activeShot != null && activeShot.knockback() != null) ? activeShot.knockback() : knockback;
     }
 
+    /** Applies the optional {@code status:} block on an accepted direct hit. Override to supply a callback or opt out. */
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        if (hitStatus != null) {
+            StatusEffects.applyTo(victim, hitStatus, this, attacker, null);
+        }
+    }
+
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
         Interactions.InteractionBuilder interaction = hit(attacker, victim);
         double dmg = calcDamage(attacker, victim);
         double kb = calcKnockback(attacker, victim);
         Vector dir = currentDirection != null ? currentDirection : hitLoc.getDirection();
-        switch (kbType) {
+        boolean accepted = switch (kbType) {
             case DIRECTION -> interaction.damage(dmg).knockback(kb).direction(dir).execute();
             case HIT_LOCATION -> interaction.damage(dmg).knockback(kb).fromLocation(hitLoc).execute();
             case ATTACKER -> interaction.damage(dmg).knockback(kb).execute();
             case PULL -> interaction.damage(dmg).knockback(kb)
                     .direction(dir.clone().multiply(-1)).processDirection(false).execute();
-        }
+        };
+        if (accepted) applyHitStatus(attacker, victim);
     }
 
     /**
      * The sound for a direct hit. Subclasses override to SUBSTITUTE a different sound per hit
-     * (e.g. Railgunner's headshot) rather than layering a second one on top.
+     * (e.g. an empowered or critical hit) rather than layering a second one on top.
      */
     protected SoundEffect hitSoundFor(Hero attacker, LivingEntity victim, Location hitLoc) {
         return hitSound;

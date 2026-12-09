@@ -2,9 +2,12 @@ package me.stolyy.heroes.npc;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.npc.types.AnnouncerNpc;
+import me.stolyy.heroes.npc.types.GameBotNpc;
 import me.stolyy.heroes.npc.types.HeroDisplayNpc;
 import me.stolyy.heroes.npc.types.QueueNpc;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -85,6 +88,33 @@ public class NpcManager {
         return entities;
     }
 
+    /**
+     * Brings the hero display NPCs' name lines in step with what {@code viewer} may see, and returns where
+     * each NPC they can see stands, keyed by lowercase hero config ID.
+     */
+    public static Map<String, Location> refreshHeroNpcsFor(Player viewer) {
+        Map<String, Location> locations = new HashMap<>();
+        for (Npc npc : npcs.values()) {
+            if (!(npc instanceof HeroDisplayNpc heroNpc) || heroNpc.getHandle() == null) continue;
+            heroNpc.refreshNameLine(viewer);
+            if (!heroNpc.isHiddenFrom(viewer)) locations.put(heroNpc.getHeroName(), heroNpc.getLocation());
+        }
+        return locations;
+    }
+
+    /** Returns the lowercase hero config ID if {@code entity} belongs to a lobby hero display NPC, else null. */
+    public static String heroNameForEntity(Entity entity) {
+        if (entity == null || !NpcServiceProvider.isAvailable()) return null;
+        for (Npc npc : npcs.values()) {
+            if (!(npc instanceof HeroDisplayNpc heroNpc) || heroNpc.getHandle() == null) continue;
+            LivingEntity npcEntity = NpcServiceProvider.get().getBukkitEntity(heroNpc.getHandle());
+            if (npcEntity != null && npcEntity.getUniqueId().equals(entity.getUniqueId())) {
+                return heroNpc.getHeroName();
+            }
+        }
+        return null;
+    }
+
     private static void spawnAnnouncerNpc() {
         NpcConfig.AnnouncerData data = NpcConfig.getAnnouncerData();
         if (data == null) {
@@ -111,6 +141,7 @@ public class NpcManager {
     }
 
     public static void handleInteraction(String npcId, Player player) {
+        if (GameBotNpc.isBotId(npcId)) return;
         Npc npc = npcs.get(npcId);
         if (npc == null) {
             Heroes.getInstance().getLogger().warning("Interaction with unknown NPC id: " + npcId);
@@ -121,6 +152,7 @@ public class NpcManager {
 
     /** Right-click interaction handler; see {@link Npc#handleSecondaryInteraction}. */
     public static void handleSecondaryInteraction(String npcId, Player player) {
+        if (GameBotNpc.isBotId(npcId)) return;
         Npc npc = npcs.get(npcId);
         if (npc == null) {
             Heroes.getInstance().getLogger().warning("Secondary interaction with unknown NPC id: " + npcId);

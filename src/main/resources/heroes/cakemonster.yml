@@ -20,15 +20,15 @@ energy:
 
 mobility:
   type: defecake
-  defe_x_strength: 0.85
-  defe_y_strength: 0.95
+  defe_x_strength: 0.95
+  defe_y_strength: 0.90
   energy_cost: 50
   damage: 5.0
   knockback: 1.0
   radius: 1.0
   range: 20.0
-  speed: 1.5
-  gravity: 0.06
+  speed: 1.0
+  gravity: 0.08
   aoe:
     damage: 5.0
     knockback: 1.0
@@ -70,8 +70,9 @@ mobility:
 
 abilities:
   primary:
-    type: rollingpin
+    type: dash
     name: Rolling Pin
+    description: Lunge forward swinging your rolling pin at enemies in front of you.
     cooldown: 2.0
     damage: 6.0
     knockback: 1.5
@@ -90,16 +91,18 @@ abilities:
           texture: dash
   
   secondary:
-    type: regurgicake
+    type: projectile
     name: Regurgicake
+    description: Spew a rapid spread of flying cakes in front of you.
     cooldown: 5.5
+    start_offset: -0.5     # FILL — the cakes start this far behind his eye
     damage: 2.0
     knockback: 0.6
     radius: 0.85
     range: 17.0
     speed: 1.6
     gravity: 0.08
-    burst_count: 6
+    burst_count: 5
     burst_delay_ms: 50
     spread_deg: 15.0
     visuals:
@@ -125,20 +128,21 @@ abilities:
         particle: FALLING_HONEY
   
   smash:
-    type: cakestorm
+    type: projectile
     name: Cake Storm
+    description: Unleash a relentless torrent of flying cakes wherever you aim.
     cooldown: 100.0
     active_duration: 9.0
     damage: 2.0
     knockback: 0.6
     radius: 1.0
     range: 40
-    speed: 1.6
+    speed: 1.8
     gravity: 0.08
     burst_start_delay_ms: 100
     burst_delay_ms: 100
     burst_until_inactive: true
-    spread_deg: 10.0
+    spread_deg: 8.0
     visuals:
       activation_sound:
         sound: cakemonster.crystal
@@ -173,6 +177,62 @@ skins:
       chest: 255,255,255
       legs: 172,84,0
       boots: 255,255,255
+
+  donut:
+    name: "Donut Monster"
+    rarity: rare
+    hide_body: true # the wearer is invisible under the armor - see through the donut hole
+    armor:
+      chest: 230,170,90
+      legs: 180,120,60
+      boots: 120,80,40
+  rock:
+    name: "Monster of Rock"
+    rarity: legendary
+    armor:
+      chest: 60,60,64
+      legs: 45,45,48
+      boots: 30,30,32
+    ability_visuals: # bottles: they shatter on walls
+      secondary:
+        visuals:
+          wall_sound:
+            sound: block.glass.break
+            pitch: 1.0
+          wall_visual:
+            type: PARTICLE
+            particle: BLOCK
+            material: GREEN_STAINED_GLASS
+            count: 12
+      smash:
+        visuals:
+          projectile_visual:
+            model:
+              texture: vinyl
+          wall_sound:
+            sound: block.glass.break
+            pitch: 1.6
+          wall_visual:
+            type: PARTICLE
+            particle: BLOCK
+            material: BLACK_STAINED_GLASS
+            count: 12
+
+  redvelvet:
+    name: "Red Velvet"
+    rarity: rare
+    armor:
+      chest: 210,48,56
+      legs: 130,30,48
+      boots: 95,25,44
+  cookie:
+    name: "Legally Distinct Blue Cookie Eating Monster"
+    rarity: rare
+    armor:
+      chest: 38,92,214
+      legs: 30,72,184
+      boots: 38,92,214
+
 # Unlock economy (B25)
 unlock:
   default-unlocked: false

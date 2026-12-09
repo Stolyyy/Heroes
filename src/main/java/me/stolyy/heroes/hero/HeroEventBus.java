@@ -24,6 +24,7 @@ public class HeroEventBus {
     // is rare enough that the copy cost is irrelevant.
     private final List<Consumer<Ability>> onAbilityUseListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<LivingEntity>> onJabHitListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> onJabSwingListeners = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<Ability, LivingEntity>> onAbilityHitListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<Hero>> onTickListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<Void>> onLandListeners = new CopyOnWriteArrayList<>();
@@ -37,6 +38,7 @@ public class HeroEventBus {
 
     public void onAbilityUse(Consumer<Ability> callback) { onAbilityUseListeners.add(callback); }
     public void onJabHit(Consumer<LivingEntity> callback) { onJabHitListeners.add(callback); }
+    public void onJabSwing(Runnable callback) { onJabSwingListeners.add(callback); }
     public void onAbilityHit(BiConsumer<Ability, LivingEntity> callback) { onAbilityHitListeners.add(callback); }
     public void onTick(Consumer<Hero> callback) { onTickListeners.add(callback); }
     public void onLand(Consumer<Void> callback) { onLandListeners.add(callback); }
@@ -55,6 +57,10 @@ public class HeroEventBus {
 
     public void triggerJabHit(LivingEntity victim) {
         onJabHitListeners.forEach(c -> c.accept(victim));
+    }
+
+    public void triggerJabSwing() {
+        onJabSwingListeners.forEach(Runnable::run);
     }
 
     public void triggerAbilityHit(Ability ability, LivingEntity victim) {
@@ -104,6 +110,7 @@ public class HeroEventBus {
     public void clear() {
         onAbilityUseListeners.clear();
         onJabHitListeners.clear();
+        onJabSwingListeners.clear();
         onAbilityHitListeners.clear();
         onTickListeners.clear();
         onLandListeners.clear();

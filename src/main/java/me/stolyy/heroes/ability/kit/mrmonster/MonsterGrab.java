@@ -1,31 +1,56 @@
 package me.stolyy.heroes.ability.kit.mrmonster;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
-import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Mr. Monster's ultimate ({@code type: monstergrab}, "Snatch"): arms indefinitely until his next
+ * landed jab or death ({@code cooldown_starts: RESOLVE}, so dying while armed burns the cooldown).
+ * Marks the hotbar item with glint + armed text while armed, grants carried victims third-party
+ * targeting immunity (via {@code GameManager.canTarget}), and releases before applying throw damage
+ * and health-scaled knockback. He can only throw while standing on, or anywhere above, a real block:
+ * off the edge of the map the victim stays on his shoulder until the carry window lapses.
+ *
+ * <p>A thrown victim who reaches a wall or ceiling while still moving fast slams into it
+ * ({@code wall_slam}): one extra hit with no knockback, and a burst where they struck.
+ */
 public class MonsterGrab extends BaseAbility {
     private static final Set<UUID> GRABBED = ConcurrentHashMap.newKeySet();
+    /** Slack on the look-ahead for a wall, past the victim's own half width and this tick's travel. */
+    private static final double SLAM_REACH_PAD = 0.3;
 
-    private final int armWindowTicks;
     private final int throwWindowTicks;
     private final int throwPrimaryLockoutTicks;
     private final double throwDamage;
@@ -34,11 +59,23 @@ public class MonsterGrab extends BaseAbility {
     private final SoundEffect activationSound;
     private final SoundEffect grabSound;
     private final SoundEffect throwSound;
+    private final StatusEffects.Spec victimStatus;
+    private final StatusEffects.Spec selfStatus;
+    private final int slamWindowTicks;
+    private final double slamMinSpeed;
+    private final double slamDamage;
+    private final SoundEffect slamSound;
+    private final VisualEffect slamVisual;
 
-    private int armTicksLeft = -1;
+    private boolean armed;
     private boolean grabbing;
     private LivingEntity victim;
     private int throwTicksLeft;
+
+    /** The victim of the last throw while they can still slam into a wall, with where they were last tick. */
+    private LivingEntity thrown;
+    private Location thrownLastPos;
+    private int slamTicksLeft;
 
     public static void initialize() {
         Bukkit.getPluginManager().registerEvents(new DismountListener(), Heroes.getInstance());
@@ -64,7 +101,6 @@ public class MonsterGrab extends BaseAbility {
 
     public MonsterGrab(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.armWindowTicks = Configs.requireInt(this.config, "arm_window_ticks");
         this.throwWindowTicks = Configs.requireInt(this.config, "throw_window_ticks");
         this.throwPrimaryLockoutTicks = Configs.requireInt(this.config, "throw_primary_lockout_ticks");
         this.throwDamage = Configs.requireDouble(this.config, "throw_damage");
@@ -73,26 +109,44 @@ public class MonsterGrab extends BaseAbility {
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.grabSound = new SoundEffect(Configs.requireSection(this.config, "visuals.grab_sound"));
         this.throwSound = new SoundEffect(Configs.requireSection(this.config, "visuals.throw_sound"));
+        this.victimStatus = StatusEffects.Spec.fromConfigIndefinite(this.config, "victim_status");
+        this.selfStatus = StatusEffects.Spec.fromConfigIndefinite(this.config, "self_status");
+        this.slamWindowTicks = Configs.requireInt(this.config, "wall_slam.window_ticks");
+        this.slamMinSpeed = Configs.requireDouble(this.config, "wall_slam.min_speed");
+        this.slamDamage = Configs.requireDouble(this.config, "wall_slam.damage");
+        this.slamSound = new SoundEffect(Configs.requireSection(this.config, "visuals.slam_sound"));
+        this.slamVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.slam_visual"));
     }
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !grabbing && armTicksLeft < 0 && super.canUse(hero);
+        // Claude #2: pressing 3 while armed or grabbing does nothing.
+        return !grabbing && !armed && super.canUse(hero);
     }
 
     @Override
     public void perform(Hero hero) {
-        armTicksLeft = armWindowTicks;
+        armed = true;
+        setArmedHotbarMarker(hero, true);
         activationSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(
-                Component.text("Snatch armed — next jab grabs", NamedTextColor.GOLD));
+        hero.getController().sendActionBar(GameConfigManager.getMessage("ability.monster-grab.armed"));
+    }
+
+    @Override
+    public void onCosmeticsApplied(Controller controller) {
+        Hero hero = HeroManager.getHero(controller.getUniqueId());
+        if (hero != null && armed) {
+            setArmedHotbarMarker(hero, true);
+        }
     }
 
     @Override
     public void onJabHit(Hero hero, LivingEntity jabVictim) {
-        if (armTicksLeft < 0 || grabbing) return;
-        armTicksLeft = -1;
+        if (!armed || grabbing) return;
+        armed = false;
+        setArmedHotbarMarker(hero, false);
         startGrab(hero, jabVictim);
+        resolveCooldown(hero);
     }
 
     private void startGrab(Hero hero, LivingEntity grabbed) {
@@ -103,9 +157,8 @@ public class MonsterGrab extends BaseAbility {
         GRABBED.add(grabbed.getUniqueId());
         hero.getController().addPassenger(grabbed);
 
-        hero.setActionsLocked(true);
-        Hero victimHero = HeroManager.getHero(grabbed.getUniqueId());
-        if (victimHero != null) victimHero.setActionsLocked(true);
+        StatusEffects.applyTo(hero.getController().getEntity(), selfStatus, this, hero, null);
+        StatusEffects.applyTo(grabbed, victimStatus, this, hero, null);
 
         hero.setPrimaryOverride(() -> executeThrow(hero));
         grabSound.play(hero.getController().getLocation(), hero.getController());
@@ -113,11 +166,7 @@ public class MonsterGrab extends BaseAbility {
 
     @Override
     protected void onTick(Hero hero) {
-        if (armTicksLeft > 0) {
-            armTicksLeft--;
-            if (armTicksLeft == 0) armTicksLeft = -1;
-        }
-
+        tickWallSlam(hero);
         if (!grabbing) return;
 
         if (hero.getController() == null || hero.getController().getEntity() == null
@@ -128,28 +177,82 @@ public class MonsterGrab extends BaseAbility {
         }
 
         throwTicksLeft--;
-        hero.getController().sendActionBar(Component.text(
-                String.format("Throw! %.1fs", Math.max(0, throwTicksLeft) / 20.0),
-                NamedTextColor.GOLD));
+        String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, throwTicksLeft) / 20.0);
+        hero.getController().sendActionBar(GameConfigManager.getMessage(
+                canThrow(hero) ? "ability.monster-grab.throw-timer" : "ability.monster-grab.throw-timer-no-ground",
+                Map.of("seconds", seconds)));
         if (throwTicksLeft <= 0) {
             release(hero);
         }
     }
 
+    /** A throw needs ground under him: on it, or any real block straight below however far down. */
+    private boolean canThrow(Hero hero) {
+        Controller controller = hero.getController();
+        return controller.isOnGround() || WallDetection.hasFloorBelow(controller.getLocation());
+    }
+
     private void executeThrow(Hero hero) {
-        if (!grabbing) return;
-        LivingEntity thrown = victim;
+        if (!grabbing || !canThrow(hero)) return;
+        LivingEntity target = victim;
         Vector direction = hero.getController().getEyeLocation().getDirection();
+        // Claude #3: release BEFORE applying the throw hit so GameManager.canTarget accepts it.
         release(hero);
 
         hero.suppressPrimary(throwPrimaryLockoutTicks);
         throwSound.play(hero.getController().getLocation(), hero.getController());
-        hit(hero, thrown)
+        hit(hero, target)
                 .damage(throwDamage)
                 .knockback(throwKnockback)
                 .verticalKnockback(throwLift)
                 .direction(direction)
                 .execute();
+
+        if (!target.isDead() && target.isValid()) {
+            thrown = target;
+            thrownLastPos = target.getLocation();
+            slamTicksLeft = slamWindowTicks;
+        }
+    }
+
+    /**
+     * Watches the thrown victim for the slam window. Their travel over the last tick says where they
+     * are heading; a real block within the next tick's reach along it, met side-on or from below, is a
+     * slam. Landing on a floor is not one, and neither is the invisible barrier around a map.
+     */
+    private void tickWallSlam(Hero hero) {
+        if (thrown == null) return;
+        Location now = thrown.getLocation();
+        if (slamTicksLeft-- <= 0 || thrown.isDead() || !thrown.isValid()
+                || !now.getWorld().equals(thrownLastPos.getWorld())) {
+            clearThrown();
+            return;
+        }
+        Vector travel = now.toVector().subtract(thrownLastPos.toVector());
+        thrownLastPos = now;
+        double speed = travel.length();
+        if (speed < slamMinSpeed) return;
+
+        BoundingBox box = thrown.getBoundingBox();
+        RayTraceResult wall = WallDetection.rayTraceBlock(box.getCenter().toLocation(now.getWorld()),
+                travel.multiply(1.0 / speed), speed + box.getWidthX() / 2 + SLAM_REACH_PAD);
+        if (wall == null || wall.getHitBlock() == null || wall.getHitBlockFace() == BlockFace.UP
+                || wall.getHitBlock().getType() == Material.BARRIER) {
+            return;
+        }
+
+        LivingEntity slammed = thrown;
+        Location impact = wall.getHitPosition().toLocation(now.getWorld());
+        clearThrown();
+        slamSound.play(impact, hero.getController());
+        slamVisual.play(impact);
+        if (slamDamage > 0) hit(hero, slammed).damage(slamDamage).execute();
+    }
+
+    private void clearThrown() {
+        thrown = null;
+        thrownLastPos = null;
+        slamTicksLeft = 0;
     }
 
     private void release(Hero hero) {
@@ -160,24 +263,43 @@ public class MonsterGrab extends BaseAbility {
         if (held != null) {
             GRABBED.remove(held.getUniqueId());
             if (hero.getController() != null) hero.getController().removePassenger(held);
-            Hero victimHero = HeroManager.getHero(held.getUniqueId());
-            if (victimHero != null) victimHero.setActionsLocked(false);
         }
-        hero.setActionsLocked(false);
+        StatusEffects.removeAllFrom(this);
         hero.clearPrimaryOverride();
+    }
+
+    private void setArmedHotbarMarker(Hero hero, boolean showArmed) {
+        Controller controller = hero.getController();
+        if (controller == null || !controller.isPlayer()) return;
+        ItemStack item = controller.getInventoryItem(CosmeticManager.SLOT_SMASH);
+        if (item == null || item.getType().isAir()) return;
+        var meta = item.getItemMeta();
+        if (meta == null) return;
+        meta.setEnchantmentGlintOverride(showArmed ? true : null);
+        meta.displayName(showArmed
+                ? GameConfigManager.getMessage("ability.monster-grab.armed-item-name", Map.of("name", getName()))
+                : Component.text(getName()));
+        item.setItemMeta(meta);
     }
 
     @Override
     public void onDeath(Hero hero) {
-        super.onDeath(hero);
-        armTicksLeft = -1;
+        // Will's Comment 4 decision: dying while Snatch is armed burns the full cooldown (handled
+        // automatically by BaseAbility.onDeath when cooldown_starts: RESOLVE is awaiting resolve).
+        if (armed) {
+            armed = false;
+            setArmedHotbarMarker(hero, false);
+        }
         release(hero);
+        clearThrown();
+        super.onDeath(hero);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
-        super.onOwnerLost(hero);
-        armTicksLeft = -1;
+        armed = false;
         release(hero);
+        clearThrown();
+        super.onOwnerLost(hero);
     }
 }

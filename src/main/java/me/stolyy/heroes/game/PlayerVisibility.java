@@ -16,14 +16,28 @@ public final class PlayerVisibility {
 
     /** Re-evaluates bidirectional visibility for {@code player} and all game bot tab listings. */
     public static void refreshVisibility(Player player) {
+        // Bukkit refuses show/hide calls from a disabled plugin, and has already dropped every hide it made.
+        if (!Heroes.getInstance().isEnabled()) return;
+        if (!Interactions.isRealPlayer(player)) {
+            // Citizens bots are not in Bukkit.getOnlinePlayers(); update every real viewer's
+            // visibility and tab listing for this bot instead of calling hide/list on the NPC.
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                if (!Interactions.isRealPlayer(viewer)) continue;
+                applyVisibility(viewer, player);
+                applyListing(viewer, player);
+            }
+            return;
+        }
         for (Player other : Bukkit.getOnlinePlayers()) {
             if (other.equals(player)) continue;
             applyVisibility(player, other);
             applyVisibility(other, player);
         }
-        // Scope Citizens bot tab entries to viewers inside that bot's game after applyVisibility.
-        for (Game game : GameManager.getActiveGames()) {
+        // Citizens bots are absent from getOnlinePlayers(), so re-evaluate both visibility and
+        // tab listing against every live game's bots (including WAITING custom lobbies).
+        for (Game game : GameManager.getLiveGames()) {
             for (Player botEntity : game.botEntities()) {
+                applyVisibility(player, botEntity);
                 applyListing(player, botEntity);
             }
         }
@@ -61,7 +75,16 @@ public final class PlayerVisibility {
 
     private static boolean canSee(Player viewer, Player target) {
         Game viewerGame = GameManager.getPlayerGame(viewer);
-        if (viewerGame != GameManager.getPlayerGame(target)) return false;
+        Game targetGame = GameManager.getPlayerGame(target);
+        if (viewerGame != targetGame) {
+            // Lobby viewers keep real players in active matches shown (different world, so no entity renders)
+            // so tab entries, mode glyphs, and player-list order flow through the normal server path.
+            return viewerGame == null
+                    && targetGame != null
+                    && Interactions.isRealPlayer(target)
+                    && GameManager.getActiveGames().contains(targetGame)
+                    && !viewer.getWorld().equals(target.getWorld());
+        }
         if (viewerGame == null) return true;
         return !hiddenWhileRespawning(viewerGame, viewer, target);
     }

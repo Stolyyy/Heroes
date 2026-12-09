@@ -12,6 +12,15 @@ stats:
 
 combat:
   jab_damage: 5.0
+  # He jabs with a sword: sword sounds instead of the default punch.
+  swing_sound:
+    sound: melee.sword.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.sword.meleehit
+    volume: 1.0
+    pitch: 1.0
 
 energy:
   starting_energy: 0
@@ -21,8 +30,9 @@ energy:
 
 abilities:
   primary:
-    type: voiddash
+    type: dash
     name: Spacial Slash
+    description: Dash forward in a swift slash, cutting through enemies in your path.
     cooldown: 2.0
     damage: 6.0
     knockback: 2.0
@@ -43,21 +53,22 @@ abilities:
   secondary:
     type: voidteleboom
     name: Telebom
+    description: Blink instantly along your aim, exploding at your destination.
     cooldown: 5.0
     damage: 7.0
     knockback: 2.0
     radius: 1.0
     range: 17
-    distance_to_teleport_spot: 0.1
+    distance_to_teleport_spot: 0.05
     # Burst at the teleport destination (fires on enemy hit, wall contact, and max range)
     aoe:
       radius: 2.25 # FILL
-      damage: 5.0 # FILL
+      damage: 6.0 # FILL
       knockback: 1.5 # FILL
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the shot stops on the wall. True because distance_to_teleport_spot
       # parks the caster 0.1 off the surface, so this burst always detonates hugging a wall.
-      pierces_walls: true
+      pierces_walls: false
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER
@@ -79,10 +90,13 @@ abilities:
   smash:
     type: voidshadowfury
     name: Shadow Furry
+    description: Fill your Void Energy, surge with speed, see in the dark, and cloak nearby enemies in flickering darkness.
     cooldown: 120.0
-    active_duration: 9.0
+    active_duration: 10.5
     radius: 40
-    speed_buff: 0.24
+    modifiers:
+    - target: SPEED
+      add: 0.04
     # DARKNESS blink: the effect is stripped for the last blink_off_ticks of every
     # blink_period_ticks window, so the victim's screen flickers instead of sitting black.
     # blink_off_ticks 0 = no blink (constant darkness, the old behavior).
@@ -97,7 +111,7 @@ abilities:
   passives:
   - type: voidenergy
     name: Void Energy
-    description: null
+    description: Landing jabs builds Void Energy — the more energy you hold, the harder your attacks hit.
     energy_per_jab: 20
     max_damage_dealt_multiplier: 1.25
 
@@ -112,6 +126,37 @@ skins:
       chest: 202,22,22
       legs: 34,34,34
       boots: 202,22,22
+
+  requiem:
+    name: "Requiem"
+    rarity: legendary
+    armor:
+      chest: 0,151,121
+      legs: 25,18,29
+      boots: 1,56,70
+    ability_visuals: # the ninth abyss: the teleport boom is soul fire
+      secondary:
+        boom_visual:
+          particle: SOUL_FIRE_FLAME
+  zombievoid:
+    name: "Void Husk"
+    rarity: legendary
+    lore: "An ancient cursed entity was sealed in this blade, out of reach of all but a dimension hopper. Void absorbs every weapon he wields. This one absorbed him, and left a husk."
+    armor:
+      chest: 41,37,76
+      legs: 18,16,20
+      boots: 18,16,20
+  classy:
+    name: "Classy Void"
+    rarity: rare
+    lore: "Void Crawler accidentally picked up an old man's cane. Now he's quite the classy fellow."
+    armor:
+      chest:
+        equipment: "minecraft:voidcrawler_classy"
+      legs:
+        equipment: "minecraft:voidcrawler_classy"
+      boots:
+        equipment: "minecraft:voidcrawler_classy"
 
 # Unlock economy (B25)
 unlock:

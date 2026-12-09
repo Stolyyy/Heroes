@@ -13,8 +13,10 @@ import me.stolyy.heroes.game.settings.GameSettings;
 import me.stolyy.heroes.game.settings.PlayerSettings;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.minion.MinionHero;
 import me.stolyy.heroes.hero.minion.MinionManager;
+import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.npc.types.GameBotNpc;
 import me.stolyy.heroes.physics.Interactions;
@@ -25,6 +27,8 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.ErrorReporter;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.glow.TeamGlow;
+import me.stolyy.heroes.vfx.ui.gui.GUIManager;
+import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
 import me.stolyy.heroes.vfx.ui.visual.GameVisuals;
 import net.kyori.adventure.text.Component;
@@ -153,8 +157,12 @@ public class Game {
         heroes.initPlayers();
         heroes.initBots();
 
+        for (Player p : onlinePlayers()) {
+            PlayerVisibility.refreshVisibility(p);
+        }
         PlayerVisibility.refreshGlow(this);
         AutoSpectate.onGameStarting(this);
+        announcer.onCountdownStart();
 
         BukkitTask startTask = Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
             if (gameState != GameState.STARTING) return;
@@ -162,6 +170,8 @@ public class Game {
             startedAt = System.currentTimeMillis();
             secondsLeft = settings.timer();
             visuals.update();
+            announcer.onMatchStart();
+            visuals.sendStartRoster();
 
             activeTasks.add(Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
                 if (gameState != GameState.IN_PROGRESS) return;
@@ -222,7 +232,7 @@ public class Game {
         for (GamePlayer gamePlayer : gamePlayers.values()) {
             if (!gamePlayer.respawning()) continue;
             gamePlayer.setRespawning(false);
-            Player p = Bukkit.getPlayer(gamePlayer.uuid());
+            Player p = resolveParticipantEntity(gamePlayer.uuid());
             if (p == null) continue;
             PlayerVisibility.refreshVisibility(p);
             GameEffects.unRestrictPlayer(p);
@@ -252,20 +262,27 @@ public class Game {
 
                 if (winningTeam != null) {
                     announcer.playWinSound(winningTeam);
+                    announcer.onMatchEnd(winningTeam);
                     Map<String, String> endPlaceholders = announcer.buildEndPlaceholders(winningTeam);
                     visuals.win(winningTeam, endPlaceholders);
                     announcer.sendSummaryToLosers(winningTeam, endPlaceholders);
                 } else {
                     visuals.draw();
                 }
+                // Before recordWinLoss, whose recap carries the link to this snapshot.
+                LastGameStats.record(this, winningTeam);
                 rewards.recordWinLoss(winningTeam);
                 MatchLog.write(this, reason, winningTeam);
             }
         }
 
+        PlayerStatsManager.invalidateRankOneCache();
         BoardDisplay.refreshAll();
 
         GameManager.removeFromActive(this);
+        for (Player p : onlinePlayers()) {
+            PlayerVisibility.refreshVisibility(p);
+        }
         if (seriesRound != null) {
             seriesRound.onEnd().accept(winningTeam);
         } else {
@@ -277,6 +294,7 @@ public class Game {
         activeTasks.forEach(BukkitTask::cancel);
         activeTasks.clear();
         visuals.cancelTasks();
+        announcer.cancelTasks();
         crystals.clear();
     }
 
@@ -337,8 +355,13 @@ public class Game {
                 HeroManager.removeHero(uuid);
                 tickedHeroIds.remove(uuid);
                 if (isBotParticipant(uuid)) {
-                    ErrorReporter.report(this, "Bot " + uuid + " lost its entity mid-game — removing from match");
+                    GamePlayer lost = gamePlayers.get(uuid);
+                    NpcHandle handle = lost.bot().getNpcHandle();
+                    ErrorReporter.report(this, "Bot " + lost.bot().getName() + " (" + uuid + ") lost its entity mid-game"
+                            + (lost.respawning() ? " while waiting to respawn" : "") + ", removing it from the match. "
+                            + NpcServiceProvider.get().describeMissingEntity(handle));
                     removeBot(uuid);
+                    NpcServiceProvider.get().remove(handle.id());
                 }
                 continue;
             }
@@ -373,7 +396,12 @@ public class Game {
         Set<Player> alivePlayers = new HashSet<>();
         for (UUID uuid : new HashSet<>(aliveIds)) {
             Player p = resolveParticipantEntity(uuid);
-            if (p != null) alivePlayers.add(p);
+            if (p != null) {
+                alivePlayers.add(p);
+                if (!isRespawning(uuid)) {
+                    KillEffects.recordGround(p);
+                }
+            }
         }
 
         crystals.tick(alivePlayers);
@@ -395,6 +423,7 @@ public class Game {
         }
         for (Map.Entry<UUID, GameBot> entry : new HashMap<>(gameBots).entrySet()) {
             UUID botUuid = entry.getKey();
+            KillEffects.clearGround(botUuid);
             if (GameManager.getEntityGame(botUuid) != this) continue;
             NpcServiceProvider.get().remove(entry.getValue().getNpcHandle().id());
             HeroManager.removeHero(botUuid);
@@ -406,6 +435,7 @@ public class Game {
     }
 
     public void cleanupWorld() {
+        announcer.markCleaned();
         stopMatchTasks();
         WorldInstances.deleteWorld(settings.map());
         GameManager.unregisterLive(this);
@@ -414,7 +444,16 @@ public class Game {
     // === Roster & Match Transfers ===
 
     public void addPlayer(Player player, TeamColor teamColor) {
+        // A menu left open from the lobby (shards, cosmetics...) does not come along into the game.
+        if (GUIManager.hasOpenGui(player)) GUIManager.close(player);
+        admit(player, teamColor);
+    }
+
+    // The join itself. A map change moves players between games through here directly, so the host's
+    // custom game menu is handled by that flow and not shut from under them.
+    private void admit(Player player, TeamColor teamColor) {
         PracticeManager.exitPractice(player, false);
+        LobbyMobility.reset(player);
 
         if (gameState != GameState.WAITING) teamColor = TeamColor.SPECTATOR;
 
@@ -483,6 +522,7 @@ public class Game {
 
     private void detachParticipant(Player player) {
         UUID uuid = player.getUniqueId();
+        KillEffects.clearGround(uuid);
         gamePlayers.get(uuid).markLeft();
         aliveIds.remove(uuid);
         tickedHeroIds.remove(uuid);
@@ -571,15 +611,30 @@ public class Game {
     }
 
     public void removeBot(UUID botUUID) {
+        detachBot(botUUID);
+        if (gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING) checkEnd();
+    }
+
+    /**
+     * Removes a bot's roster and hero state without the end-of-match check. For
+     * {@link MatchHeroes#initBots()}, which runs one check after every bot has had its turn:
+     * mid-loop the bots still waiting are not in {@code aliveIds} yet, so a check there sees
+     * only the real players and ends the match on the spot.
+     */
+    void detachBot(UUID botUUID) {
+        KillEffects.clearGround(botUUID);
         for (Team team : teams.values()) team.remove(botUUID);
         GamePlayer gamePlayer = gamePlayers.get(botUUID);
-        if (gamePlayer != null) gamePlayer.markLeft();
+        if (gamePlayer != null) {
+            gamePlayer.markLeft();
+            // A bot removed mid-countdown must not stay on the respawn timer with no entity to bring back.
+            gamePlayer.setRespawning(false);
+        }
         gameBots.remove(botUUID);
         GameManager.unregisterEntity(botUUID);
         HeroManager.removeHero(botUUID);
         aliveIds.remove(botUUID);
         tickedHeroIds.remove(botUUID);
-        if (gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING) checkEnd();
     }
 
     public void changeBotTeam(UUID botUUID, TeamColor teamColor) {
@@ -639,7 +694,7 @@ public class Game {
     public void transferPlayerTo(Game next, Player p, TeamColor team, @Nullable String heroOverride) {
         GamePlayer oldState = gamePlayers.get(p.getUniqueId());
         silentRemove(p);
-        next.addPlayer(p, team);
+        next.admit(p, team);
         GamePlayer newState = next.getGamePlayer(p.getUniqueId());
         newState.settings().copy(oldState.settings());
         if (heroOverride != null) newState.setHeroOverride(heroOverride);
@@ -708,15 +763,24 @@ public class Game {
 
         Hero hero = HeroManager.getHero(player);
         if (killer == null) killer = credit.resolveFallbackKiller(player.getUniqueId());
+        boolean voidDeath = credit.consumeVoidDeath(player.getUniqueId());
 
         if (killer != null) {
-            GamePlayer killerGp = credit.recordKill(killer.getUniqueId(), player, killer.getName(), false);
+            GamePlayer killerGp = credit.recordKill(killer.getUniqueId(), player, killer.getName(), false, voidDeath);
+            announcer.onCreditedKill();
+            Player creditPlayer = Bukkit.getPlayer(credit.creditedId(killer.getUniqueId()));
+            boolean finalStock = modeConfig.deathOutcome().shouldEliminate(gamePlayer);
+            boolean matchEnded = false;
             if (killerGp != null) {
                 modeConfig.onKill().apply(killerGp, this);
-                if (checkEnd()) {
-                    rescueVictimOnMatchEnd(player);
-                    return;
-                }
+                matchEnded = checkEnd();
+            }
+            if (finalStock || matchEnded) {
+                KillEffects.onKill(creditPlayer, player, voidDeath);
+            }
+            if (matchEnded) {
+                rescueVictimOnMatchEnd(player);
+                return;
             }
         } else {
             announcer.broadcastDeath(player);
@@ -726,6 +790,9 @@ public class Game {
             eliminateParticipant(player, hero, deathLocation);
         } else {
             beginRespawn(player, gamePlayer, hero, killer, deathLocation);
+            if (modeConfig.deathOutcome().consumesLife() && gamePlayer.currentLives() == 1) {
+                announcer.onLastLife(player);
+            }
         }
         visuals.update();
         checkEnd();
@@ -788,14 +855,25 @@ public class Game {
     public void killOutOfBounds(Player player) { arena.killOutOfBounds(player); }
 
     public void handleEnvironmentalDamage(Player player, EntityDamageEvent event) {
-        if (gameState != GameState.IN_PROGRESS || isRespawning(player.getUniqueId())
-                || !isBotParticipant(player.getUniqueId())) {
+        if (gameState != GameState.IN_PROGRESS || !isBotParticipant(player.getUniqueId())) return;
+        if (isRespawning(player.getUniqueId())) {
+            // A bot waiting to respawn is out of play and nothing below watches its health, so vanilla
+            // damage (fire, a hazard at the spawn, a punch) could kill the NPC for real and Citizens
+            // would despawn it for good.
+            event.setCancelled(true);
             return;
         }
         if (player.getHealth() - event.getFinalDamage() <= Interactions.ZERO_HP_BUFFER) {
             event.setCancelled(true);
             player.setHealth(Interactions.ZERO_HP_BUFFER);
-            handleDeath(player, null);
+            if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
+                credit.billVoidFall(player);
+            }
+            try {
+                handleDeath(player, null);
+            } finally {
+                credit.clearVoidDeath(player.getUniqueId());
+            }
         }
     }
 

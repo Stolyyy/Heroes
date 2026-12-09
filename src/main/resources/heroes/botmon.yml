@@ -38,9 +38,10 @@ mobility:
 
 abilities:
   primary:
-    type: botrang
+    type: projectile
     name: BOTARANG!
-    cooldown: 1.5
+    description: Hurl a rapid burst of botarangs straight ahead.
+    cooldown: 1.4
     damage: 4
     knockback: 2.0
     radius: 1.0
@@ -67,23 +68,24 @@ abilities:
   secondary:
     type: botclaw
     name: bot claw!
-    cooldown: 8.0
+    description: Fire a grappling hook that pulls you across the arena, dropping bombs along the way.
+    cooldown: 10.0
     grapple_range: 50
     max_grapple_range: 50.0
     grapple_speed: 0.8
     arrival_threshold: 3.0
     y_boost_on_end: 0.85
     loop_sound_interval: 1000
-    bomb_count: 5
+    bomb_count: 6
     bomb_start_delay_ticks: 4
-    bomb_interval_ticks: 3
+    bomb_interval_ticks: 4
     bomb:
       damage: 3.0
       knockback: 1.0
       kb_type: ATTACKER
       radius: 1.0
       range: 40
-      speed: 1.6
+      speed: 2.0
       gravity: 0.08
       aoe:
         damage: 3.0
@@ -142,8 +144,8 @@ abilities:
   smash:
     type: botmobile
     name: The Botmobile.
-    description: prepare for the awesome botmobile
-    cooldown: 110.0
+    description: Take flight in the Botmobile, steering through the air and slamming into enemies.
+    cooldown: 100.0
     active_duration: 8.0
     damage: 8.0
     knockback: 2.5
@@ -151,9 +153,9 @@ abilities:
     windup: 1.0
     move_speed: 0.8
     hit_grace_period_ms: 500
-    knockback_multiplier: 0.2
-    knockback_threshold: 3.0
-    damage_taken_mult: 0.7          # FILL - damage taken multiplier while riding
+    knockback_multiplier: 0.5
+    knockback_threshold: 2.0
+    damage_taken_mult: 0.5          # FILL - damage taken multiplier while riding
     loop_sound_interval: 5
     visuals:
       display:
@@ -183,6 +185,29 @@ skins:
       chest: 202,22,22
       legs: 26,42,52
       boots: 255,255,0
+
+  beyond:
+    name: "Botmon Beyond"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:beyond"
+      legs: 25,25,25
+      boots: 29,29,33
+  racer:
+    name: "Racer"
+    rarity: legendary
+    armor:
+      chest: 121,93,234
+      legs: 25,25,25
+      boots: 25,25,25
+  botmonwholaughs:
+    name: "Botmon Who Laughs"
+    rarity: legendary
+    armor:
+      chest: 30,30,34
+      legs: 30,30,34
+      boots: 30,30,34
 
 # Unlock economy (B25)
 unlock:

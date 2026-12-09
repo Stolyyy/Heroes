@@ -2,13 +2,18 @@ package me.stolyy.heroes.ability.kit.cryomancer;
 
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.hero.mechanics.Energy;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.List;
+import java.util.Map;
 
 public class CryomancerTimeWarp extends BaseAbility {
     private Location warpLoc;
@@ -19,6 +24,7 @@ public class CryomancerTimeWarp extends BaseAbility {
     private final int auraInterval;
     private int auraTicks;
     private final SoundEffect setSound, recallSound;
+    private final int hudStayTicks;
 
     public CryomancerTimeWarp(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -28,6 +34,7 @@ public class CryomancerTimeWarp extends BaseAbility {
         this.auraInterval = Configs.requireInt(this.config, "aura_interval");
         this.setSound = new SoundEffect(Configs.requireSection(this.config, "set_sound"));
         this.recallSound = new SoundEffect(Configs.requireSection(this.config, "recall_sound"));
+        this.hudStayTicks = Configs.requireInt(this.config, "hud_stay_ticks");
     }
 
     @Override
@@ -52,8 +59,28 @@ public class CryomancerTimeWarp extends BaseAbility {
     private void recall(Hero hero) {
         WallDetection.safeTeleport(hero.getController(), warpLoc);
         recallSound.play(hero.getController().getLocation());
+        endWarp(hero);
+    }
+
+    private void endWarp(Hero hero) {
         warpLoc = null;
         hero.getEnergy().removeRegenOverride(this);
+        hero.getController().clearStatusSubtitle(this);
+    }
+
+    /**
+     * Subtitle readout of the energy left: the range a cast leaves (max - energy_cost) is split into
+     * equal bands, one per configured colour, fullest band first.
+     */
+    private void showWarpReadout(Hero hero) {
+        Energy energy = hero.getEnergy();
+        int current = (int) energy.getCurrentEnergy();
+        float afterCast = energy.getMaxEnergy() - getEnergyCost();
+        List<String> colors = GameConfigManager.getMessageStringList("ability.cryomancer.warp-colors");
+        double fill = Math.min(1.0, current / afterCast);
+        int band = Math.min(colors.size() - 1, (int) ((1.0 - fill) * colors.size()));
+        hero.getController().showStatusSubtitle(this, GameConfigManager.getMessage("ability.cryomancer.warp-subtitle",
+                Map.of("energy", String.valueOf(current), "color", colors.get(band))), hudStayTicks);
     }
 
     @Override
@@ -61,10 +88,10 @@ public class CryomancerTimeWarp extends BaseAbility {
         if (warpLoc == null) return;
 
         if (hero.getEnergy().getCurrentEnergy() < 1) {
-            warpLoc = null;
-            hero.getEnergy().removeRegenOverride(this);
+            endWarp(hero);
             return;
         }
+        showWarpReadout(hero);
 
         anchorVisual.play(warpLoc);
         if (++auraTicks >= auraInterval) {
@@ -86,9 +113,6 @@ public class CryomancerTimeWarp extends BaseAbility {
     }
 
     private void clearWarp(Hero hero) {
-        if (warpLoc != null) {
-            hero.getEnergy().removeRegenOverride(this);
-            warpLoc = null;
-        }
+        if (warpLoc != null) endWarp(hero);
     }
 }

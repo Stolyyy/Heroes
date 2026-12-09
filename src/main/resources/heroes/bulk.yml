@@ -22,7 +22,9 @@ abilities:
   primary:
     type: bulkcar
     name: Bulk Car
-    cooldown: 5.5
+    description: Hurl a massive car in a heavy arc that explodes on impact.
+    lore_values: [damage, knockback, {key: aoe.radius, label: "Blast radius"}, cooldown]
+    cooldown: 5.25
     damage: 8.0
     knockback: 2.5
     radius: 1.5
@@ -67,14 +69,17 @@ abilities:
           ratio: 0.5
   
   secondary:
-    type: bulkdash
+    type: dash
     name: Bulk Dash
-    cooldown: 5.5
+    description: Charge forward in a reckless shoulder tackle, knocking aside anyone in your path.
+    lore_values: [damage, knockback, cooldown]
+    cooldown: 5.25
     damage: 8
     knockback: 2.5
     radius: 1.5
     speed: 3.5
     duration: 6
+    exit_velocity_factor: 0.25
     visuals:
       activation_sound:
         sound: bulk.charge
@@ -86,6 +91,13 @@ abilities:
   smash:
     type: bulksmash
     name: Bulk Smash
+    description: Repeatedly leap skyward and crash down in devastating shockwaves.
+    lore_values:
+    - {key: shockwave.damage, label: "Slam damage"}
+    - {key: shockwave.knockback, label: "Slam knockback"}
+    - {key: shockwave.radius, label: "Slam radius"}
+    - {key: smash_count, label: "Slams"}
+    - cooldown
     cooldown: 110
     damage: 10.0
     knockback: 2.5
@@ -124,6 +136,7 @@ abilities:
   passives:
   - type: bulkslam
     name: Bulk Slam
+    description: Landing after a double jump unleashes a shockwave around you.
     energy_cost: 65
     radius: 3.5
     height: 2.0
@@ -148,6 +161,31 @@ skins:
       chest: 138,165,147
       legs: 49,22,81
       boots: 138,165,147
+
+  gold:
+    name: "Golden Bulk"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:skin_copper"
+      legs:
+        equipment: "minecraft:skin_copper"
+      boots:
+        equipment: "minecraft:skin_copper"
+  redbulk:
+    name: "Red Bulk"
+    rarity: rare
+    armor:
+      chest: 184,42,52
+      legs: 30,28,34
+      boots: 184,42,52
+  theguy:
+    name: "The Guy"
+    rarity: legendary
+    armor:
+      chest: 255,137,28
+      legs: 58,179,218
+      boots: 255,137,28
 
 # Unlock economy (B25): starting-roster hero
 unlock:

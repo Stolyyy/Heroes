@@ -1,0 +1,260 @@
+admin-only: true
+name: Tinmanator
+hurt_sound:
+  sound: entity.iron_golem.hurt
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: RANGED
+  weight: 5.0 # FILL - heavy machine
+
+# Energy is the motorcycle's fuel (Kamikaze Bike burns the whole tank, so no riding until it refills to mount_min_energy).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.5 # FILL - refuel rate while off the bike
+  can_increase_energy: true
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: termshotgun
+    name: Shotgun
+    description: A 5-shell tube of buckshot that reloads a shell at a time - fire mid-reload to cancel it. A brutal close-range spread that barely tickles past 9 blocks, so get in their face. Q reloads. On the bike you spin-cock it, a little faster between shots.
+    cooldown: 0.9 # FILL - between shots
+    tube_size: 5 # shells the tube holds (shown in your hotbar)
+    shell_load_time: 0.4 # seconds per shell going in
+    reload_delay: 0.8 # seconds without firing before it starts topping the tube up (it always reloads when empty)
+    cancel_delay: 0.2 # firing while a shell is halfway in: it's seated, then the shot goes off this much later
+    bike_cooldown_reduction: 0.25 # seconds off the time between shots while riding (he spin-cocks it: 0.9 -> 0.65)
+    # --- Buckshot ---
+    damage: 9.0 # point blank
+    knockback: 2.6 # point blank
+    buck_range: 10 # how far the spread reaches at all
+    buck_falloff_range: 9.0 # real damage out to here, falling off with distance...
+    buck_min_mult: 0.4 # ...to this share of it at buck_falloff_range
+    buck_far_mult: 0.1 # past buck_falloff_range: only this share (stray pellets)
+    buck_cone: 3 # cone radius at its far end
+    pellets: 10 # pellet trails drawn
+    pellet_spread: 10 # degrees of spray on the pellet trails
+    visuals:
+      buck_sound:
+        sound: punishgers.shotgunshot
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      shell_sound: # each shell going in
+        sound: item.crossbow.loading_middle
+        pitch: 1.3
+        scope: PLAYER
+      empty_sound: # trigger with an empty tube
+        sound: block.dispenser.fail
+        pitch: 1.6
+        scope: PLAYER
+      spin_cock_sound: # after each shot fired on the bike
+        sound: item.crossbow.loading_end
+        pitch: 1.5
+        volume: 0.8
+
+  secondary:
+    type: throatgrab
+    name: Throat Grab
+    description: Shove a fist forward - catch an enemy and you hold them up by the throat for 2 seconds. They can't run, but they can still fight back, so pick your victim. You take 25% less damage while you're holding someone.
+    cooldown: 8.0 # FILL - starts on a grab
+    cooldown_starts: RESOLVE
+    miss_cooldown: 2.0 # if the fist catches nobody
+    reach: 4.0 # how far the fist shoves out
+    reach_time: 0.2 # seconds to get there
+    grab_radius: 0.8 # how close to the fist an enemy has to be
+    damage: 2.0 # on the grab
+    hold_time: 2.0 # seconds they're held
+    hold_distance: 1.3 # how far in front of your eyes they're held
+    hold_height: 0.0 # their middle relative to your eyes (0 = lifted about 0.7 blocks off the ground)
+    damage_taken_mult: 0.75 # damage you take while holding someone (0.75 = 25% less)
+    retract_time: 0.15 # seconds for the fist to come back
+    fist_scale: 1.0
+    status:
+      preset: stun
+      break_on_knockback: false
+    visuals:
+      fist_model: # Karakot's fist, turned to punch knuckles-first (models/tinmanator/fist.json)
+        hero: tinmanator
+        texture: fist
+      shove_sound:
+        sounds:
+        - sound: entity.player.attack.sweep
+          pitch: 0.6
+        - sound: block.piston.extend
+          pitch: 1.8
+          volume: 0.6
+      grab_sound:
+        sounds:
+        - sound: entity.iron_golem.attack
+          pitch: 0.7
+        - sound: block.anvil.place
+          pitch: 1.6
+          volume: 0.6
+      release_sound:
+        sound: block.piston.contract
+        pitch: 1.6
+
+  smash:
+    type: overclock
+    name: Overclock
+    description: Push your power cell past its limit for 8 seconds - you take half knockback and 25% less damage, and the bike burns half the fuel. When it runs out the cell blows - hurting everyone near you, and you - and you're sluggish for a moment after.
+    cooldown: 100.0 # FILL
+    active_duration: 8.0 # seconds overclocked
+    modifiers:
+    - target: KNOCKBACK_TAKEN
+      mult: 0.5 # knockback he takes while overclocked
+    - target: DAMAGE_TAKEN
+      mult: 0.75 # damage he takes while overclocked
+    fuel_mult: 0.5 # share of the usual fuel the bike burns while overclocked
+    # --- the blow-out at the end (only if he's still alive when it runs out) ---
+    damage: 10.0 # to enemies in the blast
+    knockback: 2.2
+    vertical_knockback: 0.8
+    blast_radius: 4.0
+    self_damage: 8.0 # to him (never below 1 HP)
+    after_speed_mult: 0.85 # his speed for after_time once it blows
+    after_time: 2.0 # seconds
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: block.beacon.activate
+          pitch: 1.6
+          volume: 2.0
+          scope: GLOBAL
+        - sound: block.piston.extend
+          pitch: 0.6
+          volume: 2.0
+          scope: GLOBAL
+      hum_sound:
+        sound: block.beacon.ambient
+        pitch: 1.8
+        volume: 1.2
+      blast_sound:
+        sounds:
+        - sound: entity.generic.explode
+          volume: 2.5
+        - sound: block.beacon.deactivate
+          pitch: 0.6
+
+  passives:
+  - type: shotgunreload
+    name: Reload
+    description: Press Q to start loading shells into your tube (fire to cancel).
+    activation: DROP # Q key
+    cooldown: 0.2
+  - type: kamikazebike
+    name: Kamikaze Bike
+    description: On the bike, press F - you hop off and the bike drives on riderless until it hits someone or something, then explodes. It burns your whole tank, so no riding for a few seconds.
+    activation: SWAP # F key
+    cooldown: 8.0 # FILL
+    speed: 1.2 # blocks per tick (more if you were already going faster)
+    max_time: 3.0 # seconds before it blows on its own
+    gravity: 0.08
+    radius: 1.3 # how close an enemy has to be to set it off
+    blast_radius: 4.5
+    damage: 10
+    knockback: 2.8
+    vertical_knockback: 0.9
+    hop_off: 0.6 # your upward hop as the bike leaves from under you
+    visuals:
+      launch_sound:
+        sound: entity.minecart.riding
+        pitch: 1.4
+        volume: 1.5
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 1.2
+      blast_sound:
+        sound: entity.generic.explode
+        volume: 2.5
+  - type: motorcycle
+    name: Motorcycle
+    description: Hold Shift to ride - W throttles, S brakes, steer with your camera, Space hops. Runs on energy, rams people, and you keep your speed when you hop off.
+    activation: TICK
+    max_speed: 0.8 # blocks per tick
+    acceleration: 0.1
+    brake: 0.12
+    coast_drag: 0.04 # speed lost per tick with no throttle (share)
+    gravity: 0.08
+    hop_power: 0.55
+    mount_min_energy: 25 # fuel needed to start it
+    drain_per_tick: 2 # fuel burned per tick riding (no refuel while riding) - a full tank lasts ~3s
+    min_ram_speed: 0.35 # needs this much speed to ram
+    hit_grace: 0.6 # seconds before the same enemy can be rammed again
+    radius: 1.2 # ram hit size
+    damage: 5.0 # ram, at full speed
+    knockback: 1.8 # ram, at full speed
+    bike_scale: 0.8
+    bike_yaw_offset: 0 # turn the model if it drives backwards/sideways (180 = flip)
+    seat_height: 0.7 # how high you sit above the ground on the bike
+    visuals:
+      interpolation_ticks: 3 # FILL - ticks clients take to glide the bike to each new spot (0-59); more is smoother but trails the real position further
+      bike_model:
+        hero: tinmanator
+        texture: bike
+      start_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 1.4
+        - sound: entity.minecart.riding
+          pitch: 0.8
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 0.7
+        volume: 0.6
+      ram_sound:
+        sound: entity.player.attack.strong
+      stop_sound:
+        sound: block.piston.contract
+        pitch: 1.4
+
+skins:
+  default: # Leather jacket
+    armor:
+      chest: 25,22,22
+      legs: 30,30,40
+      boots: 20,18,18
+  masterskin: # Liquid metal
+    armor:
+      chest: 175,180,190
+      legs: 150,155,165
+      boots: 130,135,145
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 6.0 # FILL - buckshot range
+  chase_range: 30 # FILL
+  can_double_jump: true
+  far_distance: 25 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 9.0 # FILL
+    secondary: 4.0 # matching Throat Grab reach
+    smash: 25.0 # FILL

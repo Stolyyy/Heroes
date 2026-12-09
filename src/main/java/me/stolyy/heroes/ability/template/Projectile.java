@@ -16,7 +16,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,6 +31,7 @@ public class Projectile extends RangedAbility {
     protected double speed;
     protected double gravity;
     protected boolean returns;
+    protected boolean resetHitsOnReturn;
     protected double catchRadius;
     protected double returnRangeMult;
     protected double spinDegPerTick;
@@ -63,6 +63,7 @@ public class Projectile extends RangedAbility {
         this.speed = Configs.orTemplate(this.config, "speed", "projectile.speed");
         this.gravity = Configs.orTemplate(this.config, "gravity", "projectile.gravity");
         this.returns = Configs.orTemplateBoolean(this.config, "returns", "projectile.returns");
+        this.resetHitsOnReturn = Configs.orTemplateBoolean(this.config, "reset_hits_on_return", "projectile.reset_hits_on_return");
         this.catchRadius = Configs.orTemplate(this.config, "catch_radius", "projectile.catch_radius");
         this.returnRangeMult = Configs.orTemplate(this.config, "return_range_mult", "projectile.return_range_mult");
         this.spinDegPerTick = Configs.orTemplate(this.config, "spin_deg_per_tick", "projectile.spin_deg_per_tick");
@@ -87,9 +88,11 @@ public class Projectile extends RangedAbility {
 
     @Override
     protected void fireSingleShot(Hero hero) {
+        Location start = getStartLocation(hero);
+        if (!PracticeManager.isWithinPracticeBounds(hero, start)) return;
         ShotParams shot = shotParamsFor(hero);
         shot.fireSound().play(hero.getController().getLocation(), hero.getController());
-        activeProjectiles.add(createInstance(hero, getStartLocation(hero), shot));
+        activeProjectiles.add(createInstance(hero, start, shot));
     }
 
     @Override
@@ -162,24 +165,26 @@ public class Projectile extends RangedAbility {
             this.hitbox = Hitbox.cylinder(start, velocity, radius, velocity.length())
                     .exclude(hero.getController().getEntity())
                     .excludeTeammates(hero.getController().getEntity())
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .checkWalls(!piercesWalls)
                     .pierce(piercesPlayers)
-                    .trackHits()
-                    .onHit((victim, loc) -> {
-                        lastHitDistance = distanceTraveled;
-                        impactLocation = loc;
-                        withActiveShot(shot, () -> {
-                            onHit(hero, victim, loc);
-                            onVictimHit(victim, loc);
-                        });
-                    });
+                    .attackDamage(shot.damage() != null ? shot.damage() : damage)
+                    .trackHits();
+            this.hitbox.onHit((victim, loc) -> {
+                lastHitDistance = distanceTraveled;
+                impactLocation = loc;
+                withActiveShot(shot, this.hitbox.hitHistory(), () -> {
+                    onHit(hero, victim, loc);
+                    onVictimHit(victim, loc);
+                });
+            });
         }
 
         protected int maxLifetimeTicks() { return maxLifetimeTicks; }
         protected double flightRange() { return range; }
         protected Location returnAnchor() { return hero.getController().getEyeLocation(); }
         protected boolean returnPiercesWalls() { return piercesWalls; }
-        protected boolean clearHitsOnReturn() { return true; }
+        protected boolean clearHitsOnReturn() { return resetHitsOnReturn; }
         protected boolean shouldStartReturn() { return distanceTraveled >= flightRange(); }
         protected boolean steer() { return true; }
         protected boolean onBounce(@Nullable BlockFace face, Location wallLoc) { return false; }
@@ -207,9 +212,13 @@ public class Projectile extends RangedAbility {
             Location prevLoc = currentLoc.clone();
             if (!move()) {
                 if (!expired) {
-                    withActiveShot(shot, () -> onExpire(hero, currentLoc));
+                    withActiveShot(shot, hitbox.hitHistory(), () -> onExpire(hero, currentLoc));
                     finish(prevLoc);
                 }
+                return true;
+            }
+            if (leftPracticeArena()) {
+                cleanup();
                 return true;
             }
             if (returning && (currentLoc.distanceSquared(returnAnchor()) < catchRadius * catchRadius
@@ -226,7 +235,7 @@ public class Projectile extends RangedAbility {
             }
 
             if (!returns && distanceTraveled > flightRange()) {
-                withActiveShot(shot, () -> onExpire(hero, currentLoc));
+                withActiveShot(shot, hitbox.hitHistory(), () -> onExpire(hero, currentLoc));
                 finish(prevLoc);
                 return true;
             }
@@ -246,9 +255,7 @@ public class Projectile extends RangedAbility {
         }
 
         private boolean leftPracticeArena() {
-            return hero.getController().getEntity() instanceof Player owner
-                    && PracticeManager.isPracticing(owner)
-                    && !PracticeManager.arenaOf(owner).contains(currentLoc);
+            return !PracticeManager.isWithinPracticeBounds(hero, currentLoc);
         }
 
         /**
@@ -317,7 +324,7 @@ public class Projectile extends RangedAbility {
                     currentLoc.setY(wallLoc.getY());
                     currentLoc.setZ(wallLoc.getZ());
                 } else {
-                    withActiveShot(shot, () -> onHitWall(hero, wallLoc));
+                    withActiveShot(shot, hitbox.hitHistory(), () -> onHitWall(hero, wallLoc));
                     if (returns && !returning) {
                         currentLoc.setX(wallLoc.getX());
                         currentLoc.setY(wallLoc.getY());

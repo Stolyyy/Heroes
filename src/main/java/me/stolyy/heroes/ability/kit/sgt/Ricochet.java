@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability.kit.sgt;
 
 import me.stolyy.heroes.ability.template.Projectile;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
@@ -18,43 +19,27 @@ public class Ricochet extends Projectile {
     private final double seekRadius;
     private final double largeSeekRadius;
     private final double armingDistance;
-    private final double empoweredRangeMultiplier;
 
     public Ricochet(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.seekRadius = Configs.requireDouble(this.config, "seek_radius");
         this.largeSeekRadius = Configs.requireDouble(this.config, "large_seek_radius");
         this.armingDistance = Configs.requireDouble(this.config, "arming_distance");
-        this.empoweredRangeMultiplier = Configs.requireDouble(this.config, "empowered_range_multiplier");
-    }
-
-    @Override
-    protected ShotParams shotParamsFor(Hero hero) {
-        return new ShotParams(
-                damage * hero.getAttributes().getDamageDealtMultiplier(),
-                knockback * hero.getAttributes().getKnockbackDealtMultiplier(),
-                speed, fireSound, trailVisual, hitVisual);
     }
 
     @Override
     protected ProjectileInstance createInstance(Hero hero, Location start, ShotParams shot) {
-        boolean empowered = hero.findAbility(Parry.class).map(Parry::isCharged).orElse(false);
-        return new RicochetInstance(hero, start, shot, empowered);
+        return new RicochetInstance(hero, start, shot);
     }
 
     protected class RicochetInstance extends ProjectileInstance {
         private boolean bounced = false;
         private boolean widened = false;
         private LivingEntity target;
-        private final double flightRange;
 
-        RicochetInstance(Hero hero, Location start, ShotParams shot, boolean empowered) {
+        RicochetInstance(Hero hero, Location start, ShotParams shot) {
             super(hero, start, shot);
-            this.flightRange = empowered ? range * empoweredRangeMultiplier : range;
         }
-
-        @Override
-        protected double flightRange() { return flightRange; }
 
         @Override
         protected boolean returnPiercesWalls() { return true; }
@@ -99,6 +84,8 @@ public class Ricochet extends Projectile {
             return seeker
                     .exclude(self)
                     .excludeTeammates(self)
+                    .harmless()
+                    .filter(e -> PracticeManager.isWithinPracticeBounds(hero, e.getLocation()))
                     .get().stream()
                     .filter(e -> !hitbox.hasHit(e.getUniqueId()))
                     .min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(currentLoc)))

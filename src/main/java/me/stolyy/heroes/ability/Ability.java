@@ -16,6 +16,8 @@ import java.util.List;
  */
 public interface Ability {
     String getName();
+    /** Display name shown on the hotbar item. Discrete protean slots override this to show the active form's name. */
+    default String getHotbarName(Hero hero) { return getName(); }
     String getDescription();
     AbilityType getType();
     long getCooldown(); // Configured duration in ms
@@ -66,6 +68,12 @@ public interface Ability {
     default boolean isIndependent() { return false; }
 
     /**
+     * True while this ability is out in the world and cannot be cast again, with no cooldown running yet
+     * (an orb still flying whose cooldown starts when it ends). Its slot icon reads not ready for that stretch.
+     */
+    default boolean isDeployed(Hero hero) { return false; }
+
+    /**
      * Whether this ability's effect can reach a target through solid geometry. Melee, dash,
      * and buff/passive abilities default true — a wall check only makes sense for something
      * that travels, and {@code BotCombat} is the main consumer.
@@ -81,11 +89,19 @@ public interface Ability {
      */
     default void onOwnerLost(Hero hero) {}
 
+    /** Called when {@link Hero#resetStats} restores base stats (e.g. match start, practice reset). */
+    default void onStatsReset(Hero hero) {}
+
     // Global Hooks
     default void onJabHit(Hero hero, LivingEntity victim) {}
+    default void onJabSwing(Hero hero) {}
     default void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {}
     default void onAbilityUse(Hero hero, Ability ability) {}
     default void onDamageTaken(Hero hero, Entity source, double amount) {}
+    /**
+     * {@code knockback} is the velocity the hit adds, before Interactions merges it with the
+     * hero's current velocity; a zero vector means the hit's knockback was fully mitigated.
+     */
     default void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {}
     default void onLand(Hero hero) {}
     default void onDoubleJump(Hero hero) {}
@@ -109,6 +125,9 @@ public interface Ability {
     /** Extra lore lines appended to this passive's hotbar reference card. */
     default List<Component> passiveCardExtras(Controller controller) { return List.of(); }
 
+    /** Return true while this ability prevents manual Q-reloading the hero's primary clip. */
+    default boolean blocksManualReload(Hero hero) { return false; }
+
     /** Side-effect hook invoked when cosmetics are applied to a hero wearing this ability. */
     default void onCosmeticsApplied(Controller controller) {}
 
@@ -127,4 +146,8 @@ public interface Ability {
     default void addRadiusFlat(Object key, double delta) {}
     default void removeRadiusModifier(Object key) {}
     default double getRadius() { return 0; }
+
+    default void addCooldownMultiplier(Object key, double mult) {}
+    default void addCooldownFlat(Object key, double deltaMs) {}
+    default void removeCooldownModifier(Object key) {}
 }

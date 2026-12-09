@@ -8,6 +8,7 @@ import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.mechanics.JabListener;
+import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.mechanics.MovementListener;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import org.bukkit.Bukkit;
@@ -22,6 +23,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -88,7 +90,15 @@ public class HeroManager {
         CharmConfig.load();
 
         YamlConfiguration config = HeroConfig.getConfig(heroName);
-        Hero hero = HeroBuilder.buildHero(config);
+        // Build with the player's chosen skin so its ability_visuals overrides (e.g. Pyromancer's fire) apply -
+        // building with the default and swapping the skin on afterwards only changed the worn models.
+        String skinId = "default";
+        if (controller instanceof me.stolyy.heroes.control.PlayerController pc) {
+            me.stolyy.heroes.vfx.cosmetic.HeroSkin chosen = me.stolyy.heroes.vfx.cosmetic.CosmeticManager.resolveEffectiveSkin(
+                    pc.getPlayer(), me.stolyy.heroes.vfx.cosmetic.CosmeticManager.heroConfigKey(heroName));
+            if (chosen != null) skinId = chosen.getId();
+        }
+        Hero hero = HeroBuilder.buildHero(config, skinId);
         hero.setController(controller);
         hero.resetStats(controller);
         hero.applyAttributes(controller);
@@ -157,6 +167,7 @@ public class HeroManager {
         AbilityListener.clear();
         GreenHoodListener.clear();
         MonsterGrab.clear();
+        LobbyMobility.clear();
     }
 
     /** Unlock check: default-unlocked in the YML or purchased/granted on the player's stats. */
@@ -187,7 +198,21 @@ public class HeroManager {
             return;
         }
 
-        PlayerStatsManager.getStats(player).setSelectedHero(heroName.toLowerCase());
+        applySelection(player, heroName);
+    }
+
+    /**
+     * Forcibly selects a hero for the player, bypassing admin-only and unlock gates.
+     */
+    public static void forceSelectHero(Player player, String heroName) {
+        if (!HeroConfig.exists(heroName) || heroName.equalsIgnoreCase("default")) {
+            throw new IllegalArgumentException("Unknown hero: " + heroName);
+        }
+        applySelection(player, heroName);
+    }
+
+    private static void applySelection(Player player, String heroName) {
+        PlayerStatsManager.getStats(player).setSelectedHero(heroName.toLowerCase(Locale.ROOT));
 
         // Selection is pure preference — the live hero is built once in Game.start() from
         // resolveHeroName — so a selection made while attached to a game only takes effect next

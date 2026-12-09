@@ -10,12 +10,13 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.ModifierStack;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Base template for all abilities. Owns final {@link #execute}, {@link #canExecute}, and
@@ -27,6 +28,7 @@ public abstract class BaseAbility implements Ability {
     protected enum CooldownStart { CAST, RESOLVE }
 
     protected String name;
+    private final boolean hasExplicitName;
     protected String description;
     protected AbilityType type;
     protected Cooldown cooldown;
@@ -50,6 +52,8 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
+    private final SoundEffect windupSound;
+    private final VisualEffect windupVisual;
 
     public BaseAbility(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -68,21 +72,15 @@ public abstract class BaseAbility implements Ability {
 
         if (explicitType != null) {
             this.type = explicitType;
-            this.config = config;
         } else {
             String typeStr = Configs.requireString(config, "type");
             this.type = AbilityType.valueOf(typeStr.toUpperCase());
-
-            // Merge skin overrides using the slot type as the key
-            this.config = config;
-            if (skin != null) {
-                ConfigurationSection override = skin.getAbilityOverride(this.type.name());
-                if (override != null) {
-                    this.config = mergeConfigs(config, override);
-                }
-            }
         }
+        // Skin ability_visuals overrides are merged once at the outer slot in HeroBuilder before
+        // construction so nested form configs inherit them automatically without double-merging.
+        this.config = config;
 
+        this.hasExplicitName = this.config.contains("name");
         this.name = Configs.orTemplateString(this.config, "name", "ability.name");
         this.description = Configs.orTemplateString(this.config, "description", "ability.description");
 
@@ -110,6 +108,8 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
+        this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
+        this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
         if (this.config.contains("ammo")) {
             ConfigurationSection ammoSec = Configs.requireSection(this.config, "ammo");
@@ -121,19 +121,32 @@ public abstract class BaseAbility implements Ability {
         }
     }
 
-    private ConfigurationSection mergeConfigs(ConfigurationSection base, ConfigurationSection override) {
-        MemoryConfiguration merged = new MemoryConfiguration();
-        for (String key : base.getKeys(true)) {
-            merged.set(key, base.get(key));
+    /** Replaces the template default name ("Unknown Ability") with a parent ability's name on unnamed helper children. */
+    public final void inheritNameIfDefault(String fallbackName) {
+        if (!hasExplicitName && fallbackName != null && !fallbackName.isEmpty()) {
+            this.name = fallbackName;
         }
-        for (String key : override.getKeys(true)) {
-            merged.set(key, override.get(key));
-        }
-        return merged;
+    }
+
+    /** The ability currently running {@link #execute} or {@link #tick}, or {@code null} outside ability execution. */
+    private static @Nullable BaseAbility current;
+
+    public static @Nullable BaseAbility current() {
+        return current;
     }
 
     @Override
     public final boolean execute(Hero hero) {
+        BaseAbility previous = current;
+        current = this;
+        try {
+            return executeNow(hero);
+        } finally {
+            current = previous;
+        }
+    }
+
+    private boolean executeNow(Hero hero) {
         if (canRecast(hero)) return tryRecast(hero);
         if (!canExecute(hero)) return false;
         onCast(hero);
@@ -165,6 +178,9 @@ public abstract class BaseAbility implements Ability {
 
     protected boolean tryRecast(Hero hero) { return false; }
 
+    /** Called by {@link ProteanAbility} when a player swaps away from this form. */
+    public void onFormDeselected(Hero hero) {}
+
     /** Called immediately on cast acceptance before windup or cooldown begins. */
     protected void onCast(Hero hero) {}
 
@@ -172,13 +188,22 @@ public abstract class BaseAbility implements Ability {
 
     protected long activeDurationFor(Hero hero) { return activeDuration; }
 
-    protected void onWindupStart(Hero hero) {}
+    protected void onWindupStart(Hero hero) {
+        Location loc = hero.getController().getLocation();
+        windupSound.play(loc, hero.getController());
+        windupVisual.play(loc);
+    }
 
     /** Starts the full cooldown (for {@code cooldown_starts: RESOLVE} abilities). */
     protected void resolveCooldown(Hero hero) {
         if (deferCooldown && !awaitingCooldownResolve) return;
         awaitingCooldownResolve = false;
         cooldown.start(activeDurationFor(hero));
+    }
+
+    /** Cancels a pending {@code cooldown_starts: RESOLVE} window without starting cooldown (e.g. disarm). */
+    protected void cancelDeferredCooldown() {
+        awaitingCooldownResolve = false;
     }
 
     /** Starts the shorter {@code miss_cooldown} when a deferred-cooldown cast whiffs. */
@@ -197,15 +222,21 @@ public abstract class BaseAbility implements Ability {
      */
     @Override
     public final void tick(Hero hero) {
-        if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
-            windupEndsAt = 0;
-            if (pendingCooldownStart) {
-                pendingCooldownStart = false;
-                cooldown.start(activeDurationFor(hero));
+        BaseAbility previous = current;
+        current = this;
+        try {
+            if (windupEndsAt > 0 && System.currentTimeMillis() >= windupEndsAt) {
+                windupEndsAt = 0;
+                if (pendingCooldownStart) {
+                    pendingCooldownStart = false;
+                    cooldown.start(activeDurationFor(hero));
+                }
+                perform(hero);
             }
-            perform(hero);
+            onTick(hero);
+        } finally {
+            current = previous;
         }
-        onTick(hero);
     }
 
     protected void onTick(Hero hero) {}
@@ -339,6 +370,10 @@ public abstract class BaseAbility implements Ability {
     @Override public void addRadiusFlat(Object key, double delta) { radiusMods.putFlat(key, delta); recomputeRadius(); }
     @Override public void removeRadiusModifier(Object key) { radiusMods.remove(key); recomputeRadius(); }
     @Override public double getRadius() { return radius; }
+
+    @Override public void addCooldownMultiplier(Object key, double mult) { cooldown.addDurationMultiplier(key, mult); }
+    @Override public void addCooldownFlat(Object key, double deltaMs) { cooldown.addDurationFlat(key, deltaMs); }
+    @Override public void removeCooldownModifier(Object key) { cooldown.removeDurationModifier(key); }
 
     @Override public void onHit(Hero attacker, LivingEntity victim) {}
 

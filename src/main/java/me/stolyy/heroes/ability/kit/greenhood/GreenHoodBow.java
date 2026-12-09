@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.greenhood;
 
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
@@ -36,10 +37,11 @@ public class GreenHoodBow extends BaseAbility {
     }
 
     private final double speedMax;
+    private final double speedMin;
     private final double hitRadius;
 
     private final double minDamage, maxDamage;
-    private final double normalMinForce, normalForceMultiplier;
+    private final double normalForceMultiplier;
     private final double overchargeDamageMultiplier;
     private final int maxOverchargeTicks;
 
@@ -49,12 +51,12 @@ public class GreenHoodBow extends BaseAbility {
     public GreenHoodBow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.speedMax = Configs.requireDouble(this.config, "speed_max");
+        this.speedMin = Configs.requireDouble(this.config, "speed_min");
         this.hitRadius = Configs.requireDouble(this.config, "hit_radius");
 
         ConfigurationSection normal = Configs.requireSection(this.config, "normal");
         this.minDamage = Configs.requireDouble(normal, "min_damage");
         this.maxDamage = Configs.requireDouble(normal, "max_damage");
-        this.normalMinForce = Configs.requireDouble(normal, "min_force");
         this.normalForceMultiplier = Configs.requireDouble(normal, "force_multiplier");
         this.overchargeDamageMultiplier = Configs.requireDouble(normal, "overcharge_damage_multiplier");
         this.maxOverchargeTicks = Configs.requireInt(normal, "max_overcharge_ticks");
@@ -70,12 +72,14 @@ public class GreenHoodBow extends BaseAbility {
         return (minDamage + (maxDamage - minDamage) * charge) * factor;
     }
 
-    public double launchSpeed(double force, double minForce, double forceMultiplier) {
-        return Math.max(minForce, force) * speedMax * forceMultiplier;
+    /** Draw force times {@code speed_max}, never below {@code speed_min}, scaled by the arrow type's own multiplier. */
+    public double launchSpeed(double force, double forceMultiplier) {
+        return Math.max(speedMin, force * speedMax) * forceMultiplier;
     }
 
-    public void launch(AbstractArrow arrow, Vector aim, double speed, Vector carried, ArrowShot shot) {
-        arrow.setVelocity(aim.clone().normalize().multiply(speed).add(carried));
+    /** Sends the arrow along {@code aim} at {@code speed}; the shooter's own movement adds nothing. */
+    public void launch(AbstractArrow arrow, Vector aim, double speed, ArrowShot shot) {
+        arrow.setVelocity(aim.clone().normalize().multiply(speed));
         arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         activeArrows.put(arrow.getUniqueId(), new TrackedArrow(arrow, shot));
     }
@@ -88,21 +92,29 @@ public class GreenHoodBow extends BaseAbility {
     public void perform(Hero hero) {
     }
 
-    public void handleShoot(Hero hero, EntityShootBowEvent event, Vector aim, Vector carried,
+    public void handleShoot(Hero hero, EntityShootBowEvent event, Vector aim,
                             double charge, int overchargeTicks, double force) {
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
+        ArmedShot chosen = null;
         for (Ability ability : hero.getAbilities()) {
             if (ability instanceof ArmedShot armed && armed.isArmed()) {
-                if (!armed.fireFromBow(hero, this, arrow, aim, carried, charge, overchargeTicks, force)) {
-                    event.setCancelled(true);
+                if (armed.hasPriority()) {
+                    chosen = armed;
+                    break;
                 }
-                return;
+                if (chosen == null) chosen = armed;
             }
+        }
+        if (chosen != null) {
+            if (!chosen.fireFromBow(hero, this, arrow, aim, charge, overchargeTicks, force)) {
+                event.setCancelled(true);
+            }
+            return;
         }
 
         double dmg = overchargeDamage(minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
-        double speed = launchSpeed(force, normalMinForce, normalForceMultiplier);
-        launch(arrow, aim, speed, carried, new ArrowShot() {
+        double speed = launchSpeed(force, normalForceMultiplier);
+        launch(arrow, aim, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 hitSound.play(victim.getEyeLocation(), h.getController());
@@ -120,6 +132,11 @@ public class GreenHoodBow extends BaseAbility {
     public void handleEntityHit(Hero hero, AbstractArrow arrow, LivingEntity victim) {
         TrackedArrow tracked = activeArrows.remove(arrow.getUniqueId());
         if (tracked != null) {
+            if (!PracticeManager.isWithinPracticeBounds(hero, arrow.getLocation())
+                    || !PracticeManager.isWithinPracticeBounds(hero, victim.getLocation())) {
+                arrow.remove();
+                return;
+            }
             tracked.shot.onEntityHit(hero, victim, arrow);
         }
     }
@@ -127,6 +144,10 @@ public class GreenHoodBow extends BaseAbility {
     public void handleGroundHit(Hero hero, AbstractArrow arrow) {
         TrackedArrow tracked = activeArrows.remove(arrow.getUniqueId());
         if (tracked != null) {
+            if (!PracticeManager.isWithinPracticeBounds(hero, arrow.getLocation())) {
+                arrow.remove();
+                return;
+            }
             tracked.shot.onGroundHit(hero, arrow);
         }
     }
@@ -146,6 +167,11 @@ public class GreenHoodBow extends BaseAbility {
                 continue;
             }
             Location current = arrow.getLocation();
+            if (!PracticeManager.isWithinPracticeBounds(hero, current)) {
+                activeArrows.remove(arrow.getUniqueId());
+                arrow.remove();
+                continue;
+            }
             Vector delta = current.toVector().subtract(tracked.prevLoc.toVector());
             if (delta.lengthSquared() < 0.0001) {
                 tracked.prevLoc = current;
@@ -155,6 +181,7 @@ public class GreenHoodBow extends BaseAbility {
             Set<LivingEntity> victims = Hitbox.box(tracked.prevLoc, delta, hitRadius, hitRadius, delta.length())
                     .exclude(shooter)
                     .excludeTeammates(shooter)
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .pierce(false)
                     .get();
             tracked.prevLoc = current;

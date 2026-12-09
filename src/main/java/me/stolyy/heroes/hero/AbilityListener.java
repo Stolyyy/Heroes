@@ -3,6 +3,7 @@ package me.stolyy.heroes.hero;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -85,7 +86,7 @@ public class AbilityListener implements Listener {
     /**
      * True while the use button is considered down: a use packet arrived within the last
      * {@link #HELD_WINDOW_MS}. True from the FIRST click (unlike the held-firing state,
-     * which needs two consecutive packets) — hold-sustained abilities (ChainRev) key off this.
+     * which needs two consecutive packets) — hold-sustained abilities (BludStream) key off this.
      */
     public static boolean isUseHeld(UUID uuid) {
         Long last = lastUseMs.get(uuid);
@@ -106,7 +107,7 @@ public class AbilityListener implements Listener {
     private static void onUsePacket(Player p) {
         if (p.getInventory().getHeldItemSlot() != 0) return;
         ItemStack held = p.getInventory().getItemInMainHand();
-        if (held.getType() == Material.BOW) return; // Green Hood draws; GreenHoodListener owns the shot
+        if (held.getType() == Material.BOW || held.getType() == Material.CROSSBOW || held.getType() == Material.SPYGLASS) return; // vanilla item use (bow / crossbow / spyglass)
         UUID uuid = p.getUniqueId();
         long now = System.currentTimeMillis();
         Long prev = lastUseMs.put(uuid, now);
@@ -169,7 +170,8 @@ public class AbilityListener implements Listener {
                     hero.useSecondary();
                 } else {
                     Game game = GameManager.getPlayerGame(p);
-                    if (game != null && game.ultimateEnabled(p.getUniqueId())) {
+                    if ((game != null && game.ultimateEnabled(p.getUniqueId()))
+                            || (game == null && PracticeManager.isPracticing(p))) {
                         hero.useSmash();
                     } else {
                         p.sendMessage(Component.text("Your team has ultimate abilities disabled!", NamedTextColor.RED));

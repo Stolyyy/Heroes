@@ -1,15 +1,16 @@
 package me.stolyy.heroes.ability.kit.greenhood;
 
+import me.stolyy.heroes.ability.Armable;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.ability.template.Planted;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.AbstractArrow;
@@ -19,6 +20,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final int timerTicks;
@@ -27,7 +30,6 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final double mineKnockback;
 
     private final int triggerDelayTicks;
-    private final double minForce;
     private final double forceMultiplier;
     private final SoundEffect armSound;
     private final SoundEffect triggerSound;
@@ -36,6 +38,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final VisualEffect explosionVisual;
 
     private boolean armed;
+    private boolean recharging;
     private final List<Mine> mines = new ArrayList<>();
 
     public TripmineArrow(ConfigurationSection config, HeroSkin skin) {
@@ -45,7 +48,6 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.mineDamage = Configs.requireDouble(this.config, "tripmine_damage");
         this.mineKnockback = Configs.requireDouble(this.config, "tripmine_knockback");
         this.triggerDelayTicks = Configs.requireInt(this.config, "trigger_delay_ticks");
-        this.minForce = Configs.requireDouble(this.config, "min_force");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
         this.triggerSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
@@ -67,28 +69,31 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     @Override
     public void perform(Hero hero) {
         armed = true;
-        ArmedShot.disarmOthers(hero, this);
+        Armable.disarmOthers(hero, this);
         armSound.play(hero.getController().getLocation(), hero.getController());
-        hero.getController().sendActionBar(Component.text("Tripmine armed — next shot", NamedTextColor.RED));
+        hero.getController().sendMessage(GameConfigManager.getMessage("ability.greenhood.tripmine-armed"));
     }
 
     @Override
-    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim, Vector carried,
+    public boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                                double charge, int overchargeTicks, double force) {
         armed = false;
-        double speed = bow.launchSpeed(force, minForce, forceMultiplier);
-        bow.launch(arrow, aim, speed, carried, new ArrowShot() {
+        double speed = bow.launchSpeed(force, forceMultiplier);
+        bow.launch(arrow, aim, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 Location contact = a.getLocation();
                 a.remove();
+                if (!PracticeManager.isWithinPracticeBounds(h, contact)) return;
                 mines.add(new Mine(h, contact, victim));
+                notifyTarget(h, "ability.greenhood.tripmine-stuck", victim);
             }
 
             @Override
             public void onGroundHit(Hero h, AbstractArrow a) {
                 Location contact = a.getLocation();
                 a.remove();
+                if (!PracticeManager.isWithinPracticeBounds(h, contact)) return;
                 mines.add(new Mine(h, contact, null));
             }
         });
@@ -100,6 +105,17 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         for (Mine mine : new ArrayList<>(mines)) {
             if (mine.tick()) mines.remove(mine);
         }
+        // The cooldown runs from the arming press, so it can finish while the shot is still loaded;
+        // that shot is the readiness then, and no line is sent.
+        boolean wasRecharging = recharging;
+        recharging = cooldown.getTimeRemaining() > 0;
+        if (wasRecharging && !recharging && !armed && !hero.isEliminated()) {
+            hero.getController().sendMessage(GameConfigManager.getMessage("ability.greenhood.tripmine-ready"));
+        }
+    }
+
+    private static void notifyTarget(Hero owner, String messagePath, LivingEntity target) {
+        owner.getController().sendMessage(GameConfigManager.getMessage(messagePath, Map.of("target", target.getName())));
     }
 
     @Override
@@ -138,6 +154,10 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
             if (self == null) return true;
 
             planted.sync();
+            if (!planted.isWithin(owner)) {
+                planted.cleanup();
+                return true;
+            }
             Location loc = planted.location();
 
             if (fuseTicksLeft >= 0) {
@@ -152,12 +172,17 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
             ticksLeft--;
             if (ticksLeft % 5 == 0) markerVisual.play(loc);
 
-            boolean triggered = !Hitbox.sphere(loc, mineRadius)
+            Set<LivingEntity> inside = Hitbox.sphere(loc, mineRadius)
                     .exclude(self)
                     .excludeTeammates(self)
-                    .get().isEmpty();
+                    .harmless()
+                    .get();
+            boolean triggered = !inside.isEmpty();
 
-            if (triggered) triggerSound.play(loc, owner.getController());
+            if (triggered) {
+                triggerSound.play(loc, owner.getController());
+                notifyTarget(owner, "ability.greenhood.tripmine-tripped", inside.iterator().next());
+            }
 
             if (triggered || ticksLeft <= 0) {
                 if (triggerDelayTicks > 0) {

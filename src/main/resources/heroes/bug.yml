@@ -5,6 +5,15 @@ stats:
 
 combat:
   jab_damage: 4.0
+  # He jabs with the nail: sword sounds instead of the default punch.
+  swing_sound:
+    sound: melee.sword.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.sword.meleehit
+    volume: 1.0
+    pitch: 1.0
 
 energy:
   starting_energy: 0
@@ -14,13 +23,14 @@ energy:
 
 abilities:
   primary:
-    type: bugdash
+    type: dash
     name: Mothwing Cloak
+    description: Dash sharply forward through the air.
     cooldown: 2.0
     damage: 5.0
     knockback: 2.0
     radius: 1.5
-    speed: 2.5
+    speed: 2.65
     duration: 3
     visuals:
       activation_sound:
@@ -36,118 +46,131 @@ abilities:
   secondary:
     type: bugspell
     name: Focus
-    # Tier one: the floor shared by all three spells. Tier two is the per-variant cooldown below,
+    description: Channel Soul into a spell — aim neutral to blast ahead, up to howl skyward three times, or down to dive straight down and shatter the ground.
+    select: AIM_PITCH
+    # Tier one: the floor shared by all three spells. Tier two is the per-form cooldown below,
     # which nerfs spamming one spell without slowing the other two. Energy cost stays here so
     # Soul Twister's discount applies to every cast.
     cooldown: 0.5
     energy_cost: 33
-    # Aim pitch that picks the variant. Negative is upward.
+    # Aim pitch that picks the form. Negative is upward.
     up_pitch_max: -50.0
-    down_pitch_min: 50.0
-    up:
-      name: Howling Wraiths
-      cooldown: 0.0
-      damage: 8.0
-      knockback: 1.6
-      radius: 6.0
-      min_radius: 3.0   # FILL - cone starts this wide at the caster (frustum) instead of a point
-      range: 9.0
-      visuals:
-        activation_sound:
-          sound: bug.scream
-          volume: 2.0
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-        cone_visual:
-          type: PARTICLE
-          shape: ORIENTED_RING
-          particles:
-          - particle: DUST
-            color: GRAY
-            speed: 1.0
-          - particle: DUST
-            color: WHITE
-            speed: 1.0
-          - particle: DUST
-            color: SILVER
-            speed: 1.0
-          - particle: LARGE_SMOKE
-            speed: 1.0
-          - particle: CLOUD
-            speed: 1.0
-    neutral:
-      name: Vengeful Spirit
-      cooldown: 0.0
-      damage: 6.5
-      knockback: 1.6
-      radius: 1.5
-      pierces_players: true
-      range: 35.0
-      speed: 3.5
-      visuals:
-        fire_sound:
-          sound: bug.fireball
-          volume: 2.0
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-        projectile_visual:
-          type: ITEM_DISPLAY
-          model:
-            hero: bug
-            texture: spirit
-          scale: 2.0
-    down:
-      name: Desolate Dive
-      cooldown: 2.5 # FILL - the dive's own timer; the whole point of tier two
-      damage: 7.0
-      knockback: 2.3
-      radius: 0.7
-      speed: 3.3
-      duration: 10
-      shockwave:
-        damage: 5.0
-        knockback: 1.6
-        radius: 3.0
-        height: 2.0
-        show_block_wave: true
+    down_pitch_min: 60.0
+    forms:
+      up:
+        name: Howling Wraiths
+        cooldown: 0.0
+        # Three pulses: each one redraws the cone and hits everyone inside it once. Every pulse but
+        # the last sets the victim's velocity to chain_knockback along the aim, so they are still
+        # inside for the next; the last one is a normal hit for knockback.
+        pulses: 3
+        pulse_interval_ticks: 6   # FILL - ticks between pulses
+        damage: 2.75              # FILL - per pulse (was one hit of 8.0)
+        chain_knockback: 0.3      # FILL - every pulse but the last
+        knockback: 1.75           # FILL - the last pulse
+        ult_charge_ms: 333        # FILL - per hit; three hits charge the ult like the old single hit (hybrid default 1000)
+        radius: 6.0
+        min_radius: 4.5   # FILL - cone starts this wide at the caster (frustum) instead of a point
+        range: 10.0
         visuals:
           activation_sound:
-            sound: bug.quakeimpact
+            sound: bug.scream
             volume: 2.0
           hit_sound:
             sound: entity.experience_orb.pickup
             scope: PLAYER
-          wave_visual:
+          cone_visual:
             type: PARTICLE
-            shape: SPHERE
-            radius: 4.5
-            points: 32
+            shape: ORIENTED_RING
             particles:
             - particle: DUST
               color: GRAY
-              spread: 1.0
               speed: 1.0
             - particle: DUST
               color: WHITE
-              spread: 1.0
               speed: 1.0
             - particle: DUST
               color: SILVER
-              spread: 1.0
               speed: 1.0
-      visuals:
-        activation_sound:
-          sound: bug.quakedash
-          volume: 2.0
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
+            - particle: LARGE_SMOKE
+              speed: 1.0
+            - particle: CLOUD
+              speed: 1.0
+      neutral:
+        type: projectile
+        name: Vengeful Spirit
+        cooldown: 0.0
+        damage: 6.5
+        knockback: 1.6
+        radius: 1.5
+        pierces_players: true
+        range: 35.0
+        speed: 3.5
+        visuals:
+          fire_sound:
+            sound: bug.fireball
+            volume: 2.0
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: bug
+              texture: spirit
+            scale: 2.0
+      down:
+        name: Desolate Dive
+        cooldown: 2.5 # FILL - the dive's own timer; the whole point of tier two
+        damage: 7.0
+        knockback: 2.3
+        radius: 0.7
+        # The dive goes straight down and ends on landing (cast while standing, it lands at once).
+        speed: 3.3
+        duration: 10
+        shockwave:
+          damage: 5.0
+          knockback: 1.6
+          radius: 3.0
+          height: 2.0
+          show_block_wave: true
+          visuals:
+            activation_sound:
+              sound: bug.quakeimpact
+              volume: 2.0
+            hit_sound:
+              sound: entity.experience_orb.pickup
+              scope: PLAYER
+            wave_visual:
+              type: PARTICLE
+              shape: SPHERE
+              radius: 4.5
+              points: 32
+              particles:
+              - particle: DUST
+                color: GRAY
+                spread: 1.0
+                speed: 1.0
+              - particle: DUST
+                color: WHITE
+                spread: 1.0
+                speed: 1.0
+              - particle: DUST
+                color: SILVER
+                spread: 1.0
+                speed: 1.0
+        visuals:
+          activation_sound:
+            sound: bug.quakedash
+            volume: 2.0
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
   
   smash:
     type: bugvoidbeast
     name: Void Beast
+    description: Embrace the void, temporarily activating every charm you do not have equipped.
     cooldown: 105.0
     active_duration: 8.0
     visuals:
@@ -167,6 +190,7 @@ abilities:
   passives:
   - type: bugcharms
     name: Charms
+    description: Build Soul by landing jabs and customize your charm loadout with /charms.
     base_soul_per_hit: 17
 
 skins:
@@ -180,6 +204,50 @@ skins:
       chest: 34,34,68
       legs: 34,34,68
       boots: 34,34,68
+  voidknight:
+    name: "Void Knight"
+    rarity: legendary
+    armor:
+      chest: 18,16,25
+      legs: 9,8,13
+      boots: 18,16,25
+    ability_visuals: # the void: every soul effect is black ink and shade
+      secondary:
+        forms:
+          up:
+            visuals:
+              cone_visual:
+                particles:
+                - particle: DUST
+                  color: "#09080D"
+                  speed: 1.0
+                - particle: DUST
+                  color: "#332D48"
+                  speed: 1.0
+                - particle: SQUID_INK
+                  speed: 1.0
+                - particle: LARGE_SMOKE
+                  speed: 1.0
+          down:
+            shockwave:
+              visuals:
+                wave_visual:
+                  particles:
+                  - particle: DUST
+                    color: "#09080D"
+                    spread: 1.0
+                    speed: 1.0
+                  - particle: DUST
+                    color: "#332D48"
+                    spread: 1.0
+                    speed: 1.0
+                  - particle: SQUID_INK
+                    spread: 1.0
+                    speed: 1.0
+      smash:
+        visuals:
+          aura_visual:
+            particle: SQUID_INK
 
 charms:
   notches: 9
@@ -200,9 +268,9 @@ charms:
     description: Increases knockback on jabs and the dash
     modifiers:
     - target: JAB_KNOCKBACK
-      mult: 1.5
+      mult: 1.35
     - target: PRIMARY_KNOCKBACK
-      mult: 1.5
+      mult: 1.35
   kingsoul:
     cost: 4
     description: Passively gain soul every second

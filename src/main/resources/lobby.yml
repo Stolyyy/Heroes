@@ -58,6 +58,9 @@ queue-npcs:
       yaw: 180
       pitch: 0
 
+# Right-clicking a skin in the skin menu shows it on that hero's NPC below, to that player only, for this long.
+skin-preview-ticks: 200
+
 heroes:
   bug:
     name: "<light_purple>Bug</light_purple>"
@@ -365,6 +368,152 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
+  # The nine newer heroes. Blud and Charkole have no head model in the pack yet, so they have no `head:`.
+  tinmanator:
+    name: "<color:#9aa0aa>Tinmanator</color>"
+    hero: tinmanator
+    location:
+      world: world
+      x: 13.5
+      y: 0.5
+      z: 489.5
+      yaw: 69
+      pitch: 0
+    armor:
+      head:
+        hero: "Tinmanator"
+        texture: "Head"
+        skin: "Default"
+      color: "25,22,22"
+
+  flush:
+    name: "<color:#e02020>Flush</color>"
+    hero: flush
+    location:
+      world: world
+      x: 11.5
+      y: 0.5
+      z: 489.5
+      yaw: 66
+      pitch: 0
+    armor:
+      head:
+        hero: "Flush"
+        texture: "Head"
+        skin: "Default"
+      color: "190,20,20"
+
+  redpool:
+    name: "<color:#c8102e>Redpool</color>"
+    hero: redpool
+    location:
+      world: world
+      x: 12.5
+      y: 0.5
+      z: 491.5
+      yaw: 76
+      pitch: 0
+    armor:
+      head:
+        hero: "Redpool"
+        texture: "Head"
+        skin: "Default"
+      color: "150,12,22"
+
+  gravyjones:
+    name: "<color:#2e9b7a>Gravy Jones</color>"
+    hero: gravyjones
+    location:
+      world: world
+      x: 14.5
+      y: 0.5
+      z: 492.5
+      yaw: 82
+      pitch: 0
+    armor:
+      head:
+        hero: "GravyJones"
+        texture: "Head"
+        skin: "Default"
+      color: "40,50,65"
+
+  mrmonster:
+    name: "<color:#b43c3c>Mr Monster</color>"
+    hero: mrmonster
+    location:
+      world: world
+      x: 12.5
+      y: 1.0
+      z: 487.5
+      yaw: 60
+      pitch: 0
+    armor:
+      head:
+        hero: "MrMonster"
+        texture: "Head"
+        skin: "Default"
+      color: "90,30,30"
+
+  charkole:
+    name: "<color:#d2551e>Charkole</color>"
+    hero: charkole
+    location:
+      world: world
+      x: -11.5
+      y: 0.5
+      z: 491.5
+      yaw: -76
+      pitch: 0
+    armor:
+      color: "50,30,25"
+
+  blud:
+    name: "<color:#c81e28>Blud</color>"
+    hero: blud
+    location:
+      world: world
+      x: -12.5
+      y: 0.5
+      z: 489.5
+      yaw: -69
+      pitch: 0
+    armor:
+      color: "140,20,25"
+
+  sato:
+    name: "<color:#288cff>Sato</color>"
+    hero: sato
+    location:
+      world: world
+      x: -13.5
+      y: 0.5
+      z: 492.5
+      yaw: -82
+      pitch: 0
+    armor:
+      head:
+        hero: "Sato"
+        texture: "Head"
+        skin: "Default"
+      color: "25,25,40"
+
+  crossbone:
+    name: "<color:#e1dccd>Crossbone</color>"
+    hero: crossbone
+    location:
+      world: world
+      x: -11.5
+      y: 1.0
+      z: 487.5
+      yaw: -60
+      pitch: 0
+    armor:
+      head:
+        hero: "Crossbone"
+        texture: "Head"
+        skin: "Default"
+      color: "225,220,205"
+
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:
   enabled: true
@@ -409,3 +558,13 @@ sidebar:
 #       - "<gold><bold>SEASON 1</bold></gold>"
 #       - "<yellow>#1</yellow> <white>PlayerName</white> <gray>2143 elo</gray>"
 memorials: []
+
+# Skin Museum / cosmetic hall: one row per non-admin hero, spawned on enable (not rebuilt on
+# /balance reload — a restart picks up newly added skins). Set enabled: true after fitting coordinates.
+museum:
+  enabled: false
+  world: world
+  origin: { x: 0.5, y: 0.0, z: 0.5 }   # FILL: first pedestal of the first hero row
+  yaw: 180.0                           # FILL: which way every stand faces
+  skin-step: { x: 2.0, z: 0.0 }        # FILL: offset from one skin to the next within a row
+  hero-step: { x: 0.0, z: 3.0 }        # FILL: offset from one hero's row to the next

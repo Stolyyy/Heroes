@@ -19,6 +19,14 @@ game:
   respawning: "&eRespawning in &c{seconds} &eseconds..."
   countdown: "&eGame starting in &c{seconds}&e..."
   started: "&aThe game has started!"
+  # Chat roster sent when the match starts. Hovering a name shows its hero ({hero}).
+  # {team} is the team name in its colour.
+  roster:
+    header: "&6&lTeams"
+    ffa-header: "&6&lPlayers"
+    team: "{team}&7: "
+    separator: "&7, "
+    hero-hover: "&7Hero: &f{hero}"
 
 # Game End Messages
 end:
@@ -36,6 +44,26 @@ end:
     dealt-ability: "&7{rank}. &f{ability} &c{damage} &8({share}%)"
     damage-taken: "&7Damage taken: &c{damage} &8(hover)"
     taken-void: "&7Void damage taken: &5{void_damage}"
+    # Clickable last line of the recap; runs /gamestats.
+    full-link: "&e[Full game stats] &8(click)"
+    full-link-hover: "&7Every player's hero, kills, deaths and damage"
+  # /gamestats: the last game you finished. {mode} {map} {duration} (m:ss)
+  breakdown:
+    header: "&6&lGame stats &8- &e{mode} &7on &f{map} &8(&f{duration}&8)"
+    # {team} is the team name in its colour
+    winner: "&7Winner: {team}"
+    draw: "&7Result: &eDraw"
+    # {name} in team colour, {hero} {kills} {deaths}; hover shows damage, click opens /stats
+    row: "{name} &8- &f{hero} &8| &7K &a{kills} &7D &c{deaths}"
+    tag-bot: " &8(bot)"
+    tag-left: " &8(left)"
+    hover-dealt: "&7Damage dealt: &c{damage}"
+    hover-void-dealt: "&7Void damage dealt: &5{damage}"
+    hover-taken: "&7Damage taken: &c{damage}"
+    hover-void-taken: "&7Void damage taken: &5{damage}"
+    hover-stats-link: "&8Click for their /stats"
+    # {minutes} = how long a finished game stays viewable
+    none: "&cYou have not finished a game in the last {minutes} minutes."
   victory:
     title: "&6&lVICTORY"
     subtitle: "&e{team} &awins!"
@@ -70,6 +98,16 @@ elo:
   gain: "&aELO: &e{old} &7-> &a{new} &7(&a+{change}&7)"
   loss: "&cELO: &e{old} &7-> &c{new} &7(&c{change}&7)"
 
+# Progression Messages
+progression:
+  # Server-wide broadcast when a player hits the master-skin level on a hero.
+  # {player} = player name, {hero} = hero display name, {level} = master-skin level
+  master-skin-broadcast: "&d&lMASTER! &e{player} &7has mastered &6{hero} &7(Level {level})!"
+  # Sent with the unlock token a smash level pays (progression.yml levels.token-every-n-levels).
+  # {level} = the smash level that paid it, {balance} = tokens held now, {count} = tokens earned at once.
+  token-earned: "&6You earned an unlock token for reaching smash level {level}! Balance: {balance}"
+  tokens-earned: "&6You earned {count} unlock tokens for reaching smash level {level}! Balance: {balance}"
+
 # Scoreboards & In-Game Visuals (MiniMessage)
 scoreboard:
   lobby:
@@ -97,6 +135,9 @@ scoreboard:
     respawn-done-title: "<yellow>Welcome Back!"
     respawn-done-subtitle: "<green>Go!"
     time-line: "<yellow>Time: {time}"
+    map-line: "<gray>Map: <white>{map}"
+    own-hero-line: "<gray>Hero: <white>{hero}"
+    own-kills-line: "<gray>Kills: <white>{kills}"
     spectators-header: "<gray>Spectators"
     spectator-entry: "<dark_gray>- {player}"
 
@@ -217,6 +258,11 @@ restart:
   admin-now-started: "&aRestart countdown started."
   admin-already: "&cA restart is already in progress."
 
+# Chat Format
+chat:
+  # Prefix before the sender's name in chat. {level} = Smash Level.
+  level-prefix: "&7[&6{level}&7] "
+
 tablist:
   # Suffix after the player name for anyone in a live game. Placeholders until resource-pack font
   # glyphs replace them.
@@ -301,6 +347,9 @@ visual:
     level-value: "<yellow> - Lv. {value}"
     level-label: "<gold>Level Leaderboard: {view}"
     level-overall: "Overall"
+  museum:
+    line-1: "<white><bold>{skin}</bold></white>"
+    line-2: "<gray>{hero}</gray> {rarity}"
 
 # GUIs (MiniMessage)
 gui:
@@ -316,6 +365,33 @@ gui:
     next-page: "<white>Next Page"
 
   settings:
+    preferences:
+      title: "Player Settings"
+      chat-pings:
+        "on": "<green>Chat Pings: Enabled"
+        on-lore:
+          - "<gray>Highlight and play a sound when"
+          - "<gray>someone mentions <yellow>@you <gray>in chat."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Chat Pings: Disabled"
+        off-lore:
+          - "<gray>Mentions of <yellow>@you <gray>appear"
+          - "<gray>normally with no sound."
+          - ""
+          - "<yellow>Click to enable"
+      status-display:
+        name: "<yellow>Effect Display: <white>{value}"
+        lore:
+          - "<gray>Where the countdown of a stun, slow or"
+          - "<gray>other effect on you is shown. Effects"
+          - "<gray>are always announced in chat."
+          - ""
+          - "<yellow>Click to change"
+        values:
+          ACTION_BAR: "Action Bar"
+          SUBTITLE: "Subtitle"
+          CHAT: "Chat Only"
     player:
       team-title: "{team} Team Settings"
       player-title: "Player Settings: {player}"
@@ -749,16 +825,70 @@ gui:
     cosmetics-name: "<light_purple>Cosmetics"
     cosmetics-lore:
       - "<gray>Pick this hero's skin"
+    # Ability values listed under a description when the hero yml sets lore_values on that ability.
+    lore-values:
+      line: "<dark_gray>• <gray>{label}: <white>{value}"
+      seconds: "{value}s"   # cooldown, active_duration, windup, miss_cooldown, *_ticks and *_ms keys
+      "yes": "Yes"
+      "no": "No"
+      # Label per key, by the last segment of the key path (shockwave.radius uses radius).
+      labels:
+        damage: "Damage"
+        knockback: "Knockback"
+        cooldown: "Cooldown"
+        radius: "Radius"
+        range: "Range"
+        speed: "Speed"
+        height: "Height"
+        energy_cost: "Energy cost"
+        charges: "Charges"
+        active_duration: "Duration"
+        windup: "Windup"
+
+  skin-gallery:
+    title: "Skin Gallery"
+    title-hero: "Skin Gallery: {hero}"
+    owned-lore: "<green>Owned"
+    not-owned-lore: "<dark_gray>Not owned"
+    preview-lore: "<yellow>Right-click to preview"
+    filter-name: "<gold>Filter by hero"
+    filter-all-lore: "<gray>Showing: <white>All heroes"
+    filter-hero-lore: "<gray>Showing: <white>{hero}"
+    filter-click-lore: "<yellow>Click to pick a hero"
+    filter-clear-lore: "<yellow>Right-click to show all heroes"
+    hero-title: "Skin Gallery: Pick a Hero"
+    hero-item-name: "<gold>{hero}"
+    hero-count-lore: "<gray>Skins: <white>{count}"
+    hero-click-lore: "<yellow>Click to see this hero's skins"
+    hero-all-name: "<gold>All heroes"
 
   skins:
     title: "{hero} Skins"
     item-name-owned: "<gold>{skin}"
     item-name-locked: "<gray>{skin}"
+    item-name-preview: "<light_purple>{skin}"
     master-name: "Master Skin"
     selected-lore: "<green>Selected"
     select-lore: "<yellow>Click to select"
     locked-lore: "<red>Unlocks at hero level {level}"
+    locked-unowned-lore: "<red>Locked"
+    # Lobby preview (everyone): right-click shows a skin on the hero's lobby NPC, to that player only, for a few seconds.
+    lobby-preview-hint-lore: "<aqua>Right-click to see it on the lobby NPC"
+    lobby-previewed: "<aqua>Showing {skin} on the lobby {hero} for {seconds}s. Only you can see it."
+    lobby-preview-no-npc: "<red>There is no {hero} NPC here to show it on. Try again in the lobby."
+    # Admin test skin (heroes.skin.preview): shift + right-click or /skin <hero> <skin> wears an unowned skin in games until logout.
+    previewing-lore: "<light_purple>Admin test skin: worn in games until logout"
+    preview-hint-lore: "<light_purple>Shift + right-click: wear in games until logout (admin)"
     changed: "<green>{hero} skin set to {skin}."
+    next-game: "<gray>It shows from your next game; your current match is unchanged."
+    previewed: "<light_purple>Admin test skin: you wear {hero} skin {skin} in games until logout. /skin preview clear to stop."
+    preview-cleared: "<green>Cleared all your admin test skins."
+    preview-none: "<yellow>You are not wearing any admin test skins."
+    preview-usage: "<yellow>Usage: /skin preview clear"
+    rarity:
+      normal: "<white>Normal"
+      rare: "<aqua>Rare"
+      legendary: "<gold>Legendary"
 
   bot:
     title: "Bot: {bot}"
@@ -799,6 +929,38 @@ gui:
     spectator-entry: "<dark_gray>  {player}"
     click-lore: "<yellow>Click to spectate!"
 
+  kill-effects:
+    title: "Kill Effects"
+    item-name-equipped: "<green><bold>{effect}"
+    item-name-unlocked: "<white>{effect}"
+    item-name-locked: "<dark_gray>{effect}"
+    # {hero} is kill-effects.effects.<id>.hero
+    hero-lore: "<gold>{hero}'s kill effect"
+    general-lore: "<gray>General"
+    description-lore: "<gray>{description}"
+    locked-lore: "<red>Locked - reach {requirement}"
+    equipped-lore: "<green>Equipped - click to take off"
+    equip-lore: "<yellow>Left-click to equip"
+    preview-lore: "<aqua>Right-click to preview"
+    none-name-equipped: "<green>None"
+    none-name: "<red>None"
+    none-lore-equipped: "<gray>No kill effect equipped"
+    none-lore: "<gray>Click to take your kill effect off"
+    prev-page: "<yellow>Previous page"
+    next-page: "<yellow>Next page"
+    page-lore: "<gray>Page {page} of {pages}"
+    info-name: "<gray>Equipped: <aqua>{effect}"
+    info-none: "None"
+    info-lore: "<gray>Plays on final eliminations and match-winning kills."
+    auto-label: "Auto"
+    auto-name: "<yellow>Auto"
+    auto-name-equipped: "<green><bold>Auto"
+    auto-lore:
+      - "<gray>Plays the kill effect that goes with"
+      - "<gray>your hero or your equipped skin."
+      - "<gray>Not unlocked yet? A random one you own."
+    auto-equip-lore: "<yellow>Click to equip"
+
   lobby-menu:
     title: "Lobby Menu"
     coming-soon: "<yellow>Coming Soon!"
@@ -833,3 +995,515 @@ gui:
       - "<gray>Configure your preferences"
       - ""
       - "<yellow>Click to open!"
+    shards-name: "<light_purple>Skin Shards"
+    shards-lore:
+      - "<gray>Open shards to unlock random"
+      - "<gray>skins for your heroes!"
+      - ""
+      - "<yellow>Click to open!"
+
+  shards:
+    title: "Skin Shards"
+    broken-name: "<gray>Broken Shards"
+    broken-input: "Broken Shards"   # plain text for the {input} of combine-cost-lore-n
+    broken-lore:
+      - "<gray>One for every game you finish."
+      - "<gray>{need} forge a <aqua>Rare Skin Shard<gray>."
+    broken-progress-lore: "<gray>Next Rare Skin Shard: <white>{have}<gray>/<white>{need}"
+    broken-forge-lore: "<yellow>Click to forge {need} into a Rare Skin Shard"
+    rarity-rare-name: "<aqua>Rare Skin Shard"
+    rarity-legendary-name: "<gold>Legendary Skin Shard"
+    hero-select-rare-name: "<aqua>Rare Hero Selection Shard"
+    hero-select-legendary-name: "<gold>Legendary Hero Selection Shard"
+    skin-select-rare-name: "<aqua>Rare Skin Selection Shard"
+    skin-select-legendary-name: "<gold>Legendary Skin Selection Shard"
+    count-suffix: " <white>x{count}"   # appended to every shard name, so 0 owned reads 'x0'
+    pool-lore: "<gray>Skins left in pool: <white>{pool}"
+    consume-lore: "<yellow>Click to open for a random skin"
+    open-hero-select-lore: "<yellow>Click to choose a hero"
+    open-skin-select-lore: "<yellow>Click to choose an exact skin"
+    none-lore: "<red>You have no shards of this rarity"
+    empty-pool-lore: "<red>No unowned skins left in this pool"
+    combine-cost-lore-n: "<gray>Cost: <white>{n}x {input}"
+    combine-result-lore: "<gray>Result: <white>1x {output}"
+    combine-have-lore: "<gray>You have: <white>{have}"
+    combine-click-lore: "<yellow>Click to combine"
+    step-name: "<yellow>{cost} → 1"   # the arrow between two shards on the ladder
+    step-need-more-lore: "<red>Need {need} {input} to combine"
+    hero-select-title: "Choose Hero ({rarity})"
+    hero-select-item-name: "<gold>{hero}"
+    hero-select-count-lore: "<gray>Available skins: <white>{count}"
+    hero-select-click-lore: "<yellow>Click to unlock a random {rarity} skin"
+    skin-select-title: "Choose Skin ({rarity})"
+    skin-select-item-name: "<gold>{skin}"
+    skin-select-hero-lore: "<gray>Hero: <white>{hero}"
+    skin-select-click-lore: "<yellow>Click to unlock this skin"
+
+# Discord Webhook Messages
+discord:
+  # /discord. {link} is discord.invite from game-config.yml
+  invite: "&9Join the Discord: &b&n{link}"
+  invite-hover: "&7Click to open"
+  invite-unset: "&cNo Discord invite has been set up yet."
+  status:
+    header: "**Players online ({online})**"
+    player-list: "{players}"
+    queue-line: "**{mode}:** in queue ({queued}) | in game ({ingame})"
+    custom-line: "**Custom:** in game ({ingame})"
+  mastery: "🏆 **{player}** mastered **{hero}** (level {level})"
+  bot:
+    unknown-player: "No player named **{player}** has played here."
+    wrong-channel: "Use commands in <#{channel}>."
+    cooldown: "Slow down a little."
+
+# Status Effect Indicators (action bar)
+status:
+  indicator:
+    stun: "&e&l⚡ STUNNED &f{seconds}s"
+    pin: "&c&l✖ PINNED &f{seconds}s"
+    root: "&6&l⬇ ROOTED &f{seconds}s"
+    disable: "&d&l✦ DISABLED &f{seconds}s"
+    net: "&a&l# NETTED &f{seconds}s"
+    slow: "&e&l⚡ SLOWED &f{seconds}s"
+    grabbed: "&c&l✊ GRABBED"
+  # Chat line to the victim when an effect lands. {effect} is the indicator text above with the
+  # effect's full duration; {attacker} is the enemy's name and {ability} the ability it came from.
+  announce:
+    by-ability: "{effect} &7from &f{attacker}&7's &f{ability}"
+    by: "{effect} &7from &f{attacker}"
+    plain: "{effect}"
+
+# Ability Feedback Messages (action bar)
+ability:
+  form-swap: "&6Switched to &e{form}"
+  blud-doping:
+    gain: "&cBlud Doping: &4{stacks}&7/{max}"
+    drop: "&cBlud Doping: &e{stacks}&7/{max}"
+    max: "&cBlud Doping already at max ({stacks}/{max})"
+    empty: "&7No Blud Doping stacks to drop"
+    card-controls: "&8Shift: +1 stack | Q: -1 stack"
+    card-stacks: "&cStacks: &f{stacks}/{max}"
+    indicator: "&cBlud Doping: &f{stacks}&7/{max}"   # standing action-bar readout while Blud is alive
+  crossbone:
+    armed: "&6{ability} &earmed — load crossbow to fire"
+    no-arrows: "&cNo arrows in Quiver!"
+    quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
+    thundershot-shot-left: "{shots} shot left"
+    thundershot-shots-left: "{shots} shots left"
+  gravyjones:
+    no-kegs: "&cNo powder kegs left"
+    keg-charges: "&6Powder Kegs {pips}"
+    tentacle-left: "&#5EE6C8{count} tentacle left - ult key to raise one where you look"
+    tentacles-left: "&#5EE6C8{count} tentacles left - ult key to raise one where you look"
+    tentacles-all-up: "&#5EE6C8All tentacles up"
+  monster-grab:
+    armed: "&6Snatch armed — next jab grabs"
+    armed-item-name: "&6{name} &e[ARMED]"
+    throw-timer: "&6Throw! &e{seconds}s"
+    throw-timer-no-ground: "&cNo ground below &7{seconds}s"
+  tinmanator:
+    out-of-fuel: "&cBike's out of fuel"
+    kamikaze-not-riding: "&cGet on the bike first"
+    throat-grab-holding: "&cHolding - {seconds}s"
+  flush:
+    blitz-not-ready: "&cLightning Blitz isn't ready"
+    speed-force-1: "&#FFE680&lSpeed Force I"
+    speed-force-2: "&#FFD728&lSPEED FORCE II"
+    barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"
+  redpool:
+    # Plain text (no colour codes): shown on the primary action bar, followed by the eat time left.
+    chimichanga-out: "Chimichanga out: 2 to throw, hold right-click to eat"
+    chimichanga-eating: "Eating Chimichanga..."
+    chimichanga-eaten: "&6Delicious. +{heal} HP"
+    greasy-feet: "&6Greasy feet!"
+    double-tap-quips: # one is picked at random (quip_chance) after a Double Tap
+    - "&6Both barrels. Nailed it."
+    - "&6Left, right, goodnight."
+    - "&6Ooh, do that again."
+    - "&6Gold guns. Gold standard."
+    - "&6That's called style."
+    miss-quips: # one is picked at random (quip_chance) after two misses in a row
+    - "&cOther lane, genius."
+    - "&cIn my defense, I have two guns."
+    - "&cWarning shots. All of them."
+    - "&cBeside them. BESIDE."
+    - "&cThe left one. Your OTHER left."
+    left-deagle-item: "Left Deagle"
+    katana-item: "Katana"
+    dash-again: "&cDash again! {seconds}s"
+    through-oneself-hit: "&c&lTHROUGH ONESELF!"
+    through-oneself-miss: "&7...that was just stabbing myself."
+    kebab-title: "&c&lKEBAB TIME"
+    kebab-pinned: "&c&l{count}-PIECE KEBAB, PINNED!"
+    fuse-lit: "&c...uh oh."
+    not-dead-yet-title: "&cNot dead yet."
+    not-dead-yet-subtitle: "&7hang on, growing a body"
+    regrow: "&c...and we're back."
+    regrow-full: "&cPulled myself together."
+    limb-arm-first: "&cGot an arm - a gun's back ({got}/4)"
+    limb-arm-both: "&cBoth arms - both guns ({got}/4)"
+    limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
+    limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
+  cryomancer:
+    # Subtitle while the Time Warp anchor is out. {energy} is the current energy, {color} one of
+    # warp-colors below.
+    warp-subtitle: "&bwarp: {color}{energy}"
+    # Fullest to emptiest. The energy left after paying the cast (max - energy_cost) is split into
+    # as many equal bands as there are entries; the top band takes the first colour.
+    warp-colors:
+    - "&2" # green
+    - "&a" # light green
+    - "&e" # yellow
+    - "&c" # red
+  greenhood:
+    # Tripmine Arrow status lines, sent to the Green Hood player's chat. {target} is the enemy's name.
+    tripmine-armed: "&cTripmine armed &7- your next shot plants it"
+    tripmine-stuck: "&cTripmine stuck to &f{target}"
+    tripmine-tripped: "&cTripmine tripped by &f{target}"
+    tripmine-ready: "&aTripmine ready"
+
+# Kill effects (/killeffect). Chat and action-bar lines use & colour codes; effect names, hero labels,
+# descriptions and requirements are plain text dropped into those lines and into gui.kill-effects (MiniMessage).
+# Labels drawn inside an animation (sign, poster, titles, sound-effect) are MiniMessage.
+kill-effects:
+  # {effect} {requirement}
+  locked: "&c{effect} unlocks at {requirement}."
+  preview:
+    in-match: "&cYou cannot preview kill effects during a match."
+    # {seconds}
+    cooldown: "&cWait {seconds}s before previewing another kill effect."
+    # {effect} {hero} (the random hero the preview body wears)
+    playing: "&7{effect} on {hero}"
+  # Unlock requirements, shown after "Locked - reach" and "unlocks at".
+  requirements:
+    hero-level: "{hero} level {level}"
+    smash-level: "Smash level {level}"
+    every-hero-level: "level {level} on every hero"
+    any-hero-level: "level {level} on any hero"
+    heroes-level: "level {level} on {count} heroes"
+    kills: "{count} kills"
+    void-kills: "{count} void kills"
+    deaths: "{count} deaths"
+    wins: "{count} wins"
+    damage: "{count} damage dealt"
+    rank-one: "rank #1 in any mode"
+    games: "{count} games played"
+    shard-skins: "own {count} skins from Skin Shards"
+    # {skin} {hero}
+    own-skin: "own the {skin} skin ({hero})"
+    # {hero}
+    own-legendary-skin: "own any legendary {hero} skin"
+    special: "a special unlock (coming soon)"
+  # Per effect: name; hero (menu label, hero effects only) and description for effects listed in the menu.
+  effects:
+    missile:
+      name: "Noob Seeking Missile"
+      hero: "Tinman"
+      description: "A Noob Seeking Missile blows them into guts."
+    webbed:
+      name: "Webbed"
+      hero: "Spooderman"
+      description: "Cocooned - then a giant spooder buddy drops in and takes them."
+    fragout:
+      name: "Frag Out"
+      hero: "Skullfire"
+      description: "A perfect grenade toss - just a flaming skull left."
+    vaporized:
+      name: "Vaporized"
+      hero: "Karakot"
+      description: "A flash - just a glowing outline left."
+    kon:
+      name: "Kon"
+      hero: "Pokita"
+      description: "The Fox Devil snaps them up."
+    scoped:
+      name: "Scoped"
+      hero: "Railgunner"
+      description: "A rail shot takes the head clean off."
+    shieldguillotine:
+      name: "Shield Guillotine"
+      hero: "Sgt"
+      description: "Knocked flat - the shield drops on the neck."
+    hitandrun:
+      name: "Hit and Run"
+      hero: "Botmon"
+      description: "The Botmobile takes them for a ride - into a wall."
+    carcrush:
+      name: "Car Crush"
+      hero: "Bulk"
+      description: "A car lands on their head. Splat."
+    masspunch:
+      name: "Infinite Mass Punch"
+      hero: "Flush"
+      description: "A time remnant's Infinite Mass Punch."
+    sabertoss:
+      name: "Saber Toss"
+      hero: "Marauder"
+      description: "A lightsaber cuts them in half."
+    monsterdoor:
+      name: "Monster Door"
+      hero: "MrMonster"
+      description: "Hands from a monster door rip them apart."
+    immafirin:
+      name: "IMMA FIRIN"
+      hero: "Shoop"
+      description: "IMMA FIRIN - the Shoop face pops up and fires its lazor."
+    pincushion:
+      name: "Pincushion"
+      hero: "GreenHood"
+      description: "A volley of arrows - they drop to their knees."
+    soulburst:
+      name: "Soul Burst"
+      hero: "Bug"
+      description: "They crack like a shell, bleed void - and their soul floats free."
+    partysover:
+      name: "Party's Over"
+      hero: "CakeMonster"
+      description: "Caged in a giant birthday cake - that explodes."
+    comicpanel:
+      name: "Comic Panel"
+      hero: "Redpool"
+      description: "SHHNK! A comic panel - and they come apart."
+      sound-effect: "<red><bold>SHHNK!"
+    timedisplacement:
+      name: "Time Displacement"
+      hero: "Tinmanator"
+      description: "An electric sphere - and they're gone. A crater's left."
+    ashestoashes:
+      name: "Goodbye"
+      hero: "Tinmanator"
+      description: "Thumbs up - and they sink into the molten ash. Goodbye."
+    sentry:
+      name: "Sentry"
+      hero: "Punishgers"
+      description: "A minigun turret juggles them in the air."
+    kraken:
+      name: "Kraken's Grip"
+      hero: "Gravy Jones"
+      description: "A tentacle squeezes them and drags them under."
+    tentaclegrasp:
+      name: "Tentacle Grasp"
+      hero: "Gravy Jones"
+      description: "A tentacle wraps them up and pulls them down."
+    dogpile:
+      name: "Dogpile"
+      hero: "Pug"
+      description: "Buried under a wriggling heap of mini pugs."
+    snap:
+      name: "Snap"
+      description: "*snap* - they crumble away into dust."
+    unworthy:
+      name: "Unworthy"
+      description: "Mjolnir lands on their head. Then the lightning."
+    starko:
+      name: "Star KO"
+      description: "Launched into the distance - ding!"
+    guillotine:
+      name: "Guillotine"
+      description: "Drum roll... and off with their head."
+    bonepile:
+      name: "Bone Pile"
+      description: "They collapse into a heap of bones."
+    blackhole:
+      name: "Black Hole"
+      description: "Pulled into a black hole."
+    abducted:
+      name: "Abducted"
+      description: "Beamed up by a UFO."
+    growpop:
+      name: "Grow and Pop"
+      description: "They puff up and POP."
+    wanted:
+      name: "Wanted"
+      description: "A tumbleweed, a distant shot - and their WANTED poster: COLLECTED."
+      # {player}
+      poster: "<dark_red><bold>WANTED</bold></dark_red><newline><black>DEAD OR ALIVE</black><newline><newline><black><bold>{player}</bold></black><newline><newline><dark_green>$ BOUNTY $"
+      stamp: "<red><bold>COLLECTED"
+    freezeframe:
+      name: "Freeze Frame"
+      description: "*record scratch* - frozen, framed, and a title slams in."
+      titles:
+        - "<red><bold>WASTED"
+        - "<gold><bold>K.O.!"
+        - "<white><bold>GAME OVER"
+        - "<red><bold>ELIMINATED"
+      subtitles:
+        - "<gray><italic>yep, that's them."
+        - "<gray><italic>you're probably wondering how they got here."
+        - "<gray><italic>they had a family."
+        - "<gray><italic>skill issue."
+        - "<gray><italic>press F."
+    colorsplash:
+      name: "Color Splash"
+      description: "They swell up and POP - paint splats everywhere."
+    bubblybubble:
+      name: "Bubbly Bubble"
+      description: "Popped like bubbles, one piece at a time."
+    disintegration:
+      name: "Disintegration"
+      description: "Digitally disintegrated, pixel by pixel."
+    featherscatter:
+      name: "Feather Scatter"
+      description: "They burst into a cloud of feathers."
+    arcadegameover:
+      name: "Arcade Game Over"
+      description: "Waka waka - eaten. GAME OVER."
+    knockoutko:
+      name: "KO"
+      description: "Knocked flat. K.O.!"
+    plantfoodfeasting:
+      name: "Plant Food Feasting"
+      description: "A carnivorous plant snaps them up."
+    quicksand:
+      name: "Quicksand"
+      description: "Sucked down into quicksand."
+    sharkattack:
+      name: "Shark Attack"
+      description: "A shark bursts up and drags them under."
+    constellation:
+      name: "Constellation"
+      description: "Planets orbit - and they scatter into the stars."
+    fogenvelop:
+      name: "Fog Envelop"
+      description: "A mystical fog wraps them up - and they're gone."
+    jadecrystallize:
+      name: "Jade Crystallize"
+      description: "Turned to jade, then cracked apart."
+    northstarrecalls:
+      name: "Lights Out"
+      description: "Their light goes out - and they're gone."
+    prismaticlight:
+      name: "Prismatic Light"
+      description: "Spun into a prism of light."
+    quillink:
+      name: "Quill Ink"
+      description: "A quill writes them out of the story."
+    fireworks:
+      name: "Fireworks"
+      description: "Rocketed into the sky - and a skull lights it up."
+    trapdoor:
+      name: "Trapdoor"
+      sign: "<white><bold>MIND THE</bold></white><newline><red><bold>GAP"
+    hellfire:
+      name: "Hellfire"
+    walkies:
+      name: "Walkies"
+    funeral:
+      name: "Good Boy Funeral"
+    fetch:
+      name: "Fetch"
+    liquidmetal:
+      name: "Liquid Metal"
+    shatteredice:
+      name: "Shattered Ice"
+      hero: "Cryomancer"
+      description: "Frost spreads, ice grows over them, then it shatters."
+    outofthinair:
+      name: "Out of Thin Air"
+      hero: "Voidcrawler"
+      description: "His blade stabs out of thin air - and drinks them in."
+    tradingcard:
+      name: "Trading Card"
+      description: "Printed onto a holo trading card - K.O.'d, packed and collected."
+    popupbook:
+      name: "Pop-Up Book"
+      description: "Slapped into a pop-up storybook - a paper doll in its scene, then shut."
+    curtaincall:
+      name: "Curtain Call"
+      description: "One last bow on a little stage - the curtains close. THE END."
+    wantedposter:
+      name: "Wanted Poster"
+      description: "Stick 'em up - they end up on a WANTED poster, shot full of holes and blown away."
+    shenron:
+      name: "Eternal Dragon"
+      description: "The seven Dragon Balls gather - Shenron rises from the earth and grants a wish: they're gone."
+      speak: "<gold><bold>SPEAK YOUR WISH"
+      granted: "<gold><bold>YOUR WISH HAS BEEN GRANTED"
+    shivermebones:
+      name: "Shiver Me Bones"
+      description: "A lit stick of dynamite - and they're blown into a pile of bones."
+    spiderverseportal:
+      name: "Spider-Verse Portal"
+      description: "A Spider-Verse portal tears open and pulls them into another dimension."
+    midnightlord:
+      name: "Midnight Lord"
+      description: "The Midnight Lord swoops down, grabs them, and they burst into bats."
+    ascendant:
+      name: "Ascendant"
+      description: "Wings unfold and they're lifted up into the light."
+    cultistritual:
+      name: "Cultist Ritual"
+      description: "A candle-lit summoning circle opens - taken in a puff of smoke."
+    solarember:
+      name: "Solar Ember"
+      description: "A meteor crashes down and blasts them apart."
+    springbloom:
+      name: "Spring Bloom"
+      description: "A vine rises, wraps them up and carries them off."
+    decimation:
+      name: "Decimation"
+      description: "Everything wants them dead - tentacles, a hell gate, a shark, lightning, then a meteor."
+
+# /killeffect Command Messages
+killeffect:
+  # {effect}
+  unknown: "&cNo kill effect called '{effect}'."
+  # {effect} {options} (the effect ids the player can pick)
+  unknown-options: "&cNo kill effect called '{effect}'. Options: {options}, none"
+  "off": "&7Kill effect turned off."   # quoted: a bare off is read as a boolean key
+  # {effect}
+  set: "&7Kill effect set to &b{effect}"
+  # /killeffect all (ops only)
+  all-on: "&7Every kill effect now counts as unlocked for you. &8/killeffect all off to go back to the ones you earned."
+  all-off: "&7Back to the kill effects you have earned."
+  all-usage: "&eUsage: /killeffect all [on|off]"
+
+# /hero with no hero named: the chat line sent before the hero menu opens. {hero}
+hero:
+  current: "&7Your hero: &e{hero}"
+  current-none: "&7You have no hero selected."
+
+# /skin Command Messages
+skin:
+  usage: "&eUsage: /skin [hero] [skin]"
+  admin-usage: "&eUsage: /skin <grant|revoke> <player> <hero> <skin>"
+  no-hero-selected: "&cSelect a hero first, or specify one: /skin <hero>"
+  unknown-hero: "&cHero not found: {hero}"
+  no-gallery-skins: "&c{hero} has no skins in the gallery."
+  unknown-skin: "&cSkin not found for {hero}: {skin}"
+  locked: "&cYou do not own the {skin} skin for {hero}."
+  player-not-found: "&cPlayer not found: {player}"
+  default-permanent: "&cThe default skin is always owned and cannot be granted or revoked."
+  already-owned: "&e{player} already owns {skin} for {hero}."
+  not-owned: "&e{player} does not own {skin} for {hero}."
+  granted: "&aGranted {skin} for {hero} to {player}."
+  granted-notify: "&6You received the &e{skin} &6skin for &e{hero}&6!"
+  revoked: "&aRevoked {skin} for {hero} from {player}."
+  revoked-notify: "&cYour {skin} skin for {hero} was revoked."
+
+# /shards Command & Drop Messages
+shards:
+  usage: "&eUsage: /shards"
+  lobby-only: "&cSkin Shards can only be opened in the lobby."
+  admin-usage: "&eUsage: /shards <give <player> <random|hero|skin> <rare|legendary> [amount] | give <player> broken [amount] | check <player>>"
+  drop: "&d✦ You received a &f{rarity} &dSkin Shard! Use &e/shards &dto open it."
+  consumed: "&aUnlocked &e{skin} &a({rarity}) for &e{hero}&a!"
+  none: "&cYou do not have any {rarity} Skin Shards."
+  none-kind: "&cYou do not have any {rarity} {kind} Shards."
+  combined: "&aCombined &f2x {input} &ainto &e1x {output}&a!"
+  combine-insufficient: "&cYou need at least 2 {input} shards to combine."
+  empty-pool: "&cYou have no unowned {rarity} skins left on your unlocked heroes. Your shard was kept."
+  player-not-found: "&cPlayer not found: {player}"
+  unknown-kind: "&cUnknown shard kind: {kind} (expected random, hero, or skin)"
+  unknown-rarity: "&cUnknown shard rarity: {rarity} (expected rare or legendary)"
+  invalid-amount: "&cInvalid positive integer amount: {amount}"
+  given: "&aGave {amount} {rarity} {kind} shard(s) to {player}."
+  given-notify: "&dYou received {amount} &f{rarity} {kind} &dSkin Shard(s)!"
+  check-header: "&eShards for &f{player} &7(pity: {pity}, broken: {broken})"
+  check-line: "&7- &f{kind}: &b{rare} Rare &7| &6{legendary} Legendary"
+  broken-earned: "&7+{amount} Broken Shard &8({have}/{need} to a Rare Skin Shard)"
+  broken-earned-ready: "&7+{amount} Broken Shard &8- &bYou can forge a Rare Skin Shard! &e/shards"
+  broken-forged: "&aForged {need} Broken Shards into a &bRare Skin Shard&a!"
+  broken-not-enough: "&cYou need {need} Broken Shards to forge a Rare Skin Shard."
+  broken-given: "&aGave {amount} Broken Shard(s) to {player}."
+  broken-given-notify: "&dYou received {amount} &7Broken Shard(s)&d!"

@@ -7,11 +7,14 @@ import me.stolyy.heroes.progression.HeroProgress;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -20,7 +23,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /** Per-hero info sheet: stats, abilities, passives, direct select/purchase, and skin picker. */
 public class HeroInfoGUI extends GUI {
@@ -74,21 +79,30 @@ public class HeroInfoGUI extends GUI {
             lore.addAll(HeroItems.lockRequirementLore(heroName, "gui.hero.cost-purchase"));
         }
 
-        inventoryItems.put(SLOT_HEAD, ItemBuilder.from(unlocked ? Material.SPONGE : Material.PAPER)
+        ItemBuilder head = unlocked
+                ? HeroItems.heroIcon(heroName)
+                : ItemBuilder.from(Material.PAPER).modelData("gui", "heroes", "locked");
+        inventoryItems.put(SLOT_HEAD, head
                 .name(GuiText.component("gui.hero.selectable-name", "hero", HeroConfig.formatName(heroName)))
                 .lore(lore)
-                .modelData("gui", "heroes", unlocked ? heroName.toLowerCase() : "locked")
                 .build());
 
-        inventoryItems.put(SLOT_PRIMARY, abilityItem(cfg, "abilities.primary",
-                "gui.hero-info.primary-label", "primary", Material.STICK));
-        inventoryItems.put(SLOT_SECONDARY, abilityItem(cfg, "abilities.secondary",
-                "gui.hero-info.secondary-label", "secondary", Material.BLAZE_ROD));
-        inventoryItems.put(SLOT_SMASH, abilityItem(cfg, "abilities.smash",
-                "gui.hero-info.smash-label", "ultimate", Material.NETHER_STAR));
+        // Each slot shows the item the hero holds for it in a game: the weapon in the viewer's skin,
+        // and the ready look of the secondary, the ultimate and each passive.
+        String assetHero = HeroConfig.assetKey(heroName);
+        HeroSkin skin = Objects.requireNonNull(CosmeticManager.resolveEffectiveSkin(player, heroName),
+                () -> "No skin resolves for hero '" + heroName + "'");
+        inventoryItems.put(SLOT_PRIMARY, abilityItem(cfg, "primary", "gui.hero-info.primary-label",
+                ItemBuilder.from(CosmeticManager.buildPrimaryItem(heroName, skin))));
+        inventoryItems.put(SLOT_SECONDARY, abilityItem(cfg, "secondary", "gui.hero-info.secondary-label",
+                ItemBuilder.from(Material.STICK).modelData(assetHero, "Secondary", "Ready")));
+        inventoryItems.put(SLOT_SMASH, abilityItem(cfg, "smash", "gui.hero-info.smash-label",
+                ItemBuilder.from(Material.STICK).modelData(assetHero, "Ultimate", "Ready")));
 
         int slot = PASSIVE_ROW_START;
-        for (Map<?, ?> passive : cfg.getMapList("abilities.passives")) {
+        List<Map<?, ?>> passives = cfg.getMapList("abilities.passives");
+        for (int i = 0; i < passives.size(); i++) {
+            Map<?, ?> passive = passives.get(i);
             if (slot > PASSIVE_ROW_END) break;
             Object name = passive.get("name");
             if (name == null || name.toString().isEmpty()) continue;
@@ -98,11 +112,12 @@ public class HeroInfoGUI extends GUI {
             if (desc != null && !desc.toString().isEmpty()) {
                 passiveLore.add(Component.text(desc.toString(), NamedTextColor.GRAY));
             }
+            passiveLore.addAll(AbilityLoreValues.passiveLines(heroName, i, passive));
             passiveLore.add(GuiText.component("gui.hero-info.passive-label"));
             inventoryItems.put(slot, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.hero-info.passive-name", "name", name))
                     .lore(passiveLore)
-                    .modelData("gui", "ability", "passive")
+                    .modelData("gui", "passive", passiveModel(passive.get("activation")))
                     .build());
             slot += 2;
         }
@@ -115,17 +130,23 @@ public class HeroInfoGUI extends GUI {
                 .build());
     }
 
-    private ItemStack abilityItem(YamlConfiguration cfg, String path, String labelKey,
-                                  String modelTexture, Material material) {
-        String name = Configs.requireString(cfg, path + ".name");
-        String description = cfg.getString(path + ".description", "");
+    /** The in-game passive card's ready model for a passive with this {@code activation} (none = a ticking passive). */
+    private static String passiveModel(@Nullable Object activation) {
+        if (activation == null || activation.toString().equalsIgnoreCase("TICK")) return "passive";
+        return "passive-" + activation.toString().toLowerCase(Locale.ROOT);
+    }
+
+    private ItemStack abilityItem(YamlConfiguration cfg, String slot, String labelKey, ItemBuilder look) {
+        ConfigurationSection ability = Configs.requireSection(cfg, "abilities." + slot);
+        String name = Configs.requireString(ability, "name");
+        String description = ability.getString("description", "");
         List<Component> lore = new ArrayList<>();
         if (!description.isEmpty()) lore.add(Component.text(description, NamedTextColor.GRAY));
+        lore.addAll(AbilityLoreValues.lines(heroName, slot, ability));
         lore.add(GuiText.component(labelKey));
-        return ItemBuilder.from(material)
+        return look
                 .name(GuiText.component("gui.hero-info.active-name", "name", name))
                 .lore(lore)
-                .modelData("gui", "ability", modelTexture)
                 .build();
     }
 

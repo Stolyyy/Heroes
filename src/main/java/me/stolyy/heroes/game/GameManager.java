@@ -1,8 +1,10 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
+import me.stolyy.heroes.game.map.WorldInstances;
 import me.stolyy.heroes.game.queue.AutoQueue;
 import me.stolyy.heroes.game.queue.QueueManager;
 import me.stolyy.heroes.game.rules.GameModePreset;
@@ -16,8 +18,10 @@ import me.stolyy.heroes.physics.WallDetection;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -38,6 +42,8 @@ public class GameManager {
     private static final Set<Game> liveGames = new LinkedHashSet<>();
     // Concurrent: async chat rendering resolves sender games off the main thread.
     private static final Map<UUID, Game> entityGames = new ConcurrentHashMap<>();
+    // Custom-lobby opens waiting for the next tick, newest request per player.
+    private static final Map<UUID, Runnable> pendingCustomJoins = new HashMap<>();
     private static Runnable rosterChangeHook = () -> {};
 
     public static void onRosterChange(Runnable hook) {
@@ -61,9 +67,28 @@ public class GameManager {
         joinWithPreset(player, gameMode, null, mapName);
     }
 
-    /** Joins a queue or custom match, optionally applying a {@link GameModePreset} and opening its settings GUI. */
+    /**
+     * Joins a queue or custom match, optionally applying a {@link GameModePreset} and opening its settings GUI.
+     * A custom match loads its world, so it opens on the next tick (see {@link WorldInstances}); several requests
+     * from one player before then collapse into the newest.
+     */
     public static void joinWithPreset(Player player, GameMode gameMode,
                                       @Nullable GameModePreset preset, @Nullable String mapName) {
+        if (gameMode != GameMode.CUSTOM) {
+            joinNow(player, gameMode, preset, mapName);
+            return;
+        }
+        UUID uuid = player.getUniqueId();
+        boolean alreadyScheduled = pendingCustomJoins.put(uuid, () -> joinNow(player, gameMode, preset, mapName)) != null;
+        if (alreadyScheduled) return;
+        WorldInstances.whenIdle(() -> {
+            Runnable join = pendingCustomJoins.remove(uuid);
+            if (join != null && player.isOnline()) join.run();
+        });
+    }
+
+    private static void joinNow(Player player, GameMode gameMode,
+                                @Nullable GameModePreset preset, @Nullable String mapName) {
         if (!QueueManager.admit(player)) return;
 
         Party callerParty = PartyManager.getPlayerParty(player);
@@ -137,6 +162,7 @@ public class GameManager {
         }
     }
 
+    /** Moves a lobby to a fresh instance of {@code newMap}. Loads a world: callers go through {@link WorldInstances#whenIdle}. */
     public static Game changeMap(Game oldGame, GameMap newMap) {
         Game newGame = oldGame.createSuccessor(newMap);
 
@@ -156,7 +182,7 @@ public class GameManager {
         return newGame;
     }
 
-    /** Starts a matched queue game from already-dequeued teams. */
+    /** Starts a matched queue game from already-dequeued teams. Loads a world: reached only from {@code QueueManager}'s scheduled matching. */
     public static void startQueuedGame(List<Player> team1, List<Player> team2, GameMode mode) {
         GameMap map = GameMapManager.getRandomMap(mode);
         Game game = Game.create(map, mode);
@@ -188,12 +214,39 @@ public class GameManager {
         return getEntityGame(entity.getUniqueId());
     }
 
+    /**
+     * Returns the map's inner bounding box ({@link GameMap#innerBoundaries()}) for {@code hero}'s
+     * current match, independent of whether kill walls are enabled, or {@code null} outside a match
+     * (practice arena).
+     */
+    public static @Nullable BoundingBox innerBoundariesOf(Hero hero) {
+        if (hero.getController() == null) return null;
+        UUID id = hero.getController().getUniqueId();
+        if (id == null) return null;
+        Game game = getEntityGame(id);
+        return game != null ? game.settings().map().innerBoundaries() : null;
+    }
+
+    /**
+     * True when {@code location} falls outside the map's inner box (the outer-wall band defined by
+     * {@link GameMap#OUTER_WALL_MARGIN}), regardless of whether kill walls are enabled. Always
+     * {@code false} outside a match (practice arena uses its own bounds).
+     */
+    public static boolean isOutsideInnerBounds(Hero hero, Location location) {
+        BoundingBox inner = innerBoundariesOf(hero);
+        if (inner == null) return false;
+        return !inner.contains(location.toVector());
+    }
+
     public static List<LivingEntity> getEnemies(LivingEntity entity) {
-        return getEntityGame(entity.getUniqueId()).getEnemies(entity.getUniqueId());
+        Game game = getEntityGame(entity.getUniqueId());
+        if (game != null) return game.getEnemies(entity.getUniqueId());
+        return PracticeManager.enemiesFor(entity);
     }
 
     public static boolean canTarget(LivingEntity attacker, LivingEntity victim, Boolean overrideFriendlyFire) {
         if (attacker == null || victim == null) return false;
+        if (MonsterGrab.isGrabbedVictim(victim.getUniqueId())) return false;
         if (PracticeManager.isPracticeHit(attacker, victim)) return true;
         Game attackerGame = getEntityGame(attacker);
         Game victimGame = getEntityGame(victim);
@@ -267,11 +320,17 @@ public class GameManager {
         entityGames.clear();
         activeGames.clear();
         liveGames.clear();
+        pendingCustomJoins.clear();
         GameListener.clear();
     }
 
     public static Set<Game> getActiveGames() {
         return Collections.unmodifiableSet(activeGames);
+    }
+
+    /** Every live match whose world has not yet been deleted, including WAITING custom lobbies. */
+    public static Set<Game> getLiveGames() {
+        return Collections.unmodifiableSet(liveGames);
     }
 
     public static void addToActive(Game game) {

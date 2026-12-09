@@ -1,7 +1,9 @@
 package me.stolyy.heroes.ability.template;
 
 import me.stolyy.heroes.ability.AbilityType;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -13,6 +15,7 @@ import me.stolyy.heroes.util.ModifierStack;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
@@ -21,7 +24,7 @@ import java.util.UUID;
  * Linear dash template driving wall-clamped per-tick movement, trail emission, and swept
  * collision checks.
  */
-public abstract class Dash extends BaseAbility {
+public class Dash extends BaseAbility {
     private double baseSpeed;
     protected double speed;
     private final ModifierStack speedMods = new ModifierStack();
@@ -35,6 +38,7 @@ public abstract class Dash extends BaseAbility {
 
     protected SoundEffect activationSound, hitSound;
     protected VisualEffect dashVisual, trailVisual;
+    protected final @Nullable StatusEffects.Spec hitStatus;
 
     protected DashInstance currentDash = null;
 
@@ -60,6 +64,7 @@ public abstract class Dash extends BaseAbility {
 
         this.dashVisual = VisualEffect.optional(this.config, "visuals.dash_visual");
         this.trailVisual = VisualEffect.optional(this.config, "visuals.trail_visual");
+        this.hitStatus = this.config.contains("status") ? StatusEffects.Spec.fromConfig(this.config) : null;
     }
 
     @Override
@@ -74,6 +79,12 @@ public abstract class Dash extends BaseAbility {
             currentDash.cleanup();
             currentDash = null;
         }
+    }
+
+    @Override
+    public void onOwnerLost(Hero hero) {
+        super.onOwnerLost(hero);
+        if (hitStatus != null) StatusEffects.removeAllFrom(this);
     }
 
     @Override
@@ -131,6 +142,7 @@ public abstract class Dash extends BaseAbility {
             this.hitbox = Hitbox.box(previousCenter, direction, radius * 2, radius * 2, radius)
                     .exclude(hero.getController().getEntity())
                     .excludeTeammates(hero.getController().getEntity())
+                    .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                     .onHit((victim, loc) -> onHit(hero, victim, lastSweepDirection));
 
             Map<UUID, Long> shared = sharedHitHistory();
@@ -227,6 +239,13 @@ public abstract class Dash extends BaseAbility {
         public void cleanup() { }
     }
 
+    /** Applies the optional {@code status:} block on an accepted dash hit. Override to supply a callback or opt out. */
+    protected void applyHitStatus(Hero attacker, LivingEntity victim) {
+        if (hitStatus != null) {
+            StatusEffects.applyTo(victim, hitStatus, this, attacker, null);
+        }
+    }
+
     protected void applyInteraction(Hero hero, LivingEntity victim, Vector dashDir) {
         Interactions.InteractionBuilder interaction = hit(hero, victim);
         double dmg = calcDamage(hero, victim);
@@ -237,7 +256,7 @@ public abstract class Dash extends BaseAbility {
                 .verticalKnockback(verticalKnockback)
                 .direction(dir);
         if (kbPitchDeg != null) interaction.pitch(kbPitchDeg);
-        interaction.execute();
+        if (interaction.execute()) applyHitStatus(hero, victim);
     }
 
     protected void onHit(Hero hero, LivingEntity victim, Vector dashDir) {

@@ -11,21 +11,31 @@ stats:
 
 combat:
   jab_damage: 4.0
+  # He jabs with a sword: sword sounds instead of the default punch.
+  swing_sound:
+    sound: melee.sword.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.sword.meleehit
+    volume: 1.0
+    pitch: 1.0
 
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.5
+  energy_per_tick: 0.45
   can_increase_energy: true
 
 abilities:
   primary:
     type: cryomancerfrostbolt
     name: Frostbolt
+    description: Fire an icy bolt that explodes on impact and chills enemies.
     cooldown: 1.4
     damage: 7.0
-    knockback: 2.8
-    radius: 1.1
+    knockback: 2.5
+    radius: 1.0
     range: 70.0
     speed: 1.7
     slowness_duration: 40
@@ -56,8 +66,9 @@ abilities:
         particle: POOF
   
   secondary:
-    type: cryomancerfrostbreath
+    type: cone
     name: Frostbreath
+    description: Unleash a sweeping cone of frost in front of you.
     cooldown: 6.0
     damage: 7.5
     knockback: 2.3
@@ -82,13 +93,20 @@ abilities:
         - particle: CLOUD
   
   smash:
-    type: cryomancerultimate
+    type: buff
     name: Absolute Zero
+    description: Wrap yourself in ice, slashing incoming damage and knockback while accelerating your cooldowns.
     cooldown: 80.0
     active_duration: 12.0
-    damage_multiplier: 0.5
-    knockback_multiplier: 0.5
-    cooldown_multiplier: 0.5
+    modifiers:
+    - target: DAMAGE_TAKEN
+      mult: 0.5
+    - target: KNOCKBACK_TAKEN
+      mult: 0.5
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5
+    - target: SECONDARY_COOLDOWN
+      mult: 0.5
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:
@@ -106,11 +124,14 @@ abilities:
   passives:
   - type: cryomancertimewarp
     name: Time Warp
-    description: null
+    description: Sneak to drop an anchor — sneak again before your energy runs dry to warp back to it.
     activation: SNEAK
     cooldown: 10.0
-    energy_cost: 50
-    energy_cost_per_second: 10.0
+    energy_cost: 65
+    energy_cost_per_second: 8.0
+    # "warp: N" subtitle while the anchor is out (text and colours: messages.yml ability.cryomancer).
+    # It is re-sent when N changes or half this time has passed, and gives way to any other title.
+    hud_stay_ticks: 10 # FILL
     set_sound:
       sound: block.respawn_anchor.set_spawn   # FILL - distinct anchor-set cue (was a quiet crystal)
     recall_sound:
@@ -132,21 +153,406 @@ abilities:
     aura_interval: 5      # FILL - ticks between aura puffs
   - type: cryomancerfrostaura
     name: Frost Aura
-    description: null
+    description: Frostbolt deals bonus damage to enemies close to you.
     radius: 7.0
     extra_damage: 2.0
 
 skins:
+  # Chainmail is not dyeable, so there is no colour. Default and masterskin share the body armor
+  # and differ by head and hand models until a masterskin equipment texture exists (see #73).
   default:
     armor:
-      chest: 0,0,0
-      legs: 0,0,0
-      boots: 0,0,0
+      chest:
+        material: CHAINMAIL_CHESTPLATE
+      legs:
+        material: CHAINMAIL_LEGGINGS
+      boots:
+        material: CHAINMAIL_BOOTS
   masterskin:
     armor:
-      chest: 0,0,0
-      legs: 0,0,0
-      boots: 0,0,0
+      chest:
+        material: CHAINMAIL_CHESTPLATE
+      legs:
+        material: CHAINMAIL_LEGGINGS
+      boots:
+        material: CHAINMAIL_BOOTS
+
+  subzero:
+    name: "Sub-Zilch"
+    rarity: legendary
+    armor:
+      chest: 42,100,164
+      legs: 31,30,30
+      boots: 31,30,30
+  aurora:
+    name: "Auroramancer"
+    rarity: legendary
+    armor:
+      chest: 71,193,130
+      legs: 71,193,130
+      boots: 100,53,204
+    ability_visuals: # northern lights: every frost effect becomes shimmering aurora - green fading to teal and violet
+      primary:
+        aoe:
+          center_visual:
+            particles:
+            - particle: DUST_COLOR_TRANSITION
+              color: "#47F59A"
+              to_color: "#7A3CE0"
+              size: 1.6
+            - particle: END_ROD
+        visuals:
+          projectile_visual:
+            particles:
+            - particle: DUST_COLOR_TRANSITION
+              color: "#5CFFB0"
+              to_color: "#3FE0C8"
+              size: 1.3
+            - particle: DUST_COLOR_TRANSITION
+              color: "#3FE0C8"
+              to_color: "#8E4CF0"
+              size: 1.0
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: DUST_COLOR_TRANSITION
+              color: "#47F59A"
+              to_color: "#3FE0C8"
+              size: 1.4
+            - particle: DUST_COLOR_TRANSITION
+              color: "#3FE0C8"
+              to_color: "#7A3CE0"
+              size: 1.2
+            - particle: DUST_COLOR_TRANSITION
+              color: "#B05CF0"
+              to_color: "#F07ACB"
+              size: 1.0
+            - particle: END_ROD
+      smash:
+        visuals:
+          aura_visual:
+            particles:
+            - particle: DUST_COLOR_TRANSITION
+              color: "#47F59A"
+              to_color: "#7A3CE0"
+              size: 1.5
+            - particle: DUST_COLOR_TRANSITION
+              color: "#3FE0C8"
+              to_color: "#F07ACB"
+              size: 1.2
+      passive_sneak:
+        anchor_visual:
+          particles:
+          - particle: DUST_COLOR_TRANSITION
+            color: "#47F59A"
+            to_color: "#7A3CE0"
+            size: 1.2
+        aura_visual:
+          particles:
+          - particle: DUST_COLOR_TRANSITION
+            color: "#3FE0C8"
+            to_color: "#8E4CF0"
+            size: 1.0
+          - particle: END_ROD
+  pyromancer:
+    name: "Pyromancer"
+    rarity: legendary
+    armor:
+      chest: 229,0,22
+      legs: 229,0,22
+      boots: 255,112,0
+    ability_visuals: # a fire skin on an ice hero: every frost effect burns instead
+      primary:
+        aoe:
+          center_visual:
+            particle: FLAME
+        visuals:
+          projectile_visual:
+            particle: FLAME
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: FLAME
+            - particle: DUST
+              color: ORANGE
+            - particle: DUST
+              color: RED
+            - particle: LARGE_SMOKE
+      smash:
+        visuals:
+          aura_visual:
+            particle: FLAME
+      passive_sneak:
+        anchor_visual:
+          particle: FLAME
+        aura_visual:
+          particle: FLAME
+  aquamancer:
+    name: "Aquamancer"
+    rarity: legendary
+    armor:
+      chest: 0,170,165
+      legs: 0,135,130
+      boots: 22,55,85
+    ability_visuals: # a water skin on an ice hero: frost becomes water and bubbles
+      primary:
+        aoe:
+          center_visual:
+            particle: SPLASH
+        visuals:
+          projectile_visual:
+            particle: BUBBLE_POP
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: SPLASH
+            - particle: BUBBLE_POP
+            - particle: DUST
+              color: "#27D3CB"
+            - particle: DUST
+              color: "#78FAE6"
+            - particle: FALLING_WATER
+      smash:
+        visuals:
+          aura_visual:
+            particle: BUBBLE_POP
+      passive_sneak:
+        anchor_visual:
+          particle: DRIPPING_WATER
+        aura_visual:
+          particle: DOLPHIN
+  iceman:
+    name: "Iceguy"
+    rarity: rare
+    armor:
+      chest: 255,228,30
+      legs: 58,179,255
+      boots: 255,228,30
+  thundermancer:
+    name: "Thundermancer"
+    rarity: legendary
+    armor:
+      chest: 48,54,92
+      legs: 22,27,56
+      boots: 255,204,46
+    ability_visuals: # storm: frost becomes lightning
+      primary:
+        aoe:
+          center_visual:
+            particle: ELECTRIC_SPARK
+        visuals:
+          projectile_visual:
+            particle: ELECTRIC_SPARK
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: ELECTRIC_SPARK
+            - particle: DUST
+              color: "#FFCC2E"
+            - particle: DUST
+              color: "#8C97CC"
+            - particle: CLOUD
+      smash:
+        visuals:
+          aura_visual:
+            particle: ELECTRIC_SPARK
+      passive_sneak:
+        anchor_visual:
+          particle: ELECTRIC_SPARK
+        aura_visual:
+          particle: WAX_OFF
+  sakuramancer:
+    name: "Blossomancer"
+    rarity: legendary
+    armor:
+      chest:
+        equipment: "minecraft:cryomancer_blossom"
+      legs:
+        equipment: "minecraft:cryomancer_blossom"
+      boots:
+        equipment: "minecraft:cryomancer_blossom"
+    ability_visuals: # cherry blossom: frost becomes falling petals
+      primary:
+        aoe:
+          center_visual:
+            particle: CHERRY_LEAVES
+        visuals:
+          projectile_visual:
+            particle: CHERRY_LEAVES
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: CHERRY_LEAVES
+            - particle: DUST
+              color: "#F7C5F6"
+            - particle: DUST
+              color: "#F0AAED"
+            - particle: SPORE_BLOSSOM_AIR
+      smash:
+        visuals:
+          aura_visual:
+            particle: CHERRY_LEAVES
+      passive_sneak:
+        anchor_visual:
+          particle: CHERRY_LEAVES
+        aura_visual:
+          particle: SPORE_BLOSSOM_AIR
+  lichking:
+    name: "Winterbane"
+    rarity: legendary
+    lore: "The Pyromancer leader who nearly wiped out the Cryo Clan alone. The Cryo Elder's stasis froze only his mind, on one thought: Kill All Cryomancers. His body still hunts them."
+    armor:
+      chest:
+        equipment: "minecraft:cryomancer_winterbane"
+      legs:
+        equipment: "minecraft:cryomancer_winterbane"
+      boots:
+        equipment: "minecraft:cryomancer_winterbane"
+    ability_visuals: # Winterbane: frost with a soul-fire glow
+      primary:
+        aoe:
+          center_visual:
+            particle: SCULK_SOUL
+        visuals:
+          projectile_visual:
+            particle: SOUL_FIRE_FLAME
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: SNOWFLAKE
+            - particle: SOUL_FIRE_FLAME
+            - particle: DUST
+              color: "#A9FCEA"
+            - particle: DUST
+              color: "#2B3845"
+            - particle: SOUL
+      smash:
+        visuals:
+          aura_visual:
+            particle: SOUL
+      passive_sneak:
+        anchor_visual:
+          particle: SOUL_FIRE_FLAME
+        aura_visual:
+          particle: SNOWFLAKE
+  lunarfrost:
+    name: "Lunar Frost"
+    rarity: legendary
+    lore: "Exiled by the Cryo Elder, he wandered the frozen wastes until he stumbled upon the moonlit blade that once belonged to the Ancient. Now his former clan stands in his way."
+    armor:
+      chest: 121,190,255
+      legs: 121,190,255
+      boots: 121,190,255
+    ability_visuals: # moonlit frost: snow and pale moonlight
+      primary:
+        aoe:
+          center_visual:
+            particle: END_ROD
+        visuals:
+          projectile_visual:
+            particle: SNOWFLAKE
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: SNOWFLAKE
+            - particle: END_ROD
+            - particle: DUST
+              color: "#AFE8FF"
+            - particle: DUST
+              color: "#79BEFF"
+      smash:
+        visuals:
+          aura_visual:
+            particle: END_ROD
+      passive_sneak:
+        anchor_visual:
+          particle: SNOWFLAKE
+        aura_visual:
+          particle: END_ROD
+  frostbreaker:
+    name: "Frostbreaker"
+    rarity: rare
+    armor:
+      chest:
+        equipment: "minecraft:cryomancer_frostbreaker"
+      legs:
+        equipment: "minecraft:cryomancer_frostbreaker"
+      boots:
+        equipment: "minecraft:cryomancer_frostbreaker"
+    ability_visuals: # a blizzard: frost becomes driving snow
+      primary:
+        aoe:
+          center_visual:
+            particle: ITEM_SNOWBALL
+        visuals:
+          projectile_visual:
+            particle: SNOWFLAKE
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: SNOWFLAKE
+            - particle: ITEM_SNOWBALL
+            - particle: DUST
+              color: "#FFFFFF"
+            - particle: DUST
+              color: "#73D8E0"
+            - particle: CLOUD
+      smash:
+        visuals:
+          aura_visual:
+            particle: SNOWFLAKE
+      passive_sneak:
+        anchor_visual:
+          particle: SNOWFLAKE
+        aura_visual:
+          particle: WHITE_ASH
+  elder:
+    name: "The Cryo Elder"
+    rarity: legendary
+    lore: "Centuries old, the Cryo Elder froze his own aging to rule forever."
+    armor:
+      chest:
+        equipment: "minecraft:cryomancer_elder"
+      legs:
+        equipment: "minecraft:cryomancer_elder"
+      boots:
+        equipment: "minecraft:cryomancer_elder"
+    ability_visuals: # the Elder: pure white frost, a glint of ice blue
+      primary:
+        aoe:
+          center_visual:
+            particle: END_ROD
+        visuals:
+          projectile_visual:
+            particle: SNOWFLAKE
+      secondary:
+        visuals:
+          cone_visual:
+            particles:
+            - particle: SNOWFLAKE
+            - particle: END_ROD
+            - particle: DUST
+              color: "#FFFFFF"
+            - particle: DUST
+              color: "#79BFEA"
+      smash:
+        visuals:
+          aura_visual:
+            particle: END_ROD
+      passive_sneak:
+        anchor_visual:
+          particle: SNOWFLAKE
+        aura_visual:
+          particle: WHITE_ASH
+
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

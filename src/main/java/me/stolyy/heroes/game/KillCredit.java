@@ -4,6 +4,7 @@ import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.minion.MinionHero;
 import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
@@ -12,7 +13,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Single per-game ledger for last-hit attribution, minion-to-owner routing, and damage tallies. */
@@ -25,6 +28,7 @@ public final class KillCredit {
     private final MatchRewards rewards;
     private final MatchAnnouncer announcer;
     private final Map<UUID, DamageCredit> lastCredit = new HashMap<>();
+    private final Set<UUID> pendingVoidDeath = new HashSet<>();
 
     KillCredit(Game game, MatchRewards rewards, MatchAnnouncer announcer) {
         this.game = game;
@@ -56,6 +60,7 @@ public final class KillCredit {
 
     public void clear(UUID victim) {
         lastCredit.remove(victim);
+        pendingVoidDeath.remove(victim);
     }
 
     /** Routes minions to their owner's UUID; players and bots resolve to themselves. */
@@ -86,12 +91,21 @@ public final class KillCredit {
     }
 
     void billVoidFall(Player victim) {
+        pendingVoidDeath.add(victim.getUniqueId());
         DamageCredit credit = lastCredit.get(victim.getUniqueId());
         if (credit == null) return;
         Interactions.recordVoidDamage(
                 Bukkit.getPlayer(creditedId(credit.damager())),
                 credit.ability(), victim.getHealth());
         tallyVoidDamage(credit.damager(), victim.getUniqueId(), victim.getHealth());
+    }
+
+    boolean consumeVoidDeath(UUID victimId) {
+        return pendingVoidDeath.remove(victimId);
+    }
+
+    void clearVoidDeath(UUID victimId) {
+        pendingVoidDeath.remove(victimId);
     }
 
     @Nullable LivingEntity resolveFallbackKiller(UUID victimId) {
@@ -101,7 +115,8 @@ public final class KillCredit {
         return e instanceof LivingEntity le ? le : null;
     }
 
-    @Nullable GamePlayer recordKill(UUID rawKillerId, Player victim, @Nullable String fallbackKillerName, boolean victimLeft) {
+    @Nullable GamePlayer recordKill(UUID rawKillerId, Player victim, @Nullable String fallbackKillerName,
+                                    boolean victimLeft, boolean voidDeath) {
         UUID creditId = creditedId(rawKillerId);
         Player creditPlayer = Bukkit.getPlayer(creditId);
         GamePlayer killerGp = game.getGamePlayer(creditId);
@@ -109,7 +124,11 @@ public final class KillCredit {
 
         if (creditPlayer != null && Interactions.isRealPlayer(creditPlayer)) {
             DamageCredit credit = lastCredit.get(victim.getUniqueId());
-            PlayerStatsManager.getStats(creditPlayer).recordKill(credit != null ? credit.ability() : null);
+            PlayerStats stats = PlayerStatsManager.getStats(creditPlayer);
+            stats.recordKill(credit != null ? credit.ability() : null);
+            if (!victimLeft && voidDeath) {
+                stats.addVoidKill();
+            }
             if (Interactions.isRealPlayer(victim)) {
                 rewards.awardKillXp(creditPlayer);
             }
@@ -130,6 +149,7 @@ public final class KillCredit {
 
     void creditLeaveAsKill(Player victim) {
         PlayerStatsManager.getStats(victim).recordDeath();
+        pendingVoidDeath.remove(victim.getUniqueId());
         DamageCredit credit = lastCredit.get(victim.getUniqueId());
         if (credit == null) {
             lastCredit.remove(victim.getUniqueId());
@@ -140,7 +160,7 @@ public final class KillCredit {
             lastCredit.remove(victim.getUniqueId());
             return;
         }
-        recordKill(credit.damager(), victim, null, true);
+        recordKill(credit.damager(), victim, null, true, false);
         lastCredit.remove(victim.getUniqueId());
     }
 }

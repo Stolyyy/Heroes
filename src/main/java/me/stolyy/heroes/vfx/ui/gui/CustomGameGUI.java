@@ -34,7 +34,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -50,7 +49,6 @@ public class CustomGameGUI extends GUI {
     private static final int PAGEN_CAP = 6;
 
     private Game game;
-    private final Random random = new Random();
 
     private final Map<Integer, TeamColor> headerSlots = new LinkedHashMap<>();
     private final Map<Integer, TeamColor> spotTeam = new LinkedHashMap<>();
@@ -132,7 +130,7 @@ public class CustomGameGUI extends GUI {
         if (leftArrowShown) {
             inventoryItems.put(0, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.nav.prev-page"))
-                    .modelData("gui", "general", "prev")
+                    .modelData("gui", "navigation", "prev")
                     .build());
         }
 
@@ -148,7 +146,7 @@ public class CustomGameGUI extends GUI {
             inventoryItems.put(SLOT_ARROW_OR_BOT, ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component("gui.nav.next-page"))
                     .lore(GuiText.lore("gui.custom.next-page-lore", "count", spectatorPager.remainingAfter(spectators.size())))
-                    .modelData("gui", "general", "next")
+                    .modelData("gui", "navigation", "next")
                     .build());
         } else {
             inventoryItems.put(SLOT_ARROW_OR_BOT, ItemBuilder.from(Material.PAPER)
@@ -465,15 +463,18 @@ public class CustomGameGUI extends GUI {
     }
 
     private void rerollMap() {
-        GameMap next = poolSelector.reroll(game, random);
-        if (next == null) {
-            player.sendMessage(GuiText.component("gui.custom.errors.no-other-maps"));
-            return;
-        }
-        game = GameManager.changeMap(game, next);
-        player.sendMessage(GuiText.component("gui.custom.map-changed", "map", next.name()));
-        playSuccess();
-        update();
+        whenWorldsIdle(() -> {
+            if (game.gameState() != GameState.WAITING) return;
+            GameMap next = poolSelector.reroll(game);
+            if (next == null) {
+                player.sendMessage(GuiText.component("gui.custom.errors.no-other-maps"));
+                return;
+            }
+            game = GameManager.changeMap(game, next);
+            player.sendMessage(GuiText.component("gui.custom.map-changed", "map", next.name()));
+            playSuccess();
+            update();
+        });
     }
 
     private void handleAddBot() {

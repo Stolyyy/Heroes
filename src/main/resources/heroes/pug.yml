@@ -15,8 +15,9 @@ energy:
 
 abilities:
   primary:
-    type: pugdash
+    type: dash
     name: Bash
+    description: Dash forward and ram enemies with a heavy bite.
     cooldown: 2.0
     damage: 6.0
     knockback: 2.0
@@ -37,7 +38,10 @@ abilities:
   secondary:
     type: pugbork
     name: Sonic Bork
+    description: Unleash a wall-piercing cone of sonic waves in front of you.
     cooldown: 5.0
+    windup: 0.25 # FILL
+    fire_from_press: true   # after the windup the bork comes out where he stood and aimed when he pressed it, and stays there
     active_duration: 0.20   # 5-tick linger; second visual pulse timed by visuals.replay_delay_ticks
     damage: 8
     knockback: 5.0
@@ -47,6 +51,9 @@ abilities:
     min_knockback: 1.5
     pierces_walls: true
     visuals:
+      windup_sound:
+        sound: entity.wolf.growl
+        volume: 2.0 # FILL
       activation_sound:
         sound: entity.wolf.ambient
         volume: 3.0
@@ -58,6 +65,7 @@ abilities:
       # NOTE particles live ~6 ticks client-side — keep this past that so the pulses read as two
       # distinct borks instead of stacking into one over-dense cone.
       replay_delay_ticks: 8 # FILL
+      replay_at_cast: true # the second pulse is visual only and repeats the first one's spot and direction
       cone_visual:
         type: PARTICLE
         particle: NOTE
@@ -67,6 +75,7 @@ abilities:
   smash:
     type: pugintruders
     name: Intruders!
+    description: Summon loyal mini-pugs to chase down and harass your enemies.
     cooldown: 100.0
     active_duration: 11.0
     visuals:
@@ -125,7 +134,7 @@ abilities:
           primary: 7.0
       abilities:
         primary:
-          type: bash
+          type: dash
           name: BASH
           cooldown: 2.0
           damage: 5
@@ -192,7 +201,7 @@ abilities:
           primary: 16
       abilities:
         primary:
-          type: sing
+          type: hitscan
           name: Sing
           cooldown: 2.5
           damage: 6
@@ -217,7 +226,7 @@ abilities:
   passives:
   - type: pugpounce
     name: Pounce
-    description: null
+    description: Hold sneak to burn energy and charge, then release to catapult forward and empower your next Bash.
     activation: SNEAK
     energy_cost: 30
     charging_regen: -1.25
@@ -245,6 +254,23 @@ skins:
       chest: 190,141,89
       legs: 190,141,89
       boots: 190,141,89
+
+  shiba:
+    name: "Shiba"
+    rarity: rare
+    lore: "Pug's rival from across the street. Unlike Pug, he loves belly rubs, and Pug finds it disgusting."
+    armor:
+      chest: 255,197,91
+      legs: 255,197,91
+      boots: 255,197,91
+  mob_boss:
+    name: "Mob Boss Pug"
+    rarity: legendary
+    lore: "Nobody crosses the Pug."
+    armor:
+      chest: 25,25,25
+      legs: 25,25,25
+      boots: 131,84,50
 
 # Unlock economy (B25)
 unlock:

@@ -5,6 +5,7 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.game.SpawnProtection;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.hero.minion.MinionHero;
 import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
@@ -40,7 +41,7 @@ public class Interactions {
     private static final double HEALTH_FACTOR_MAX = 0.04;
     private static final double HEALTH_FACTOR_BASE = 0.06;
     private static final double HEALTH_FACTOR_KB_COEFF = 0.02;
-    private static final double MAX_VELOCITY_COMPONENT = 3.9;
+    public static final double MAX_VELOCITY_COMPONENT = 3.9;
     // Actual Bukkit health representing the "0 HP" alive buffer state. Bukkit kills at
     // setHealth(0), so displayed-0 must map to a small positive value; 0.5 renders as 0
     // everywhere the display casts to int. See the one-hit-buffer rule in applyDamage.
@@ -92,6 +93,7 @@ public class Interactions {
         private boolean useWeight = true;
         private boolean useHealthScaling = true;
         private boolean useMitigation = true;
+        private boolean useDealtMultiplier = true;
 
         // Velocity processing
         private boolean processDirection = true;
@@ -127,6 +129,11 @@ public class Interactions {
         public InteractionBuilder useWeight(boolean b) { this.useWeight = b; return this; }
         public InteractionBuilder useHealthScaling(boolean b) { this.useHealthScaling = b; return this; }
         public InteractionBuilder useMitigation(boolean b) { this.useMitigation = b; return this; }
+        /**
+         * Controls whether the attacker's knockback-dealt multiplier scales this hit (default true).
+         * The victim's knockback-taken multiplier still applies, preserving defensive mechanics like Parry.
+         */
+        public InteractionBuilder useDealtMultiplier(boolean b) { this.useDealtMultiplier = b; return this; }
 
         // Velocity processing
         public InteractionBuilder processDirection(boolean b) { this.processDirection = b; return this; }
@@ -134,6 +141,8 @@ public class Interactions {
         public InteractionBuilder additive(boolean b) { this.additive = b; return this; }
         /** Always add the computed knockback to the victim's current velocity: it slows momentum before it pushes back. */
         public InteractionBuilder accumulate() { this.accumulate = true; return this; }
+        /** {@code true} always adds this knockback to the victim's velocity; {@code false} leaves the normal rule. */
+        public InteractionBuilder accumulate(boolean b) { this.accumulate = b; return this; }
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
         }
@@ -141,7 +150,11 @@ public class Interactions {
         // Angle override
         public InteractionBuilder pitch(double angle) { this.pitch = angle; return this; }
 
-        public void execute() {
+        /**
+         * Executes the interaction. Returns {@code true} if the target accepted the hit (passed
+         * targetability and spawn-protection checks), {@code false} if rejected.
+         */
+        public boolean execute() {
             // Damage MUST name the ability that dealt it: PlayerStats files damage and kills under
             // this name. It used to fall back to a sticky per-player "last ability used" field, so
             // every site that never set one filed under whatever was named last. Thrown HERE,
@@ -158,18 +171,19 @@ public class Interactions {
                 case LOCATION -> getHitDirection(hitLocation, victim);
             };
 
-            if (!GameManager.canTarget(attacker, victim)) return;
+            if (!GameManager.canTarget(attacker, victim)) return false;
 
             // Spawn protection: landing a hit forfeits the ATTACKER's own protection, and a
             // protected VICTIM takes neither damage nor knockback (the hit resolves as nothing —
             // no trigger fires, so a parry can't "succeed" against it either).
             SpawnProtection.breakFor(attacker.getUniqueId());
-            if (SpawnProtection.isProtected(victim)) return;
+            if (SpawnProtection.isProtected(victim)) return false;
 
             if ((knockback != 0 || verticalKnockback != 0) && applyKnockback(dir)) {
                 BloodTrail.start(victim);
             }
             if (damage != 0) applyDamage(damage, abilityName, attacker, victim);
+            return true;
         }
 
         private boolean applyKnockback(Vector direction) {
@@ -197,11 +211,13 @@ public class Interactions {
 
             // Attacker-side knockback-dealt multiplier — the symmetric counterpart to the
             // victim's knockbackMultiplier (kb taken), layered after all other modifiers.
-            Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
-            if (attackerHero != null) {
-                double dealtMult = attackerHero.getAttributes().getKnockbackDealtMultiplier();
-                finalKb *= dealtMult;
-                finalYKb *= dealtMult;
+            if (useDealtMultiplier) {
+                Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
+                if (attackerHero != null) {
+                    double dealtMult = attackerHero.getAttributes().getKnockbackDealtMultiplier();
+                    finalKb *= dealtMult;
+                    finalYKb *= dealtMult;
+                }
             }
 
             // Per-component post-multiplier skip: when the victim's multipliers zero
@@ -214,8 +230,20 @@ public class Interactions {
                 return false;
             }
 
-            Vector velocity = calculateVelocity(direction, finalKb, finalYKb);
-            if (hero != null) hero.triggerKnockbackTaken(attacker, velocity);
+            // End break_on_knockback effects first; if still held (e.g. pin), skip knockback (damage still applies).
+            StatusEffects.onKnockbackTaken(victim);
+            if (StatusEffects.isHeld(victim)) {
+                return false;
+            }
+
+            Vector knockbackVelocity = calculateVelocity(direction, finalKb, finalYKb);
+            Vector velocity = knockbackVelocity.clone();
+            if (accumulate || (additive && velocity.length() < victim.getVelocity().length())) {
+                velocity.add(victim.getVelocity());
+            }
+            // Listeners get the knockback this hit adds, not the merged result: a hero that writes
+            // its own velocity every tick (Chain Rev) would otherwise be handed its own drive back.
+            if (hero != null) hero.triggerKnockbackTaken(attacker, knockbackVelocity);
             applyVelocity(victim, velocity);
             return true;
         }
@@ -304,10 +332,6 @@ public class Interactions {
             }
 
             if (clamp) clampComponents(vel);
-
-            if (accumulate || (additive && vel.length() < victim.getVelocity().length())) {
-                vel.add(victim.getVelocity());
-            }
 
             return vel;
         }
@@ -474,6 +498,7 @@ public class Interactions {
         // Fires LAST, exactly once, on every damage-applying path (lethal included) — after the
         // health write so a throwing cosmetic listener can no longer suppress real damage, and
         // after the recursion lock has released so it cannot leave the victim locked forever.
+        StatusEffects.onDamageTaken(victim);
         if (victimHero != null) victimHero.triggerDamageTaken(attacker, damage);
     }
 

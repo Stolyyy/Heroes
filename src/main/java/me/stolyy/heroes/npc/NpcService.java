@@ -3,8 +3,10 @@ package me.stolyy.heroes.npc;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Interface for NPC operations backed by an external NPC provider (e.g. Citizens). */
@@ -30,6 +32,12 @@ public interface NpcService {
     void setNameplateVisible(NpcHandle handle, boolean visible);
 
     void setTurnToPlayer(NpcHandle handle, boolean turn);
+
+    /**
+     * Hides the NPC from every player {@code hidden} accepts. The provider asks again each time a player
+     * comes into range, so the answer may change between calls.
+     */
+    void setHiddenFrom(NpcHandle handle, Predicate<Player> hidden);
 
     /**
      * Protected NPCs ignore incoming damage and external knockback; combat NPCs must set this
@@ -67,6 +75,18 @@ public interface NpcService {
     void setNavigationSpeed(NpcHandle handle, float speed);
 
     LivingEntity getBukkitEntity(NpcHandle handle);
+
+    /**
+     * Keeps the NPC's chunk loaded for as long as it stands in it. For combat NPCs, which must never be
+     * despawned because the chunk under them unloaded.
+     */
+    void setKeepChunkLoaded(NpcHandle handle, boolean keep);
+
+    /**
+     * For error reports when {@link #getBukkitEntity} unexpectedly returns null: what the provider
+     * knows about why the NPC has no usable entity.
+     */
+    String describeMissingEntity(NpcHandle handle);
 
     boolean isNpcEntity(Entity entity);
 }

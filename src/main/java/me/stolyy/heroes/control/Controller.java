@@ -24,6 +24,12 @@ public interface Controller {
     Location getEyeLocation();
     Location getCenter();
     void setAllowFlight(boolean allow);
+    boolean getAllowFlight();
+    void setFlying(boolean flying);
+    boolean isFlying();
+    void setFlySpeed(float speed);
+    /** Sets the client's walk speed (Bukkit scale, vanilla default 0.2); no-op on bots, which have no client. */
+    void setWalkSpeed(float speed);
     boolean isOnGround();
     BoundingBox getBoundingBox();
     Vector getVelocity();
@@ -52,6 +58,17 @@ public interface Controller {
     void sendActionBar(Component message);
     void sendTitle(Component title, Component subtitle);
     void sendTitle(Component title, Component subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
+
+    /**
+     * Keeps an ability's status readout as a subtitle; call every tick while the state lasts. It yields
+     * to any title sent through {@link #sendTitle} until that title has faded (see
+     * {@link me.stolyy.heroes.vfx.ui.visual.StatusSubtitle}).
+     */
+    void showStatusSubtitle(Object key, Component subtitle, int stayTicks);
+
+    /** Removes the status subtitle if it is still the title on screen. */
+    void clearStatusSubtitle(Object key);
+
     void setVelocity(Vector velocity);
 
     /**

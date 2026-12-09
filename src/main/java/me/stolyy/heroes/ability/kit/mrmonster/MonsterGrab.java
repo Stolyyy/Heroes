@@ -51,8 +51,10 @@ public class MonsterGrab extends BaseAbility {
     /** Slack on the look-ahead for a wall, past the victim's own half width and this tick's travel. */
     private static final double SLAM_REACH_PAD = 0.3;
 
+    private final int armDurationTicks;
     private final int throwWindowTicks;
     private final int throwPrimaryLockoutTicks;
+    private final double carryDamageTakenMult;
     private final double throwDamage;
     private final double throwKnockback;
     private final double throwLift;
@@ -68,11 +70,12 @@ public class MonsterGrab extends BaseAbility {
     private final VisualEffect slamVisual;
 
     private boolean armed;
+    private int armTicksLeft;
     private boolean grabbing;
     private LivingEntity victim;
     private int throwTicksLeft;
 
-    /** The victim of the last throw while they can still slam into a wall, with where they were last tick. */
+    /** The victim of the last throw while they can still slam into a wall or floor, with where they were last tick. */
     private LivingEntity thrown;
     private Location thrownLastPos;
     private int slamTicksLeft;
@@ -89,20 +92,28 @@ public class MonsterGrab extends BaseAbility {
         return GRABBED.contains(uuid);
     }
 
-    /** Prevents grabbed victims from sneaking off Mr. Monster's shoulder mid-grab. */
+    /** Prevents grabbed victims from sneaking off Mr. Monster's shoulder mid-grab, unless the carrier is dying/respawning. */
     public static class DismountListener implements Listener {
         @EventHandler
         public void onDismount(EntityDismountEvent event) {
-            if (event.getEntity() instanceof Player victim && isGrabbedVictim(victim.getUniqueId())) {
-                event.setCancelled(true);
+            if (!(event.getEntity() instanceof Player victim) || !isGrabbedVictim(victim.getUniqueId())) {
+                return;
             }
+            Hero carrier = HeroManager.getHero(event.getDismounted().getUniqueId());
+            if (carrier != null && (carrier.isRespawning() || carrier.isEliminated())) {
+                GRABBED.remove(victim.getUniqueId());
+                return;
+            }
+            event.setCancelled(true);
         }
     }
 
     public MonsterGrab(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        this.armDurationTicks = (int) Math.round(Configs.requireDouble(this.config, "arm_duration") * Heroes.TICKS_PER_SECOND);
         this.throwWindowTicks = Configs.requireInt(this.config, "throw_window_ticks");
         this.throwPrimaryLockoutTicks = Configs.requireInt(this.config, "throw_primary_lockout_ticks");
+        this.carryDamageTakenMult = Configs.requireDouble(this.config, "carry_damage_taken_mult");
         this.throwDamage = Configs.requireDouble(this.config, "throw_damage");
         this.throwKnockback = Configs.requireDouble(this.config, "throw_knockback");
         this.throwLift = Configs.requireDouble(this.config, "throw_lift");
@@ -127,6 +138,7 @@ public class MonsterGrab extends BaseAbility {
     @Override
     public void perform(Hero hero) {
         armed = true;
+        armTicksLeft = armDurationTicks;
         setArmedHotbarMarker(hero, true);
         activationSound.play(hero.getController().getLocation(), hero.getController());
         hero.getController().sendActionBar(GameConfigManager.getMessage("ability.monster-grab.armed"));
@@ -156,6 +168,7 @@ public class MonsterGrab extends BaseAbility {
 
         GRABBED.add(grabbed.getUniqueId());
         hero.getController().addPassenger(grabbed);
+        hero.getAttributes().addDamageTakenMultiplier(this, carryDamageTakenMult);
 
         StatusEffects.applyTo(hero.getController().getEntity(), selfStatus, this, hero, null);
         StatusEffects.applyTo(grabbed, victimStatus, this, hero, null);
@@ -167,6 +180,17 @@ public class MonsterGrab extends BaseAbility {
     @Override
     protected void onTick(Hero hero) {
         tickWallSlam(hero);
+        if (armed && !grabbing) {
+            if (armDurationTicks > 0 && --armTicksLeft <= 0) {
+                armed = false;
+                setArmedHotbarMarker(hero, false);
+                resolveCooldown(hero);
+            } else if (armDurationTicks > 0 && hero.getController() != null) {
+                String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, armTicksLeft) / 20.0);
+                hero.getController().sendActionBar(GameConfigManager.getMessage(
+                        "ability.monster-grab.armed-timer", Map.of("seconds", seconds)));
+            }
+        }
         if (!grabbing) return;
 
         if (hero.getController() == null || hero.getController().getEntity() == null
@@ -193,7 +217,12 @@ public class MonsterGrab extends BaseAbility {
     }
 
     private void executeThrow(Hero hero) {
-        if (!grabbing || !canThrow(hero)) return;
+        if (!grabbing) return;
+        if (!canThrow(hero)) {
+            // Hero.usePrimary() consumed the one-shot override before calling us — restore it while still carrying.
+            hero.setPrimaryOverride(() -> executeThrow(hero));
+            return;
+        }
         LivingEntity target = victim;
         Vector direction = hero.getController().getEyeLocation().getDirection();
         // Claude #3: release BEFORE applying the throw hit so GameManager.canTarget accepts it.
@@ -216,9 +245,8 @@ public class MonsterGrab extends BaseAbility {
     }
 
     /**
-     * Watches the thrown victim for the slam window. Their travel over the last tick says where they
-     * are heading; a real block within the next tick's reach along it, met side-on or from below, is a
-     * slam. Landing on a floor is not one, and neither is the invisible barrier around a map.
+     * Watches the thrown victim for the slam window. Hitting a wall, ceiling, or being driven
+     * downward into the floor while still moving fast triggers the bonus slam impact.
      */
     private void tickWallSlam(Hero hero) {
         if (thrown == null) return;
@@ -234,10 +262,14 @@ public class MonsterGrab extends BaseAbility {
         if (speed < slamMinSpeed) return;
 
         BoundingBox box = thrown.getBoundingBox();
-        RayTraceResult wall = WallDetection.rayTraceBlock(box.getCenter().toLocation(now.getWorld()),
-                travel.multiply(1.0 / speed), speed + box.getWidthX() / 2 + SLAM_REACH_PAD);
-        if (wall == null || wall.getHitBlock() == null || wall.getHitBlockFace() == BlockFace.UP
-                || wall.getHitBlock().getType() == Material.BARRIER) {
+        Vector dir = travel.clone().multiply(1.0 / speed);
+        double reach = speed + Math.max(box.getWidthX(), box.getHeight()) / 2.0 + SLAM_REACH_PAD;
+        RayTraceResult wall = WallDetection.rayTraceBlock(box.getCenter().toLocation(now.getWorld()), dir, reach);
+        if (wall == null || wall.getHitBlock() == null || wall.getHitBlock().getType() == Material.BARRIER) {
+            return;
+        }
+        // Only treat floor hits as ground-slams when the victim is actually moving downward into it.
+        if (wall.getHitBlockFace() == BlockFace.UP && travel.getY() > -0.25) {
             return;
         }
 
@@ -260,6 +292,7 @@ public class MonsterGrab extends BaseAbility {
         grabbing = false;
         LivingEntity held = victim;
         victim = null;
+        hero.getAttributes().removeDamageTakenModifier(this);
         if (held != null) {
             GRABBED.remove(held.getUniqueId());
             if (hero.getController() != null) hero.getController().removePassenger(held);

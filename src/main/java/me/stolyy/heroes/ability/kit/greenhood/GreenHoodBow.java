@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
+import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -13,12 +14,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +39,22 @@ public class GreenHoodBow extends BaseAbility {
         }
     }
 
+    private static final class PendingBarrage {
+        final Hero hero;
+        final double damage;
+        final double speed;
+        int remaining;
+        int delayTicks;
+
+        PendingBarrage(Hero hero, double damage, double speed, int remaining, int delayTicks) {
+            this.hero = hero;
+            this.damage = damage;
+            this.speed = speed;
+            this.remaining = remaining;
+            this.delayTicks = delayTicks;
+        }
+    }
+
     private final double speedMax;
     private final double speedMin;
     private final double hitRadius;
@@ -44,9 +63,16 @@ public class GreenHoodBow extends BaseAbility {
     private final double normalForceMultiplier;
     private final double overchargeDamageMultiplier;
     private final int maxOverchargeTicks;
+    private final int minArrows;
+    private final int maxArrows;
+    private final int burstDelayTicks;
+    private final double spreadDeg;
+    private final boolean additiveKnockback;
 
+    private final SoundEffect fireSound;
     private final SoundEffect hitSound;
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
+    private final List<PendingBarrage> pendingBarrages = new ArrayList<>();
 
     public GreenHoodBow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -60,7 +86,13 @@ public class GreenHoodBow extends BaseAbility {
         this.normalForceMultiplier = Configs.requireDouble(normal, "force_multiplier");
         this.overchargeDamageMultiplier = Configs.requireDouble(normal, "overcharge_damage_multiplier");
         this.maxOverchargeTicks = Configs.requireInt(normal, "max_overcharge_ticks");
+        this.minArrows = Configs.requireInt(normal, "min_arrows");
+        this.maxArrows = Configs.requireInt(normal, "max_arrows");
+        this.burstDelayTicks = Configs.requireInt(normal, "burst_delay_ticks");
+        this.spreadDeg = Configs.requireDouble(normal, "spread_deg");
+        this.additiveKnockback = Configs.requireBoolean(normal, "additive_knockback");
 
+        this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
     }
 
@@ -114,11 +146,25 @@ public class GreenHoodBow extends BaseAbility {
 
         double dmg = overchargeDamage(minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
         double speed = launchSpeed(force, normalForceMultiplier);
-        launch(arrow, aim, speed, new ArrowShot() {
+        int arrowCount = Math.max(1, minArrows + (int) Math.round(Math.clamp(charge, 0.0, 1.0) * (maxArrows - minArrows)));
+        launchBarrageArrow(arrow, aim, speed, dmg);
+        if (arrowCount > 1) {
+            pendingBarrages.add(new PendingBarrage(hero, dmg, speed, arrowCount - 1, Math.max(1, burstDelayTicks)));
+        }
+    }
+
+    private void launchBarrageArrow(AbstractArrow arrow, Vector aim, double speed, double dmg) {
+        Vector dir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
+        launch(arrow, dir, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 hitSound.play(victim.getEyeLocation(), h.getController());
-                hit(h, victim).damage(dmg).knockback(knockback).direction(a.getVelocity()).execute();
+                hit(h, victim)
+                        .damage(dmg)
+                        .knockback(knockback)
+                        .direction(a.getVelocity())
+                        .accumulate(additiveKnockback)
+                        .execute();
                 a.remove();
             }
 
@@ -159,6 +205,7 @@ public class GreenHoodBow extends BaseAbility {
 
     @Override
     protected void onTick(Hero hero) {
+        tickPendingBarrages(hero);
         LivingEntity shooter = hero.getController() != null ? hero.getController().getEntity() : null;
         for (TrackedArrow tracked : new ArrayList<>(activeArrows.values())) {
             AbstractArrow arrow = tracked.arrow;
@@ -202,8 +249,39 @@ public class GreenHoodBow extends BaseAbility {
         }
     }
 
+    private void tickPendingBarrages(Hero hero) {
+        if (pendingBarrages.isEmpty()) return;
+        if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null
+                || hero.getController().getEntity() == null) {
+            pendingBarrages.clear();
+            return;
+        }
+        LivingEntity shooter = hero.getController().getEntity();
+        for (PendingBarrage b : new ArrayList<>(pendingBarrages)) {
+            if (--b.delayTicks > 0) continue;
+            Location eye = hero.getController().getEyeLocation();
+            Vector aim = eye.getDirection().normalize();
+            Arrow extra = shooter.getWorld().spawn(eye, Arrow.class);
+            extra.setShooter(shooter);
+            fireSound.play(eye, hero.getController());
+            launchBarrageArrow(extra, aim, b.speed, b.damage);
+            if (--b.remaining <= 0) {
+                pendingBarrages.remove(b);
+            } else {
+                b.delayTicks = Math.max(1, burstDelayTicks);
+            }
+        }
+    }
+
+    @Override
+    public void onDeath(Hero hero) {
+        super.onDeath(hero);
+        pendingBarrages.clear();
+    }
+
     @Override
     public void onOwnerLost(Hero hero) {
+        pendingBarrages.clear();
         for (TrackedArrow tracked : activeArrows.values()) {
             if (tracked.arrow.isValid()) tracked.arrow.remove();
         }

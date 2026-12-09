@@ -13,18 +13,11 @@ stats:
 combat:
   jab_damage: 2.0
 
-# The bar is Deadeye's recharge: a shot costs a full bar, and 0 to 100 takes 120 ticks (the old 6s cooldown).
-energy:
-  starting_energy: 100
-  max_energy: 100
-  energy_per_tick: 0.8334 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
-  can_increase_energy: true
-
 abilities:
   primary:
-    type: projectile
+    type: railgun
     name: Railgun
-    description: Fire a fast piercing shot.
+    description: Fire a fast piercing shot. Shoot your own Satchel to trigger an overcharged blast.
     cooldown: 1.4
     damage: 7.5
     knockback: 2.5
@@ -126,17 +119,26 @@ abilities:
       center_visual:
         type: PARTICLE
         shape: SPHERE
-        particles:
-        - particle: DUST
-          color: ORANGE
-        - particle: DUST
-          color: RED
-        - particle: DUST
-          color: MAROON
-        points: 96
         radius: 5.0
-        speed: 1.5
-        spread: 0.75
+        points: 72
+        particles:
+        - particle: EXPLOSION_EMITTER
+          count: 1
+          spread: 0.9
+        - particle: DUST_COLOR_TRANSITION
+          color: "#FFF176"
+          to_color: "#FF3D00"
+          size: 1.8
+          count: 1
+          spread: 0.35
+        - particle: FLAME
+          count: 2
+          spread: 0.5
+          extra: 0.22
+        - particle: CAMPFIRE_COSY_SMOKE
+          count: 1
+          spread: 0.5
+          extra: 0.08
       center_sound:
         sound: entity.generic.explode
         volume: 5.0
@@ -160,41 +162,61 @@ abilities:
         model:
           hero: railgunner
           texture: clusterbuck
-      trail_spacing: 2.0
+      trail_spacing: 1.0
       trail_visual:
         type: PARTICLE
         shape: POINT
-        particle: CLOUD
+        particles:
+        - particle: FLAME
+          count: 3
+          spread: 0.18
+          extra: 0.04
+        - particle: CAMPFIRE_COSY_SMOKE
+          count: 2
+          spread: 0.15
+          extra: 0.02
+        - particle: DUST_COLOR_TRANSITION
+          color: "#FFD54F"
+          to_color: "#D84315"
+          size: 1.2
+          count: 2
+          spread: 0.15
 
   passives:
-  - type: deadeye
-    name: Deadeye
-    description: "Hold sneak to raise the scope, then hold right click: three clicks, then a hitscan shot fires on its own."
-    activation: SNEAK
-    cooldown: 0.0 # recharge is the energy bar (energy.energy_per_tick)
-    energy_cost: 100 # a full bar, paid when the shot fires; a cancelled charge costs nothing
-    click_count: 3
-    click_interval_ticks: 3
-    post_shot_lockout_ticks: 5 # FILL
-    damage: 9.5 # FILL
-    knockback: 3.0 # FILL
-    range: 100 # FILL
-    radius: 0.66 # FILL
-    scope_item_texture: spyglass # FILL — pack case railgunner_spyglass_default
-    scope_item_skin: default # FILL
+  - type: volatilesatchel
+    name: Volatile Satchel
+    description: Shoot any of your own Satchels with the Railgun to detonate it in an overcharged explosion.
+    rail_hit_radius: 1.8   # FILL — generous hit radius so midair & stuck satchels feel consistent to shoot
+    damage: 11.0           # FILL — overcharged blast damage
+    knockback: 4.0         # FILL — overcharged blast knockback
+    radius: 5.5            # FILL — larger blast radius than normal Satchel
+    pierces_walls: false
     visuals:
-      click_sound:
-        sound: block.lever.click # FILL
-        pitch: 1.6 # FILL
-      fire_sound:
-        sound: generalcluck.bazookafire # FILL
-        pitch: 1.6 # FILL
+      blast_sound:
+        sound: entity.dragon_fireball.explode
+        volume: 2.2
+        pitch: 1.2
       hit_sound:
-        sound: entity.experience_orb.pickup # FILL
+        sound: entity.experience_orb.pickup
         scope: PLAYER
-      trail_visual:
-        type: PARTICLE # FILL
-        particle: END_ROD # FILL
+      blast_visual:
+        type: PARTICLE
+        shape: SPHERE
+        radius: 5.0
+        points: 48
+        particles:
+        - particle: EXPLOSION_EMITTER
+          count: 1
+          spread: 0.6
+        - particle: ELECTRIC_SPARK
+          count: 3
+          spread: 0.4
+          extra: 0.25
+        - particle: DUST_COLOR_TRANSITION
+          color: "#80DEEA"
+          to_color: "#FF6D00"
+          size: 1.5
+          count: 1
 
 skins:
   default:

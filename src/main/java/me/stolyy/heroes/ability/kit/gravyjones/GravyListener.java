@@ -33,11 +33,11 @@ public final class GravyListener implements Listener {
         punchables.clear();
     }
 
-    static void register(UUID entity, Predicate<Player> onPunched) {
+    public static void register(UUID entity, Predicate<Player> onPunched) {
         punchables.put(entity, onPunched);
     }
 
-    static void unregister(UUID entity) {
+    public static void unregister(UUID entity) {
         punchables.remove(entity);
     }
 

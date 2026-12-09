@@ -8,21 +8,31 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * Sato's passive ({@code type: combinatorics}): tracks the single currently guided orb across Bloo,
  * Radd, and Blurple, merges overlapping own Bloo + Radd orbs into a guided wall-piercing Blurple
- * child ability, and starts Bloo/Radd's deferred cooldowns when Blurple expires.
+ * child ability, and supports releasing the guided orb via {@link SatoRelease}.
  */
 public class Combinatorics extends BaseAbility {
     private final double mergeRadius;
+    private final int mergeDelayTicks;
     private final SoundEffect mergeSound;
     private final VisualEffect mergeVisual;
+    private final @Nullable Component mergeTitle;
+    private final @Nullable Component mergeSubtitle;
+    private final int mergeTitleFadeIn;
+    private final int mergeTitleStay;
+    private final int mergeTitleFadeOut;
     private final BlurpleAbility blurple;
 
     private @Nullable SatoOrbAbility.OrbInstance guidedOrb;
@@ -33,8 +43,26 @@ public class Combinatorics extends BaseAbility {
         if (!Double.isFinite(this.mergeRadius) || this.mergeRadius <= 0) {
             throw new IllegalStateException("Combinatorics merge_radius must be > 0, got " + mergeRadius);
         }
+        this.mergeDelayTicks = Configs.requireInt(this.config, "merge_delay_ticks");
+        if (this.mergeDelayTicks < 0) {
+            throw new IllegalStateException("Combinatorics merge_delay_ticks must be >= 0, got " + mergeDelayTicks);
+        }
         this.mergeSound = SoundEffect.optional(this.config, "visuals.merge_sound");
         this.mergeVisual = VisualEffect.optional(this.config, "visuals.merge_visual");
+        ConfigurationSection titleSec = this.config.getConfigurationSection("visuals.merge_title");
+        if (titleSec != null) {
+            this.mergeTitle = MiniMessage.miniMessage().deserialize(Configs.requireString(titleSec, "title"));
+            this.mergeSubtitle = MiniMessage.miniMessage().deserialize(Configs.requireString(titleSec, "subtitle"));
+            this.mergeTitleFadeIn = Configs.requireInt(titleSec, "fade_in_ticks");
+            this.mergeTitleStay = Configs.requireInt(titleSec, "stay_ticks");
+            this.mergeTitleFadeOut = Configs.requireInt(titleSec, "fade_out_ticks");
+        } else {
+            this.mergeTitle = null;
+            this.mergeSubtitle = null;
+            this.mergeTitleFadeIn = 0;
+            this.mergeTitleStay = 0;
+            this.mergeTitleFadeOut = 0;
+        }
         this.blurple = new BlurpleAbility(Configs.requireSection(this.config, "blurple"), skin, getType());
     }
 
@@ -45,6 +73,17 @@ public class Combinatorics extends BaseAbility {
         }
         guidedOrb = orb;
         orb.setGuided(true);
+    }
+
+    /** Releases the currently guided orb, scaling its velocity by {@code speedMult} (0 parks it). */
+    boolean releaseGuidedOrb(double speedMult) {
+        if (guidedOrb == null || guidedOrb.expired()) {
+            guidedOrb = null;
+            return false;
+        }
+        guidedOrb.releaseGuiding(speedMult);
+        guidedOrb = null;
+        return true;
     }
 
     void onOrbEnded(SatoOrbAbility.OrbInstance orb) {
@@ -69,36 +108,46 @@ public class Combinatorics extends BaseAbility {
     }
 
     private void checkMerge(Hero hero) {
-        if (isBlurpleActive()) return;
         Bloo bloo = hero.findAbility(Bloo.class).orElse(null);
         Radd radd = hero.findAbility(Radd.class).orElse(null);
         if (bloo == null || radd == null) return;
 
-        SatoOrbAbility.OrbInstance blooOrb = bloo.activeOrb();
-        SatoOrbAbility.OrbInstance raddOrb = radd.activeOrb();
-        if (blooOrb == null || raddOrb == null) return;
+        List<SatoOrbAbility.OrbInstance> blooOrbs = bloo.activeOrbs();
+        List<SatoOrbAbility.OrbInstance> raddOrbs = radd.activeOrbs();
+        if (blooOrbs.isEmpty() || raddOrbs.isEmpty()) return;
 
-        Location blooLoc = blooOrb.getLocation();
-        Location raddLoc = raddOrb.getLocation();
-        if (blooLoc.getWorld() == null || !blooLoc.getWorld().equals(raddLoc.getWorld())) return;
+        double maxDistSq = mergeRadius * mergeRadius;
+        for (SatoOrbAbility.OrbInstance blooOrb : blooOrbs) {
+            if (blooOrb.ticksAlive() < mergeDelayTicks) continue;
+            Location blooLoc = blooOrb.getLocation();
+            if (blooLoc.getWorld() == null) continue;
+            for (SatoOrbAbility.OrbInstance raddOrb : raddOrbs) {
+                if (raddOrb.ticksAlive() < mergeDelayTicks) continue;
+                Location raddLoc = raddOrb.getLocation();
+                if (!blooLoc.getWorld().equals(raddLoc.getWorld())) continue;
+                if (blooLoc.distanceSquared(raddLoc) > maxDistSq) continue;
 
-        // Blocks between the two orb centres, whatever size the orbs are (Four Eyes does not widen it).
-        if (blooLoc.distanceSquared(raddLoc) > mergeRadius * mergeRadius) return;
+                Location midpoint = blooLoc.clone().add(raddLoc).multiply(0.5);
+                boolean ultActive = hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);
+                boolean empowered = ultActive || blooOrb.isEmpowered() || raddOrb.isEmpowered();
 
-        Location midpoint = blooLoc.clone().add(raddLoc).multiply(0.5);
-        boolean ultActive = hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);
-        boolean empowered = ultActive || blooOrb.isEmpowered() || raddOrb.isEmpowered();
+                Vector dir = resolveMergeDirection(hero, blooOrb);
 
-        Vector dir = resolveMergeDirection(hero, blooOrb);
+                bloo.consumeForMerge(blooOrb);
+                radd.consumeForMerge(raddOrb);
 
-        bloo.consumeForMerge(blooOrb);
-        radd.consumeForMerge(raddOrb);
+                mergeSound.play(midpoint, hero.getController());
+                mergeVisual.play(midpoint, dir, hero.getSkin().getId());
+                if (mergeTitle != null && hero.getController() != null) {
+                    hero.getController().sendTitle(mergeTitle, mergeSubtitle,
+                            mergeTitleFadeIn, mergeTitleStay, mergeTitleFadeOut);
+                }
 
-        mergeSound.play(midpoint, hero.getController());
-        mergeVisual.play(midpoint, dir, hero.getSkin().getId());
-
-        SatoOrbAbility.OrbInstance blurpleOrb = blurple.spawnMerged(hero, midpoint, dir, empowered);
-        onOrbGuided(blurpleOrb);
+                SatoOrbAbility.OrbInstance blurpleOrb = blurple.spawnMerged(hero, midpoint, dir, empowered);
+                onOrbGuided(blurpleOrb);
+                return;
+            }
+        }
     }
 
     private Vector resolveMergeDirection(Hero hero, SatoOrbAbility.OrbInstance fallbackOrb) {

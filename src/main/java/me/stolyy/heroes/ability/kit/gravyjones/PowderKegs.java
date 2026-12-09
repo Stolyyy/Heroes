@@ -56,7 +56,7 @@ import java.util.UUID;
  * from barrel to barrel and each one goes off {@code chain_delay_ticks} after the last, nearest
  * first.
  */
-public class PowderKegs extends BaseAbility {
+public class PowderKegs extends BaseAbility implements KegHost {
     private record Pending(Keg keg, Vector from, int dueTick) {}
 
     private final int maxCharges;
@@ -378,18 +378,15 @@ public class PowderKegs extends BaseAbility {
         return keg.location().add(0, keg.halfHeight * 2 + 0.3, 0);
     }
 
-    /** A keg hit by a ray: the keg and how far along the ray. */
-    record RayKeg(Keg keg, double distance) {}
-
-    /** The nearest live keg the ray passes through within {@code maxDistance}, or null — flying kegs included. */
-    @Nullable RayKeg firstKegOnRay(World world, Vector origin, Vector dir, double maxDistance) {
-        RayKeg best = null;
+    @Override
+    public @Nullable RayHit firstKegOnRay(World world, Vector origin, Vector dir, double maxDistance) {
+        RayHit best = null;
         for (Keg keg : kegs) {
             if (keg.dead || !keg.world.equals(world)) continue;
             RayTraceResult hit = keg.hitBox().expand(0.15).rayTrace(origin, dir, maxDistance);
             if (hit == null) continue;
             double along = hit.getHitPosition().distance(origin);
-            if (best == null || along < best.distance()) best = new RayKeg(keg, along);
+            if (best == null || along < best.distance()) best = new RayHit(keg, along);
         }
         return best;
     }
@@ -465,6 +462,13 @@ public class PowderKegs extends BaseAbility {
      * Shooting a flying keg immediately after throwing ({@code recovery_pop_ticks}) or right next
      * to Gravy ({@code close_pop_range}) turns it into a zero-damage barrel jump.
      */
+    @Override
+    public void shootKeg(Hero hero, Object kegObj, int amount, double airDamage) {
+        if (kegObj instanceof Keg keg) {
+            shootKeg(hero, keg, amount, airDamage);
+        }
+    }
+
     void shootKeg(Hero hero, Keg keg, int amount, double airDamage) {
         if (keg.dead || ownerLost) return;
         if (keg.state == Keg.State.PLACED) {
@@ -490,7 +494,8 @@ public class PowderKegs extends BaseAbility {
     }
 
     /** Damages every placed keg whose centre is within {@code radius} of {@code center}. */
-    void damageKegsNear(Hero hero, Location center, double radius, int amount) {
+    @Override
+    public void damageKegsNear(Hero hero, Location center, double radius, int amount) {
         for (Keg keg : new ArrayList<>(kegs)) {
             if (ownerLost) return;
             if (!keg.dead && keg.state == Keg.State.PLACED && keg.world.equals(center.getWorld())
@@ -501,7 +506,8 @@ public class PowderKegs extends BaseAbility {
     }
 
     /** The nearest live keg (flying ones included) within {@code radius} of {@code point}, or null. */
-    @Nullable Keg kegNear(World world, Vector point, double radius) {
+    @Override
+    public @Nullable Keg kegNear(World world, Vector point, double radius) {
         Keg best = null;
         double bestD = Double.MAX_VALUE;
         for (Keg keg : kegs) {
@@ -516,7 +522,8 @@ public class PowderKegs extends BaseAbility {
     }
 
     /** Slides placed kegs within {@code radius} toward {@code center} by up to {@code step} blocks (Whirlpool). */
-    void pullKegs(Location center, double radius, double step) {
+    @Override
+    public void pullKegs(Location center, double radius, double step) {
         Vector c = center.toVector();
         for (Keg keg : new ArrayList<>(kegs)) {
             if (keg.dead || keg.state != Keg.State.PLACED || !keg.world.equals(center.getWorld())) continue;

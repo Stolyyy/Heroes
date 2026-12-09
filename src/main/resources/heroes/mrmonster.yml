@@ -11,38 +11,34 @@ stats:
   type: MELEE
   weight: 3.5 # FILL — heavy bruiser, normal base movement speed
 
-energy:
-  starting_energy: 0
-  max_energy: 100 # FILL — the rage meter (Monster Within)
-  energy_per_tick: -0.5 # FILL — passive DRAIN (full-to-empty in 10s, continues across death/respawn)
-  can_increase_energy: true # gates the per-tick change — must be true or the drain never runs
-
 abilities:
   primary:
     type: monsterleap
     name: Rampage
-    description: Leap along your aim, carrying anyone you hit up with you, then slam back down into a small crater. Sneak to leap without the slam.
-    cooldown: 5.0          # FILL — seconds, starts at cast; the sneak leap (no slam) costs the same
+    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). Sneak for a quick angular pop.
+    cooldown: 5.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 5.0            # FILL — descent hit damage
-    knockback: 2.4         # FILL — descent hit knockback (normal scaled, spikes downward)
-    radius: 1.5            # FILL — blocks, sphere around him that hits each enemy once on the way down
-    launch_delay_ticks: 0  # FILL — ticks from press to launch; 0 = at the press (Bulk Smash: 10)
-    launch_horizontal_strength: 1.0  # FILL — blocks/tick along the aim at launch (Bulk Smash: 2.0)
-    launch_vertical_strength: 1.0    # FILL — blocks/tick upward at launch (Bulk Smash: 2.0)
-    descent_delay_ticks: 10          # FILL — ticks from launch to the automatic descent (Bulk Smash: 20)
-    descent_horizontal_strength: 1.0 # FILL — blocks/tick along the aim at descent (Bulk Smash: 2.0)
-    descent_vertical_strength: 1.0   # FILL — blocks/tick downward at descent (Bulk Smash: 2.0)
-    rise_hit:              # travels with him from launch until the descent; each enemy is hit once
-      radius: 1.7          # FILL — blocks, sphere around him
-      damage: 3.0          # FILL — then the victim is sent along his launch velocity (static, ignores Monster Within rage)
-    shockwave:             # small landing hit; victims of the descent hit are not hit again
-      damage: 4.0          # FILL
-      knockback: 2.0       # FILL
-      radius: 2.5          # FILL — blocks
-      height: 1.5          # FILL — blocks
+    knockback: 2.4         # FILL — descent hit knockback
+    radius: 1.5            # FILL — blocks, sphere around him that hits on the way down
+    launch_delay_ticks: 0  # FILL
+    launch_horizontal_strength: 1.0  # FILL
+    launch_vertical_strength: 1.0    # FILL
+    sneak_launch_horizontal_strength: 1.15 # FILL — angular quick-pop horizontal speed (Overload feel)
+    sneak_launch_vertical_strength: 0.85   # FILL — angular quick-pop upward lift
+    descent_delay_ticks: 10          # FILL
+    descent_horizontal_strength: 1.0 # FILL
+    descent_vertical_strength: 1.0   # FILL
+    contact_bounce_y: 0.55           # FILL — upward bounce when descent contacts a player midair
+    rise_hit:
+      radius: 1.7          # FILL
+      damage: 3.0          # FILL
+    aoe:                   # pops on landing (with crater) or immediately on midair player contact; never double-hits descent victim
+      damage: 4.5          # FILL
+      knockback: 2.2       # FILL
+      radius: 3.0          # FILL
+      kb_angle_deg: -35.0  # FILL — set downward angle along descent heading so victims are driven toward the floor
       pierces_walls: false
-      show_block_wave: false # the crater below replaces the travelling ring of blocks
       visuals:
         activation_sound:
           sound: entity.generic.explode
@@ -51,34 +47,34 @@ abilities:
         hit_sound:
           sound: entity.experience_orb.pickup
           scope: PLAYER
-        impact_visual:     # plays once at the landing, sized to the shockwave radius
+        impact_visual:
           type: PARTICLE
           shape: RING
           points: 20
           particles:
           - particle: BLOCK_CRUMBLE
-            material: DIRT # REQUIRED for block-data particles
+            material: DIRT
             count: 3
             spread: 0.25
           - particle: CAMPFIRE_COSY_SMOKE
             count: 1
             spread: 0.2
-        crater:            # floor copies only, never edits blocks
-          rim_width: 1.2     # FILL — blocks, band at the crater's edge whose floor blocks heave into a rim
-          rim_lift: 0.45     # FILL — blocks the rim rises
-          rim_tilt_deg: 25.0 # FILL — degrees the rim blocks tip outward
-          rise_ticks: 2      # FILL — ticks to heave up
-          hold_ticks: 14     # FILL — ticks the rim stays up
-          settle_ticks: 8    # FILL — ticks to settle back
-          debris_count: 6    # FILL — floor chips flung out of the middle
-          debris_speed: 0.3  # FILL — blocks/tick outward
-          debris_up_speed: 0.45 # FILL — blocks/tick upward
-          debris_gravity: 0.08  # FILL — blocks/tick lost each tick
-          debris_scale: 0.35    # FILL — chip size, blocks
-          debris_ticks: 16      # FILL — ticks a chip lasts at most
+        crater:
+          rim_width: 1.2
+          rim_lift: 0.45
+          rim_tilt_deg: 25.0
+          rise_ticks: 2
+          hold_ticks: 14
+          settle_ticks: 8
+          debris_count: 6
+          debris_speed: 0.3
+          debris_up_speed: 0.45
+          debris_gravity: 0.08
+          debris_scale: 0.35
+          debris_ticks: 16
     visuals:
       activation_sound:
-        sound: mrmonster.active1 # pack sound
+        sound: mrmonster.active1
       descent_sound:
         sound: entity.iron_golem.attack
         pitch: 0.6
@@ -98,57 +94,59 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: Grounded — send out a terrain-following shockwave. Airborne — wind up a meteor dunk that drives you down to the floor below.
+    description: Grounded — send out a terrain-following shockwave. Airborne — wind up an overhead meteor dunk.
     select: GROUNDED
-    ground_proximity: 3.0  # within 3 blocks of non-barrier floor counts as grounded
+    ground_proximity: 3.0
     cooldown_mode: SHARED
-    cooldown: 5.0          # FILL — shared cooldown across both forms
+    cooldown: 5.0          # FILL
     forms:
       ground:
         type: faultlinewave
         name: Faultline
         cooldown: 0.0
-        range: 9.5         # FILL — horizontal travel distance
-        wave_speed: 0.9    # FILL — blocks per tick
-        min_width: 2.5     # FILL — wedge width at caster
-        max_width: 7.0     # FILL — wedge width at full range
-        height: 5.0        # FILL — tall wall-like shockwave
+        block_during_primary: true # toggleable — prevents combining secondary inside Rampage
+        range: 9.5         # FILL
+        wave_speed: 0.9    # FILL
+        min_width: 1.8     # FILL — slimmer ground wave
+        max_width: 4.5     # FILL — slimmer max width
+        height: 4.5        # FILL
         damage: 8.0        # FILL
         knockback: 3.0     # FILL
-        vertical_knockback: 0.5 # FILL
-        max_step_up: 4     # blocks climbed per 1-block probe
-        max_step_down: 4   # blocks dropped per 1-block probe
-        start_probe_down: 4 # reaches floor up to ground_proximity (3.0) + 1 below feet
+        kb_angle_deg: 32.0 # FILL — set upward angle so victims stay at combo height
+        max_step_up: 4
+        max_step_down: 4
+        start_probe_down: 4
         visuals:
-          block_display_ticks: 6 # FILL — lifetime of each flung floor block
-          block_spacing: 0.8     # FILL — blocks between flung-block columns across the front
+          block_display_ticks: 6
+          block_spacing: 0.8
           ground_sound:
-            sound: mrmonster.active2 # pack sound
+            sound: mrmonster.active2
           hit_sound:
             sound: entity.experience_orb.pickup
             scope: PLAYER
           wave_visual:
             type: PARTICLE
             particle: BLOCK_CRUMBLE
-            material: DIRT # REQUIRED for block-data particles
+            material: DIRT
             count: 10
             spread: 0.6
       air:
         type: faultlinedunk
         name: Faultline
         cooldown: 0.0
-        windup: 0.25       # FILL — short DK Forward-Air windup (form choice locked at press)
-        forward_offset: 1.8 # FILL — blocks in front of Mr. Monster
-        vertical_offset: -0.6 # FILL — slightly below eye height
-        radius: 2.4        # FILL — heavy close dunk hitbox
-        damage: 7.5        # FILL
-        knockback: 3.2     # FILL
-        kb_angle: -65.0    # FILL — steep meteor spike on airborne victims
-        ground_kb_angle: 20.0 # FILL — outward launch on grounded victims (never drives into floor)
-        stall_ticks: 8     # FILL — brief aerial stall during dunk (does not restore double jump)
-        stall_min_y: -0.05 # FILL
-        plunge_velocity: 1.2      # FILL — downward speed (blocks/tick) he is given at the dunk when a floor is below him; 0 = off
-        plunge_ground_check: 30.0 # FILL — how far down to look for that floor. With none (over the void) the stall above applies instead
+        block_during_primary: true # toggleable — prevents combining secondary inside Rampage
+        windup: 0.25       # FILL
+        forward_offset: 1.8
+        vertical_offset: -0.6
+        radius: 2.4
+        damage: 7.5
+        knockback: 3.2
+        kb_angle: -65.0
+        ground_kb_angle: 20.0
+        stall_ticks: 8
+        stall_min_y: -0.05
+        plunge_velocity: 1.2
+        plunge_ground_check: 30.0
         visuals:
           windup_sound:
             sound: entity.iron_golem.attack
@@ -163,10 +161,10 @@ abilities:
             type: PARTICLE
             particle: SONIC_BOOM
             count: 1
-          telegraph_visual: # drawn every tick of the windup on the dunk's hit sphere (centre and radius follow his aim)
+          telegraph_visual:
             type: PARTICLE
             shape: SPHERE
-            points: 28       # FILL — particles per tick on the sphere's surface
+            points: 28
             particles:
             - particle: DUST
               color: RED
@@ -175,18 +173,20 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch until your next jab grabs an enemy — right-click to hurl them, as long as there is ground somewhere below you. Hurl them into a wall for extra damage. Dying while armed spends the cooldown.
+    description: Arm Snatch for 15s until your next jab grabs an enemy — right-click to hurl them into a wall, the ground, or off the map.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
-    throw_window_ticks: 100 # FILL — 5s carry window; lapsing drops the victim
-    throw_primary_lockout_ticks: 8 # FILL — swallows residual use-inputs on the throw click
+    arm_duration: 15.0     # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
+    carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
+    throw_window_ticks: 60 # FILL — 3s carry window
+    throw_primary_lockout_ticks: 8
     throw_damage: 8.0      # FILL
-    throw_knockback: 3.5   # FILL — health-scaled knockback along aim at throw time
-    throw_lift: 1.2        # FILL — additive upward component on the hurl
-    wall_slam:             # a thrown victim who reaches a wall or ceiling while still moving fast slams into it
-      window_ticks: 30     # FILL — ticks after the throw in which they can still slam
-      min_speed: 0.5       # FILL — blocks per tick they must still be travelling
-      damage: 4.0          # FILL — one extra hit on the slam, no knockback (0 = sound and burst only)
+    throw_knockback: 3.5   # FILL
+    throw_lift: 1.2        # FILL
+    wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
+      window_ticks: 30     # FILL
+      min_speed: 0.5       # FILL
+      damage: 4.5          # FILL
     victim_status:
       id: grabbed
       block_abilities: true
@@ -196,7 +196,7 @@ abilities:
       preset: disable
     visuals:
       activation_sound:
-        sound: mrmonster.crystal # pack ult-activation sound
+        sound: mrmonster.crystal
         volume: 3.0
         scope: GLOBAL
       grab_sound:
@@ -216,30 +216,63 @@ abilities:
         spread: 0.4
 
   passives:
-  - type: monsterrage
-    name: Monster Within
-    description: Pain feeds the monster. Taking hits builds rage that empowers your blows.
-    cooldown: 0.0
-    energy_per_hit: 8.0    # FILL — flat rage per hit taken
-    energy_per_damage: 0.5 # FILL — rage per point of damage taken
-    max_damage_dealt_multiplier: 1.4    # FILL — outgoing damage at full rage
-    max_knockback_dealt_multiplier: 1.5 # FILL — outgoing knockback at full rage
-    rage_tell_threshold: 0.6            # FILL — rage fraction at which angry villager particles appear
+  - type: seismicecho
+    name: Seismic Echo
+    description: Ground impacts from Rampage and Faultline leave a cracked fracture that erupts shortly after in an upward aftershock.
+    delay_ticks: 28        # FILL — 1.4s delayed eruption
+    radius: 3.0            # FILL
+    damage: 4.0            # FILL
+    knockback: 2.2         # FILL
+    kb_angle_deg: 45.0     # FILL — pops victims up into Mr. Monster's reach
+    pierces_walls: false
+    max_fractures: 3       # FILL
     visuals:
-      rage_tell_interval_ticks: 5       # FILL
-      rage_tell_radius: 0.8             # FILL
-      rage_tell_visual:
+      fracture_interval_ticks: 4
+      fracture_visual:
         type: PARTICLE
-        particle: ANGRY_VILLAGER
-        count: 2
-        spread: 0.2
+        shape: RING
+        points: 20
+        particles:
+        - particle: BLOCK_CRUMBLE
+          material: COARSE_DIRT
+          count: 1
+          spread: 0.15
+        - particle: DUST
+          color: "210,120,40"
+          size: 1.1
+          count: 1
+      erupt_sound:
+        sound: entity.generic.explode
+        volume: 0.7
+        pitch: 1.35
+      erupt_visual:
+        type: PARTICLE
+        shape: RING
+        points: 24
+        particles:
+        - particle: BLOCK_CRUMBLE
+          material: DIRT
+          count: 3
+          spread: 0.35
+        - particle: CLOUD
+          count: 1
+          spread: 0.25
+          extra: 0.08
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      hit_visual:
+        type: PARTICLE
+        particle: CRIT
+        count: 6
+        spread: 0.25
 
 skins:
   default:
     armor:
-      chest: 90,30,30 # FILL — armor colors
-      legs: 60,20,20  # FILL
-      boots: 90,30,30 # FILL
+      chest: 90,30,30
+      legs: 60,20,20
+      boots: 90,30,30
   sully:
     name: "Sulky"
     rarity: rare
@@ -250,13 +283,12 @@ skins:
         equipment: "minecraft:mrmonster_sully"
       boots:
         equipment: "minecraft:mrmonster_sully"
-  masterskin: # Mike (wazokkihead / wazokkifist), unlocked by hero level like every masterskin
+  masterskin:
     armor:
       chest: 136,178,53
       legs: 86,122,33
       boots: 136,178,53
 
-# Bot config — placeholder (MrMonster is in bots.yml disabled_heroes while in playtest)
 bot:
   strategy_type: AGGRESSIVE
 ai:
@@ -281,11 +313,10 @@ strategy:
   ult_min_target_hp_percent: 0.25
   ult_min_self_hp_percent: 0.30
   ability_ranges:
-    primary: 7.0 # FILL — blocks; the leap carries him about this far forward
+    primary: 7.0
     secondary: 8.0
     smash: 3.0
 
-# Unlock economy
 unlock:
   default-unlocked: false
   token-cost: 1

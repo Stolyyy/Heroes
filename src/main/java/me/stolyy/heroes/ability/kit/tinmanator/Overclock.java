@@ -132,8 +132,10 @@ public class Overclock extends ActiveAbility {
                 if (game != null) game.onHealthChanged(p);
             }
         }
-        hero.getAttributes().addSpeedMultiplier(c, slowKey, afterSpeedMult);
-        sluggish = afterTicks;
+        if (afterTicks > 0 && afterSpeedMult < 1.0) {
+            hero.getAttributes().addSpeedMultiplier(c, slowKey, afterSpeedMult);
+            sluggish = afterTicks;
+        }
     }
 
     @Override

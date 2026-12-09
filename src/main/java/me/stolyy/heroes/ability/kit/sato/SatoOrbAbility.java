@@ -23,7 +23,9 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,9 +33,10 @@ import java.util.UUID;
  * Shared projectile base for Sato's guided orbs (Bloo, Radd, Blurple).
  *
  * <p>Orbs live for a fixed {@code lifetime_ticks} instead of expiring by distance, advance along the
- * caster's look line at a constant forward speed while converging laterally toward the crosshair
- * line when guided, stall on walls (peeling off when steered away) unless wall-piercing is active
- * at spawn, and dynamically scale their {@link ItemDisplay} model to match their snapshot radius.
+ * caster's look line (or along their initial launch heading with perpendicular-plane steering when
+ * {@code perpendicular_guiding} is true), stall on walls (peeling off when steered away) unless
+ * wall-piercing is active at spawn, and dynamically scale their {@link ItemDisplay} model to match
+ * their snapshot radius.
  */
 public abstract class SatoOrbAbility extends Projectile {
     private static final double WALL_BACKOFF = 0.2;
@@ -43,6 +46,7 @@ public abstract class SatoOrbAbility extends Projectile {
     protected final int maxHits;
     protected final boolean hitsPierceWalls;
     protected final double modelScalePerRadius;
+    protected final boolean perpendicularGuiding;
 
     protected SatoOrbAbility(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -55,6 +59,7 @@ public abstract class SatoOrbAbility extends Projectile {
         this.maxHits = Configs.requireInt(this.config, "max_hits");
         this.hitsPierceWalls = Configs.requireBoolean(this.config, "hits_pierce_walls");
         this.modelScalePerRadius = Configs.requireDouble(this.config, "model_scale_per_radius");
+        this.perpendicularGuiding = Configs.requireBoolean(this.config, "perpendicular_guiding");
         if (this.lifetimeTicks <= 0) {
             throw new IllegalStateException("SatoOrbAbility lifetime_ticks must be > 0, got " + lifetimeTicks);
         }
@@ -63,10 +68,33 @@ public abstract class SatoOrbAbility extends Projectile {
         }
     }
 
-    /** Returns the currently active orb instance owned by this ability, or {@code null}. */
-    @Nullable OrbInstance activeOrb() {
+    /** Returns all currently active orb instances owned by this ability. */
+    List<OrbInstance> activeOrbs() {
+        List<OrbInstance> out = new ArrayList<>();
         for (ProjectileInstance p : activeProjectiles) {
             if (p instanceof OrbInstance orb && !orb.expired()) {
+                out.add(orb);
+            }
+        }
+        return out;
+    }
+
+    /** Returns the currently active orb instance owned by this ability, or {@code null}. */
+    @Nullable OrbInstance activeOrb() {
+        for (int i = activeProjectiles.size() - 1; i >= 0; i--) {
+            ProjectileInstance p = activeProjectiles.get(i);
+            if (p instanceof OrbInstance orb && !orb.expired()) {
+                return orb;
+            }
+        }
+        return null;
+    }
+
+    /** Returns the currently guided orb owned by this ability, or {@code null}. */
+    @Nullable OrbInstance guidedOrb() {
+        for (int i = activeProjectiles.size() - 1; i >= 0; i--) {
+            ProjectileInstance p = activeProjectiles.get(i);
+            if (p instanceof OrbInstance orb && !orb.expired() && orb.isGuided()) {
                 return orb;
             }
         }
@@ -87,12 +115,14 @@ public abstract class SatoOrbAbility extends Projectile {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !isDeployed(hero) && super.canUse(hero);
+        if (deferCooldown && isDeployed(hero)) return false;
+        return super.canUse(hero);
     }
 
-    /** An orb of his own in flight, or Blurple: either way no new orb until it ends. */
+    /** When using deferred cooldowns, blocks recasting while an orb of his own or Blurple is in flight. */
     @Override
     public boolean isDeployed(Hero hero) {
+        if (!deferCooldown) return false;
         if (activeOrb() != null) return true;
         return hero.findAbility(Combinatorics.class)
                 .map(Combinatorics::isBlurpleActive)
@@ -172,6 +202,7 @@ public abstract class SatoOrbAbility extends Projectile {
         private final boolean empowered;
         private final double effectiveRadius;
         private final boolean effectivePiercesWalls;
+        private final Vector initialHeading;
         private final Vector lastHeading;
         private final Map<UUID, Integer> victimHitCounts = new HashMap<>();
         private final Map<UUID, Long> victimLastHitMs = new HashMap<>();
@@ -187,9 +218,11 @@ public abstract class SatoOrbAbility extends Projectile {
             this.empowered = empowered;
             this.effectiveRadius = effectiveRadius;
             this.effectivePiercesWalls = effectivePiercesWalls;
-            this.lastHeading = direction.lengthSquared() > 1e-12
+            Vector norm = direction.lengthSquared() > 1e-12
                     ? direction.clone().normalize()
                     : new Vector(0, 0, 1);
+            this.initialHeading = norm.clone();
+            this.lastHeading = norm;
         }
 
         public boolean isEmpowered() { return empowered; }
@@ -200,7 +233,20 @@ public abstract class SatoOrbAbility extends Projectile {
         public boolean isStalled() { return stalled; }
         public boolean isMerged() { return merged; }
         public boolean isOwnerLost() { return ownerLost; }
+        public int ticksAlive() { return ticksAlive; }
         public Vector lastHeading() { return lastHeading.clone(); }
+
+        /** Stops guiding and scales remaining velocity by {@code speedMult} (0 parks the orb in place). */
+        public void releaseGuiding(double speedMult) {
+            this.guided = false;
+            if (speedMult <= 1e-6) {
+                this.velocity.zero();
+                this.stalled = true;
+            } else {
+                this.velocity.multiply(speedMult);
+                this.stalled = false;
+            }
+        }
 
         void markMerged() { this.merged = true; }
         void markOwnerLost() { this.ownerLost = true; }
@@ -254,20 +300,52 @@ public abstract class SatoOrbAbility extends Projectile {
             Location eye = hero.getController().getEyeLocation();
             Vector look = eye.getDirection().normalize();
             Vector rel = currentLoc.toVector().subtract(eye.toVector());
-            // Whole look line through eye: negative projections converge naturally when Sato turns around.
-            double proj = rel.dot(look);
-            Vector toLine = look.clone().multiply(proj).subtract(rel);
-            double latDist = toLine.length();
 
             double mult = speedMultiplierFor(hero, this);
             double fwd = shot.speed() * mult;
             double lat = lateralSpeed * mult;
+
+            if (perpendicularGuiding) {
+                Vector axis = initialHeading;
+                Vector step = axis.clone().multiply(fwd);
+                Vector perp = computePerpendicularSteer(eye, look, rel, axis);
+                double perpLen = perp.length();
+                if (perpLen > 1e-6) {
+                    step.add(perp.multiply(Math.min(perpLen, lat) / perpLen));
+                }
+                return step;
+            }
+
+            // Whole look line through eye: negative projections converge naturally when Sato turns around.
+            double proj = rel.dot(look);
+            Vector toLine = look.clone().multiply(proj).subtract(rel);
+            double latDist = toLine.length();
 
             Vector step = look.clone().multiply(fwd);
             if (latDist > 1e-6) {
                 step.add(toLine.multiply(Math.min(latDist, lat) / latDist));
             }
             return step;
+        }
+
+        /**
+         * Intersects the crosshair ray with the plane through {@code currentLoc} perpendicular to
+         * {@code axis}. Falls back to projecting the look direction onto that plane when looking
+         * nearly perpendicular or away from {@code axis}.
+         */
+        private Vector computePerpendicularSteer(Location eye, Vector look, Vector rel, Vector axis) {
+            double denom = look.dot(axis);
+            double along = rel.dot(axis);
+            if (denom > 0.15 && along > 0) {
+                double t = along / denom;
+                Vector targetOnPlane = eye.toVector().add(look.clone().multiply(t));
+                Vector delta = targetOnPlane.subtract(currentLoc.toVector());
+                // Remove any floating-point component along axis so velocity along axis stays exact.
+                delta.subtract(axis.clone().multiply(delta.dot(axis)));
+                return delta;
+            }
+            Vector lookOnPlane = look.clone().subtract(axis.clone().multiply(denom));
+            return lookOnPlane.lengthSquared() > 1e-6 ? lookOnPlane.normalize().multiply(lateralSpeed) : new Vector();
         }
 
         private void stepMovement(Vector desiredStep) {

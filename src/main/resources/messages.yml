@@ -1098,6 +1098,7 @@ ability:
     tentacles-all-up: "&#5EE6C8All tentacles up"
   monster-grab:
     armed: "&6Snatch armed — next jab grabs"
+    armed-timer: "&6Snatch armed — &e{seconds}s"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
     throw-timer-no-ground: "&cNo ground below &7{seconds}s"
@@ -1161,6 +1162,17 @@ ability:
     tripmine-stuck: "&cTripmine stuck to &f{target}"
     tripmine-tripped: "&cTripmine tripped by &f{target}"
     tripmine-ready: "&aTripmine ready"
+    thunder-armed: "&eThunder Arrow armed &7(&f{shots}&7 shots)"
+    thunder-timer: "&eThunder Arrow: &f{shots} left &7({seconds}s)"
+  charkole:
+    pillar-place: "&6Flame Pillars &e{placed}/{max} &7— right-click to place, 3 to fire &f({seconds}s)"
+    pillar-ready: "&6Flame Pillars &a{placed}/{max} READY &7— right-click or 3 to fire &f({seconds}s)"
+  gravyjones2:
+    tentacle-left: "&#5EE6C8{count} tentacle left — right-click to place ({seconds}s)"
+    tentacles-left: "&#5EE6C8{count} tentacles left — right-click to place ({seconds}s)"
+  blade:
+    offhand-item: "Katana"
+    dash-again: "&cDash again! {seconds}s"
 
 # Kill effects (/killeffect). Chat and action-bar lines use & colour codes; effect names, hero labels,
 # descriptions and requirements are plain text dropped into those lines and into gui.kill-effects (MiniMessage).

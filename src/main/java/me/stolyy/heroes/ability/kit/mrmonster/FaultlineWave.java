@@ -40,7 +40,8 @@ public class FaultlineWave extends BaseAbility {
     private final double minWidth;
     private final double maxWidth;
     private final double height;
-    private final double verticalKnockback;
+    private final double kbAngleDeg;
+    private final boolean blockDuringPrimary;
     private final int maxStepUp;
     private final int maxStepDown;
     private final int startProbeDown;
@@ -55,6 +56,7 @@ public class FaultlineWave extends BaseAbility {
     private double waveFront;
     private double currentGroundY;
     private Location waveOriginXZ;
+    private Location lastFrontPoint;
     private Vector waveDirection;
     private final Map<UUID, Long> waveHits = new HashMap<>();
 
@@ -65,7 +67,8 @@ public class FaultlineWave extends BaseAbility {
         this.minWidth = Configs.requireDouble(this.config, "min_width");
         this.maxWidth = Configs.requireDouble(this.config, "max_width");
         this.height = Configs.requireDouble(this.config, "height");
-        this.verticalKnockback = Configs.requireDouble(this.config, "vertical_knockback");
+        this.kbAngleDeg = Configs.requireDouble(this.config, "kb_angle_deg");
+        this.blockDuringPrimary = Configs.requireBoolean(this.config, "block_during_primary");
         this.maxStepUp = Configs.requireInt(this.config, "max_step_up");
         this.maxStepDown = Configs.requireInt(this.config, "max_step_down");
         this.startProbeDown = Configs.requireInt(this.config, "start_probe_down");
@@ -78,7 +81,11 @@ public class FaultlineWave extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !waveActive;
+        if (waveActive) return false;
+        if (blockDuringPrimary && hero.findAbility(MonsterLeap.class).map(MonsterLeap::isActive).orElse(false)) {
+            return false;
+        }
+        return true;
     }
 
     @Override
@@ -99,6 +106,7 @@ public class FaultlineWave extends BaseAbility {
         if (look.lengthSquared() < 1.0E-6) look = new Vector(1, 0, 0);
         waveDirection = look.normalize();
         waveOriginXZ = new Location(feet.getWorld(), feet.getX(), currentGroundY, feet.getZ());
+        lastFrontPoint = waveOriginXZ.clone();
     }
 
     @Override
@@ -158,14 +166,15 @@ public class FaultlineWave extends BaseAbility {
                         hit(hero, victim)
                                 .damage(damage)
                                 .knockback(knockback)
-                                .verticalKnockback(verticalKnockback)
                                 .direction(waveDirection)
+                                .pitch(kbAngleDeg)
                                 .execute();
                     })
                     .check();
 
             spawnBlockFront(hero, world, probeX, probeZ, currentGroundY, width);
             waveVisual.play(frontPoint);
+            lastFrontPoint = frontPoint;
 
             cursor = next;
         }
@@ -173,6 +182,10 @@ public class FaultlineWave extends BaseAbility {
         waveFront = cursor;
         if (stopped || waveFront >= range) {
             waveActive = false;
+            if (lastFrontPoint != null) {
+                Location echoLoc = lastFrontPoint.clone();
+                hero.findAbility(SeismicEcho.class).ifPresent(echo -> echo.plantFracture(hero, echoLoc));
+            }
         }
     }
 

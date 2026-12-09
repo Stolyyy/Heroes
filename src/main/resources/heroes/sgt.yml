@@ -11,9 +11,9 @@ stats:
   weight: 4.0
 
 energy:
-  starting_energy: 100
-  max_energy: 100
-  energy_per_tick: 0.35
+  starting_energy: 1
+  max_energy: 1
+  energy_per_tick: 0.0045 # FILL — slightly faster regen, scaled by 0.01 (1 = parry ready)
   can_increase_energy: true
 
 abilities:
@@ -81,13 +81,20 @@ abilities:
   smash:
     type: shieldofjustice
     name: Shield Of Justice
-    description: An unavoidable shockwave of justice.
+    description: Raise your shield overhead and slam it down for an unavoidable shockwave of justice.
     cooldown: 2.0 # inter-use gate only — charges come from the STOCK regen below
     damage: 5.0 # FILL
     knockback: 6.0 # FILL — knockback is what scores kills, and radius 50 hits the whole map
     min_kb_pitch_deg: 10 # floor on knockback pitch (0 = never spikes downward, purely horizontal at minimum)
     radius: 50 # no line-of-sight gating: this reaches every enemy, through walls
-    windup: 0.75 # 500ms self-telegraph
+    lift_ticks: 10 # 0.50s overhead lift & hold
+    slam_ticks: 3  # 0.15s rapid descent to feet (shockwave fires on impact)
+    linger_ticks: 7 # 0.35s follow-through linger before releasing (~1.0s total)
+    shield_scale: 1.35
+    self_status:
+      preset: pin
+      block_abilities: true
+      block_jab: true
     ammo:
       mode: STOCK
       max: 2
@@ -97,6 +104,11 @@ abilities:
         sound: sgtshield.crystal
         scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
         volume: 5.0
+      activation_sound:
+        sound: entity.iron_golem.repair
+        scope: GLOBAL
+        volume: 2.2
+        pitch: 0.7
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER
@@ -115,14 +127,10 @@ abilities:
     activation: SNEAK
     cooldown: 0.0
     active_duration: 0.65
-    energy_cost: 100
-    energy_refund: 65
+    energy_cost: 1
+    energy_refund: 0.5 # FILL — lower reward scaled by 0.01 (was 65/100)
     parry_window_ms: 250
     success_invuln_ms: 150
-    # Victim-side multipliers the window (and the post-success grace) forces onto damage and
-    # knockback TAKEN. Block detection does NOT depend on these being 0 — Interactions fires
-    # the taken-triggers on every hit. At 0.5 a parried hit deals half damage and can kill at
-    # 0 HP, which is intended.
     parry_damage_taken_multiplier: 0.5
     parry_knockback_taken_multiplier: 0
     buff_speed_multiplier: 1.2 # FILL
@@ -136,7 +144,13 @@ abilities:
         sound: minecraft:block.anvil.land
         volume: 1.2
         pitch: 1.0
-        scope: PLAYER
+        scope: LOCAL
+      success_visual:
+        type: PARTICLE
+        particle: TOTEM_OF_UNDYING
+        count: 28
+        spread: 0.45
+        extra: 0.35
       miss_sound:
         sound: block.note_block.bass
         volume: 0.6

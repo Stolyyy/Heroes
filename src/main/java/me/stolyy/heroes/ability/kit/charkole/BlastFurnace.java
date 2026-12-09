@@ -37,12 +37,14 @@ public class BlastFurnace extends Projectile {
     private static final double COLUMN_BACKOFF = 0.25;
     private static final Vector DOWN = new Vector(0, -1, 0);
 
-    private final Aoe initialExplosion;
+    private final @Nullable Aoe initialExplosion;
     private final Aoe meteorExplosion;
     private final int meteorDelayTicks;
     private final int meteorFallTicks;
     private final double meteorSpawnHeight;
     private final SoundEffect meteorFallSound;
+    private final VisualEffect meteorWarningVisual;
+    private final int meteorWarningIntervalTicks;
     private final VisualEffect meteorVisual;
     private final VisualEffect meteorTrailVisual;
 
@@ -50,7 +52,8 @@ public class BlastFurnace extends Projectile {
 
     public BlastFurnace(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.initialExplosion = new Aoe(Configs.requireSection(this.config, "initial_explosion"), this);
+        ConfigurationSection initSec = this.config.getConfigurationSection("initial_explosion");
+        this.initialExplosion = initSec != null ? new Aoe(initSec, this) : null;
 
         ConfigurationSection meteorSec = Configs.requireSection(this.config, "meteor");
         this.meteorDelayTicks = Configs.requireInt(meteorSec, "delay_ticks");
@@ -64,6 +67,10 @@ public class BlastFurnace extends Projectile {
                     + meteorFallTicks + " (delay_ticks=" + meteorDelayTicks + ")");
         }
         this.meteorFallSound = SoundEffect.optional(meteorSec, "fall_sound");
+        this.meteorWarningVisual = VisualEffect.optional(meteorSec, "warning_visual");
+        this.meteorWarningIntervalTicks = meteorSec.isConfigurationSection("warning_visual")
+                ? Configs.requireInt(meteorSec, "warning_interval_ticks")
+                : 0;
         this.meteorVisual = VisualEffect.optional(meteorSec, "meteor_visual");
         this.meteorTrailVisual = VisualEffect.optional(meteorSec, "trail_visual");
         this.meteorExplosion = new Aoe(Configs.requireSection(meteorSec, "explosion"), this);
@@ -89,7 +96,9 @@ public class BlastFurnace extends Projectile {
         if (GameManager.isOutsideInnerBounds(hero, impactLoc)) return;
         if (!PracticeManager.isWithinPracticeBounds(hero, impactLoc)) return;
 
-        initialExplosion.detonate(impactLoc, currentDirection, hero, null, 0.0, 0.0);
+        if (initialExplosion != null) {
+            initialExplosion.detonate(impactLoc, currentDirection, hero, null, 0.0, 0.0);
+        }
 
         // Step slightly back along the arrow path so a wall hit scans the open column in front of the wall.
         Location colBase = impactLoc.clone();
@@ -155,7 +164,7 @@ public class BlastFurnace extends Projectile {
             meteor.cleanup();
         }
         activeMeteors.clear();
-        if (initialExplosion.hasStatus() || meteorExplosion.hasStatus()) {
+        if ((initialExplosion != null && initialExplosion.hasStatus()) || meteorExplosion.hasStatus()) {
             StatusEffects.removeAllFrom(this);
         }
     }
@@ -174,8 +183,13 @@ public class BlastFurnace extends Projectile {
             this.landingLoc = landingLoc;
         }
 
+        private int warningTick = 0;
+
         boolean tick() {
             ticksRemaining--;
+            if (meteorWarningIntervalTicks > 0 && warningTick++ % meteorWarningIntervalTicks == 0) {
+                meteorWarningVisual.play(landingLoc, DOWN, hero.getSkin().getId());
+            }
             if (ticksRemaining <= meteorFallTicks) {
                 if (!fallStarted) {
                     fallStarted = true;

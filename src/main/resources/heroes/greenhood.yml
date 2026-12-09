@@ -20,25 +20,29 @@ energy:
 abilities:
   primary:
     type: arrow
-    name: Arrow
-    description: Draw the bow — hold past full draw to overcharge.
+    name: Barrage
+    description: Draw the bow to fire a rapid barrage of 1-5 arrows scaled by charge time; hold past full draw to overcharge.
     cooldown: 0.0
-    knockback: 1.8
-    # Arrow launch speed = max(speed_min, draw force * speed_max) * the arrow type's force_multiplier.
-    # Draw force is vanilla's QUADRATIC curve (a tap is 0.1075, a full draw 1.0). The arrow leaves
-    # along the aim at exactly this speed: the shooter's own movement adds nothing.
-    speed_max: 4.0 # blocks per tick at full draw
-    speed_min: 2.0 # FILL — blocks per tick for a tap shot, before force_multiplier (was min_force 0.5 * speed_max)
-    hit_radius: 1.33 # FILL — swept-box side length for NORMAL + modifier arrows
+    knockback: 0.65
+    speed_max: 4.0
+    speed_min: 2.0
+    hit_radius: 1.0
     normal:
-      min_damage: 2.0
-      max_damage: 7
-      # force_multiplier scales the launch speed for THIS arrow type only. Velocity only: damage
-      # reads linear charge.
-      force_multiplier: 1.0 # FILL
+      min_damage: 1.8
+      max_damage: 2.6
+      force_multiplier: 1.0
       overcharge_damage_multiplier: 1.25
       max_overcharge_ticks: 40
+      min_arrows: 1
+      max_arrows: 5
+      burst_delay_ticks: 2
+      spread_deg: 2.0
+      additive_knockback: true
     visuals:
+      fire_sound:
+        sound: entity.arrow.shoot
+        volume: 0.8
+        pitch: 1.15
       hit_sound:
         sound: entity.arrow.hit_player
         scope: PLAYER
@@ -144,48 +148,64 @@ abilities:
             count: 1
   
   smash:
-    type: netarrow
-    name: Net Arrow
-    description: Arm a net arrow — your next shot explodes on impact, netting nearby enemies.
+    type: thunderarrow
+    name: Thunder Arrow
+    description: Arm 3 lightning-charged arrows — each impact calls instant lightning that shocks and traps nearby enemies.
     cooldown: 100.0 # FILL
-    net_radius: 4.0 # FILL
-    damage: 5.0 # FILL
-    knockback: 0 # FILL
-    force_multiplier: 1.0 # FILL
-    status:
-      preset: net # root + slow + gravity + knockback multiplier + hit_reduction_ms, from templates.yml
-      duration: 4.5 # FILL
-      loop_interval_ticks: 5
-      loop_visual: # the net shown on the victim while it lasts - FILL
+    cooldown_starts: RESOLVE
+    shots: 3 # FILL
+    armed_window: 12.0 # FILL
+    force_multiplier: 1.05
+    aoe:
+      radius: 3.8 # FILL
+      damage: 7.0 # FILL
+      knockback: 2.2 # FILL
+      pierces_walls: true
+      kb_type: HIT_LOCATION
+      hit_sound:
+        sound: entity.arrow.hit_player
+        scope: PLAYER
+      center_visual:
         type: PARTICLE
         shape: SPHERE
-        radius: 0.9
-        points: 16
+        radius: 3.5
+        points: 32
         particles:
+          - particle: ELECTRIC_SPARK
+            count: 2
+            spread: 0.3
+            extra: 0.12
           - particle: DUST
-            color: "#E8E8E8"
-            size: 0.6
+            color: "#FFE866"
+            size: 1.1
+            count: 1
+      status:
+        preset: net
+        duration: 2.2 # FILL — blended net trap + lightning paralyze
+        speed_multiplier: 0.3
+        gravity_multiplier: 2.0
+        loop_interval_ticks: 5
+        loop_visual:
+          type: PARTICLE
+          shape: SPHERE
+          radius: 0.9
+          points: 12
+          particles:
+            - particle: ELECTRIC_SPARK
+              count: 2
+              spread: 0.2
+            - particle: DUST
+              color: "#FFE866"
+              size: 0.8
     visuals:
       activation_sound:
         sound: greenhood.crystal
-        scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
+        scope: GLOBAL
         volume: 5.0
-      explosion_sound:
-        sound: block.cobweb.break # FILL
-        volume: 1.5 # FILL
-        pitch: 0.8 # FILL
-      hit_sound:
-        sound: entity.arrow.hit_player # FILL
-        scope: PLAYER
-      explosion_visual:
-        type: PARTICLE # FILL
-        shape: SPHERE
-        radius: 4.0
-        points: 48
-        particles:
-          - particle: DUST
-            color: "#E8E8E8"
-            size: 1.0
+      thunder_sound:
+        sound: entity.lightning_bolt.thunder
+        volume: 1.6
+        pitch: 1.15
 
   passives:
   - type: dash
@@ -216,16 +236,19 @@ abilities:
         spread: 0.2
   - type: tripminearrow
     name: Tripmine Arrow
-    description: Sneak — your next shot plants a tripmine.
-    activation: SNEAK
-    cooldown: 8.0
-    tripmine_timer_ticks: 200
-    tripmine_radius: 2.0
+    description: F — arm a smaller tripmine arrow (holds up to 3 active). Sneak while looking at a planted mine to detonate it early.
+    activation: SWAP
+    cooldown: 5.0 # FILL
+    max_mines: 3 # FILL
+    tripmine_timer_ticks: 240
+    tripmine_radius: 1.4 # FILL — smaller so it is avoidable unless placed well or detonated
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
-    trigger_delay_ticks: 8 # FILL — fuse between an enemy tripping the mine and the blast (dodge window)
-    force_multiplier: 0.75 # FILL — per-arrow velocity scale
+    trigger_delay_ticks: 6 # FILL
+    force_multiplier: 0.85 # FILL
     visuals:
+      mine_display_material: TNT # textured block display on planted mines
+      mine_display_scale: 0.35
       arm_sound:
         sound: block.tripwire.click_on
       trigger_sound:
@@ -239,6 +262,13 @@ abilities:
       explosion_visual:
         type: PARTICLE
         particle: EXPLOSION_EMITTER
+  - type: tripminedetonate
+    name: Detonate Tripmine
+    description: Sneak while looking at a planted tripmine to blow it up on command.
+    activation: SNEAK
+    cooldown: 0.2
+    detonate_angle_deg: 16.0 # FILL — aim cone half-angle for look-detonate
+    detonate_range: 45.0 # FILL
 
 skins:
   default:

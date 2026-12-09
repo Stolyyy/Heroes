@@ -73,6 +73,7 @@ public class Motorcycle extends BaseAbility {
     private double vy;
     private Vector push = new Vector();
     private int age;
+    private boolean wasHoldingShift;
     private final Map<UUID, Long> hitHistory = new HashMap<>();
 
     public Motorcycle(ConfigurationSection config, HeroSkin skin) {
@@ -149,12 +150,14 @@ public class Motorcycle extends BaseAbility {
         Controller controller = hero.getController();
         LivingEntity self = controller.getEntity();
         boolean holdingShift = holdingShift(self);
+        boolean sneakPressed = holdingShift && !wasHoldingShift;
+        wasHoldingShift = holdingShift;
 
         if (ride == null) {
-            if (!holdingShift || hero.isRespawning() || isStatusBlocked(hero, self)) return;
+            if (!sneakPressed || hero.isRespawning() || isStatusBlocked(hero, self)) return;
             if (self.isInsideVehicle()) return;
             if (hero.getEnergy().getCurrentEnergy() < mountMinEnergy) {
-                if (age++ % 20 == 0) controller.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.out-of-fuel"));
+                controller.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.out-of-fuel"));
                 return;
             }
             mount(hero);
@@ -164,7 +167,7 @@ public class Motorcycle extends BaseAbility {
         boolean statusBlocked = isStatusBlocked(hero, self);
         boolean outOfFuel = hero.getEnergy().getCurrentEnergy() <= 0;
         boolean stillMounted = bikeDisplay != null && bikeDisplay.isValid() && bikeDisplay.getPassengers().contains(self);
-        if (!holdingShift || hero.isRespawning() || !ride.isValid() || !stillMounted || outOfFuel || statusBlocked) {
+        if (sneakPressed || hero.isRespawning() || !ride.isValid() || !stillMounted || outOfFuel || statusBlocked) {
             dismount(hero, !statusBlocked && !hero.isRespawning());
             return;
         }

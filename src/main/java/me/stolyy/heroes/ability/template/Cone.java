@@ -143,7 +143,7 @@ public class Cone extends BaseAbility {
                     if (fireFromPress) {
                         lingerHitbox.check();
                     } else {
-                        lingerDirection = eye.getDirection();
+                        lingerDirection = resolveLingerDirection(hero, lingerDirection, eye.getDirection());
                         lingerHitbox.moveTo(eye).reorient(lingerDirection).check();
                     }
                     if (lingerHitbox != null) {
@@ -176,6 +176,14 @@ public class Cone extends BaseAbility {
 
     protected final boolean isLingering() {
         return lingerHitbox != null;
+    }
+
+    /**
+     * Resolves the cone's direction on each lingering tick. Defaults to snapping immediately to
+     * {@code aimDirection}; kits can override to apply turn smoothing.
+     */
+    protected Vector resolveLingerDirection(Hero hero, Vector currentDirection, Vector aimDirection) {
+        return aimDirection;
     }
 
     /** Ends an active linger window early (cancelling any pending replay) and invokes {@link #onLingerEnd(Hero)} once. */

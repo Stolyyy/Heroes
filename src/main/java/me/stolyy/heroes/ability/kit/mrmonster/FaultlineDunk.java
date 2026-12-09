@@ -1,29 +1,38 @@
 package me.stolyy.heroes.ability.kit.mrmonster;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
+import me.stolyy.heroes.vfx.effect.ItemBuilder;
+import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Airborne form of Mr. Monster's Faultline ({@code type: faultlinedunk}): a Donkey Kong
- * Forward-Air-style meteor dunk. Uses {@link BaseAbility}'s windup (form choice locked at press),
- * applies a brief aerial stall without restoring double jump, drives Mr. Monster down at the dunk when
- * there is a floor below him ({@code plunge_velocity}; over the void the stall stays, so the move never
- * throws him to his death), and launches airborne victims steeply
- * downward ({@code kb_angle}) while launching grounded victims outward ({@code ground_kb_angle})
- * so standing targets are not driven straight into the floor.
+ * Forward-Air-style meteor dunk. Raises two animated skin-matched hands overhead during the windup
+ * and slams them downward on impact so both players can clearly read the strike zone and timing.
  */
 public class FaultlineDunk extends BaseAbility {
+    private static final double HAND_SIDE_SPREAD = 0.55;
+    private static final float HAND_SCALE = 1.15f;
+    private static final int SLAM_LINGER_TICKS = 5;
+
     private final double forwardOffset;
     private final double verticalOffset;
     private final double kbAngle;
@@ -32,6 +41,7 @@ public class FaultlineDunk extends BaseAbility {
     private final double stallMinY;
     private final double plungeVelocity;
     private final double plungeGroundCheck;
+    private final boolean blockDuringPrimary;
 
     private final SoundEffect dunkSound;
     private final SoundEffect hitSound;
@@ -39,6 +49,11 @@ public class FaultlineDunk extends BaseAbility {
     private final VisualEffect telegraphVisual;
 
     private int stallTicksLeft = 0;
+    private int windupTotalTicks = 1;
+    private int windupElapsedTicks = 0;
+    private int slamLingerTicks = 0;
+    private @Nullable ItemDisplay leftHand;
+    private @Nullable ItemDisplay rightHand;
 
     public FaultlineDunk(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -50,6 +65,7 @@ public class FaultlineDunk extends BaseAbility {
         this.stallMinY = Configs.requireDouble(this.config, "stall_min_y");
         this.plungeVelocity = Configs.requireDouble(this.config, "plunge_velocity");
         this.plungeGroundCheck = Configs.requireDouble(this.config, "plunge_ground_check");
+        this.blockDuringPrimary = Configs.requireBoolean(this.config, "block_during_primary");
         if (plungeVelocity < 0 || plungeGroundCheck <= 0) {
             throw new IllegalStateException("FaultlineDunk requires plunge_velocity >= 0 and plunge_ground_check > 0, got "
                     + plungeVelocity + " and " + plungeGroundCheck);
@@ -61,6 +77,14 @@ public class FaultlineDunk extends BaseAbility {
     }
 
     @Override
+    protected boolean canUse(Hero hero) {
+        if (blockDuringPrimary && hero.findAbility(MonsterLeap.class).map(MonsterLeap::isActive).orElse(false)) {
+            return false;
+        }
+        return super.canUse(hero);
+    }
+
+    @Override
     protected void onCast(Hero hero) {
         stallTicksLeft = stallTicks;
     }
@@ -68,15 +92,33 @@ public class FaultlineDunk extends BaseAbility {
     @Override
     protected void onWindupStart(Hero hero) {
         super.onWindupStart(hero);
+        windupTotalTicks = Math.max(1, (int) Math.round(windupMs / (double) Heroes.MS_PER_TICK));
+        windupElapsedTicks = 0;
+        slamLingerTicks = 0;
+        spawnHands(hero);
         drawTelegraph(hero);
     }
 
     @Override
     protected void onTick(Hero hero) {
-        if (isWindingUp()) drawTelegraph(hero);
+        if (isWindingUp()) {
+            windupElapsedTicks++;
+            double progress = Math.min(1.0, windupElapsedTicks / (double) windupTotalTicks);
+            updateHandsOverhead(hero, progress);
+            drawTelegraph(hero);
+        } else if (slamLingerTicks > 0) {
+            slamLingerTicks--;
+            if (slamLingerTicks <= 0) {
+                clearHands();
+            } else if (hero.getController() != null) {
+                updateHandsSlammed(hero);
+            }
+        }
+
         if (stallTicksLeft <= 0) return;
         if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null) {
             stallTicksLeft = 0;
+            clearHands();
             return;
         }
         stallTicksLeft--;
@@ -85,6 +127,85 @@ public class FaultlineDunk extends BaseAbility {
             vel.setY(stallMinY);
             hero.getController().setVelocity(vel);
         }
+    }
+
+    private void spawnHands(Hero hero) {
+        clearHands();
+        if (hero.getController() == null) return;
+        ItemStack handItem = resolveHandItem(hero);
+        Vector horiz = horizontalAim(hero);
+        Location eye = hero.getController().getEyeLocation();
+        Vector side = rightVector(horiz);
+
+        Location leftLoc = eye.clone().add(side.clone().multiply(-HAND_SIDE_SPREAD)).add(0, 0.7, 0);
+        Location rightLoc = eye.clone().add(side.clone().multiply(HAND_SIDE_SPREAD)).add(0, 0.7, 0);
+
+        leftHand = ItemDisplayBuilder.create(leftLoc)
+                .item(handItem.clone())
+                .scale(HAND_SCALE)
+                .oriented(new Vector(0, 1, 0), 0.0)
+                .interpolationDuration(2)
+                .teleportDuration(2)
+                .spawn();
+        rightHand = ItemDisplayBuilder.create(rightLoc)
+                .item(handItem.clone())
+                .scale(HAND_SCALE)
+                .oriented(new Vector(0, 1, 0), 0.0)
+                .interpolationDuration(2)
+                .teleportDuration(2)
+                .spawn();
+    }
+
+    private ItemStack resolveHandItem(Hero hero) {
+        ItemStack held = hero.getController().getInventoryItem(CosmeticManager.SLOT_PRIMARY);
+        if (held != null && !held.getType().isAir()) {
+            return held.clone();
+        }
+        return ItemBuilder.from(Material.STICK)
+                .modelData("mrmonster", "item", CosmeticManager.resolvedHeldSkin(hero))
+                .build();
+    }
+
+    private void updateHandsOverhead(Hero hero, double progress) {
+        if (leftHand == null || rightHand == null || hero.getController() == null) return;
+        Vector horiz = horizontalAim(hero);
+        Vector side = rightVector(horiz);
+        Location eye = hero.getController().getEyeLocation();
+        double y = 0.65 + 0.85 * progress;
+        double fwd = 0.25 + 0.35 * progress;
+        double spread = HAND_SIDE_SPREAD * (1.0 - 0.35 * progress);
+        Vector dir = horiz.clone().multiply(0.35).add(new Vector(0, 1.0, 0)).normalize();
+
+        Location lLoc = eye.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(-spread)).add(0, y, 0);
+        Location rLoc = eye.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(spread)).add(0, y, 0);
+        if (!leftHand.isDead()) AbstractDisplayBuilder.follow(leftHand, lLoc, dir, 0.0);
+        if (!rightHand.isDead()) AbstractDisplayBuilder.follow(rightHand, rLoc, dir, 0.0);
+    }
+
+    private void updateHandsSlammed(Hero hero) {
+        if (leftHand == null || rightHand == null || hero.getController() == null) return;
+        Vector horiz = horizontalAim(hero);
+        Vector side = rightVector(horiz);
+        Location impact = impactCenter(hero, horiz);
+        Vector slamDir = horiz.clone().multiply(0.45).add(new Vector(0, -1.0, 0)).normalize();
+
+        Location lLoc = impact.clone().add(side.clone().multiply(-0.32));
+        Location rLoc = impact.clone().add(side.clone().multiply(0.32));
+        if (!leftHand.isDead()) AbstractDisplayBuilder.follow(leftHand, lLoc, slamDir, 0.0);
+        if (!rightHand.isDead()) AbstractDisplayBuilder.follow(rightHand, rLoc, slamDir, 0.0);
+    }
+
+    private void clearHands() {
+        if (leftHand != null && !leftHand.isDead()) leftHand.remove();
+        if (rightHand != null && !rightHand.isDead()) rightHand.remove();
+        leftHand = null;
+        rightHand = null;
+        slamLingerTicks = 0;
+    }
+
+    private static Vector rightVector(Vector horizontal) {
+        Vector r = horizontal.clone().crossProduct(new Vector(0, 1, 0));
+        return r.lengthSquared() < 1e-6 ? new Vector(0, 0, 1) : r.normalize();
     }
 
     /** Shows the dunk's hit sphere where it would land now, so it follows his aim through the windup. */
@@ -114,6 +235,9 @@ public class FaultlineDunk extends BaseAbility {
         LivingEntity self = hero.getController().getEntity();
         Vector horizontal = horizontalAim(hero);
         Location impactCenter = impactCenter(hero, horizontal);
+
+        updateHandsSlammed(hero);
+        slamLingerTicks = SLAM_LINGER_TICKS;
 
         dunkSound.play(impactCenter, hero.getController());
         plungeIfOverFloor(hero);
@@ -153,11 +277,13 @@ public class FaultlineDunk extends BaseAbility {
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         stallTicksLeft = 0;
+        clearHands();
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
         stallTicksLeft = 0;
+        clearHands();
     }
 }

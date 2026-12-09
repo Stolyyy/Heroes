@@ -11,6 +11,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,7 +36,7 @@ public abstract class LeapSlam extends CompositeAbility {
     private final double descentHorizontalStrength;
     private final double descentVerticalStrength;
 
-    private final Shockwave landingShockwave;
+    private final @Nullable Shockwave landingShockwave;
 
     private final SoundEffect activationSound;
     private final SoundEffect launchSound;
@@ -51,6 +52,7 @@ public abstract class LeapSlam extends CompositeAbility {
     private boolean isDescending = false;
     private boolean waitingForDescent = false;
     private int descentDelayCounter = 0;
+    private Vector lastDescentDirection = new Vector(0, -1, 0);
     private final Map<UUID, Long> descentHitHistory = new HashMap<>();
 
     protected LeapSlam(ConfigurationSection config, HeroSkin skin) {
@@ -63,8 +65,9 @@ public abstract class LeapSlam extends CompositeAbility {
         this.descentHorizontalStrength = Configs.requireDouble(this.config, "descent_horizontal_strength");
         this.descentVerticalStrength = Configs.requireDouble(this.config, "descent_vertical_strength");
 
-        this.landingShockwave = addChild(new Shockwave(
-                Configs.requireSection(this.config, "shockwave"), skin, getType()));
+        this.landingShockwave = usesCustomLanding()
+                ? null
+                : addChild(new Shockwave(Configs.requireSection(this.config, "shockwave"), skin, getType()));
 
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.launchSound = SoundEffect.optional(this.config, "visuals.launch_sound");
@@ -95,6 +98,36 @@ public abstract class LeapSlam extends CompositeAbility {
     /** True to start another cycle after a landing; otherwise the leap ends there. */
     protected boolean repeatsAfterLanding(Hero hero) {
         return false;
+    }
+
+    /** True to bypass the child {@link Shockwave} and handle landing in {@link #onCustomLanding}. */
+    protected boolean usesCustomLanding() {
+        return false;
+    }
+
+    /** Computes launch velocity from aim direction; kits can override (e.g. sneak quick-pop). */
+    protected Vector resolveLaunchVelocity(Hero hero, Vector aimDirection) {
+        Vector launchVelocity = aimDirection.clone().multiply(launchHorizontalStrength);
+        launchVelocity.setY(launchVerticalStrength);
+        return launchVelocity;
+    }
+
+    /**
+     * Called when a victim is hit during descent. Return {@code true} if the subclass consumed
+     * the contact and terminated the descent (e.g. midair AoE pop + bounce).
+     */
+    protected boolean onDescentHitCustom(Hero hero, LivingEntity victim, Vector descentDirection,
+                                         Map<UUID, Long> descentHits) {
+        return false;
+    }
+
+    /** Called on ground landing when {@link #usesCustomLanding()} returns {@code true}. */
+    protected void onCustomLanding(Hero hero, Location landingLoc, Vector descentDirection,
+                                   Map<UUID, Long> descentHits) {}
+
+    /** Ends the current active leap immediately from a subclass hook. */
+    protected final void finishLeapEarly(Hero hero) {
+        endLeap(hero);
     }
 
     /** Called once whenever an active leap ends: last landing, skipped descent, death or owner loss. */
@@ -140,8 +173,7 @@ public abstract class LeapSlam extends CompositeAbility {
         Location loc = hero.getController().getLocation();
         Vector direction = loc.getDirection().normalize();
 
-        Vector launchVelocity = direction.clone().multiply(launchHorizontalStrength);
-        launchVelocity.setY(launchVerticalStrength);
+        Vector launchVelocity = resolveLaunchVelocity(hero, direction);
         hero.getController().setVelocity(launchVelocity);
         onLaunch(hero, launchVelocity.clone());
 
@@ -160,6 +192,9 @@ public abstract class LeapSlam extends CompositeAbility {
 
         Vector descentVelocity = direction.clone().multiply(descentHorizontalStrength);
         descentVelocity.setY(-descentVerticalStrength);
+        lastDescentDirection = descentVelocity.lengthSquared() > 1e-6
+                ? descentVelocity.clone().normalize()
+                : new Vector(0, -1, 0);
         hero.getController().setVelocity(descentVelocity);
 
         descentSound.play(loc, hero.getController());
@@ -214,6 +249,10 @@ public abstract class LeapSlam extends CompositeAbility {
     }
 
     private void onDescentHit(Hero hero, LivingEntity victim) {
+        if (!isDescending) return;
+        if (onDescentHitCustom(hero, victim, lastDescentDirection.clone(), descentHitHistory)) {
+            return;
+        }
         playHitFeedback(hero, victim);
 
         Vector downward = new Vector(0, -1, 0);
@@ -231,7 +270,12 @@ public abstract class LeapSlam extends CompositeAbility {
         if (!isActive || !isDescending) return;
 
         isDescending = false;
-        landingShockwave.perform(hero, new HashMap<>(descentHitHistory));
+        if (landingShockwave != null) {
+            landingShockwave.perform(hero, new HashMap<>(descentHitHistory));
+        } else {
+            onCustomLanding(hero, hero.getController().getLocation(),
+                    lastDescentDirection.clone(), new HashMap<>(descentHitHistory));
+        }
 
         if (repeatsAfterLanding(hero)) {
             startCycle(hero);

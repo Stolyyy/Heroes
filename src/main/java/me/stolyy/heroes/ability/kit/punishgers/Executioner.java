@@ -11,7 +11,8 @@ public class Executioner extends ActiveAbility {
     private final double fireRateMultiplier;
     private final @Nullable String ultItemSkin;
 
-    private PunishgersWeapon weapon;
+    private @Nullable PunishgersWeapon weapon;
+    private @Nullable PunishgersMinigun minigun;
 
     public Executioner(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -26,6 +27,7 @@ public class Executioner extends ActiveAbility {
     public void initialize(Hero hero) {
         super.initialize(hero);
         this.weapon = hero.findAbility(PunishgersWeapon.class).orElse(null);
+        this.minigun = hero.findAbility(PunishgersMinigun.class).orElse(null);
     }
 
     @Override
@@ -38,11 +40,20 @@ public class Executioner extends ActiveAbility {
                 weapon.setHeldModelSkinOverride(hero, ultItemSkin);
             }
         }
+        if (minigun != null) {
+            minigun.setUnlimitedAmmo(true);
+            minigun.setPenaltyDisabled(hero, true);
+            minigun.addCooldownMultiplier(this, fireRateMultiplier);
+            if (ultItemSkin != null) {
+                minigun.setHeldModelSkinOverride(hero, ultItemSkin);
+            }
+        }
     }
 
     @Override
     protected void onActiveExpired(Hero hero) {
         if (weapon != null) weapon.drainClips(hero);
+        if (minigun != null) minigun.drainClip(hero);
     }
 
     @Override
@@ -53,6 +64,14 @@ public class Executioner extends ActiveAbility {
             weapon.removeCooldownModifier(this);
             if (ultItemSkin != null) {
                 weapon.setHeldModelSkinOverride(hero, null);
+            }
+        }
+        if (minigun != null) {
+            minigun.setUnlimitedAmmo(false);
+            minigun.setPenaltyDisabled(hero, false);
+            minigun.removeCooldownModifier(this);
+            if (ultItemSkin != null) {
+                minigun.setHeldModelSkinOverride(hero, null);
             }
         }
     }

@@ -20,12 +20,15 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 /**
  * Sato's primary ({@code type: bloo}): a large guided orb that continuously pulls nearby enemies
  * toward its center (stronger closer to center, additive onto measured velocity, weight-reduced,
  * capped by {@code max_pull_speed}) and deals zero-knockback multi-hits. A fresh right-click
- * while the orb is out and still guided speeds it up by {@code boost_multiplier} for the rest of
- * its flight, up to {@code max_boosts} times per orb; a held button is not a fresh click.
+ * while on cooldown and still guiding the orb speeds it up by {@code boost_multiplier} for the
+ * rest of its flight, up to {@code max_boosts} times per orb; a held button is not a fresh click.
  */
 public class Bloo extends SatoOrbAbility {
     private final double boostMultiplier;
@@ -38,8 +41,7 @@ public class Bloo extends SatoOrbAbility {
     private final int pullIntervalTicks;
     private final double pullWeightScale;
 
-    private int pullTickCounter = 0;
-    private int boostsUsed = 0;
+    private final Map<OrbInstance, Integer> boostsByOrb = new IdentityHashMap<>();
     // A boost needs a fresh click: the button has to come up after the launch (or the last boost)
     // first, otherwise holding right-click would boost on the very next held-fire sample.
     private boolean useReleased = false;
@@ -65,20 +67,21 @@ public class Bloo extends SatoOrbAbility {
 
     @Override
     protected double speedMultiplierFor(Hero hero, OrbInstance orb) {
-        return Math.pow(boostMultiplier, boostsUsed);
+        return Math.pow(boostMultiplier, boostsByOrb.getOrDefault(orb, 0));
     }
 
     @Override
     protected boolean canRecast(Hero hero) {
-        OrbInstance orb = activeOrb();
-        return orb != null && orb.isGuided() && useReleased && boostsUsed < maxBoosts;
+        if (!deferCooldown && !cooldown.isInUse()) return false;
+        OrbInstance orb = guidedOrb();
+        return orb != null && useReleased && boostsByOrb.getOrDefault(orb, 0) < maxBoosts;
     }
 
     @Override
     protected boolean tryRecast(Hero hero) {
-        OrbInstance orb = activeOrb();
+        OrbInstance orb = guidedOrb();
         if (orb == null) return false;
-        boostsUsed++;
+        boostsByOrb.merge(orb, 1, Integer::sum);
         useReleased = false;
         boostSound.play(orb.getLocation(), hero.getController());
         return true;
@@ -87,16 +90,20 @@ public class Bloo extends SatoOrbAbility {
     @Override
     protected void onOrbSpawned(Hero hero, OrbInstance orb) {
         super.onOrbSpawned(hero, orb);
-        pullTickCounter = 0;
-        boostsUsed = 0;
+        boostsByOrb.put(orb, 0);
         useReleased = false;
     }
 
     @Override
+    protected void onOrbEnded(Hero hero, OrbInstance orb) {
+        super.onOrbEnded(hero, orb);
+        boostsByOrb.remove(orb);
+    }
+
+    @Override
     protected void onOrbPostMove(Hero hero, OrbInstance orb) {
-        if (!hero.getController().isUseHeld()) useReleased = true;
-        if (++pullTickCounter < pullIntervalTicks) return;
-        pullTickCounter = 0;
+        if (orb.isGuided() && !hero.getController().isUseHeld()) useReleased = true;
+        if (orb.ticksAlive() % pullIntervalTicks != 0) return;
         applyPullField(hero, orb);
     }
 

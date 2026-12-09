@@ -30,7 +30,7 @@ import java.util.UUID;
 public class Flintlock extends Hitscan {
     private final int kegDamage;
     private final double airKegDamage;
-    private PowderKegs kegs;
+    private KegHost kegs;
 
     public Flintlock(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -38,8 +38,8 @@ public class Flintlock extends Hitscan {
         this.airKegDamage = Configs.requireDouble(this.config, "air_keg_damage");
     }
 
-    private PowderKegs kegs(Hero hero) {
-        if (kegs == null) kegs = hero.requireAbility(PowderKegs.class);
+    private KegHost kegs(Hero hero) {
+        if (kegs == null) kegs = hero.requireAbility(KegHost.class);
         return kegs;
     }
 
@@ -61,7 +61,7 @@ public class Flintlock extends Hitscan {
                 : world.rayTraceBlocks(start, normalizedDir, reach, FluidCollisionMode.NEVER, true);
         double clearReach = wall != null ? wall.getHitPosition().distance(start.toVector()) : reach;
 
-        PowderKegs.RayKeg keg = kegs(hero).firstKegOnRay(world, start.toVector(), normalizedDir, clearReach);
+        KegHost.RayHit keg = kegs(hero).firstKegOnRay(world, start.toVector(), normalizedDir, clearReach);
         double entityReach = keg != null ? keg.distance() : clearReach;
 
         Map<UUID, Long> worldTargetHistory = hitIntervalMs > 0 ? persistentHitHistory : new HashMap<>();

@@ -119,20 +119,14 @@ public class TermShotgun extends BaseAbility {
 
     @Override
     public void perform(Hero hero) {
-        if (reloading && loadProgress > 0) {
-            setShells(shells + 1);
-            shellSound.play(hero.getController().getLocation(), hero.getController());
+        if (reloading) {
             reloading = false;
             loadProgress = 0;
-            pendingShot = cancelDelayTicks;
-            if (pendingShot == 0) {
-                pendingShot = -1;
-                fire(hero);
+            if (cancelDelayTicks > 0) {
+                pendingShot = cancelDelayTicks;
+                return;
             }
-            return;
         }
-        reloading = false;
-        loadProgress = 0;
         fire(hero);
     }
 

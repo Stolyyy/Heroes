@@ -1,0 +1,259 @@
+name: Blade
+admin-only: true   # new composite Blade hero (Double Dash + Chain Slash + Evil Kitchen + Parkour + Offhand Sword Throw)
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: MELEE
+  weight: 2.0
+  speed: 0.21
+
+combat:
+  jab_damage: 5.0
+
+mobility:
+  type: bladeparkour
+  max_jumps: 2
+  x_strength: 0.9
+  y_strength: 0.85
+  grab_time: 1.5
+  slide_speed: 0.04
+  wall_jumps: 3
+  wall_jump_push: 0.9
+  wall_jump_lift: 0.7
+  wall_jump_steer: 0.4
+  regrab_delay: 0.25
+  grab_sound:
+    sound: block.stone.hit
+    volume: 0.6
+    pitch: 1.2
+  wall_jump_sound:
+    sound: entity.player.attack.sweep
+    volume: 0.6
+    pitch: 1.5
+
+abilities:
+  primary:
+    type: bladedash
+    name: Double Dash
+    description: Dash along your aim, cutting everyone in your path, then dash a second time with your offhand blade. Drops to 1 dash while your offhand sword is thrown out.
+    cooldown: 4.0 # FILL
+    cooldown_starts: RESOLVE
+    recast_window: 1.5
+    recast_delay: 0.15
+    damage: 5.0
+    knockback: 1.6
+    vertical_knockback: 0.3
+    double_slash_bonus: 3.0
+    double_slash_knockback_bonus: 1.0
+    radius: 1.6
+    speed: 2.5
+    duration: 4
+    exit_velocity_factor: 0.35
+    hitbox_grace_ticks: 4
+    offhand_model:
+      hero: redpool
+      texture: katana
+    visuals:
+      activation_sound:
+        sound: entity.player.attack.sweep
+        pitch: 1.35
+      hit_sound:
+        sound: entity.player.attack.strong
+        pitch: 1.15
+      double_slash_sound:
+        sound: entity.player.attack.crit
+        pitch: 1.4
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SWEEP_ATTACK
+        count: 1
+
+  secondary:
+    type: bladeslash
+    name: Whirlwind Slash
+    description: A brutal all-around katana cleave that stops your momentum dead.
+    cooldown: 5.0 # FILL
+    damage: 7.0 # FILL
+    knockback: 2.8 # FILL
+    radius: 3.5 # FILL
+    visuals:
+      activation_sound:
+        sound: entity.player.attack.sweep
+        volume: 1.2
+        pitch: 0.75
+      hit_sound:
+        sound: entity.player.attack.crit
+        pitch: 0.9
+      wave_visual:
+        type: PARTICLE
+        shape: RING
+        radius: 3.2
+        points: 28
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: DUST
+          color: "205,25,35"
+          size: 1.2
+          count: 1
+
+  smash:
+    type: bladeshrine
+    name: Malevolent Shrine
+    description: Every melee swing unleashes a long-range slashing wave.
+    cooldown: 100.0 # FILL
+    active_duration: 10.0 # FILL
+    slash_cooldown: 0.35
+    visuals:
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.5
+        pitch: 1.2
+    slash:
+      cooldown: 0.0
+      damage: 5.5 # FILL
+      knockback: 2.2 # FILL
+      range: 22.0 # FILL
+      speed: 2.8
+      gravity: 0.0
+      radius: 1.4
+      pierces_players: true
+      pierces_walls: false
+      visuals:
+        fire_sound:
+          sound: entity.player.attack.sweep
+          volume: 0.9
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        projectile_visual:
+          type: PARTICLE
+          shape: RING
+          radius: 1.2
+          points: 14
+          particles:
+          - particle: DUST
+            color: "205,25,35"
+            size: 1.4
+            count: 1
+          - particle: SWEEP_ATTACK
+            count: 1
+        trail_spacing: 1
+        trail_visual:
+          type: PARTICLE
+          particle: CRIMSON_SPORE
+          count: 4
+          spread: 0.25
+
+  passives:
+  - type: swordthrow
+    name: Sword Throw
+    description: Press Q to throw your offhand blade — pins enemies near a wall or knocks them back in open air. You only have 1 dash until the blade returns (or you retrieve it early).
+    activation: DROP
+    cooldown: 1.0 # gate only; sword return controls real cadence
+    damage: 4.5 # FILL
+    knockback: 1.3 # FILL — light open-air knockback
+    radius: 0.85 # FILL
+    range: 28.0 # FILL
+    speed: 2.6 # FILL
+    gravity: 0.01
+    pierces_players: false
+    pierces_walls: false
+    spin_deg_per_tick: 28.0
+    pin_wall_distance: 2.5 # FILL — wall within this distance behind hit target pins them
+    return_seconds: 4.0 # FILL — auto-returns after 4s
+    pickup_radius: 2.2 # FILL — walk/dash near stuck sword (or hit pinned target) for instant retrieval
+    pin_status:
+      preset: pin
+      duration: 1.5 # FILL
+    visuals:
+      fire_sound:
+        sound: item.trident.throw
+        pitch: 1.35
+      hit_sound:
+        sound: entity.player.attack.strong
+        pitch: 1.25
+      pin_sound:
+        sound: block.anvil.place
+        volume: 1.0
+        pitch: 1.5
+      return_sound:
+        sound: item.armor.equip_iron
+        scope: PLAYER
+        pitch: 1.5
+      projectile_visual:
+        type: ITEM_DISPLAY
+        scale: 1.1
+        model:
+          hero: redpool
+          texture: katana
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: CRIT
+        count: 2
+        spread: 0.1
+      pin_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 12
+        spread: 0.3
+
+skins:
+  default:
+    hand:
+      hero: redpool
+      texture: katana
+    armor:
+      chest: 35,30,45
+      legs: 25,22,32
+      boots: 170,30,40
+  masterskin:
+    hand:
+      hero: redpool
+      texture: katana
+    armor:
+      chest: 230,230,240
+      legs: 40,35,50
+      boots: 215,40,55
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+movement:
+  actions:
+  - action: primary
+    priority: 1
+    delay_after_ticks: 10
+  - action: jump
+    priority: 2
+    delay_after_ticks: 8
+strategy:
+  preferred_distance: 3.0
+  chase_range: 35
+  can_double_jump: true
+  far_distance: 20
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 10.0
+    secondary: 3.5
+    smash: 18.0

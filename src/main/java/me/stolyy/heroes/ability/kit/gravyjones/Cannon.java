@@ -31,7 +31,7 @@ public class Cannon extends Projectile {
     private final SoundEffect impactSound;
     private final VisualEffect impactVisual;
 
-    private PowderKegs kegs;
+    private KegHost kegs;
 
     public Cannon(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -41,8 +41,8 @@ public class Cannon extends Projectile {
         this.impactVisual = VisualEffect.optional(this.config, "visuals.impact_visual");
     }
 
-    private PowderKegs kegs(Hero hero) {
-        if (kegs == null) kegs = hero.requireAbility(PowderKegs.class);
+    private KegHost kegs(Hero hero) {
+        if (kegs == null) kegs = hero.requireAbility(KegHost.class);
         return kegs;
     }
 
@@ -107,10 +107,10 @@ public class Cannon extends Projectile {
             RayTraceResult wall = world.rayTraceBlocks(prevLoc, dir, stepLength, FluidCollisionMode.NEVER, true);
             double scanDist = wall != null ? wall.getHitPosition().distance(prevLoc.toVector()) : stepLength;
 
-            PowderKegs pk = kegs(hero);
+            KegHost pk = kegs(hero);
             for (double d = 0; d <= scanDist; d += KEG_SCAN_STEP) {
                 Vector p = prevLoc.toVector().add(dir.clone().multiply(d));
-                Keg keg = pk.kegNear(world, p, kegHitRadius);
+                Object keg = pk.kegNear(world, p, kegHitRadius);
                 if (keg != null) {
                     Location hitLoc = p.toLocation(world);
                     if (!PracticeManager.isWithinPracticeBounds(hero, hitLoc)) break;

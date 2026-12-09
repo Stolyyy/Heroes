@@ -20,8 +20,9 @@ abilities:
     type: bloo
     name: Bloo
     description: Launch a guided pulling orb that drags enemies inward; right click again to speed it up.
-    cooldown: 1.5
-    cooldown_starts: RESOLVE
+    cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
+    cooldown_starts: CAST
+    perpendicular_guiding: true # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     damage: 2.5            # FILL — per-hit damage (up to 5 hits per victim)
     knockback: 0.0         # pull field acts as displacement
     radius: 3.0
@@ -80,8 +81,9 @@ abilities:
     type: radd
     name: Radd
     description: Launch a guided repelling orb that blasts enemies away without pushing them toward you.
-    cooldown: 1.5
-    cooldown_starts: RESOLVE
+    cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
+    cooldown_starts: CAST
+    perpendicular_guiding: true # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     damage: 7.0            # FILL
     knockback: 3.0         # FILL
     radius: 3.0
@@ -190,11 +192,18 @@ abilities:
     name: Combinatorics
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
     merge_radius: 6.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
+    merge_delay_ticks: 6 # FILL — ticks after spawn before an orb can fuse (prevents instant point-blank merge)
     visuals:
       merge_sound:
         sound: entity.warden.sonic_boom
         volume: 1.5
         pitch: 1.5
+      merge_title:
+        title: "<light_purple><bold>BLURPLE"
+        subtitle: "<dark_purple>Orbs fused"
+        fade_in_ticks: 2
+        stay_ticks: 14
+        fade_out_ticks: 6
       merge_visual:
         type: PARTICLE
         shape: SPHERE
@@ -205,6 +214,7 @@ abilities:
         points: 24
     blurple:
       name: Blurple
+      perpendicular_guiding: true
       damage: 14.0         # FILL — heavy damage, zero knockback
       knockback: 0.0
       radius: 3.0
@@ -240,6 +250,17 @@ abilities:
           color: 190,70,255
           count: 10
           spread: 0.4
+  - type: satorelease
+    name: Unlink
+    description: Press Q to stop guiding your active orb (freezes it in place by default).
+    activation: DROP
+    release_speed_mult: 0.0 # FILL — 0.0 parks the orb in place; 1.0 coasts at full speed
+    visuals:
+      release_sound:
+        sound: block.amethyst_cluster.break
+        scope: PLAYER
+        volume: 0.7
+        pitch: 1.4
 
 skins:
   default:

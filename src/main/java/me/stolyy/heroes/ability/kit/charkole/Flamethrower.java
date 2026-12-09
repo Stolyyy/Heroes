@@ -24,16 +24,45 @@ import org.bukkit.util.Vector;
 public class Flamethrower extends Cone {
     private final double slowMultiplier;
     private final boolean additiveKnockback;
+    private final double turnSmoothness;
     private final double originDrop;
 
     public Flamethrower(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.slowMultiplier = Configs.requireDouble(this.config, "slow_multiplier");
         this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
+        this.turnSmoothness = Configs.requireDouble(this.config, "turn_smoothness");
+        if (!Double.isFinite(turnSmoothness) || turnSmoothness < 0.0 || turnSmoothness >= 1.0) {
+            throw new IllegalArgumentException("Flamethrower turn_smoothness must be in [0, 1), got " + turnSmoothness);
+        }
         this.originDrop = Configs.requireDouble(this.config, "visuals.origin_drop");
         if (!Double.isFinite(originDrop) || originDrop < 0) {
             throw new IllegalArgumentException("Flamethrower visuals.origin_drop must be >= 0, got " + originDrop);
         }
+    }
+
+    @Override
+    protected Vector resolveLingerDirection(Hero hero, Vector currentDirection, Vector aimDirection) {
+        if (turnSmoothness <= 0.0 || currentDirection == null || currentDirection.lengthSquared() < 1e-9) {
+            return aimDirection;
+        }
+        Vector from = currentDirection.clone().normalize();
+        Vector to = aimDirection.clone().normalize();
+        double dot = Math.clamp(from.dot(to), -1.0, 1.0);
+        double angle = Math.acos(dot);
+        if (angle < 1e-4) {
+            return to;
+        }
+        double alpha = 1.0 - turnSmoothness;
+        double sinTotal = Math.sin(angle);
+        if (sinTotal < 1e-4) {
+            // Nearly opposite directions: fall back to a perpendicular axis nudge toward target.
+            Vector blended = from.multiply(1.0 - alpha).add(to.multiply(alpha));
+            return blended.lengthSquared() > 1e-6 ? blended.normalize() : to;
+        }
+        double w1 = Math.sin((1.0 - alpha) * angle) / sinTotal;
+        double w2 = Math.sin(alpha * angle) / sinTotal;
+        return from.multiply(w1).add(to.multiply(w2)).normalize();
     }
 
     @Override

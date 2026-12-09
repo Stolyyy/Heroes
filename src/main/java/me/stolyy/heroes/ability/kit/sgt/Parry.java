@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.configuration.ConfigurationSection;
@@ -19,7 +20,7 @@ public class Parry extends BaseAbility {
     private final double parryDamageTakenMultiplier;
     private final double parryKnockbackTakenMultiplier;
     private final double buffSpeedMultiplier;
-    private final int energyRefund;
+    private final float energyRefund;
     private final Component chargedMessage;
     private final Component successTitle;
     private final Component successSubtitle;
@@ -29,6 +30,7 @@ public class Parry extends BaseAbility {
     private final SoundEffect activationSound;
     private final SoundEffect successSound;
     private final SoundEffect missSound;
+    private final VisualEffect successVisual;
 
     private final Object defenseKey = new Object();
     private final Object buffKey = new Object();
@@ -50,7 +52,7 @@ public class Parry extends BaseAbility {
         this.parryDamageTakenMultiplier = Configs.requireDouble(this.config, "parry_damage_taken_multiplier");
         this.parryKnockbackTakenMultiplier = Configs.requireDouble(this.config, "parry_knockback_taken_multiplier");
         this.buffSpeedMultiplier = Configs.requireDouble(this.config, "buff_speed_multiplier");
-        this.energyRefund = Configs.requireInt(this.config, "energy_refund");
+        this.energyRefund = (float) Configs.requireDouble(this.config, "energy_refund");
         this.chargedMessage = MiniMessage.miniMessage()
                 .deserialize(Configs.requireString(this.config, "charged_message"));
 
@@ -64,6 +66,7 @@ public class Parry extends BaseAbility {
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.successSound = new SoundEffect(Configs.requireSection(this.config, "visuals.success_sound"));
         this.missSound = new SoundEffect(Configs.requireSection(this.config, "visuals.miss_sound"));
+        this.successVisual = VisualEffect.optional(this.config, "visuals.success_visual");
     }
 
     @Override
@@ -113,6 +116,7 @@ public class Parry extends BaseAbility {
     private void blockSuccess(Hero hero) {
         hero.getEnergy().changeEnergy(energyRefund);
         successSound.play(hero.getController().getLocation(), hero.getController());
+        successVisual.play(hero.getController().getCenter());
         hero.getController().sendTitle(successTitle, successSubtitle,
                 titleFadeInTicks, titleStayTicks, titleFadeOutTicks);
         applyBuff(hero);

@@ -20,13 +20,13 @@ abilities:
     type: chainrev
     name: Chain Rev
     description: Press once to rush where you aim, turning as sharply as you look. The saw carries enemies along in front of you, hitting them as you go, and knockback barely moves you while you rush.
-    cooldown: 1.5
-    active_duration: 1.5            # FILL - one press rushes for this long. Was 2.5 as a hold cap, but energy ended a whiffed rev after about 1.65s
-    speed: 1.0                      # rush speed along the full aim (in the air, or aiming up past airborne_pitch)
-    grounded_speed: 1.15           # rush speed on the ground, along the horizontal aim
+    cooldown: 2.5
+    active_duration: 1.0            # FILL - one press rushes for this long. Was 2.5 as a hold cap, but energy ended a whiffed rev after about 1.65s
+    speed: 0.75                      # rush speed along the full aim (in the air, or aiming up past airborne_pitch)
+    grounded_speed: 0.83           # rush speed on the ground, along the horizontal aim
     radius: 2.0
-    damage: 1.5
-    hit_interval: 4                # FILL - ticks before the rush can re-hit the same target
+    damage: 2.5
+    hit_interval: 5                # FILL - ticks before the rush can re-hit the same target
     knockback_taken_mult: 0.25      # FILL - knockback taken multiplier while the rush is active
     push_decay: 0.8                 # FILL - knockback taken mid-rush is kept on top of the rush and fades by this per tick
     carry_distance: 1.8             # FILL - blocks ahead of Pokita, along his travel, that carried enemies are pulled toward
@@ -88,7 +88,7 @@ abilities:
     - target: SECONDARY_COOLDOWN
       mult: 0.8 # FILL - Chain Slash cooldown multiplier while active
     - target: PASSIVE_COOLDOWN
-      mult: 0.8 # FILL - Chain Hook cooldown multiplier while active
+      mult: 1.0 # FILL - Chain Hook cooldown multiplier while active
     visuals:
       activation_sound:
         sound: entity.ender_dragon.growl
@@ -100,17 +100,17 @@ abilities:
     name: Chain Hook
     description: Fire a chain and reel yourself to the wall or enemy it hooks. A hooked enemy takes a hit but is not pulled - they are just your anchor.
     activation: SNEAK
-    cooldown: 2.5                   # paid ON HIT (wall or player), not on cast
+    cooldown: 4.0                   # paid ON HIT (wall or player), not on cast
     cooldown_starts: RESOLVE
     miss_cooldown: 1.0              # FILL - whiffs only cost this much
     speed: 8.0                      # FILL - chain projectile speed (fast but dodgeable)
     range: 50
     radius: 0.5
     damage: 4                       # small on-hit chip - the incentive to hook players
-    pull_start: 0.7                 # FILL - self reel speed at the start of a pull (walls and players)
+    pull_start: 1.0                 # FILL - self reel speed at the start of a pull (walls and players)
     pull_accel_per_tick: 0.03       # FILL - added to the reel speed each tick the pull is held
     pull_max: 1.6                   # FILL - reel speed cap
-    max_pull_ticks: 100             # reel duration cap, toward a wall or a hooked player
+    max_pull_ticks: 60             # reel duration cap, toward a wall or a hooked player
     drift_strength: 0.35        # FILL - A/D lateral steering strength during the pull
     vertical_drift_strength: 0.25   # FILL - W/S up/down steering strength during the pull
     drift_accel_per_tick: 0.05      # FILL - max steering velocity change per tick toward WASD target (>= drift_strength = instant)

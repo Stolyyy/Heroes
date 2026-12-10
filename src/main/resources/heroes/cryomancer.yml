@@ -24,7 +24,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.45
+  energy_per_tick: 0.4
   can_increase_energy: true
 
 abilities:
@@ -32,16 +32,16 @@ abilities:
     type: cryomancerfrostbolt
     name: Frostbolt
     description: Fire an icy bolt that explodes on impact and chills enemies.
-    cooldown: 1.4
+    cooldown: 1.45
     damage: 7.0
-    knockback: 2.5
+    knockback: 2.0
     radius: 1.0
     range: 70.0
-    speed: 1.7
+    speed: 1.65
     slowness_duration: 40
     aoe:
       damage: 7.0
-      knockback: 2.6
+      knockback: 1.8
       radius: 2.0
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the shot stops on the wall.
@@ -71,7 +71,7 @@ abilities:
     description: Unleash a sweeping cone of frost in front of you.
     cooldown: 6.0
     damage: 7.5
-    knockback: 2.3
+    knockback: 2.15
     radius: 4.0
     min_radius: 0.75   # FILL - cone starts this wide at the caster (frustum) instead of a point
     range: 9
@@ -97,16 +97,16 @@ abilities:
     name: Absolute Zero
     description: Wrap yourself in ice, slashing incoming damage and knockback while accelerating your cooldowns.
     cooldown: 80.0
-    active_duration: 12.0
+    active_duration: 11.0
     modifiers:
     - target: DAMAGE_TAKEN
       mult: 0.5
     - target: KNOCKBACK_TAKEN
-      mult: 0.5
+      mult: 0.66
     - target: PRIMARY_COOLDOWN
-      mult: 0.5
+      mult: 0.66
     - target: SECONDARY_COOLDOWN
-      mult: 0.5
+      mult: 0.75
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:
@@ -131,7 +131,7 @@ abilities:
     energy_cost_per_second: 8.0
     # "warp: N" subtitle while the anchor is out (text and colours: messages.yml ability.cryomancer).
     # It is re-sent when N changes or half this time has passed, and gives way to any other title.
-    hud_stay_ticks: 10 # FILL
+    hud_stay_ticks: 100 # FILL
     set_sound:
       sound: block.respawn_anchor.set_spawn   # FILL - distinct anchor-set cue (was a quiet crystal)
     recall_sound:

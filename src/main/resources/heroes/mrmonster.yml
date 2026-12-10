@@ -1,4 +1,4 @@
-admin-only: true   # moveset rebuild — hidden from non-op players until playtested
+admin-only: false   # moveset rebuild — hidden from non-op players until playtested
 name: MrMonster
 hurt_sound:
   sound: mrmonster.pain # pack ships mrmonster pain1/pain2 — key must exist in the pack's sounds.json
@@ -19,23 +19,23 @@ abilities:
     cooldown: 5.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 5.0            # FILL — descent hit damage
-    knockback: 2.4         # FILL — descent hit knockback
-    radius: 1.5            # FILL — blocks, sphere around him that hits on the way down
+    knockback: 2.5         # FILL — descent hit knockback
+    radius: 1.8            # FILL — blocks, sphere around him that hits on the way down
     launch_delay_ticks: 0  # FILL
-    launch_horizontal_strength: 1.0  # FILL
-    launch_vertical_strength: 1.0    # FILL
+    launch_horizontal_strength: 1.5  # FILL
+    launch_vertical_strength: 1.3    # FILL
     sneak_launch_horizontal_strength: 1.15 # FILL — angular quick-pop horizontal speed (Overload feel)
     sneak_launch_vertical_strength: 0.85   # FILL — angular quick-pop upward lift
-    descent_delay_ticks: 10          # FILL
-    descent_horizontal_strength: 1.0 # FILL
-    descent_vertical_strength: 1.0   # FILL
+    descent_delay_ticks: 12          # FILL
+    descent_horizontal_strength: 2.2 # FILL
+    descent_vertical_strength: 2.2   # FILL
     contact_bounce_y: 0.55           # FILL — upward bounce when descent contacts a player midair
     rise_hit:
       radius: 1.7          # FILL
-      damage: 3.0          # FILL
+      damage: 2.0          # FILL
     aoe:                   # pops on landing (with crater) or immediately on midair player contact; never double-hits descent victim
-      damage: 4.5          # FILL
-      knockback: 2.2       # FILL
+      damage: 3.0          # FILL
+      knockback: 2.0       # FILL
       radius: 3.0          # FILL
       kb_angle_deg: -35.0  # FILL — set downward angle along descent heading so victims are driven toward the floor
       pierces_walls: false
@@ -61,7 +61,7 @@ abilities:
             spread: 0.2
         crater:
           rim_width: 1.2
-          rim_lift: 0.45
+          rim_lift: 0.66
           rim_tilt_deg: 25.0
           rise_ticks: 2
           hold_ticks: 14
@@ -105,12 +105,12 @@ abilities:
         name: Faultline
         cooldown: 0.0
         block_during_primary: true # toggleable — prevents combining secondary inside Rampage
-        range: 9.5         # FILL
-        wave_speed: 0.9    # FILL
+        range: 10.5         # FILL
+        wave_speed: 1.1    # FILL
         min_width: 1.8     # FILL — slimmer ground wave
         max_width: 4.5     # FILL — slimmer max width
-        height: 4.5        # FILL
-        damage: 8.0        # FILL
+        height: 5.0        # FILL
+        damage: 7.0        # FILL
         knockback: 3.0     # FILL
         kb_angle_deg: 32.0 # FILL — set upward angle so victims stay at combo height
         max_step_up: 4
@@ -135,18 +135,18 @@ abilities:
         name: Faultline
         cooldown: 0.0
         block_during_primary: true # toggleable — prevents combining secondary inside Rampage
-        windup: 0.25       # FILL
-        forward_offset: 1.8
+        windup: 0.15       # FILL
+        forward_offset: 1.0
         vertical_offset: -0.6
-        radius: 2.4
-        damage: 7.5
+        radius: 2.6
+        damage: 7.0
         knockback: 3.2
         kb_angle: -65.0
         ground_kb_angle: 20.0
         stall_ticks: 8
         stall_min_y: -0.05
-        plunge_velocity: 1.2
-        plunge_ground_check: 30.0
+        plunge_velocity: 1.5
+        plunge_ground_check: 40.0
         visuals:
           windup_sound:
             sound: entity.iron_golem.attack
@@ -178,15 +178,15 @@ abilities:
     cooldown_starts: RESOLVE
     arm_duration: 15.0     # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
     carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
-    throw_window_ticks: 60 # FILL — 3s carry window
+    throw_window_ticks: 40 # FILL — 3s carry window
     throw_primary_lockout_ticks: 8
-    throw_damage: 8.0      # FILL
-    throw_knockback: 3.5   # FILL
-    throw_lift: 1.2        # FILL
+    throw_damage: 5.0      # FILL
+    throw_knockback: 4.0   # FILL
+    throw_lift: 0.5        # FILL
     wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
       window_ticks: 30     # FILL
       min_speed: 0.5       # FILL
-      damage: 4.5          # FILL
+      damage: 7.0          # FILL
     victim_status:
       id: grabbed
       block_abilities: true

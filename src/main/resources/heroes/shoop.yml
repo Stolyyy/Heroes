@@ -128,7 +128,7 @@ abilities:
     description: Unleash a colossal continuous laser beam that sweeps enemies off the stage.
     cooldown: 110
     windup: 1.0
-    active_duration: 3.5
+    active_duration: 3.0
     damage: 8
     knockback: 2.0
     radius: 2.0
@@ -139,7 +139,7 @@ abilities:
     # Per-victim re-hit lockout, in TICKS. The beam fires for 60 ticks (3.0s active_duration
     # starting after the 1.0s windup), so this sets damage-per-cast against the 100 HP bar:
     #   3 ticks = 20 hits = 160 dmg | 5 = 12 = 96 | 10 = 6 = 48 | 20 = 3 = 24
-    hit_interval_ticks: 10  # FILL
+    hit_interval_ticks: 15  # FILL
     start_offset: 1.0  # FILL — beam starts this many blocks in front (model filled the screen)
     visuals:
       activation_sound:

@@ -24,9 +24,9 @@ abilities:
     name: Bulk Car
     description: Hurl a massive car in a heavy arc that explodes on impact.
     lore_values: [damage, knockback, {key: aoe.radius, label: "Blast radius"}, cooldown]
-    cooldown: 5.25
-    damage: 8.0
-    knockback: 2.5
+    cooldown: 5.4
+    damage: 7.5
+    knockback: 2.4
     radius: 1.5
     range: 50.0
     speed: 1.8
@@ -35,7 +35,7 @@ abilities:
     aoe:
       kb_type: HIT_LOCATION   # blast kb radiates from the hit point (default: player positions)
       damage: 8.0
-      knockback: 2.5
+      knockback: 2.15
       radius: 2.5
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the shot stops on the wall.
@@ -73,13 +73,13 @@ abilities:
     name: Bulk Dash
     description: Charge forward in a reckless shoulder tackle, knocking aside anyone in your path.
     lore_values: [damage, knockback, cooldown]
-    cooldown: 5.25
+    cooldown: 5.4
     damage: 8
     knockback: 2.5
     radius: 1.5
     speed: 3.5
-    duration: 6
-    exit_velocity_factor: 0.25
+    duration: 5
+    exit_velocity_factor: 0.15
     visuals:
       activation_sound:
         sound: bulk.charge
@@ -99,7 +99,7 @@ abilities:
     - {key: smash_count, label: "Slams"}
     - cooldown
     cooldown: 110
-    damage: 10.0
+    damage: 9.0
     knockback: 2.5
     radius: 1.0
     smash_count: 4
@@ -111,7 +111,7 @@ abilities:
     descent_vertical_strength: 2.0
     secondary_cooldown_multiplier: 0.6
     shockwave:
-      damage: 10.0
+      damage: 8.5
       knockback: 2.0
       radius: 5.0
       height: 2.5
@@ -140,7 +140,7 @@ abilities:
     energy_cost: 65
     radius: 3.5
     height: 2.0
-    damage: 5.0
+    damage: 4.0
     knockback: 1.5
     show_block_wave: true
     visuals:

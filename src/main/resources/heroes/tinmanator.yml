@@ -1,4 +1,4 @@
-admin-only: true
+admin-only: false
 name: Tinmanator
 hurt_sound:
   sound: entity.iron_golem.hurt
@@ -192,20 +192,20 @@ abilities:
     name: Motorcycle
     description: Tap Shift to mount or dismount — W throttles, S brakes, steer with your camera, Space hops. Runs on energy, rams people, and keeps your speed when you hop off.
     activation: TICK
-    max_speed: 0.8 # blocks per tick
-    acceleration: 0.1
+    max_speed: 0.9 # blocks per tick
+    acceleration: 0.12
     brake: 0.12
-    coast_drag: 0.04 # speed lost per tick with no throttle (share)
+    coast_drag: 0.01 # speed lost per tick with no throttle (share)
     gravity: 0.08
     hop_power: 0.55
     mount_min_energy: 25 # fuel needed to start it
-    drain_per_tick: 2 # fuel burned per tick riding (no refuel while riding) - a full tank lasts ~3s
+    drain_per_tick: 1.5 # fuel burned per tick riding (no refuel while riding) - a full tank lasts ~3s
     min_ram_speed: 0.35 # needs this much speed to ram
     hit_grace: 0.6 # seconds before the same enemy can be rammed again
     radius: 1.2 # ram hit size
     damage: 5.0 # ram, at full speed
     knockback: 1.8 # ram, at full speed
-    bike_scale: 0.8
+    bike_scale: 1
     bike_yaw_offset: 0 # turn the model if it drives backwards/sideways (180 = flip)
     seat_height: 0.7 # how high you sit above the ground on the bike
     visuals:

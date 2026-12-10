@@ -1,5 +1,5 @@
 name: Crossbone
-admin-only: true   # new hero — hidden from non-op players until playtested
+admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
   type: RANGED
@@ -17,14 +17,14 @@ abilities:
     name: Barrage
     description: Load your crossbow, then fire every arrow in your Quiver as a rapid stream.
     cooldown: 0.0
-    damage: 2.2            # FILL — per arrow; a volley is the arrows in the Quiver when he fires (they leave it then, not at load)
-    knockback: 0.45        # FILL — per arrow
+    damage: 2.5            # FILL — per arrow; a volley is the arrows in the Quiver when he fires (they leave it then, not at load)
+    knockback: 1.0        # FILL — per arrow
     additive_knockback: false # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
-    speed: 2.8             # FILL
-    hit_radius: 0.7        # FILL — every arrow he fires uses this (Barrage, Thundershot, Roped Arrow)
+    speed: 3.0             # FILL
+    hit_radius: 1.25        # FILL — every arrow he fires uses this (Barrage, Thundershot, Roped Arrow)
     spread_deg: 2.5        # FILL — slight stream spread
     burst_delay_ms: 100    # FILL — 2 ticks between arrows in stream
-    quick_charge_level: 4  # FILL — hidden Quick Charge, also used by Firework Shot and Roped Arrow; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
+    quick_charge_level: 3  # FILL — hidden Quick Charge, also used by Firework Shot and Roped Arrow; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
     ult_charge_ms: 400     # FILL — 5 arrows = 2000ms (1 standard ranged hit)
     visuals:
       fire_sound:
@@ -46,15 +46,15 @@ abilities:
     arm_mode: INSTANT_LOAD # LOAD_NEXT (a loaded shot stays; this is used at the next load), OVERRIDE (a loaded shot becomes this), INSTANT_LOAD (as OVERRIDE, and an empty crossbow is loaded at once), INSTANT_FIRE (fires on activation)
     cooldown: 7.0          # FILL
     cooldown_starts: RESOLVE
-    damage: 7.5            # FILL — per side rocket (all rockets in fan can hit same target)
+    damage: 5.0            # FILL — per side rocket (all rockets in fan can hit same target)
     knockback: 2.5        # FILL — per side rocket blast
     center_damage: 10.0    # FILL — the middle rocket, the one along the crosshair (a 1-arrow shot is only this one)
     center_knockback: 3.0  # FILL — the middle rocket's blast
     speed: 1.6             # FILL — vanilla crossbow firework velocity
-    fuse_ticks: 25         # FILL — exact fuse, no RNG. Until #151 this key never applied and rockets burst after a random 20-31 ticks; 25 keeps that reach
+    fuse_ticks: 18         # FILL — exact fuse, no RNG. Until #151 this key never applied and rockets burst after a random 20-31 ticks; 25 keeps that reach
     spread_deg: 7.5        # FILL — angle between adjacent rockets in fan
     blast_radius: 3.0      # FILL
-    hit_radius: 0.7        # FILL — blocks around a rocket's path; the first enemy inside it sets the rocket off (0 = vanilla's own small collision only)
+    hit_radius: 1.0        # FILL — blocks around a rocket's path; the first enemy inside it sets the rocket off (0 = vanilla's own small collision only)
     max_hits_per_victim: 0 # 0 = unlimited (multiple rockets in fan can hit same target)
     ult_charge_ms: 200     # FILL — 5 rockets = 2000ms
     visuals:
@@ -88,7 +88,7 @@ abilities:
     cooldown_starts: RESOLVE
     shots: 3
     armed_window: 12.0     # FILL — seconds before unused shots expire and start cooldown
-    quick_charge_level: 4  # FILL — hidden Quick Charge while armed; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
+    quick_charge_level: 5  # FILL — hidden Quick Charge while armed; valid 0 to 5 (draw = 25 - 5 * level ticks; 5 is instant, untried)
     speed: 3.2             # FILL
     damage: 8.0            # FILL
     knockback: 0.5         # FILL
@@ -131,7 +131,7 @@ abilities:
     activation: TICK
     max_arrows: 5
     starting_arrows: 5
-    regen_seconds: 2.0
+    regen_seconds: 1.2
   - type: ropedarrow
     name: Roped Arrow
     description: Fires a roped arrow at once (Q, 1 Quiver arrow) that anchors to blocks or players and pulls you halfway there.
@@ -141,14 +141,14 @@ abilities:
     cooldown_starts: RESOLVE
     miss_cooldown: 3.0     # FILL — applied on max_range, void, or barrier wall hit
     speed: 3.0             # FILL
-    max_range: 40.0        # FILL
-    pull_fraction: 0.5     # pull 50% of the way toward anchor
-    pull_accel: 0.32       # FILL — softer additive acceleration per tick
-    pull_max_speed: 1.45   # FILL
+    max_range: 80        # FILL
+    pull_fraction: 0.66     # pull 50% of the way toward anchor
+    pull_accel: 0.5       # FILL — softer additive acceleration per tick
+    pull_max_speed: 1.6   # FILL
     arrival_threshold: 1.5 # FILL
     max_pull_ticks: 35     # FILL — backstop so terrain cannot hold you indefinitely
-    exit_y_boost: 0.45     # FILL — small upward hop on arrival
-    exit_momentum_keep: 0.75 # FILL — fraction of pull velocity preserved on arrival
+    exit_y_boost: 0.65     # FILL — small upward hop on arrival
+    exit_momentum_keep: 0.9 # FILL — fraction of pull velocity preserved on arrival
     visuals:
       arm_sound:
         sound: item.crossbow.loading_start

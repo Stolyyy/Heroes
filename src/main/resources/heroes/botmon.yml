@@ -41,9 +41,9 @@ abilities:
     type: projectile
     name: BOTARANG!
     description: Hurl a rapid burst of botarangs straight ahead.
-    cooldown: 1.4
+    cooldown: 1.33
     damage: 4
-    knockback: 2.0
+    knockback: 1.9
     radius: 1.0
     range: 100
     speed: 2.25
@@ -78,14 +78,14 @@ abilities:
     loop_sound_interval: 1000
     bomb_count: 6
     bomb_start_delay_ticks: 4
-    bomb_interval_ticks: 4
+    bomb_interval_ticks: 3
     bomb:
       damage: 3.0
       knockback: 1.0
       kb_type: ATTACKER
       radius: 1.0
       range: 40
-      speed: 2.0
+      speed: 2.1
       gravity: 0.08
       aoe:
         damage: 3.0

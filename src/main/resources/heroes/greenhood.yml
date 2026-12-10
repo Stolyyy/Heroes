@@ -14,7 +14,7 @@ stats:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.7143 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.5 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -24,8 +24,8 @@ abilities:
     description: Draw the bow to fire a rapid barrage of 1-5 arrows scaled by charge time; hold past full draw to overcharge.
     cooldown: 0.0
     knockback: 0.65
-    speed_max: 4.0
-    speed_min: 2.0
+    speed_max: 3.5
+    speed_min: 1.5
     hit_radius: 1.0
     normal:
       min_damage: 1.8
@@ -212,8 +212,8 @@ abilities:
     name: Death's Grasp
     description: Q — hurl yourself forward; anyone you strike is flung back the way you came.
     activation: DROP
-    cooldown: 0.0 # recharge is the energy bar (energy.energy_per_tick)
-    energy_cost: 100 # a full bar
+    cooldown: 2.0 # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 80 # a full bar
     speed: 1.8 # FILL — single pounce-style impulse; gravity owns the arc from there
     duration: 0
     exit_velocity_factor: 1.0
@@ -245,7 +245,7 @@ abilities:
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
     trigger_delay_ticks: 6 # FILL
-    force_multiplier: 0.85 # FILL
+    force_multiplier: 0.33 # FILL
     visuals:
       mine_display_material: TNT # textured block display on planted mines
       mine_display_scale: 0.35

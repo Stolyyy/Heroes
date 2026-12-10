@@ -1,5 +1,5 @@
 name: Flush
-admin-only: true   # new hero — hidden from non-op players until playtested
+admin-only: false   # new hero — hidden from non-op players until playtested
 
 hurt_sound:
   sound: entity.player.hurt
@@ -10,7 +10,7 @@ hurt_sound:
 
 stats:
   type: MELEE
-  weight: 1.0 # super light - joint lightest in the roster
+  weight: 2.5 # super light - joint lightest in the roster
   speed: 0.22 # FILL - a touch faster than the 0.2 default
 
 # Energy is Momentum's speedometer: it never refills on its own - only running fills it.
@@ -33,18 +33,18 @@ abilities:
     bolt_speed: 2.5 # blocks per tick
     bolt_range: 14.0
     sneak_extra_range: 8.0 # extra bolt range when cast while sneaking (that cast never dashes)
-    bolt_damage: 4.0
+    bolt_damage: 5
     bolt_knockback: 1.0
     bolt_radius: 0.6
     bolt_scale: 1.0
-    dash_delay: 0.12 # seconds after the bolt stops before the dash
-    max_dash_distance: 14.0 # the dash heads for the bolt but never travels further than this
+    dash_delay: 0.1 # seconds after the bolt stops before the dash
+    max_dash_distance: 15 # the dash heads for the bolt but never travels further than this
     max_phase_extension: 4.0 # phase dash: if it would end inside a wall, how much further it may go to come out
     # Dash (to the bolt's stopping point)
     damage: 4.0
     knockback: 1.5
     radius: 1.0
-    speed: 3.0 # dash speed, blocks per tick
+    speed: 4 # dash speed, blocks per tick
     visuals:
       fire_sound:
         sound: entity.lightning_bolt.thunder
@@ -84,10 +84,10 @@ abilities:
     barrage_duration: 1.4 # seconds
     damage: 1.5 # per punch
     knockback: 0.3 # per punch - small so targets stay in the cone
-    range: 5
-    cone_radius: 2.0 # width at the far end
+    range: 9
+    cone_radius: 1.8 # width at the far end
     self_speed_multiplier: 0.9 # your speed while punching
-    punch_scale: 0.8
+    punch_scale: 1
     punch_display_ticks: 3 # how long each fist flashes on screen
     # Started at Speed Force II (spends it instead of the usual next-hit bonus)
     speed_force_duration: 0.8 # the same punches come over this many seconds instead
@@ -130,11 +130,11 @@ abilities:
     modifiers:
     - target: SPEED
       mult: 2.0
-    fire_interval: 0.25 # seconds between bolts
+    fire_interval: 0.3 # seconds between bolts
     range: 14.0 # how far away it'll pick a target
     vertical_range: 3.0 # only enemies within this many blocks up or down
     bolt_speed: 1.6 # blocks per tick
-    bolt_range: 18.0
+    bolt_range: 10
     bolt_radius: 0.7 # how close it has to pass someone to hit
     damage: 2.5 # per bolt
     knockback: 0.6

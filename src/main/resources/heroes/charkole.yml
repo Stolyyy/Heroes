@@ -1,18 +1,18 @@
 name: Charkole
-admin-only: true   # new hero — hidden from non-op players until playtested
+admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
-  type: RANGED
-  weight: 2.0
+  type: HYBRID
+  weight: 3.75
 
 combat:
-  jab_damage: 2.0
+  jab_damage: 4.0
 
 # The bar is Flame Dash's recharge: it costs a full bar, and 0 to 100 takes 130 ticks (the old 6.5s cooldown).
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.7693 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.75 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -20,22 +20,22 @@ abilities:
     type: fireball
     name: Fireball
     description: Launch a fireball that explodes on impact and can boost you when detonated nearby.
-    cooldown: 1.4          # FILL — Frostbolt reference is 1.4s
-    damage: 7.0            # direct hit damage
+    cooldown: 1.25          # FILL — Frostbolt reference is 1.4s
+    damage: 6.5            # direct hit damage
     knockback: 2.0         # FILL
     radius: 1.1            # FILL — Frostbolt reference
     range: 70.0            # FILL
-    speed: 1.7             # FILL — straight flight, Frostbolt feel
+    speed: 2.1             # FILL — straight flight, Frostbolt feel
     gravity: 0.0
     pierces_players: false
     pierces_walls: false
-    boost_radius: 3.0      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
-    boost_min_velocity: 1.25  # FILL — tight min/max scaling
-    boost_max_velocity: 1.5    # FILL
+    boost_radius: 4.5      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
+    boost_min_velocity: 1.2  # FILL — tight min/max scaling
+    boost_max_velocity: 1.6    # FILL
     aoe:
-      damage: 6.0          # splash damage (direct hit takes 7.0 total, not 7 + 6)
+      damage: 5.5          # splash damage (direct hit takes 7.0 total, not 7 + 6)
       knockback: 1.8       # FILL
-      radius: 2.25         # FILL — slightly smaller than boost_radius
+      radius: 2.66         # FILL — slightly smaller than boost_radius
       pierces_walls: false
       kb_type: HIT_LOCATION
       hit_sound:
@@ -57,9 +57,9 @@ abilities:
         scope: PLAYER
       projectile_visual:
         type: PARTICLE
-        particle: FLAME
+        particle: LAVA
         count: 6
-        spread: 0.2
+        spread: 0.16
       trail_spacing: 1
       trail_visual:
         type: PARTICLE
@@ -76,20 +76,20 @@ abilities:
     damage: 2.0            # per hit
     knockback: 0.45        # FILL
     additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
-    hit_interval_ticks: 5
+    hit_interval_ticks: 4
     ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
-    range: 8.5             # FILL
-    min_radius: 0.4        # FILL — narrow frustum start
-    radius: 1.4            # FILL — narrow frustum end
+    range: 13             # FILL
+    min_radius: 0.6        # FILL — narrow frustum start
+    radius: 2.0            # FILL — narrow frustum end
     pierces_walls: false
-    slow_multiplier: 0.65  # FILL — movement speed multiplier while channeling
+    slow_multiplier: 0.85  # FILL — movement speed multiplier while channeling
     turn_smoothness: 0.65  # FILL — 0.0 = instant crosshair snap; higher (up to < 1.0) = smoother trailing sweep
     visuals:
       # The stream is drawn from this many blocks below the eyes (1.62 = the soles, 0 = from the eyes)
       # to the point the hitbox ends at. The hitbox itself stays on the crosshair line.
-      origin_drop: 1.3 # FILL
-      spacing: 1.0
-      repeat_interval_ticks: 2   # redraw every other tick, so fewer flames are left behind a sweep
+      origin_drop: 1.5 # FILL
+      spacing: 0.8
+      repeat_interval_ticks: 1   # redraw every other tick, so fewer flames are left behind a sweep
       loop_sound_interval: 4
       activation_sound:
         sound: item.firecharge.use
@@ -109,14 +109,14 @@ abilities:
           # Sparse core: one flame per point, flying along the aim. Flames live about a second.
           - particle: FLAME
             directional: true
-            extra: 0.1           # forward speed, blocks per tick
+            extra: 0.28           # forward speed, blocks per tick
           # Body of the stream: dust lifetime scales with size, so these are gone in a few ticks.
           - particle: DUST_COLOR_TRANSITION
             color: "#FFD23A"
             to_color: "#FF3B00"
-            size: 0.3
-            count: 5
-            spread: 0.2
+            size: 0.55
+            count: 16
+            spread: 0.5
       hit_visual:
         type: PARTICLE
         particle: FLAME
@@ -127,11 +127,11 @@ abilities:
     type: blastfurnace
     name: The Blast Furnace
     description: Draw and loose a searing arrow that calls a meteor down on the spot it lands.
-    cooldown: 95.0        # FILL
-    windup: 0.6            # FILL — dramatic Fuga wind-up
+    cooldown: 80        # FILL
+    windup: 0.0            # FILL — dramatic Fuga wind-up
     damage: 0.0            # the arrow deals no hit of its own; the meteor does the damage
     knockback: 0.0
-    radius: 0.7            # FILL
+    radius: 1            # FILL
     range: 250.0           # effectively unlimited; expiring in void fizzles silently
     speed: 3.0             # fully charged vanilla bow speed (blocks/tick)
     gravity: 0.05          # vanilla arrow gravity
@@ -165,9 +165,9 @@ abilities:
         count: 2
         spread: 0.1
     meteor:
-      delay_ticks: 25      # 1.25s from arrow impact to meteor landing
-      fall_ticks: 15       # FILL — visible fall duration (purely visual; hits only on landing)
-      spawn_height: 35.0   # FILL — roof-scan start height above impact (capped at map inner ceiling)
+      delay_ticks: 15      # 1.25s from arrow impact to meteor landing
+      fall_ticks: 10       # FILL — visible fall duration (purely visual; hits only on landing)
+      spawn_height: 40.0   # FILL — roof-scan start height above impact (capped at map inner ceiling)
       warning_interval_ticks: 3
       warning_visual:
         type: PARTICLE
@@ -299,8 +299,8 @@ abilities:
         extra: 0.05
     explosion:
       radius: 3.5          # FILL
-      min_damage: 4.0      # FILL — scales linearly with straight-line distance travelled
-      max_damage: 10.0     # FILL
+      min_damage: 3      # FILL — scales linearly with straight-line distance travelled
+      max_damage: 7     # FILL
       min_knockback: 1.8   # FILL
       max_knockback: 3.8   # FILL
       pierces_walls: false

@@ -1,5 +1,5 @@
 name: Blud
-admin-only: true   # new hero — hidden from non-op players until playtested
+admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
   type: HYBRID
@@ -8,7 +8,7 @@ stats:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.6     # FILL — 12 energy/sec passive regen
+  energy_per_tick: 0.5     # FILL — 12 energy/sec passive regen
   can_increase_energy: true
 
 abilities:
@@ -27,7 +27,7 @@ abilities:
         name: Blud Slide
         held_texture: item
         cooldown: 0.75      # FILL
-        energy_cost: 25    # FILL
+        energy_cost: 30    # FILL
         speed: 3.0         # FILL
         duration: 4        # FILL
         damage: 6.5        # FILL
@@ -49,7 +49,7 @@ abilities:
         cooldown: 1.0      # FILL — starts on beam release/end
         cooldown_starts: RESOLVE
         energy_cost: 0
-        energy_per_tick: 0.75     # FILL
+        energy_per_tick: 1.0     # FILL
         pause_regen: true
         slow_multiplier: 0.85    # FILL
         damage: 1.0              # FILL

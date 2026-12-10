@@ -15,13 +15,13 @@ abilities:
     type: punishgersminigun
     name: Minigun
     description: Rapid-fire hitscan rifle with additive knockback; sustained accuracy triggers Heavy Tracer Rounds.
-    cooldown: 0.125
+    cooldown: 0.133
     movement_penalty_multiplier: 0.6
     penalty_linger_ticks: 12
-    damage: 1.5
+    damage: 1.6
     min_damage: 1.0
     dropoff_distance: 10
-    knockback: 0.5
+    knockback: 0.3
     additive_knockback: true
     kb_falloff_start: 10
     kb_falloff_end: 55

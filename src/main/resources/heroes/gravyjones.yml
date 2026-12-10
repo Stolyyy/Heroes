@@ -1,5 +1,5 @@
 name: GravyJones
-admin-only: true
+admin-only: false
 hurt_sound:
   sound: entity.player.hurt
   scope: PLAYER
@@ -211,9 +211,9 @@ abilities:
     cooldown: 0.4 # between throws
     max_charges: 3
     recharge: 6.0 # seconds per keg regained
-    throw_speed: 1.0
+    throw_speed: 1.6
     throw_lift: 0.2
-    throw_gravity: 0.05
+    throw_gravity: 0.04
     decay_interval: 1 # seconds per HP lost (3 -> 1)
     keg_lifetime: 30.0 # an untouched keg fizzles after this long
     explosion_radius: 4.0

@@ -64,8 +64,8 @@ abilities:
         # the last sets the victim's velocity to chain_knockback along the aim, so they are still
         # inside for the next; the last one is a normal hit for knockback.
         pulses: 3
-        pulse_interval_ticks: 6   # FILL - ticks between pulses
-        damage: 2.75              # FILL - per pulse (was one hit of 8.0)
+        pulse_interval_ticks: 5   # FILL - ticks between pulses
+        damage: 3.0              # FILL - per pulse (was one hit of 8.0)
         chain_knockback: 0.3      # FILL - every pulse but the last
         knockback: 1.75           # FILL - the last pulse
         ult_charge_ms: 333        # FILL - per hit; three hits charge the ult like the old single hit (hybrid default 1000)
@@ -268,21 +268,21 @@ charms:
     description: Increases knockback on jabs and the dash
     modifiers:
     - target: JAB_KNOCKBACK
-      mult: 1.35
+      mult: 1.3
     - target: PRIMARY_KNOCKBACK
-      mult: 1.35
+      mult: 1.3
   kingsoul:
     cost: 4
     description: Passively gain soul every second
     modifiers:
     - target: ENERGY_REGEN_PER_SECOND
-      add: 2.75
+      add: 2.4
   mark_of_pride:
     cost: 3
     description: Increase jab length
     modifiers:
     - target: JAB_RANGE
-      mult: 1.2
+      mult: 1.25
   nail_master:
     cost: 1
     description: Get soul when you land your primary
@@ -294,7 +294,7 @@ charms:
     description: Reduce jab cooldown
     modifiers:
     - target: JAB_COOLDOWN
-      mult: 0.75
+      mult: 0.68
   shaman_stone:
     cost: 3
     description: Increase secondary radius, damage, and knockback
@@ -318,19 +318,19 @@ charms:
     description: More soul on jab hit
     soul:
       trigger: JAB_MULTIPLIER
-      value: 1.5
+      value: 1.4
   soul_twister:
     cost: 2
     description: Less soul per secondary cast
     modifiers:
     - target: SECONDARY_ENERGY_COST
-      add: -5
+      add: -6
   sprintmaster:
     cost: 1
     description: Faster movement speed and 1 step height
     modifiers:
     - target: SPEED
-      mult: 1.2
+      mult: 1.16
     - target: STEP_HEIGHT
       add: 0.4
   steady_body:
@@ -349,7 +349,7 @@ charms:
     cost: 2
     description: Two permanent spooder buddy minions
     count: 2
-    respawn_delay: 10.0
+    respawn_delay: 11.5
     minion:
       name: Weaverling
       invincible: false  # FILL - false = killable; true = untargetable (Game.canTarget)

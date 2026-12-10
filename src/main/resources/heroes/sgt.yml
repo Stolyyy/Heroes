@@ -13,7 +13,7 @@ stats:
 energy:
   starting_energy: 1
   max_energy: 1
-  energy_per_tick: 0.0045 # FILL — slightly faster regen, scaled by 0.01 (1 = parry ready)
+  energy_per_tick: 0.0125 # FILL — slightly faster regen, scaled by 0.01 (1 = parry ready)
   can_increase_energy: true
 
 abilities:
@@ -56,7 +56,7 @@ abilities:
     speed: 2.5 # FILL — raised with the range so the return leg doesn't drag
     radius: 1.5
     gravity: 0.0
-    seek_radius: 3.0 # FILL
+    seek_radius: 4.0 # FILL
     large_seek_radius: 5.0 # FILL
     arming_distance: 5.0 # no target seeking until it has flown this far — FILL/tune
     pierces_players: true

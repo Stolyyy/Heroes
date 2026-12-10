@@ -39,7 +39,7 @@ abilities:
     damage: 3
     knockback: 0.9
     radius: 0.8
-    range: 100
+    range: 66
     pierces_players: false
     shots_while_sneaking: 3
     burst_delay_ms: 150
@@ -70,7 +70,7 @@ abilities:
     cooldown: 9.0
     damage: 7.0
     knockback: 4.0
-    radius: 1.0
+    radius: 0.66
     range: 75
     speed: 2.0
     gravity: 0.08

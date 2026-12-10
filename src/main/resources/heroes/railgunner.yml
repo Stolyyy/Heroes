@@ -20,7 +20,7 @@ abilities:
     description: Fire a fast piercing shot. Shoot your own Satchel to trigger an overcharged blast.
     cooldown: 1.4
     damage: 7.5
-    knockback: 2.5
+    knockback: 2.33
     radius: 0.7
     range: 100
     speed: 5.0
@@ -51,15 +51,15 @@ abilities:
       max: 2
       regen: 4.0 # one charge back every N seconds — FILL/tune
     damage: 3
-    knockback: 1.5
+    knockback: 1.33
     radius: 1.0
     range: 35
     speed: 1.2
     gravity: 0.08
     kb_type: HIT_LOCATION
     satchel:
-      min_velocity: 0.85
-      max_velocity: 1.7
+      min_velocity: 0.8
+      max_velocity: 1.75
       duration: 30
       radius: 4.0
     visuals:
@@ -91,7 +91,7 @@ abilities:
     armed_item_texture: grenadelauncher
     armed_item_skin: default
     description: Fire a massive rocket that explodes on contact
-    cooldown: 60
+    cooldown: 55
     windup: 0.4 # FILL — arming period in seconds after the press: the railgun cannot fire and the rocket is not armed yet
     active_duration: 4 # arm window, counted from the end of the arming period — fire before it lapses or the rocket is lost; FILL/tune
     damage: 16.0

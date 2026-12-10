@@ -1,5 +1,5 @@
 name: Sato
-admin-only: true   # new hero — hidden from non-op players until playtested
+admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
   type: RANGED
@@ -33,16 +33,16 @@ abilities:
     boost_multiplier: 1.5  # FILL — multiplier on forward & lateral speed per boost
     max_boosts: 1          # boosts allowed per orb (0 = no boost)
     lifetime_ticks: 60     # 3.0s
-    hit_interval_ticks: 12
+    hit_interval_ticks: 20
     max_hits: 5
     hits_pierce_walls: true
     pierces_players: true
     pierces_walls: false
     model_scale_per_radius: 2.0  # 1-block base orb model scaled to hitbox diameter (radius * 2)
     pull_radius: 5.5       # FILL — scales proportionally with orb radius during Four Eyes
-    pull_strength_centre: 0.2    # FILL — per-tick additive pull at centre (before weight)
-    pull_strength_edge: 0.05     # FILL — per-tick additive pull at outer edge (before weight)
-    max_pull_speed: 0.55   # FILL — inward speed cap so targets aren't slung out the far side
+    pull_strength_centre: 0.3    # FILL — per-tick additive pull at centre (before weight)
+    pull_strength_edge: 0.1     # FILL — per-tick additive pull at outer edge (before weight)
+    max_pull_speed: 0.77   # FILL — inward speed cap so targets aren't slung out the far side
     pull_interval_ticks: 1
     pull_weight_scale: 0.125     # matches Interactions weight scaling (0.125 * weight + 0.875)
     ult_charge_ms: 150     # FILL — per hit (multi-hit orb)
@@ -90,7 +90,7 @@ abilities:
     speed: 0.45            # FILL — matches Bloo
     lateral_speed: 0.35    # FILL — matches Bloo
     lifetime_ticks: 60     # 3.0s
-    hit_interval_ticks: 12 # FILL
+    hit_interval_ticks: 20 # FILL
     max_hits: 5            # FILL — safety cap on stalled wall chains
     hits_pierce_walls: true
     pierces_players: true
@@ -156,9 +156,9 @@ abilities:
     activation: SNEAK
     cooldown: 1.0            # FILL - starts when he lets go
     cooldown_starts: RESOLVE
-    drain_per_tick: 4.0      # FILL - energy drained per tick while sneak is held (a full bar in 25 ticks)
+    drain_per_tick: 2.0      # FILL - energy drained per tick while sneak is held (a full bar in 25 ticks)
     min_energy: 25           # FILL - energy that has to be drained before a release teleports; below it nothing happens and the energy comes back
-    blocks_per_energy: 0.12  # FILL - blocks travelled per point drained (a full bar is 12 blocks, the minimum 3)
+    blocks_per_energy: 0.3  # FILL - blocks travelled per point drained (a full bar is 12 blocks, the minimum 3)
     keep_momentum: false     # FILL - true = he keeps the velocity he had; false = he arrives standing still
     charge_gravity_multiplier: 0.4 # FILL - his gravity while sneak is held (1.0 = normal fall, 0 = he hangs in the air)
     once_per_airtime: true   # true = after a blink he has to stand on something before he can start another
@@ -191,7 +191,7 @@ abilities:
   - type: combinatorics
     name: Combinatorics
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
-    merge_radius: 6.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
+    merge_radius: 4.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
     merge_delay_ticks: 6 # FILL — ticks after spawn before an orb can fuse (prevents instant point-blank merge)
     visuals:
       merge_sound:
@@ -221,7 +221,7 @@ abilities:
       speed: 0.60          # FILL — 1.33x Bloo/Radd forward speed
       lateral_speed: 0.47  # FILL — 1.33x Bloo/Radd lateral speed
       lifetime_ticks: 60   # 3.0s
-      hit_interval_ticks: 10 # FILL
+      hit_interval_ticks: 20 # FILL
       max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
       hits_pierce_walls: true
       pierces_players: true

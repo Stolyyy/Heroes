@@ -78,9 +78,9 @@ abilities:
     cooldown: 0.4
     max_charges: 3
     recharge: 5.5 # FILL
-    throw_speed: 1.05
+    throw_speed: 1.6
     throw_lift: 0.22
-    throw_gravity: 0.05
+    throw_gravity: 0.04
     fuse_seconds: 5.0           # FILL — landed keg explodes automatically after this time
     fuse_shave_per_damage: 2.0  # FILL — seconds shaved per 1 keg_damage (Cannon=1, Flintlock=1, Whirlpool=2)
     enemy_break_hp: 3.0         # FILL — enemy damage needed to quietly break a placed keg

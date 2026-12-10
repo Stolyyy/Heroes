@@ -10,7 +10,7 @@ hurt_sound:
 
 stats:
   type: MELEE
-  weight: 1.0
+  weight: 2.5
   speed: 0.23 # FILL — crisp base speedster pace without passive bloat
 
 combat:
@@ -25,17 +25,17 @@ abilities:
     bolt_speed: 2.5
     bolt_range: 14.0
     sneak_extra_range: 8.0
-    bolt_damage: 4.0
+    bolt_damage: 5
     bolt_knockback: 1.0
     bolt_radius: 0.6
     bolt_scale: 1.0
-    dash_delay: 0.12
-    max_dash_distance: 14.0
+    dash_delay: 0.1
+    max_dash_distance: 15
     max_phase_extension: 4.0
     damage: 4.0
     knockback: 1.5
     radius: 1.0
-    speed: 3.0
+    speed: 4
     visuals:
       fire_sound:
         sound: entity.lightning_bolt.thunder

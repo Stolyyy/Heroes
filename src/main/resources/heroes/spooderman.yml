@@ -47,12 +47,12 @@ abilities:
     name: Shooting Ropes
     description: Fire a web line that yanks enemies toward you; missing adds a cooldown penalty.
     cooldown: 2.5
-    damage: 8
-    knockback: 2.25
+    damage: 7
+    knockback: 2.1
     radius: 1.25
     range: 40
     kb_type: PULL
-    movement_multiplier: 2.25
+    movement_multiplier: 2.0
     min_damage: 3
     dropoff_distance: 8
     miss_penalty_ms: 2000 # cooldown penalty when the web hits nothing — FILL/tune

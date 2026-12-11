@@ -24,15 +24,17 @@ import java.util.List;
  * child ability, and supports releasing the guided orb via {@link SatoRelease}.
  */
 public class Combinatorics extends BaseAbility {
+    private enum IndicatorDisplay { ACTION_BAR, SUBTITLE }
+
     private final double mergeRadius;
     private final int mergeDelayTicks;
     private final SoundEffect mergeSound;
     private final VisualEffect mergeVisual;
-    private final @Nullable Component mergeTitle;
-    private final @Nullable Component mergeSubtitle;
-    private final int mergeTitleFadeIn;
-    private final int mergeTitleStay;
-    private final int mergeTitleFadeOut;
+    private final @Nullable IndicatorDisplay mergeDisplay;
+    private final @Nullable Component mergeText;
+    private final int mergeFadeIn;
+    private final int mergeStay;
+    private final int mergeFadeOut;
     private final BlurpleAbility blurple;
 
     private @Nullable SatoOrbAbility.OrbInstance guidedOrb;
@@ -49,19 +51,19 @@ public class Combinatorics extends BaseAbility {
         }
         this.mergeSound = SoundEffect.optional(this.config, "visuals.merge_sound");
         this.mergeVisual = VisualEffect.optional(this.config, "visuals.merge_visual");
-        ConfigurationSection titleSec = this.config.getConfigurationSection("visuals.merge_title");
-        if (titleSec != null) {
-            this.mergeTitle = MiniMessage.miniMessage().deserialize(Configs.requireString(titleSec, "title"));
-            this.mergeSubtitle = MiniMessage.miniMessage().deserialize(Configs.requireString(titleSec, "subtitle"));
-            this.mergeTitleFadeIn = Configs.requireInt(titleSec, "fade_in_ticks");
-            this.mergeTitleStay = Configs.requireInt(titleSec, "stay_ticks");
-            this.mergeTitleFadeOut = Configs.requireInt(titleSec, "fade_out_ticks");
+        ConfigurationSection indSec = this.config.getConfigurationSection("visuals.merge_indicator");
+        if (indSec != null) {
+            this.mergeDisplay = IndicatorDisplay.valueOf(Configs.requireString(indSec, "display").toUpperCase());
+            this.mergeText = MiniMessage.miniMessage().deserialize(Configs.requireString(indSec, "text"));
+            this.mergeFadeIn = this.mergeDisplay == IndicatorDisplay.SUBTITLE ? Configs.requireInt(indSec, "fade_in_ticks") : 0;
+            this.mergeStay = this.mergeDisplay == IndicatorDisplay.SUBTITLE ? Configs.requireInt(indSec, "stay_ticks") : 0;
+            this.mergeFadeOut = this.mergeDisplay == IndicatorDisplay.SUBTITLE ? Configs.requireInt(indSec, "fade_out_ticks") : 0;
         } else {
-            this.mergeTitle = null;
-            this.mergeSubtitle = null;
-            this.mergeTitleFadeIn = 0;
-            this.mergeTitleStay = 0;
-            this.mergeTitleFadeOut = 0;
+            this.mergeDisplay = null;
+            this.mergeText = null;
+            this.mergeFadeIn = 0;
+            this.mergeStay = 0;
+            this.mergeFadeOut = 0;
         }
         this.blurple = new BlurpleAbility(Configs.requireSection(this.config, "blurple"), skin, getType());
     }
@@ -138,9 +140,13 @@ public class Combinatorics extends BaseAbility {
 
                 mergeSound.play(midpoint, hero.getController());
                 mergeVisual.play(midpoint, dir, hero.getSkin().getId());
-                if (mergeTitle != null && hero.getController() != null) {
-                    hero.getController().sendTitle(mergeTitle, mergeSubtitle,
-                            mergeTitleFadeIn, mergeTitleStay, mergeTitleFadeOut);
+                if (mergeText != null && mergeDisplay != null && hero.getController() != null) {
+                    if (mergeDisplay == IndicatorDisplay.ACTION_BAR) {
+                        hero.getController().sendActionBar(mergeText);
+                    } else {
+                        hero.getController().sendTitle(Component.empty(), mergeText,
+                                mergeFadeIn, mergeStay, mergeFadeOut);
+                    }
                 }
 
                 SatoOrbAbility.OrbInstance blurpleOrb = blurple.spawnMerged(hero, midpoint, dir, empowered);

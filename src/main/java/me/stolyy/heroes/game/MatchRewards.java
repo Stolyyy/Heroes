@@ -104,13 +104,22 @@ final class MatchRewards {
         }
     }
 
+    private long countRealOriginalPlayers() {
+        return game.originalTeamMap().entrySet().stream()
+                .filter(e -> e.getValue() != TeamColor.SPECTATOR)
+                .filter(e -> !game.isBotParticipant(e.getKey()))
+                .count();
+    }
+
     /**
      * Everyone who played the game to the end gets Broken Shards (progression.yml shards.broken-per-game; 10 forge
-     * a Rare Skin Shard) - a guaranteed something every match. Bots, spectators and leavers get none.
+     * a Rare Skin Shard) - a guaranteed something every match with at least 2 real players.
+     * Solo bot-only games, bots, spectators and leavers get none.
      */
     private void giveBrokenShards() {
         int amount = ProgressionConfig.getBrokenShardsPerGame();
         if (amount <= 0) return;
+        if (countRealOriginalPlayers() < 2) return;
         for (Map.Entry<UUID, TeamColor> entry : game.originalTeamMap().entrySet()) {
             if (entry.getValue() == TeamColor.SPECTATOR) continue;
             UUID uuid = entry.getKey();
@@ -130,12 +139,7 @@ final class MatchRewards {
 
     private void rollShardDrops() {
         if (!ProgressionConfig.isShardsEnabled()) return;
-
-        long realOriginalPlayers = game.originalTeamMap().entrySet().stream()
-                .filter(e -> e.getValue() != TeamColor.SPECTATOR)
-                .filter(e -> !game.isBotParticipant(e.getKey()))
-                .count();
-        if (realOriginalPlayers < 2) return;
+        if (countRealOriginalPlayers() < 2) return;
 
         double baseChance = ProgressionConfig.getShardBaseChance();
         double pityStep = ProgressionConfig.getShardPityStep();

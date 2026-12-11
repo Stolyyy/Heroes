@@ -110,6 +110,7 @@ public final class WorldInstances {
 
         try {
             copyDirectory(templateWorldFolder, newWorldFolder);
+            LevelDatCleaner.stripForeignGameRules(new File(newWorldFolder, "level.dat"));
         } catch (IOException e) {
             throw new IllegalStateException("Failed to copy template world '" + template.worldFolderName() + "'", e);
         }

@@ -107,7 +107,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("fireball", Fireball::new);
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
         HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
-        HeroBuilder.registerAbility("flamepillar", FlamePillar::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);
 
         // --- Crossbone ---
@@ -132,7 +131,7 @@ public final class AbilityRegistry {
 
         // --- Flush 2 ---
         HeroBuilder.registerAbility("lightningblitz2", LightningBlitz2::new);
-        HeroBuilder.registerAbility("lightningphase2", LightningPhase2::new);
+        HeroBuilder.registerAbility("lightningthrow2", LightningThrow2::new);
         HeroBuilder.registerAbility("flurry2", Flurry2::new);
         HeroBuilder.registerAbility("speedsterrush", SpeedsterRush::new);
 
@@ -153,7 +152,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("arrow", GreenHoodBow::new);
         HeroBuilder.registerAbility("ballista", Ballista::new);
         HeroBuilder.registerAbility("tripminearrow", TripmineArrow::new);
-        HeroBuilder.registerAbility("tripminedetonate", TripmineDetonate::new);
         HeroBuilder.registerAbility("netarrow", NetArrow::new);
         HeroBuilder.registerAbility("thunderarrow", ThunderArrow::new);
 
@@ -194,9 +192,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("executioner", Executioner::new);
 
         // --- Railgunner ---
-        HeroBuilder.registerAbility("railgun", RailgunShot::new);
         HeroBuilder.registerAbility("satchel", Satchel::new);
-        HeroBuilder.registerAbility("volatilesatchel", VolatileSatchel::new);
         HeroBuilder.registerAbility("clusterbuck", Clusterbuck::new);
         HeroBuilder.registerAbility("deadeye", Deadeye::new);
 

@@ -9,6 +9,7 @@ import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import me.stolyy.heroes.vfx.ui.visual.ProgressBar;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -30,11 +31,13 @@ public class GreenHoodBow extends BaseAbility {
     private static final class TrackedArrow {
         final AbstractArrow arrow;
         final ArrowShot shot;
+        final boolean showTrail;
         Location prevLoc;
 
-        TrackedArrow(AbstractArrow arrow, ArrowShot shot) {
+        TrackedArrow(AbstractArrow arrow, ArrowShot shot, boolean showTrail) {
             this.arrow = arrow;
             this.shot = shot;
+            this.showTrail = showTrail;
             this.prevLoc = arrow.getLocation();
         }
     }
@@ -43,13 +46,15 @@ public class GreenHoodBow extends BaseAbility {
         final Hero hero;
         final double damage;
         final double speed;
+        final boolean critical;
         int remaining;
         int delayTicks;
 
-        PendingBarrage(Hero hero, double damage, double speed, int remaining, int delayTicks) {
+        PendingBarrage(Hero hero, double damage, double speed, boolean critical, int remaining, int delayTicks) {
             this.hero = hero;
             this.damage = damage;
             this.speed = speed;
+            this.critical = critical;
             this.remaining = remaining;
             this.delayTicks = delayTicks;
         }
@@ -64,13 +69,15 @@ public class GreenHoodBow extends BaseAbility {
     private final double overchargeDamageMultiplier;
     private final int maxOverchargeTicks;
     private final int minArrows;
-    private final int maxArrows;
+    private final int maxDrawArrows;
+    private final int overchargeBonusArrows;
     private final int burstDelayTicks;
     private final double spreadDeg;
     private final boolean additiveKnockback;
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
+    private final VisualEffect trailVisual;
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
     private final List<PendingBarrage> pendingBarrages = new ArrayList<>();
 
@@ -87,13 +94,15 @@ public class GreenHoodBow extends BaseAbility {
         this.overchargeDamageMultiplier = Configs.requireDouble(normal, "overcharge_damage_multiplier");
         this.maxOverchargeTicks = Configs.requireInt(normal, "max_overcharge_ticks");
         this.minArrows = Configs.requireInt(normal, "min_arrows");
-        this.maxArrows = Configs.requireInt(normal, "max_arrows");
+        this.maxDrawArrows = Configs.requireInt(normal, "max_draw_arrows");
+        this.overchargeBonusArrows = Configs.requireInt(normal, "overcharge_bonus_arrows");
         this.burstDelayTicks = Configs.requireInt(normal, "burst_delay_ticks");
         this.spreadDeg = Configs.requireDouble(normal, "spread_deg");
         this.additiveKnockback = Configs.requireBoolean(normal, "additive_knockback");
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
+        this.trailVisual = VisualEffect.optional(this.config, "visuals.trail_visual");
     }
 
     public static double overchargeDamage(double minDamage, double maxDamage, double charge,
@@ -111,9 +120,13 @@ public class GreenHoodBow extends BaseAbility {
 
     /** Sends the arrow along {@code aim} at {@code speed}; the shooter's own movement adds nothing. */
     public void launch(AbstractArrow arrow, Vector aim, double speed, ArrowShot shot) {
+        launch(arrow, aim, speed, shot, false);
+    }
+
+    private void launch(AbstractArrow arrow, Vector aim, double speed, ArrowShot shot, boolean showTrail) {
         arrow.setVelocity(aim.clone().normalize().multiply(speed));
         arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-        activeArrows.put(arrow.getUniqueId(), new TrackedArrow(arrow, shot));
+        activeArrows.put(arrow.getUniqueId(), new TrackedArrow(arrow, shot, showTrail));
     }
 
     public boolean ownsArrow(UUID arrowId) {
@@ -146,15 +159,23 @@ public class GreenHoodBow extends BaseAbility {
 
         double dmg = overchargeDamage(minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
         double speed = launchSpeed(force, normalForceMultiplier);
-        int arrowCount = Math.max(1, minArrows + (int) Math.round(Math.clamp(charge, 0.0, 1.0) * (maxArrows - minArrows)));
-        launchBarrageArrow(arrow, aim, speed, dmg);
+        int drawArrows = minArrows + (int) Math.floor(Math.clamp(charge, 0.0, 1.0) * Math.max(0, maxDrawArrows - minArrows) + 1e-9);
+        double overchargeFrac = maxOverchargeTicks > 0
+                ? Math.min(1.0, overchargeTicks / (double) maxOverchargeTicks) : 0.0;
+        int bonusArrows = overchargeBonusArrows > 0
+                ? (int) Math.floor(overchargeFrac * overchargeBonusArrows + 1e-9) : 0;
+        int arrowCount = Math.max(1, drawArrows + bonusArrows);
+        boolean critical = arrow.isCritical() || charge >= 0.99 || overchargeTicks > 0;
+        arrow.setCritical(critical);
+
+        Vector firstDir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
+        launchBarrageArrow(arrow, firstDir, speed, dmg);
         if (arrowCount > 1) {
-            pendingBarrages.add(new PendingBarrage(hero, dmg, speed, arrowCount - 1, Math.max(1, burstDelayTicks)));
+            pendingBarrages.add(new PendingBarrage(hero, dmg, speed, critical, arrowCount - 1, Math.max(1, burstDelayTicks)));
         }
     }
 
-    private void launchBarrageArrow(AbstractArrow arrow, Vector aim, double speed, double dmg) {
-        Vector dir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
+    private void launchBarrageArrow(AbstractArrow arrow, Vector dir, double speed, double dmg) {
         launch(arrow, dir, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
@@ -172,7 +193,7 @@ public class GreenHoodBow extends BaseAbility {
             public void onGroundHit(Hero h, AbstractArrow a) {
                 a.remove();
             }
-        });
+        }, true);
     }
 
     public void handleEntityHit(Hero hero, AbstractArrow arrow, LivingEntity victim) {
@@ -224,6 +245,9 @@ public class GreenHoodBow extends BaseAbility {
                 tracked.prevLoc = current;
                 continue;
             }
+            if (tracked.showTrail) {
+                trailVisual.play(current, delta);
+            }
             // Vanilla arrow has already resolved blocks; sweep only entities along its actual step.
             Set<LivingEntity> victims = Hitbox.box(tracked.prevLoc, delta, hitRadius, hitRadius, delta.length())
                     .exclude(shooter)
@@ -261,10 +285,13 @@ public class GreenHoodBow extends BaseAbility {
             if (--b.delayTicks > 0) continue;
             Location eye = hero.getController().getEyeLocation();
             Vector aim = eye.getDirection().normalize();
-            Arrow extra = shooter.getWorld().spawn(eye, Arrow.class);
+            Vector dir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
+            // spawnArrow orients the entity's yaw/pitch from dir instead of Bukkit's inverted location yaw.
+            Arrow extra = shooter.getWorld().spawnArrow(eye, dir, (float) b.speed, 0f);
             extra.setShooter(shooter);
+            extra.setCritical(b.critical);
             fireSound.play(eye, hero.getController());
-            launchBarrageArrow(extra, aim, b.speed, b.damage);
+            launchBarrageArrow(extra, dir, b.speed, b.damage);
             if (--b.remaining <= 0) {
                 pendingBarrages.remove(b);
             } else {

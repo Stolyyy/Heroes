@@ -20,18 +20,17 @@ abilities:
   primary:
     type: lightningblitz2
     name: Lightning Blitz
-    description: Fire a lightning bolt, then dash to where it stopped. Sneak while casting to throw it further without dashing. Press Q to phase-dash through walls.
+    description: Fire a lightning bolt, then dash to where it stopped. Press Q to throw an extended bolt without dashing.
     cooldown: 3.0
     bolt_speed: 2.5
     bolt_range: 14.0
-    sneak_extra_range: 8.0
+    throw_extra_range: 8.0
     bolt_damage: 5
     bolt_knockback: 1.0
     bolt_radius: 0.6
     bolt_scale: 1.0
     dash_delay: 0.1
     max_dash_distance: 15
-    max_phase_extension: 4.0
     damage: 4.0
     knockback: 1.5
     radius: 1.0
@@ -49,9 +48,6 @@ abilities:
         pitch: 1.4
       hit_sound:
         sound: entity.player.attack.strong
-      phase_sound:
-        sound: block.beacon.deactivate
-        pitch: 2.0
       bolt_model:
         hero: flush
         texture: bolt
@@ -63,7 +59,7 @@ abilities:
   secondary:
     type: flurry2
     name: Speed Flurry
-    description: Unleash an immediate flurry of afterimage punches in front of you, ending in a launching finisher punch.
+    description: Unleash an immediate flurry of afterimage punches with a burst of move speed, ending in a launching finisher punch.
     cooldown: 6.5 # FILL
     punches: 8 # FILL
     barrage_duration: 0.85 # FILL — snappy immediate flurry
@@ -71,7 +67,7 @@ abilities:
     knockback: 0.25
     range: 5.0
     cone_radius: 2.0
-    self_speed_multiplier: 1.1 # FILL
+    self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
     step_impulse: 0.55 # FILL — small forward lunge on cast
     punch_scale: 0.85
     punch_display_ticks: 3
@@ -100,18 +96,17 @@ abilities:
   smash:
     type: speedsterrush
     name: Speedster Rush
-    description: Become a steered streak of lightning for 5 seconds, tearing along your crosshair with afterimages and carrying anyone you plow through.
+    description: Become a steered streak of lightning for 5 seconds, dealing damage and static knockback to anyone you track through.
     cooldown: 90.0 # FILL
     active_duration: 5.0 # FILL
     speed: 1.15 # FILL — steered rush speed
     grounded_speed: 1.05 # FILL
     radius: 1.9 # FILL
-    damage: 3.5 # FILL — per tick interval hit
-    hit_interval: 6 # FILL — ticks between hits while carrying
+    damage: 3.5 # FILL — per hit
+    knockback: 1.6 # FILL — static knockback per hit
+    hit_interval: 8 # FILL — ticks between hits on the same victim
     knockback_taken_mult: 0.35 # FILL
     push_decay: 0.75
-    carry_distance: 1.6
-    carry_pull: 0.7
     damage_window_ms: 800
     damage_taken_mult: 0.75
     airborne_pitch: 0.85
@@ -147,13 +142,11 @@ abilities:
           spread: 0.35
 
   passives:
-  - type: lightningphase2
-    name: Lightning Phase
-    description: Press Q to cast Lightning Blitz as a phase — dash straight through walls.
+  - type: lightningthrow2
+    name: Lightning Throw
+    description: Press Q to hurl an extended lightning bolt without dashing.
     activation: DROP
-    cooldown: 8.0
-    visuals:
-      interpolation_ticks: 2
+    cooldown: 0.0
 
 skins:
   default:

@@ -24,8 +24,8 @@ abilities:
     launch_delay_ticks: 0  # FILL
     launch_horizontal_strength: 1.5  # FILL
     launch_vertical_strength: 1.3    # FILL
-    sneak_launch_horizontal_strength: 1.15 # FILL — angular quick-pop horizontal speed (Overload feel)
-    sneak_launch_vertical_strength: 0.85   # FILL — angular quick-pop upward lift
+    sneak_launch_speed: 1.2          # FILL — directional speed along aim on sneak-press
+    sneak_launch_vertical_boost: 0.45 # FILL — upward lift added on top of aim vector on sneak-press
     descent_delay_ticks: 12          # FILL
     descent_horizontal_strength: 2.2 # FILL
     descent_vertical_strength: 2.2   # FILL

@@ -15,9 +15,9 @@ combat:
 
 abilities:
   primary:
-    type: railgun
+    type: projectile
     name: Railgun
-    description: Fire a fast piercing shot. Shoot your own Satchel to trigger an overcharged blast.
+    description: Fire a fast piercing shot.
     cooldown: 1.4
     damage: 7.5
     knockback: 2.33
@@ -181,42 +181,6 @@ abilities:
           size: 1.2
           count: 2
           spread: 0.15
-
-  passives:
-  - type: volatilesatchel
-    name: Volatile Satchel
-    description: Shoot any of your own Satchels with the Railgun to detonate it in an overcharged explosion.
-    rail_hit_radius: 1.8   # FILL — generous hit radius so midair & stuck satchels feel consistent to shoot
-    damage: 11.0           # FILL — overcharged blast damage
-    knockback: 4.0         # FILL — overcharged blast knockback
-    radius: 5.5            # FILL — larger blast radius than normal Satchel
-    pierces_walls: false
-    visuals:
-      blast_sound:
-        sound: entity.dragon_fireball.explode
-        volume: 2.2
-        pitch: 1.2
-      hit_sound:
-        sound: entity.experience_orb.pickup
-        scope: PLAYER
-      blast_visual:
-        type: PARTICLE
-        shape: SPHERE
-        radius: 5.0
-        points: 48
-        particles:
-        - particle: EXPLOSION_EMITTER
-          count: 1
-          spread: 0.6
-        - particle: ELECTRIC_SPARK
-          count: 3
-          spread: 0.4
-          extra: 0.25
-        - particle: DUST_COLOR_TRANSITION
-          color: "#80DEEA"
-          to_color: "#FF6D00"
-          size: 1.5
-          count: 1
 
 skins:
   default:

@@ -18,14 +18,17 @@ import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
+import me.stolyy.heroes.vfx.effect.TextDisplayBuilder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -313,9 +316,13 @@ public class PracticeManager {
 
     /** One configured dummy point: keeps a target NPC alive inside its arena, respawning after death or knock-out. */
     private static class DummySlot {
+        private static final double HP_LABEL_Y_OFFSET = 0.35;
+
         private final PracticeArena arena;
         private final Location location;
         private NpcHandle handle;
+        private TextDisplay hpLabel;
+        private int lastShownHp = -1;
         private int respawnCountdown = -1;
 
         DummySlot(PracticeArena arena, Location location) {
@@ -349,10 +356,50 @@ public class PracticeManager {
                     dummyPlayer.setGameMode(org.bukkit.GameMode.ADVENTURE);
                 }
                 dummyIds.add(entity.getUniqueId());
+                spawnHpLabel(entity);
             }
         }
 
+        private void spawnHpLabel(LivingEntity entity) {
+            removeHpLabel();
+            int hp = displayHp(entity);
+            lastShownHp = hp;
+            hpLabel = TextDisplayBuilder.create(hpLabelLocation(entity))
+                    .text(formatHp(hp))
+                    .billboard(Display.Billboard.CENTER)
+                    .defaultBackground(true)
+                    .smooth(1, 1)
+                    .spawn();
+        }
+
+        private void removeHpLabel() {
+            if (hpLabel != null) {
+                if (hpLabel.isValid()) hpLabel.remove();
+                hpLabel = null;
+            }
+            lastShownHp = -1;
+        }
+
+        private static Location hpLabelLocation(LivingEntity entity) {
+            return entity.getLocation().add(0, entity.getHeight() + HP_LABEL_Y_OFFSET, 0);
+        }
+
+        private static int displayHp(LivingEntity entity) {
+            return Math.max(0, (int) Math.ceil(entity.getHealth()));
+        }
+
+        private static Component formatHp(int hp) {
+            NamedTextColor color;
+            if (hp >= 70) color = NamedTextColor.GREEN;
+            else if (hp >= 40) color = NamedTextColor.YELLOW;
+            else if (hp >= 15) color = NamedTextColor.GOLD;
+            else color = NamedTextColor.RED;
+            return Component.text(hp + " ", color)
+                    .append(Component.text("❤", NamedTextColor.RED));
+        }
+
         void despawn() {
+            removeHpLabel();
             if (handle != null) {
                 LivingEntity entity = NpcServiceProvider.get().getBukkitEntity(handle);
                 if (entity != null) dummyIds.remove(entity.getUniqueId());
@@ -375,6 +422,17 @@ public class PracticeManager {
             if (entity == null || entity.isDead() || !arena.contains(entity.getLocation())) {
                 despawn();
                 respawnCountdown = DUMMY_RESPAWN_TICKS;
+                return;
+            }
+            if (hpLabel == null || !hpLabel.isValid()) {
+                spawnHpLabel(entity);
+            } else {
+                hpLabel.teleport(hpLabelLocation(entity));
+                int hp = displayHp(entity);
+                if (hp != lastShownHp) {
+                    lastShownHp = hp;
+                    hpLabel.text(formatHp(hp));
+                }
             }
         }
     }

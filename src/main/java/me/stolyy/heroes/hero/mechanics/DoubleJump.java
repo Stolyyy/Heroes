@@ -9,6 +9,9 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.Vector;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Base multi-jump and mobility mechanic attached to each {@link Hero}, extended by custom
  * kit mobility types (glides, directional launches, dark jumps).
@@ -19,6 +22,7 @@ public class DoubleJump {
     protected double xStrength;
     protected double yStrength;
     protected double momentumCarry;
+    private final Set<Object> jumpBlockers = new HashSet<>();
 
     // Effects
     protected SoundEffect sound;
@@ -43,9 +47,31 @@ public class DoubleJump {
 
     public final boolean performJump(Hero hero) {
         if (hero.isRespawning()) return false;
+        if (!jumpBlockers.isEmpty()) return false;
         if (hero.status().blocks(StatusEffects.Restriction.JUMP)) return false;
         if (!canJump(hero)) return false;
         return executeJump(hero);
+    }
+
+    /** Blocks double-jumping for {@code key} until {@link #unblockJumps} is called. */
+    public void blockJumps(Hero hero, Object key) {
+        jumpBlockers.add(key);
+        if (hero.getController() != null) {
+            hero.getController().setAllowFlight(false);
+        }
+    }
+
+    /** Releases a double-jump block held by {@code key}, restoring flight toggle if jumps remain. */
+    public void unblockJumps(Hero hero, Object key) {
+        jumpBlockers.remove(key);
+        if (jumpBlockers.isEmpty() && hero.getController() != null
+                && !hero.isEliminated() && !hero.isRespawning() && canJump(hero)) {
+            hero.getController().setAllowFlight(true);
+        }
+    }
+
+    public boolean areJumpsBlocked() {
+        return !jumpBlockers.isEmpty();
     }
 
     protected boolean executeJump(Hero hero) {
@@ -57,7 +83,7 @@ public class DoubleJump {
     }
 
     public boolean canJump(Hero hero) {
-        return jumpsUsed < maxJumps;
+        return jumpBlockers.isEmpty() && jumpsUsed < maxJumps;
     }
 
     protected void applyVelocity(Hero hero) {
@@ -82,7 +108,9 @@ public class DoubleJump {
 
     public void onLand(Hero hero) {
         resetJumps();
-        hero.getController().setAllowFlight(true);
+        if (jumpBlockers.isEmpty()) {
+            hero.getController().setAllowFlight(true);
+        }
     }
 
     public void resetJumps() {
@@ -115,7 +143,11 @@ public class DoubleJump {
 
     public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) { }
 
-    public void onDeath(Hero hero) { }
+    public void onDeath(Hero hero) {
+        jumpBlockers.clear();
+    }
 
-    public void onOwnerLost(Hero hero) { }
+    public void onOwnerLost(Hero hero) {
+        jumpBlockers.clear();
+    }
 }

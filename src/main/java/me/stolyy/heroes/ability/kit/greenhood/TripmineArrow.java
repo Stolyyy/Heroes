@@ -6,7 +6,6 @@ import me.stolyy.heroes.ability.template.Planted;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
-import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -20,7 +19,6 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,37 +64,6 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.explosionSound = new SoundEffect(Configs.requireSection(this.config, "visuals.explosion_sound"));
         this.markerVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.tripmine_display"));
         this.explosionVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.explosion_visual"));
-    }
-
-    /** Detonates the planted mine most closely aligned with the caster's aim within {@code maxAngleDeg} and {@code maxRange}. */
-    boolean detonateLookedAt(Hero hero, double maxAngleDeg, double maxRange) {
-        if (mines.isEmpty() || hero.getController() == null || hero.getController().getEntity() == null) {
-            return false;
-        }
-        Location eye = hero.getController().getEyeLocation();
-        Vector look = eye.getDirection().normalize();
-        double minCos = Math.cos(Math.toRadians(maxAngleDeg));
-
-        Mine best = null;
-        double bestCos = minCos;
-        for (Mine mine : mines) {
-            Location loc = mine.planted.location();
-            if (loc.getWorld() == null || !loc.getWorld().equals(eye.getWorld())) continue;
-            Vector toMine = loc.toVector().subtract(eye.toVector());
-            double dist = toMine.length();
-            if (dist < 1e-4 || dist > maxRange) continue;
-            Vector dir = toMine.multiply(1.0 / dist);
-            double cos = dir.dot(look);
-            if (cos < bestCos) continue;
-            RayTraceResult wall = WallDetection.rayTraceBlock(eye, dir, Math.max(0.0, dist - 0.35));
-            if (wall != null && wall.getHitBlock() != null) continue;
-            bestCos = cos;
-            best = mine;
-        }
-        if (best == null) return false;
-        best.detonateNow(hero.getController().getEntity());
-        mines.remove(best);
-        return true;
     }
 
     private void addMine(Hero owner, Location contact, @Nullable LivingEntity attached) {

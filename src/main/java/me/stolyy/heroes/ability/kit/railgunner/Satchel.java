@@ -75,50 +75,6 @@ public class Satchel extends Projectile {
         return planted != null || !activeProjectiles.isEmpty();
     }
 
-    /**
-     * Checks whether the line segment {@code [segStart, segEnd]} passes within {@code hitRadius}
-     * of any live satchel (planted or mid-air). If so, removes that satchel cleanly and returns
-     * its location so {@link VolatileSatchel} can trigger an overcharged detonation.
-     */
-    @Nullable Location consumeHitBySegment(Location segStart, Location segEnd, double hitRadius) {
-        if (segStart.getWorld() == null || !segStart.getWorld().equals(segEnd.getWorld())) return null;
-        double maxDistSq = hitRadius * hitRadius;
-
-        if (planted != null) {
-            planted.sync();
-            Location loc = planted.location();
-            if (loc.getWorld() != null && loc.getWorld().equals(segStart.getWorld())
-                    && pointToSegmentDistSq(loc.toVector(), segStart.toVector(), segEnd.toVector()) <= maxDistSq) {
-                Location hitLoc = loc.clone();
-                planted.cleanup();
-                planted = null;
-                return hitLoc;
-            }
-        }
-
-        for (ProjectileInstance proj : activeProjectiles) {
-            if (proj.expired()) continue;
-            Location loc = proj.getLocation();
-            if (loc.getWorld() != null && loc.getWorld().equals(segStart.getWorld())
-                    && pointToSegmentDistSq(loc.toVector(), segStart.toVector(), segEnd.toVector()) <= maxDistSq) {
-                Location hitLoc = loc.clone();
-                proj.cleanup();
-                activeProjectiles.remove(proj);
-                return hitLoc;
-            }
-        }
-        return null;
-    }
-
-    private static double pointToSegmentDistSq(Vector p, Vector a, Vector b) {
-        Vector ab = b.clone().subtract(a);
-        double lenSq = ab.lengthSquared();
-        if (lenSq < 1e-9) return p.distanceSquared(a);
-        double t = Math.clamp(p.clone().subtract(a).dot(ab) / lenSq, 0.0, 1.0);
-        Vector closest = a.clone().add(ab.multiply(t));
-        return p.distanceSquared(closest);
-    }
-
     private boolean popLive(Hero hero) {
         if (planted != null) {
             detonate(hero);

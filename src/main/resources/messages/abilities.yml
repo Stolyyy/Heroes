@@ -1,0 +1,114 @@
+# Status Effect Indicators (action bar)
+status:
+  indicator:
+    stun: "&e&l⚡ STUNNED &f{seconds}s"
+    pin: "&c&l✖ PINNED &f{seconds}s"
+    root: "&6&l⬇ ROOTED &f{seconds}s"
+    disable: "&d&l✦ DISABLED &f{seconds}s"
+    net: "&a&l# NETTED &f{seconds}s"
+    slow: "&e&l⚡ SLOWED &f{seconds}s"
+    grabbed: "&c&l✊ GRABBED"
+  # Chat line to the victim when an effect lands. {effect} is the indicator text above with the
+  # effect's full duration; {attacker} is the enemy's name and {ability} the ability it came from.
+  announce:
+    by-ability: "{effect} &7from &f{attacker}&7's &f{ability}"
+    by: "{effect} &7from &f{attacker}"
+    plain: "{effect}"
+
+# Ability Feedback Messages (action bar)
+ability:
+  form-swap: "&6Switched to &e{form}"
+  blud-doping:
+    gain: "&cBlud Doping: &4{stacks}&7/{max}"
+    drop: "&cBlud Doping: &e{stacks}&7/{max}"
+    max: "&cBlud Doping already at max ({stacks}/{max})"
+    empty: "&7No Blud Doping stacks to drop"
+    card-controls: "&8Shift: +1 stack | Q: -1 stack"
+    card-stacks: "&cStacks: &f{stacks}/{max}"
+    indicator: "&cBlud Doping: &f{stacks}&7/{max}"   # standing action-bar readout while Blud is alive
+  crossbone:
+    armed: "&6{ability} &earmed — load crossbow to fire"
+    no-arrows: "&cNo arrows in Quiver!"
+    quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
+    thundershot-shot-left: "{shots} shot left"
+    thundershot-shots-left: "{shots} shots left"
+  gravyjones:
+    no-kegs: "&cNo powder kegs left"
+    keg-charges: "&6Powder Kegs {pips}"
+    tentacle-left: "&#5EE6C8{count} tentacle left - ult key to raise one where you look"
+    tentacles-left: "&#5EE6C8{count} tentacles left - ult key to raise one where you look"
+    tentacles-all-up: "&#5EE6C8All tentacles up"
+  monster-grab:
+    armed: "&6Snatch armed — next jab grabs"
+    armed-timer: "&6Snatch armed — &e{seconds}s"
+    armed-item-name: "&6{name} &e[ARMED]"
+    throw-timer: "&6Throw! &e{seconds}s"
+    throw-timer-no-ground: "&cNo ground below &7{seconds}s"
+  tinmanator:
+    out-of-fuel: "&cBike's out of fuel"
+    kamikaze-not-riding: "&cGet on the bike first"
+    throat-grab-holding: "&cHolding - {seconds}s"
+  flush:
+    blitz-not-ready: "&cLightning Blitz isn't ready"
+    speed-force-1: "&#FFE680&lSpeed Force I"
+    speed-force-2: "&#FFD728&lSPEED FORCE II"
+    barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"
+  redpool:
+    # Plain text (no colour codes): shown on the primary action bar, followed by the eat time left.
+    chimichanga-out: "Chimichanga out: 2 to throw, hold right-click to eat"
+    chimichanga-eating: "Eating Chimichanga..."
+    chimichanga-eaten: "&6Delicious. +{heal} HP"
+    greasy-feet: "&6Greasy feet!"
+    double-tap-quips: # one is picked at random (quip_chance) after a Double Tap
+    - "&6Both barrels. Nailed it."
+    - "&6Left, right, goodnight."
+    - "&6Ooh, do that again."
+    - "&6Gold guns. Gold standard."
+    - "&6That's called style."
+    miss-quips: # one is picked at random (quip_chance) after two misses in a row
+    - "&cOther lane, genius."
+    - "&cIn my defense, I have two guns."
+    - "&cWarning shots. All of them."
+    - "&cBeside them. BESIDE."
+    - "&cThe left one. Your OTHER left."
+    left-deagle-item: "Left Deagle"
+    katana-item: "Katana"
+    dash-again: "&cDash again! {seconds}s"
+    through-oneself-hit: "&c&lTHROUGH ONESELF!"
+    through-oneself-miss: "&7...that was just stabbing myself."
+    kebab-title: "&c&lKEBAB TIME"
+    kebab-pinned: "&c&l{count}-PIECE KEBAB, PINNED!"
+    fuse-lit: "&c...uh oh."
+    not-dead-yet-title: "&cNot dead yet."
+    not-dead-yet-subtitle: "&7hang on, growing a body"
+    regrow: "&c...and we're back."
+    regrow-full: "&cPulled myself together."
+    limb-arm-first: "&cGot an arm - a gun's back ({got}/4)"
+    limb-arm-both: "&cBoth arms - both guns ({got}/4)"
+    limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
+    limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
+  cryomancer:
+    # Subtitle while the Time Warp anchor is out. {energy} is the current energy, {color} one of
+    # warp-colors below.
+    warp-subtitle: "&bwarp: {color}{energy}"
+    # Fullest to emptiest. The energy left after paying the cast (max - energy_cost) is split into
+    # as many equal bands as there are entries; the top band takes the first colour.
+    warp-colors:
+    - "&2" # green
+    - "&a" # light green
+    - "&e" # yellow
+    - "&c" # red
+  greenhood:
+    # Tripmine Arrow status lines, sent to the Green Hood player's chat. {target} is the enemy's name.
+    tripmine-armed: "&cTripmine armed &7- your next shot plants it"
+    tripmine-stuck: "&cTripmine stuck to &f{target}"
+    tripmine-tripped: "&cTripmine tripped by &f{target}"
+    tripmine-ready: "&aTripmine ready"
+    thunder-armed: "&eThunder Arrow armed &7(&f{shots}&7 shots)"
+    thunder-timer: "&eThunder Arrow: &f{shots} left &7({seconds}s)"
+  gravyjones2:
+    tentacle-left: "&#5EE6C8{count} tentacle left — right-click to place ({seconds}s)"
+    tentacles-left: "&#5EE6C8{count} tentacles left — right-click to place ({seconds}s)"
+  blade:
+    offhand-item: "Katana"
+    dash-again: "&cDash again! {seconds}s"

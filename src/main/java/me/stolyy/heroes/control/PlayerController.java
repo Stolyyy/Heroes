@@ -90,7 +90,7 @@ public class PlayerController implements Controller {
 
     @Override
     public boolean isSneaking() {
-        return player.isSneaking();
+        return player.isSneaking() || player.getCurrentInput().isSneak();
     }
 
     @Override

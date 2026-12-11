@@ -6,7 +6,6 @@ import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
-import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -22,9 +21,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Pokita's primary: one press starts a rush that runs for {@code active_duration}, steered by his
- * aim every tick. Knockback taken during it shoves him off line and fades by {@code push_decay};
- * enemies in the saw are carried along in front of him and hit once per {@code hit_interval}.
+ * Flush 2's ultimate ({@code type: speedsterrush}): one press starts a steered lightning rush that
+ * runs for {@code active_duration}. Flush becomes a fast-moving hitbox without carrying opponents,
+ * dealing damage and static knockback to enemies he tracks through (at most once per
+ * {@code hit_interval} ticks per victim).
  */
 public class SpeedsterRush extends BaseAbility {
     private final int hitIntervalTicks;
@@ -34,8 +34,6 @@ public class SpeedsterRush extends BaseAbility {
     private final double airbornePitch;
     private final double knockbackTakenMult;
     private final double pushDecay;
-    private final double carryDistance;
-    private final double carryPull;
     private final int loopSoundInterval;
 
     private final long damageWindowMs;
@@ -66,10 +64,8 @@ public class SpeedsterRush extends BaseAbility {
         this.knockbackTakenMult = Configs.requireDouble(this.config, "knockback_taken_mult");
         this.pushDecay = Configs.requireDouble(this.config, "push_decay");
         if (pushDecay < 0 || pushDecay >= 1) {
-            throw new IllegalStateException("ChainRev push_decay must be in [0, 1), got " + pushDecay);
+            throw new IllegalStateException("SpeedsterRush push_decay must be in [0, 1), got " + pushDecay);
         }
-        this.carryDistance = Configs.requireDouble(this.config, "carry_distance");
-        this.carryPull = Configs.requireDouble(this.config, "carry_pull");
         this.damageWindowMs = Configs.requireLong(this.config, "damage_window_ms");
         this.damageTakenMult = Configs.requireDouble(this.config, "damage_taken_mult");
         this.loopSoundInterval = Configs.requireInt(this.config, "loop_sound_interval");
@@ -152,7 +148,7 @@ public class SpeedsterRush extends BaseAbility {
         Rush rush = drive(hero);
         Location center = hero.getController().getCenter();
         for (LivingEntity victim : saw.moveTo(center).get()) {
-            carry(hero, victim, center, rush);
+            strike(hero, victim, rush);
         }
 
         ticksSinceLoopSound++;
@@ -185,35 +181,17 @@ public class SpeedsterRush extends BaseAbility {
         return new Rush(aim, aim.clone().multiply(speed));
     }
 
-    /**
-     * Gives a victim in the saw his rush velocity plus a capped pull toward the point
-     * {@code carry_distance} ahead of him, every tick, so they ride in front of the saw; every
-     * {@code hit_interval} ticks the same interaction also deals the rush's damage.
-     */
-    private void carry(Hero hero, LivingEntity victim, Location center, Rush rush) {
-        Vector front = center.toVector().add(rush.direction().clone().multiply(carryDistance));
-        Vector pull = front.subtract(victim.getBoundingBox().getCenter());
-        if (pull.length() > carryPull) pull.normalize().multiply(carryPull);
-        Vector carryVelocity = rush.velocity().clone().add(pull);
-
+    /** Hits a victim the rush passes through with damage and static knockback (per-target interval gated). */
+    private void strike(Hero hero, LivingEntity victim, Rush rush) {
         Integer last = lastHitTick.get(victim.getUniqueId());
-        Interactions.InteractionBuilder interaction;
-        if (last == null || revTicks - last >= hitIntervalTicks) {
-            lastHitTick.put(victim.getUniqueId(), revTicks);
-            hitSound.play(victim.getEyeLocation(), hero.getController());
-            interaction = hit(hero, victim).damage(damage);
-        } else {
-            interaction = Interactions.on(hero.getController().getEntity(), victim).abilityName(getName());
-        }
-        // Magnitude KB_DIVISOR along the raw (unnormalised) direction comes out as exactly
-        // carryVelocity. Static and non-additive, but mitigated so the victim's knockback-taken
-        // multiplier still applies: knockback-immune and held victims are not carried.
-        interaction.knockback(Interactions.KB_DIVISOR)
-                .direction(carryVelocity)
-                .processDirection(false)
+        if (last != null && revTicks - last < hitIntervalTicks) return;
+        lastHitTick.put(victim.getUniqueId(), revTicks);
+        hitSound.play(victim.getEyeLocation(), hero.getController());
+        hit(hero, victim)
+                .damage(damage)
+                .knockback(knockback)
+                .direction(rush.direction())
                 .staticKnockback()
-                .useMitigation(true)
-                .useDealtMultiplier(false)
                 .execute();
     }
 

@@ -13,7 +13,6 @@ disabled_heroes:
 - flush # new hero (admin-only playtest)
 - redpool # new hero (admin-only playtest)
 - gravyjones # new hero (admin-only playtest)
-- charkole2 # test variant (admin-only playtest)
 - gravyjones2 # test variant (admin-only playtest)
 - flush2 # test variant (admin-only playtest)
 - blade # new hero (admin-only playtest)

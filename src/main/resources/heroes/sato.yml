@@ -160,7 +160,8 @@ abilities:
     min_energy: 25           # FILL - energy that has to be drained before a release teleports; below it nothing happens and the energy comes back
     blocks_per_energy: 0.3  # FILL - blocks travelled per point drained (a full bar is 12 blocks, the minimum 3)
     keep_momentum: false     # FILL - true = he keeps the velocity he had; false = he arrives standing still
-    charge_gravity_multiplier: 0.4 # FILL - his gravity while sneak is held (1.0 = normal fall, 0 = he hangs in the air)
+    fall_slow_ticks: 10      # FILL - ticks of holding sneak to brake fall velocity into a stall
+    stall_fall_speed: 0.02   # FILL - downward speed cap once stalled (0 = hover; doesn't touch gravity attribute)
     once_per_airtime: true   # true = after a blink he has to stand on something before he can start another
     visuals:
       ready_sound:           # played to him when min_energy has been drained (placeholder)
@@ -198,9 +199,9 @@ abilities:
         sound: entity.warden.sonic_boom
         volume: 1.5
         pitch: 1.5
-      merge_title:
-        title: "<light_purple><bold>BLURPLE"
-        subtitle: "<dark_purple>Orbs fused"
+      merge_indicator:
+        display: ACTION_BAR # ACTION_BAR or SUBTITLE
+        text: "<light_purple><bold>BLURPLE <dark_purple>— Orbs fused"
         fade_in_ticks: 2
         stay_ticks: 14
         fade_out_ticks: 6

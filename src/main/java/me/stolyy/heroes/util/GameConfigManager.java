@@ -22,9 +22,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Central loader and typed accessor for {@code game-config.yml} and {@code messages.yml}.
+ * Central loader and typed accessor for {@code game-config.yml} and {@code messages/*.yml}.
  */
 public class GameConfigManager {
+    private static final List<String> MESSAGE_FILES = List.of(
+            "messages/core.yml",
+            "messages/gui.yml",
+            "messages/abilities.yml",
+            "messages/cosmetics.yml"
+    );
+
     public record AnnouncerCue(int delayMs, SoundEffect sound) {
         public static final AnnouncerCue SILENT = new AnnouncerCue(0, SoundEffect.NONE);
     }
@@ -35,15 +42,30 @@ public class GameConfigManager {
     private static SoundEffect chatPingSound;
     private static Map<String, AnnouncerCue> announcerCues = Map.of();
 
-    /** Loads (or extracts defaults for) {@code game-config.yml}, {@code messages.yml}, and {@code templates.yml}. */
+    /** Loads (or extracts defaults for) {@code game-config.yml}, {@code messages/*.yml}, and {@code templates.yml}. */
     public static void reload() {
         Heroes plugin = Heroes.getInstance();
         gameConfig = loadOrCreateConfig(plugin, "game-config.yml");
-        messagesConfig = loadOrCreateConfig(plugin, "messages.yml");
+        messagesConfig = loadMessages(plugin);
         practiceArenas = null;
         chatPingSound = null;
         TemplateConfig.reload();
         announcerCues = loadAnnouncerCues(gameConfig);
+    }
+
+    private static FileConfiguration loadMessages(Heroes plugin) {
+        YamlConfiguration merged = new YamlConfiguration();
+        for (String resource : MESSAGE_FILES) {
+            FileConfiguration part = loadOrCreateConfig(plugin, resource);
+            for (String key : part.getKeys(true)) {
+                if (part.isConfigurationSection(key)) continue;
+                if (merged.contains(key)) {
+                    throw new IllegalStateException("Duplicate message key '" + key + "' in " + resource);
+                }
+                merged.set(key, part.get(key));
+            }
+        }
+        return merged;
     }
 
     private static Map<String, AnnouncerCue> loadAnnouncerCues(FileConfiguration cfg) {
@@ -246,12 +268,12 @@ public class GameConfigManager {
         return Configs.requireInt(gameConfig, "discord.bot.games-lookback-months");
     }
 
-    /** Formats a required message from {@code messages.yml} using legacy {@code &} color codes. */
+    /** Formats a required message from {@code messages/*.yml} using legacy {@code &} color codes. */
     public static Component getMessage(String path) {
         return getMessage(path, Map.of());
     }
 
-    /** Formats a required message from {@code messages.yml}, substituting {@code {key}} placeholders. */
+    /** Formats a required message from {@code messages/*.yml}, substituting {@code {key}} placeholders. */
     public static Component getMessage(String path, Map<String, String> placeholders) {
         String raw = Configs.requireString(messagesConfig, path);
         for (Map.Entry<String, String> entry : placeholders.entrySet()) {
@@ -260,10 +282,10 @@ public class GameConfigManager {
         return LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
     }
 
-    /** Formats a required message list from {@code messages.yml}, substituting {@code {key}} placeholders. */
+    /** Formats a required message list from {@code messages/*.yml}, substituting {@code {key}} placeholders. */
     public static List<Component> getMessageList(String path, Map<String, String> placeholders) {
         if (!messagesConfig.contains(path)) {
-            throw new IllegalStateException("Missing required message list '" + path + "' in messages.yml");
+            throw new IllegalStateException("Missing required message list '" + path + "' in messages/*.yml");
         }
         List<String> rawList = messagesConfig.getStringList(path);
         List<Component> result = new ArrayList<>();
@@ -276,16 +298,16 @@ public class GameConfigManager {
         return result;
     }
 
-    /** Returns a required raw string from {@code messages.yml} without color deserialization. */
+    /** Returns a required raw string from {@code messages/*.yml} without color deserialization. */
     public static String getMessageString(String path) {
         return Configs.requireString(messagesConfig, path);
     }
 
-    /** Returns a required, non-empty raw string list from {@code messages.yml} without color deserialization. */
+    /** Returns a required, non-empty raw string list from {@code messages/*.yml} without color deserialization. */
     public static List<String> getMessageStringList(String path) {
         List<String> list = messagesConfig.getStringList(path);
         if (list.isEmpty()) {
-            throw new IllegalStateException("Missing or empty required message list '" + path + "' in messages.yml");
+            throw new IllegalStateException("Missing or empty required message list '" + path + "' in messages/*.yml");
         }
         return list;
     }

@@ -1,0 +1,710 @@
+# Chat Input Prompts (MiniMessage)
+prompt:
+  int-hint: "<gray>Type a number in chat, or 'cancel' to go back."
+  double-hint: "<gray>Type a number in chat, or 'cancel' to go back."
+  text-hint: "<gray>Type your answer in chat, or 'cancel' to go back."
+  cancelled: "<gray>Cancelled."
+  not-a-number: "<red>'{input}' is not a number — try again, or type 'cancel'."
+  clamped: "<gray>Clamped to {value} (allowed: {min}-{max})."
+
+# Lobby Displays & NPCs (MiniMessage)
+visual:
+  npc:
+    level-tag: "<gold>✫ <white>{level}/{cap}"
+  board:
+    elo-value: "<yellow> - {value}"
+    elo-label: "<gold>Leaderboard: {mode}"
+    level-value: "<yellow> - Lv. {value}"
+    level-label: "<gold>Level Leaderboard: {view}"
+    level-overall: "Overall"
+  museum:
+    line-1: "<white><bold>{skin}</bold></white>"
+    line-2: "<gray>{hero}</gray> {rarity}"
+
+# GUIs (MiniMessage)
+gui:
+  common:
+    token-singular: "token"
+    token-plural: "tokens"
+    all: "All"
+    unknown-player: "Unknown"
+  nav:
+    back: "<white>Back"
+    close: "<red>Close"
+    prev-page: "<white>Previous Page"
+    next-page: "<white>Next Page"
+
+  settings:
+    preferences:
+      title: "Player Settings"
+      chat-pings:
+        "on": "<green>Chat Pings: Enabled"
+        on-lore:
+          - "<gray>Highlight and play a sound when"
+          - "<gray>someone mentions <yellow>@you <gray>in chat."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Chat Pings: Disabled"
+        off-lore:
+          - "<gray>Mentions of <yellow>@you <gray>appear"
+          - "<gray>normally with no sound."
+          - ""
+          - "<yellow>Click to enable"
+      status-display:
+        name: "<yellow>Effect Display: <white>{value}"
+        lore:
+          - "<gray>Where the countdown of a stun, slow or"
+          - "<gray>other effect on you is shown. Effects"
+          - "<gray>are always announced in chat."
+          - ""
+          - "<yellow>Click to change"
+        values:
+          ACTION_BAR: "Action Bar"
+          SUBTITLE: "Subtitle"
+          CHAT: "Chat Only"
+    player:
+      team-title: "{team} Team Settings"
+      player-title: "Player Settings: {player}"
+      lives:
+        name: "<gold>{value} Lives"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the number of lives ({min}-{max}):"
+      health:
+        name: "<gold>Starting Health: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount (0-1000)"
+        prompt: "Enter the starting health ({min}-{max}):"
+      ultimates:
+        "on": "<green>Ultimates: Enabled"
+        on-lore: []
+        "off": "<red>Ultimates: Disabled"
+        off-lore: []
+      friendly-fire:
+        "on": "<green>Friendly Fire: Enabled"
+        on-lore: []
+        "off": "<red>Friendly Fire: Disabled"
+        off-lore: []
+      random-heroes:
+        "on": "<green>Random Heroes: Enabled"
+        on-lore: []
+        "off": "<red>Random Heroes: Disabled"
+        off-lore: []
+      hero-display:
+        override-name: "<green>{hero} (override)"
+        random-name: "<light_purple>Random"
+        selected-name: "<gold>{hero}"
+        none-selected: "<gold>None selected"
+        lore:
+          - "<gray>Hero this game"
+      change-hero:
+        name: "<green>Change Hero"
+        lore:
+          - "<gray>Left-click: pick an override hero"
+          - "<gray>Right-click: reset to their selection"
+
+    game:
+      title: "Game Settings"
+      crystals:
+        "on": "<green>Smash Crystals: Enabled ({interval}s)"
+        "off": "<red>Smash Crystals: Disabled"
+        lore:
+          - "<gray>Left-click: toggle"
+          - "<gray>Right-click: set spawn interval"
+        prompt: "Enter the crystal spawn interval in seconds ({min}-{max}):"
+      walls:
+        "on": "<green>Kill Walls: Enabled"
+        on-lore: []
+        "off": "<red>Kill Walls: Disabled"
+        off-lore: []
+      timer:
+        name: "<gold>Match Timer: {value}"
+        lore:
+          - "<gray>Left-click: cycle presets"
+          - "<gray>Right-click: enter seconds"
+        prompt: "Enter the match timer in seconds ({min}-{max}):"
+
+    ironman:
+      title: "Ironman Settings"
+      stocks:
+        name: "<gold>Stocks Per Round: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter stocks per round ({min}-{max}):"
+      team-scope:
+        "on": "<green>Win Scope: Whole Team"
+        on-lore:
+          - "<gray>Every member of a team must"
+          - "<gray>clear their heroes to win."
+        "off": "<red>Win Scope: First Player"
+        off-lore:
+          - "<gray>First player to clear wins the"
+          - "<gray>series for their team."
+      heroes:
+        name: "<gold>Heroes To Clear: {value}"
+        lore:
+          - "<gray>Win a round with this many"
+          - "<gray>heroes to win the series"
+          - "<dark_gray>Left-click: cycle | Right-click: enter"
+        prompt: "Enter the number of heroes to clear ({min}-{max}):"
+
+    nuzlocke:
+      title: "Nuzlocke Settings"
+      team-scope:
+        "on": "<green>Team Exhaustion: Enabled"
+        on-lore:
+          - "<gray>One player out of heroes puts"
+          - "<gray>their whole team out."
+        "off": "<red>Team Exhaustion: Disabled"
+        off-lore:
+          - "<gray>Players drop out individually."
+      stocks:
+        name: "<gold>Stocks Per Round: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter stocks per round ({min}-{max}):"
+      hp-carryover:
+        "on": "<green>HP Carry-Over: Enabled"
+        on-lore:
+          - "<gray>Surviving heroes keep their HP"
+          - "<gray>into the next round"
+        "off": "<red>HP Carry-Over: Disabled"
+        off-lore: []
+      lock-in:
+        "on": "<green>Lock-In: Enabled"
+        on-lore:
+          - "<gray>You keep playing your hero"
+          - "<gray>until it dies"
+        "off": "<red>Lock-In: Disabled"
+        off-lore: []
+      heroes:
+        name: "<gold>Heroes To Eliminate: {value}"
+        lore:
+          - "<gray>Lose this many heroes and"
+          - "<gray>you're out of the series"
+          - "<dark_gray>Left-click: cycle | Right-click: enter"
+        prompt: "Enter the number of heroes to eliminate ({min}-{max}):"
+
+    tdm:
+      title: "Team Deathmatch Settings"
+      kill-limit:
+        name: "<gold>Kill Limit: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the kill limit ({min}-{max}):"
+      start-hp:
+        name: "<gold>Start HP: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the starting HP ({min}-{max}):"
+      hero-repick:
+        "on": "<green>Hero Re-Pick on Respawn: Enabled"
+        on-lore: []
+        "off": "<red>Hero Re-Pick on Respawn: Disabled"
+        off-lore: []
+      ult-carryover:
+        "on": "<green>Ult Charge Carryover: Enabled"
+        on-lore:
+          - "<gray>Smash charge % carries across hero swaps"
+        "off": "<red>Ult Charge Carryover: Disabled"
+        off-lore:
+          - "<gray>Each new hero starts its ult from zero"
+
+    evolution:
+      title: "Evolution Settings"
+      team-advance:
+        "on": "<green>Team Advance: Enabled"
+        on-lore:
+          - "<gray>A kill advances every teammate"
+        "off": "<red>Team Advance: Disabled"
+        off-lore:
+          - "<gray>Only the killer advances"
+      kill-limit:
+        name: "<gold>Kill Limit: {value}"
+        lore:
+          - "<gray>0 = off"
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the kill limit ({min}-{max}, 0 = off):"
+      win-all:
+        "on": "<green>Win: Whole Team Evolved"
+        on-lore:
+          - "<gray>Every teammate must finish their order"
+        "off": "<red>Win: First Player Evolved"
+        off-lore:
+          - "<gray>First finished player wins it for the team"
+      start-hp:
+        name: "<gold>Start HP: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the starting HP ({min}-{max}):"
+      shared-order:
+        "on": "<green>Shared Hero Order: Enabled"
+        on-lore:
+          - "<gray>Everyone gets the same shuffled order"
+        "off": "<red>Shared Hero Order: Disabled"
+        off-lore:
+          - "<gray>Each player gets their own shuffled order"
+      ult-carryover:
+        "on": "<green>Ult Charge Carryover: Enabled"
+        on-lore:
+          - "<gray>Smash charge % carries across hero swaps"
+        "off": "<red>Ult Charge Carryover: Disabled"
+        off-lore:
+          - "<gray>Each new hero starts its ult from zero"
+
+    series:
+      title: "Series Settings"
+      best-of:
+        name: "<gold>Best of: {value} (first to {wins})"
+        lore:
+          - "<gray>Left-click: cycle 3/5/7"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the series length ({min}-{max}, odd recommended):"
+      repick:
+        "on": "<green>Hero Re-Pick Between Rounds: Enabled"
+        on-lore: []
+        "off": "<red>Hero Re-Pick Between Rounds: Disabled"
+        off-lore: []
+
+    boss:
+      title: "Boss Mode Settings"
+      head-boss-lore:
+        - "<red>THE BOSS"
+      head-pick-lore:
+        - "<gray>Click to make boss"
+      hp-per-life:
+        name: "<gold>Boss HP Per Life: {value}"
+        lore:
+          - "<gray>Starting/max HP the boss respawns"
+          - "<gray>with on every one of its lives"
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the boss HP per life ({min}-{max}):"
+      non-boss-lives:
+        name: "<gold>Non-Boss Lives: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the non-boss lives ({min}-{max}):"
+      non-boss-hp:
+        name: "<gold>Non-Boss HP: {value}"
+        lore:
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the non-boss HP ({min}-{max}):"
+      lives-per-enemy:
+        name: "<gold>Boss Lives Per Enemy: {value}"
+        lore:
+          - "<gray>{summary}"
+          - "<gray>Decimals allowed - rounded to the nearest"
+          - "<gray>whole life, ties up, minimum 1"
+          - "<gray>Left-click: cycle"
+          - "<gray>Right-click: enter amount"
+        prompt: "Enter the boss lives per enemy ({min}-{max}, decimals allowed):"
+        summary-unpicked: "Pick a boss to see the total"
+        summary-picked: "Boss gets {lives} lives vs {enemies} enemies"
+      random-boss:
+        name: "<green>Random Boss"
+        lore:
+          - "<gray>Picks a random participant as the boss"
+          - "<gray>{current}"
+          - "<gray>Click: roll"
+        current-none: "No boss picked yet"
+        current-player: "Current: {name}"
+        current-bot: "Current: [BOT] {name}"
+        current-unknown: "Current: unknown"
+
+  custom:
+    title: "Custom Game Setup"
+    next-page-lore:
+      - "<gray>{count} more spectators"
+    add-bot-name: "<green>Add Bot"
+    add-bot-lore:
+      - "<gray>Adds a random-hero bot"
+      - "<gray>to the smallest team."
+    balance-name: "<aqua>Auto Balance: {shape}"
+    balance-lore:
+      - "<gray>{preview}"
+      - "<dark_gray>Balanced by elo (avg 1v1/2v2)"
+      - "<yellow>Left-click: apply"
+      - "<yellow>Right-click: change mode"
+    balance-shapes:
+      ffa: "Free-for-all"
+      two-teams: "Two Teams"
+      teams-of-two: "Teams of 2"
+    balance-preview:
+      empty: "No players yet"
+      ffa-all: "{total} players -> {total} solo teams"
+      ffa-overflow: "{total} players -> {teams} solo teams + {spectators} spectating"
+      two-teams: "{total} players -> {left}v{right}"
+      teams-of-two: "{total} players -> {shape}"
+      teams-of-two-overflow: "{total} players -> {shape} + {spectators} spectating"
+    gamemode-name: "<gold>Game Mode: {mode}"
+    gamemode-lore:
+      - "<gray>Click to change!"
+    settings-name: "<white>Game Settings"
+    map-name: "<gold>Map: {map}"
+    map-none: "None"
+    map-lore:
+      - "<aqua>Pool: {pool}"
+      - "<gray>Left-click: choose map"
+      - "<gray>Right-click: random map from pool"
+      - "<gray>Shift+right-click: change pool"
+    pool-auto: "Auto ({pool})"
+    pool:
+      1v1-only: "1v1 Only"
+      2v2-only: "2v2 Only"
+      1v1-and-2v2: "1v1 AND 2v2"
+      1v1-or-2v2: "1v1 OR 2v2"
+      all: "All Maps"
+      auto-1v1: "1v1"
+      auto-2v2: "2v2"
+      auto-both: "1v1 & 2v2"
+    start-name: "<white>Start Game!"
+    cancel-name: "<white>Cancel"
+    team-header-name: "<white>{team} Team"
+    team-rotating-lore: "<gray>{count} members - rotating"
+    team-move-lore: "<yellow>Click to move selected player here"
+    empty-slot: "Empty Slot"
+    bot-head-name: "<gray>[BOT] {name}"
+    bot-head-lore:
+      - "<aqua>{hero}"
+    errors:
+      series-no-bots: "<red>Series modes don't support bots yet — remove them first."
+      cannot-start: "<red>Cannot Start! Check Team sizes."
+      no-other-maps: "<red>No other maps in this pool."
+      bot-limit: "<red>This game has reached the bot limit."
+      no-npc-service: "<red>Bot support requires an NPC plugin (Citizens)."
+      bot-add-failed: "<red>Could not add the bot to the game."
+    map-changed: "<green>Map changed to: {map}"
+
+  map:
+    title: "Map Selection"
+    prev-page: "<gray>Previous Page"
+    next-page: "<gray>Next Page"
+    cancel: "<red>Cancel"
+    random-name: "<gold>Select Random Map"
+    random-lore:
+      - "<gray>Picks from: <aqua>{filter}"
+      - ""
+      - "<yellow>Click to pick a random map."
+    confirm-name: "<green>Confirm Selection: {map}"
+    confirm-none: "<red>Select a map first!"
+    filter-name: "<gold>Filter: {filter}"
+    filter-lore:
+      - ""
+      - "<yellow>Left-click to cycle forward"
+      - "<yellow>Right-click to cycle backward"
+    card-name: "<gold>{map}"
+    card-lore:
+      - "<gray>Supported Modes: <white>{modes}"
+      - ""
+      - "<yellow>Click to select this map"
+    no-maps: "<red>No maps available with current filter."
+    random-selected: "<aqua>Selected random map: {map}"
+    changed: "<green>Map changed to: {map}"
+
+  gamemode:
+    title: "Select Game Mode"
+    selected-lore: "<green>SELECTED"
+    map-changed-for-pool: "<aqua>Map changed to {map} (from the {mode} map pool)"
+    lore:
+      default:
+        - "<gray>Classic: last team standing"
+      boss:
+        - "<gray>One boss vs everyone"
+        - "<gray>Boss: {boss_lives} lives per enemy @ {boss_hp} HP"
+        - "<gray>Others: {other_lives} life @ {other_hp} HP"
+      tdm:
+        - "<gray>No eliminations"
+        - "<gray>First to {kill_limit} kills"
+        - "<gray>Start HP: {start_hp}"
+        - "<gray>Hero re-pick on respawn"
+      evolution:
+        - "<gray>Kills advance you through a hero order"
+        - "<gray>Kill on your FINAL hero to win"
+        - "<gray>Start HP: {start_hp}"
+      series:
+        - "<gray>Best-of-{best_of} series of classic rounds"
+        - "<gray>Maps rotate every round"
+        - "<gray>Optional hero re-pick between rounds"
+      nuzlocke:
+        - "<gray>Series: a hero that dies is gone"
+        - "<gray>{stocks} stock per round"
+        - "<gray>HP carries over between rounds"
+        - "<gray>Run out of heroes and you're out"
+      ironman:
+        - "<gray>Series: winning a round CLEARS your hero"
+        - "<gray>{stocks} stock per round"
+        - "<gray>Clear every hero to win the series"
+
+  hero:
+    level-max: "<aqua>Level {level} — MAX"
+    level-progress: "<aqua>Level {level} — {xp}/{required} XP ({pct}%)"
+    cost-locked: "<red>Locked — Cost: {cost} {unit}"
+    cost-purchase: "<red>Locked — click to purchase ({cost} {unit})"
+    cost-npc: "<red>Cost: {cost} {unit}"
+    level-required: "<red>Requires Smash Level: {level}"
+    selectable-name: "<gold>{hero}"
+    select-hint: "<yellow>Click to select!"
+    info-hint: "<gray>Right-click for info & skins"
+    locked-name: "<gray>{hero}"
+    locked-hints:
+      - "<yellow>Click to unlock!"
+      - "<gray>Right-click for info & skins"
+    eliminated-name: "<dark_gray>{hero}"
+    eliminated-lore: "<red>Eliminated"
+    unlock-level-required: "<red>Requires Smash Level {required} (you're at {current})."
+    unlock-insufficient-tokens: "<red>Not enough tokens — need {cost}, you have {balance}."
+    unlock-success: "<gold>Spent {cost} {unit} to unlock {hero}! Balance: {balance}"
+
+  hero-select:
+    title-lobby: "Select Your Hero"
+    title-next-game: "Hero for Next Game"
+    title-override: "Hero Override: {target}"
+    title-bot: "Hero: {bot}"
+    title-respawn: "Pick Your Next Hero"
+    title-series: "Round {round} — Pick Your Hero"
+    leave-series-name: "<red>Leave Series"
+    leave-series-lore:
+      - "<gray>Drops you from the series;"
+      - "<gray>the others play on."
+    reset-name: "<yellow>Reset to Selected Hero"
+    reset-lore:
+      - "<gray>Clears the override"
+
+  hero-info:
+    head-stats-kd: "<white>Kills: {kills}  Deaths: {deaths}"
+    head-stats-wl: "<white>Wins: {wins}  Losses: {losses}"
+    head-stats-custom: "<white>Custom games played: {count}"
+    head-select-hint: "<yellow>Click to select!"
+    passive-name: "<gold>{name}"
+    passive-label: "<dark_gray>Passive"
+    active-name: "<gold>{name}"
+    primary-label: "<dark_gray>Primary"
+    secondary-label: "<dark_gray>Secondary"
+    smash-label: "<dark_gray>Ultimate"
+    cosmetics-name: "<light_purple>Cosmetics"
+    cosmetics-lore:
+      - "<gray>Pick this hero's skin"
+    # Ability values listed under a description when the hero yml sets lore_values on that ability.
+    lore-values:
+      line: "<dark_gray>• <gray>{label}: <white>{value}"
+      seconds: "{value}s"   # cooldown, active_duration, windup, miss_cooldown, *_ticks and *_ms keys
+      "yes": "Yes"
+      "no": "No"
+      # Label per key, by the last segment of the key path (shockwave.radius uses radius).
+      labels:
+        damage: "Damage"
+        knockback: "Knockback"
+        cooldown: "Cooldown"
+        radius: "Radius"
+        range: "Range"
+        speed: "Speed"
+        height: "Height"
+        energy_cost: "Energy cost"
+        charges: "Charges"
+        active_duration: "Duration"
+        windup: "Windup"
+
+  skin-gallery:
+    title: "Skin Gallery"
+    title-hero: "Skin Gallery: {hero}"
+    owned-lore: "<green>Owned"
+    not-owned-lore: "<dark_gray>Not owned"
+    preview-lore: "<yellow>Right-click to preview"
+    filter-name: "<gold>Filter by hero"
+    filter-all-lore: "<gray>Showing: <white>All heroes"
+    filter-hero-lore: "<gray>Showing: <white>{hero}"
+    filter-click-lore: "<yellow>Click to pick a hero"
+    filter-clear-lore: "<yellow>Right-click to show all heroes"
+    hero-title: "Skin Gallery: Pick a Hero"
+    hero-item-name: "<gold>{hero}"
+    hero-count-lore: "<gray>Skins: <white>{count}"
+    hero-click-lore: "<yellow>Click to see this hero's skins"
+    hero-all-name: "<gold>All heroes"
+
+  skins:
+    title: "{hero} Skins"
+    item-name-owned: "<gold>{skin}"
+    item-name-locked: "<gray>{skin}"
+    item-name-preview: "<light_purple>{skin}"
+    master-name: "Master Skin"
+    selected-lore: "<green>Selected"
+    select-lore: "<yellow>Click to select"
+    locked-lore: "<red>Unlocks at hero level {level}"
+    locked-unowned-lore: "<red>Locked"
+    # Lobby preview (everyone): right-click shows a skin on the hero's lobby NPC, to that player only, for a few seconds.
+    lobby-preview-hint-lore: "<aqua>Right-click to see it on the lobby NPC"
+    lobby-previewed: "<aqua>Showing {skin} on the lobby {hero} for {seconds}s. Only you can see it."
+    lobby-preview-no-npc: "<red>There is no {hero} NPC here to show it on. Try again in the lobby."
+    # Admin test skin (heroes.skin.preview): shift + right-click or /skin <hero> <skin> wears an unowned skin in games until logout.
+    previewing-lore: "<light_purple>Admin test skin: worn in games until logout"
+    preview-hint-lore: "<light_purple>Shift + right-click: wear in games until logout (admin)"
+    changed: "<green>{hero} skin set to {skin}."
+    next-game: "<gray>It shows from your next game; your current match is unchanged."
+    previewed: "<light_purple>Admin test skin: you wear {hero} skin {skin} in games until logout. /skin preview clear to stop."
+    preview-cleared: "<green>Cleared all your admin test skins."
+    preview-none: "<yellow>You are not wearing any admin test skins."
+    preview-usage: "<yellow>Usage: /skin preview clear"
+    rarity:
+      normal: "<white>Normal"
+      rare: "<aqua>Rare"
+      legendary: "<gold>Legendary"
+
+  bot:
+    title: "Bot: {bot}"
+    change-hero-name: "<green>Change Hero"
+    change-hero-lore:
+      - "<gray>Opens the hero picker"
+    remove-name: "<red>Remove Bot"
+    difficulty-name: "<yellow>Difficulty: {tier} <gray>{bar}"
+    difficulty-lore:
+      - "<gray>Left-click +1, right-click -1"
+      - "<dark_gray>Higher = faster reactions (bots.yml tiers)"
+    hero-display-name: "<gold>{hero}"
+    hero-display-lore:
+      - "<gray>Current Hero"
+      - "<dark_gray>Click 'Change Hero' to pick"
+
+  charms:
+    title: "Charm Selection"
+    save-and-exit: "<red>Save and Exit"
+    reset-name: "<yellow>Reset Charms"
+    reset-lore:
+      - "<gray>Unequip all charms"
+    notch-used: "<gray>Used Notch"
+    notch-free: "<white>Free Notch"
+    charm-name: "<gold>{charm}"
+    charm-lore:
+      - "<gray>{description}"
+      - "<aqua>Cost: {cost} notches"
+    equipped-header: "<aqua>Equipped:"
+
+  spectate:
+    title: "Spectate Games"
+    item-name: "<gold>{mode} Game{starting}"
+    starting-suffix: " (Starting...)"
+    team-header: "{team} Team:"
+    player-entry: "<white>  {player} <gray>({elo})"
+    spectators-header: "<gray>Spectators:"
+    spectator-entry: "<dark_gray>  {player}"
+    click-lore: "<yellow>Click to spectate!"
+
+  kill-effects:
+    title: "Kill Effects"
+    item-name-equipped: "<green><bold>{effect}"
+    item-name-unlocked: "<white>{effect}"
+    item-name-locked: "<dark_gray>{effect}"
+    # {hero} is kill-effects.effects.<id>.hero
+    hero-lore: "<gold>{hero}'s kill effect"
+    general-lore: "<gray>General"
+    description-lore: "<gray>{description}"
+    locked-lore: "<red>Locked - reach {requirement}"
+    equipped-lore: "<green>Equipped - click to take off"
+    equip-lore: "<yellow>Left-click to equip"
+    preview-lore: "<aqua>Right-click to preview"
+    none-name-equipped: "<green>None"
+    none-name: "<red>None"
+    none-lore-equipped: "<gray>No kill effect equipped"
+    none-lore: "<gray>Click to take your kill effect off"
+    prev-page: "<yellow>Previous page"
+    next-page: "<yellow>Next page"
+    page-lore: "<gray>Page {page} of {pages}"
+    info-name: "<gray>Equipped: <aqua>{effect}"
+    info-none: "None"
+    info-lore: "<gray>Plays on final eliminations and match-winning kills."
+    auto-label: "Auto"
+    auto-name: "<yellow>Auto"
+    auto-name-equipped: "<green><bold>Auto"
+    auto-lore:
+      - "<gray>Plays the kill effect that goes with"
+      - "<gray>your hero or your equipped skin."
+      - "<gray>Not unlocked yet? A random one you own."
+    auto-equip-lore: "<yellow>Click to equip"
+
+  lobby-menu:
+    title: "Lobby Menu"
+    coming-soon: "<yellow>Coming Soon!"
+    1v1-name: "<gold>1v1 Queue"
+    1v1-lore:
+      - "<gray>Battle another player in a"
+      - "<gray>1 versus 1 ranked match!"
+      - ""
+      - "<yellow>Click to join queue!"
+    2v2-name: "<gold>2v2 Queue"
+    2v2-lore:
+      - "<gray>Team up with a friend and"
+      - "<gray>fight another duo!"
+      - ""
+      - "<gray>Solo or party of 2!"
+      - "<yellow>Click to join queue!"
+    custom-name: "<gold>Custom Game"
+    custom-lore:
+      - "<gray>Create a custom game with"
+      - "<gray>your party members!"
+      - ""
+      - "<red>Requires a party!"
+      - "<yellow>Click to create!"
+    hero-select-name: "<gold>Select Hero"
+    hero-select-lore:
+      - "<gray>Choose your hero for"
+      - "<gray>upcoming battles!"
+      - ""
+      - "<yellow>Click to select!"
+    settings-name: "<gold>Settings"
+    settings-lore:
+      - "<gray>Configure your preferences"
+      - ""
+      - "<yellow>Click to open!"
+    shards-name: "<light_purple>Skin Shards"
+    shards-lore:
+      - "<gray>Open shards to unlock random"
+      - "<gray>skins for your heroes!"
+      - ""
+      - "<yellow>Click to open!"
+
+  shards:
+    title: "Skin Shards"
+    broken-name: "<gray>Broken Shards"
+    broken-input: "Broken Shards"   # plain text for the {input} of combine-cost-lore-n
+    broken-lore:
+      - "<gray>One for every game you finish."
+      - "<gray>{need} forge a <aqua>Rare Skin Shard<gray>."
+    broken-progress-lore: "<gray>Next Rare Skin Shard: <white>{have}<gray>/<white>{need}"
+    broken-forge-lore: "<yellow>Click to forge {need} into a Rare Skin Shard"
+    rarity-rare-name: "<aqua>Rare Skin Shard"
+    rarity-legendary-name: "<gold>Legendary Skin Shard"
+    hero-select-rare-name: "<aqua>Rare Hero Selection Shard"
+    hero-select-legendary-name: "<gold>Legendary Hero Selection Shard"
+    skin-select-rare-name: "<aqua>Rare Skin Selection Shard"
+    skin-select-legendary-name: "<gold>Legendary Skin Selection Shard"
+    count-suffix: " <white>x{count}"   # appended to every shard name, so 0 owned reads 'x0'
+    pool-lore: "<gray>Skins left in pool: <white>{pool}"
+    consume-lore: "<yellow>Click to open for a random skin"
+    open-hero-select-lore: "<yellow>Click to choose a hero"
+    open-skin-select-lore: "<yellow>Click to choose an exact skin"
+    none-lore: "<red>You have no shards of this rarity"
+    empty-pool-lore: "<red>No unowned skins left in this pool"
+    combine-cost-lore-n: "<gray>Cost: <white>{n}x {input}"
+    combine-result-lore: "<gray>Result: <white>1x {output}"
+    combine-have-lore: "<gray>You have: <white>{have}"
+    combine-click-lore: "<yellow>Click to combine"
+    step-name: "<yellow>{cost} → 1"   # the arrow between two shards on the ladder
+    step-need-more-lore: "<red>Need {need} {input} to combine"
+    hero-select-title: "Choose Hero ({rarity})"
+    hero-select-item-name: "<gold>{hero}"
+    hero-select-count-lore: "<gray>Available skins: <white>{count}"
+    hero-select-click-lore: "<yellow>Click to unlock a random {rarity} skin"
+    skin-select-title: "Choose Skin ({rarity})"
+    skin-select-item-name: "<gold>{skin}"
+    skin-select-hero-lore: "<gray>Hero: <white>{hero}"
+    skin-select-click-lore: "<yellow>Click to unlock this skin"

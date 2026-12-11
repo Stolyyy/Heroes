@@ -34,8 +34,8 @@ import java.util.UUID;
 public class MonsterLeap extends LeapSlam {
     private final double riseRadius;
     private final double riseDamage;
-    private final double sneakLaunchHorizontalStrength;
-    private final double sneakLaunchVerticalStrength;
+    private final double sneakLaunchSpeed;
+    private final double sneakLaunchVerticalBoost;
     private final double contactBounceY;
 
     private final double aoeRadius;
@@ -56,8 +56,8 @@ public class MonsterLeap extends LeapSlam {
         super(config, skin);
         this.riseRadius = Configs.requireDouble(this.config, "rise_hit.radius");
         this.riseDamage = Configs.requireDouble(this.config, "rise_hit.damage");
-        this.sneakLaunchHorizontalStrength = Configs.requireDouble(this.config, "sneak_launch_horizontal_strength");
-        this.sneakLaunchVerticalStrength = Configs.requireDouble(this.config, "sneak_launch_vertical_strength");
+        this.sneakLaunchSpeed = Configs.requireDouble(this.config, "sneak_launch_speed");
+        this.sneakLaunchVerticalBoost = Configs.requireDouble(this.config, "sneak_launch_vertical_boost");
         this.contactBounceY = Configs.requireDouble(this.config, "contact_bounce_y");
 
         ConfigurationSection aoeSec = Configs.requireSection(this.config, "aoe");
@@ -86,20 +86,15 @@ public class MonsterLeap extends LeapSlam {
     protected void onLeapStart(Hero hero) {
         launchOnly = hero.getController().isSneaking();
         riseHitHistory.clear();
+        hero.getMobility().blockJumps(hero, this);
     }
 
     @Override
     protected Vector resolveLaunchVelocity(Hero hero, Vector aimDirection) {
         if (launchOnly) {
-            Vector horiz = aimDirection.clone().setY(0);
-            if (horiz.lengthSquared() < 1e-6) {
-                horiz = new Vector(1, 0, 0);
-            } else {
-                horiz.normalize();
-            }
-            Vector quickPop = horiz.multiply(sneakLaunchHorizontalStrength);
-            quickPop.setY(sneakLaunchVerticalStrength);
-            return quickPop;
+            return aimDirection.clone().normalize()
+                    .multiply(sneakLaunchSpeed)
+                    .add(new Vector(0, sneakLaunchVerticalBoost, 0));
         }
         return super.resolveLaunchVelocity(hero, aimDirection);
     }
@@ -217,5 +212,6 @@ public class MonsterLeap extends LeapSlam {
     protected void onLeapEnd(Hero hero) {
         riseHitHistory.clear();
         launchOnly = false;
+        hero.getMobility().unblockJumps(hero, this);
     }
 }

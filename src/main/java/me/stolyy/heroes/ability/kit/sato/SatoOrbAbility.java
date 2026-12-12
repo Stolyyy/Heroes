@@ -452,17 +452,16 @@ public abstract class SatoOrbAbility extends Projectile {
                             t.getTranslation(), t.getLeftRotation(), new Vector3f(s, s, s), t.getRightRotation()));
                     if (spinDegPerTick != 0) {
                         spinRadians = (float) Math.toRadians(spinDegPerTick);
-                        AbstractDisplayBuilder.orient(displayEntity, lastHeading, projVisual.modelBackOffset(), spinRadians);
-                    } else {
-                        AbstractDisplayBuilder.orient(displayEntity, lastHeading, projVisual.modelBackOffset());
+                        AbstractDisplayBuilder.spin(displayEntity, spinRadians);
                     }
                 }
             } else {
+                // Spherical orb: move smoothly without whipping its orientation to jittery lateral
+                // steering vectors; apply smooth spin when configured via spin_deg_per_tick.
+                displayEntity.teleport(AbstractDisplayBuilder.canonical(currentLoc));
                 if (spinDegPerTick != 0) {
                     spinRadians += (float) Math.toRadians(spinDegPerTick);
-                    AbstractDisplayBuilder.follow(displayEntity, currentLoc, lastHeading, projVisual.modelBackOffset(), spinRadians);
-                } else {
-                    AbstractDisplayBuilder.follow(displayEntity, currentLoc, lastHeading, projVisual.modelBackOffset());
+                    AbstractDisplayBuilder.spin(displayEntity, spinRadians);
                 }
             }
 
@@ -479,7 +478,7 @@ public abstract class SatoOrbAbility extends Projectile {
 
         private void finishOrb() {
             if (displayEntity != null && !displayEntity.isDead()) {
-                AbstractDisplayBuilder.follow(displayEntity, currentLoc, lastHeading, projVisual.modelBackOffset(), spinRadians);
+                displayEntity.teleport(AbstractDisplayBuilder.canonical(currentLoc));
                 ItemDisplay lastFrame = displayEntity;
                 displayEntity = null;
                 Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), lastFrame::remove, 2L);

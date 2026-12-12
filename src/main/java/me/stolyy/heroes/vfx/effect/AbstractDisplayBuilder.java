@@ -91,6 +91,9 @@ public abstract class AbstractDisplayBuilder<T extends Display, B extends Abstra
     public static void orient(Display display, Vector direction, double backOffset) {
         Transformation trans = display.getTransformation();
         Vector d = direction.clone().normalize();
+        if (display.getInterpolationDuration() > 0) {
+            display.setInterpolationDelay(0);
+        }
         display.setTransformation(new Transformation(
                 backTranslation(d, backOffset, trans.getScale()),
                 calculateRotation(d),
@@ -103,6 +106,9 @@ public abstract class AbstractDisplayBuilder<T extends Display, B extends Abstra
     public static void orient(Display display, Vector direction, double backOffset, float spinRadians) {
         Transformation trans = display.getTransformation();
         Vector d = direction.clone().normalize();
+        if (display.getInterpolationDuration() > 0) {
+            display.setInterpolationDelay(0);
+        }
         display.setTransformation(new Transformation(
                 backTranslation(d, backOffset, trans.getScale()),
                 calculateRotation(d),
@@ -129,6 +135,9 @@ public abstract class AbstractDisplayBuilder<T extends Display, B extends Abstra
 
     /** Updates {@code display}'s rightRotation to spin around local Y by {@code radians}. */
     public static void spin(Display display, float radians) {
+        if (display.getInterpolationDuration() > 0) {
+            display.setInterpolationDelay(0);
+        }
         edit(display, t -> new Transformation(
                 t.getTranslation(), t.getLeftRotation(), t.getScale(), new Quaternionf().rotateY(radians)));
     }

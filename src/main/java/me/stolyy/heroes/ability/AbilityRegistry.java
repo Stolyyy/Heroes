@@ -169,7 +169,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("punishgerssecondary", PunishgersSecondary::new);
         HeroBuilder.registerAbility("punishgersminigun", PunishgersMinigun::new);
         HeroBuilder.registerAbility("punishgersmolotov", PunishgersMolotov::new);
-        HeroBuilder.registerAbility("heavytracer", HeavyTracer::new);
         HeroBuilder.registerAbility("executioner", Executioner::new);
         HeroBuilder.registerAbility("gerspull", Gerspull::new);
 

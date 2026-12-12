@@ -58,6 +58,7 @@ public class MonsterGrab extends BaseAbility {
     private final double throwDamage;
     private final double throwKnockback;
     private final double throwLift;
+    private final double throwHealthScaling;
     private final SoundEffect activationSound;
     private final SoundEffect grabSound;
     private final SoundEffect throwSound;
@@ -117,6 +118,7 @@ public class MonsterGrab extends BaseAbility {
         this.throwDamage = Configs.requireDouble(this.config, "throw_damage");
         this.throwKnockback = Configs.requireDouble(this.config, "throw_knockback");
         this.throwLift = Configs.requireDouble(this.config, "throw_lift");
+        this.throwHealthScaling = Configs.requireDouble(this.config, "throw_health_scaling");
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.grabSound = new SoundEffect(Configs.requireSection(this.config, "visuals.grab_sound"));
         this.throwSound = new SoundEffect(Configs.requireSection(this.config, "visuals.throw_sound"));
@@ -234,6 +236,7 @@ public class MonsterGrab extends BaseAbility {
                 .damage(throwDamage)
                 .knockback(throwKnockback)
                 .verticalKnockback(throwLift)
+                .healthScaling(throwHealthScaling)
                 .direction(direction)
                 .execute();
 

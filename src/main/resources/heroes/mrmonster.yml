@@ -181,8 +181,9 @@ abilities:
     throw_window_ticks: 40 # FILL — 3s carry window
     throw_primary_lockout_ticks: 8
     throw_damage: 5.0      # FILL
-    throw_knockback: 4.0   # FILL
-    throw_lift: 0        # FILL
+    throw_knockback: 5.5   # FILL — punchier base throw with reduced missing-HP scaling
+    throw_health_scaling: 0.25 # 0.0 = ignores missing HP completely, 1.0 = normal full HP scaling
+    throw_lift: 0          # FILL
     wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
       window_ticks: 30     # FILL
       min_speed: 0.5       # FILL

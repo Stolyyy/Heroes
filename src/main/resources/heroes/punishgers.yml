@@ -14,7 +14,7 @@ abilities:
   primary:
     type: punishgersminigun
     name: Minigun
-    description: Rapid-fire hitscan rifle with additive knockback; sustained accuracy triggers Heavy Tracer Rounds.
+    description: Rapid-fire hitscan rifle with additive knockback and movement slow while firing.
     cooldown: 0.133
     movement_penalty_multiplier: 0.6
     penalty_linger_ticks: 12
@@ -113,29 +113,6 @@ abilities:
         volume: 5.0
 
   passives:
-  - type: heavytracer
-    name: Heavy Tracer
-    description: Every 6 landed hits in a magazine fires a Heavy Tracer Round for bonus damage and knockback.
-    hits_per_tracer: 6     # FILL — hits within one clip (non-consecutive) per tracer
-    bonus_damage: 3.5      # FILL
-    bonus_knockback: 1.2   # FILL
-    visuals:
-      beam_spacing: 0.8
-      tracer_sound:
-        sound: entity.firework_rocket.blast
-        volume: 1.1
-        pitch: 1.5
-      beam_visual:
-        type: PARTICLE
-        particle: DUST
-        color: "255,190,40"
-        size: 1.2
-        count: 1
-      hit_visual:
-        type: PARTICLE
-        particle: FLAME
-        count: 8
-        spread: 0.25
   - type: gerspull
     name: Gerspull
     description: Sneak — fire a roped grapple that anchors to blocks or players and pulls you halfway there.

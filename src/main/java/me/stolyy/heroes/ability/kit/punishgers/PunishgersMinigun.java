@@ -13,8 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Punishgers' standalone Minigun primary ({@code type: punishgersminigun}): rapid hitscan with
- * additive knockback, distance knockback falloff, movement slow while firing, Executioner hooks,
- * and clip-hit notifications for {@link HeavyTracer}.
+ * additive knockback, distance knockback falloff, movement slow while firing, and Executioner hooks.
  */
 public class PunishgersMinigun extends Hitscan {
     private final double movementPenaltyMultiplier;
@@ -28,7 +27,6 @@ public class PunishgersMinigun extends Hitscan {
     private int ticksSinceLastShot;
     private boolean unlimitedAmmo;
     private boolean penaltyDisabled;
-    private int lastObservedAmmo = -1;
     private @Nullable String heldModelSkinOverride;
 
     public PunishgersMinigun(ConfigurationSection config, HeroSkin skin) {
@@ -64,17 +62,13 @@ public class PunishgersMinigun extends Hitscan {
 
     @Override
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
-        boolean landed = hit(attacker, victim)
+        hit(attacker, victim)
                 .damage(calcDamage(attacker, victim))
                 .knockback(calcKnockback(attacker, victim))
                 .direction(currentDirection)
                 .accumulate(additiveKnockback)
                 .knockbackFalloff(kbFalloffStart, kbFalloffEnd, kbFalloffMinMult)
                 .execute();
-        if (landed) {
-            attacker.findAbility(HeavyTracer.class)
-                    .ifPresent(tracer -> tracer.onMinigunHit(attacker, victim, hitLoc, currentDirection));
-        }
     }
 
     @Override
@@ -83,13 +77,6 @@ public class PunishgersMinigun extends Hitscan {
         if (penaltyActive && ticksSinceLastShot > penaltyLingerTicks) {
             penaltyActive = false;
             hero.getAttributes().removeSpeedModifier(hero.getController(), this);
-        }
-        if (ammo != null) {
-            int current = ammo.getCurrent();
-            if (lastObservedAmmo >= 0 && current > lastObservedAmmo && !unlimitedAmmo) {
-                hero.findAbility(HeavyTracer.class).ifPresent(HeavyTracer::onClipReloaded);
-            }
-            lastObservedAmmo = current;
         }
     }
 
@@ -115,7 +102,6 @@ public class PunishgersMinigun extends Hitscan {
                 ammo.getReloadSound().play(hero.getController());
             }
         }
-        hero.findAbility(HeavyTracer.class).ifPresent(HeavyTracer::onClipReloaded);
     }
 
     void setHeldModelSkinOverride(Hero hero, @Nullable String skinOverride) {
@@ -132,14 +118,12 @@ public class PunishgersMinigun extends Hitscan {
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         clearPenalty(hero);
-        lastObservedAmmo = -1;
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
         clearPenalty(hero);
-        lastObservedAmmo = -1;
     }
 
     private void clearPenalty(Hero hero) {

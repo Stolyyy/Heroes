@@ -92,6 +92,7 @@ public class Interactions {
         // Magnitude modifiers
         private boolean useWeight = true;
         private boolean useHealthScaling = true;
+        private double healthScalingFactor = 1.0;
         private boolean useMitigation = true;
         private boolean useDealtMultiplier = true;
 
@@ -128,6 +129,8 @@ public class Interactions {
         public InteractionBuilder staticKnockback() { useWeight = false; useHealthScaling = false; useMitigation = false; additive = false; return this; }
         public InteractionBuilder useWeight(boolean b) { this.useWeight = b; return this; }
         public InteractionBuilder useHealthScaling(boolean b) { this.useHealthScaling = b; return this; }
+        /** Scales the missing-HP knockback bonus (1.0 = normal, 0.0 = ignore health scaling). */
+        public InteractionBuilder healthScaling(double factor) { this.healthScalingFactor = Math.max(0.0, factor); return this; }
         public InteractionBuilder useMitigation(boolean b) { this.useMitigation = b; return this; }
         /**
          * Controls whether the attacker's knockback-dealt multiplier scales this hit (default true).
@@ -268,11 +271,11 @@ public class Interactions {
             }
 
             double healthMult = 1.0;
-            if (useHealthScaling) {
+            if (useHealthScaling && healthScalingFactor > 0.0) {
                 double maxHP = victim.getAttribute(Attribute.MAX_HEALTH).getValue();
                 double missingHP = maxHP - victim.getHealth();
                 double healthFactor = Math.max(HEALTH_FACTOR_MIN, Math.min(HEALTH_FACTOR_MAX, HEALTH_FACTOR_BASE - HEALTH_FACTOR_KB_COEFF * scaled));
-                healthMult = 1 + healthFactor * missingHP;
+                healthMult = 1 + healthFactor * missingHP * healthScalingFactor;
             }
 
             double mitMult = 1.0;

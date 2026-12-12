@@ -31,7 +31,8 @@ import org.jetbrains.annotations.Nullable;
 public class FaultlineDunk extends BaseAbility {
     private static final double HAND_SIDE_SPREAD = 0.55;
     private static final float HAND_SCALE = 1.15f;
-    private static final int SLAM_LINGER_TICKS = 5;
+    private static final int SLAM_SWING_TICKS = 3;
+    private static final int SLAM_LINGER_TICKS = 4;
 
     private final double forwardOffset;
     private final double verticalOffset;
@@ -51,7 +52,7 @@ public class FaultlineDunk extends BaseAbility {
     private int stallTicksLeft = 0;
     private int windupTotalTicks = 1;
     private int windupElapsedTicks = 0;
-    private int slamLingerTicks = 0;
+    private int slamElapsedTicks = -1;
     private @Nullable ItemDisplay leftHand;
     private @Nullable ItemDisplay rightHand;
 
@@ -94,7 +95,7 @@ public class FaultlineDunk extends BaseAbility {
         super.onWindupStart(hero);
         windupTotalTicks = Math.max(1, (int) Math.round(windupMs / (double) Heroes.MS_PER_TICK));
         windupElapsedTicks = 0;
-        slamLingerTicks = 0;
+        slamElapsedTicks = -1;
         spawnHands(hero);
         drawTelegraph(hero);
     }
@@ -106,12 +107,14 @@ public class FaultlineDunk extends BaseAbility {
             double progress = Math.min(1.0, windupElapsedTicks / (double) windupTotalTicks);
             updateHandsOverhead(hero, progress);
             drawTelegraph(hero);
-        } else if (slamLingerTicks > 0) {
-            slamLingerTicks--;
-            if (slamLingerTicks <= 0) {
+        } else if (slamElapsedTicks >= 0) {
+            slamElapsedTicks++;
+            int totalSlam = SLAM_SWING_TICKS + SLAM_LINGER_TICKS;
+            if (slamElapsedTicks > totalSlam) {
                 clearHands();
             } else if (hero.getController() != null) {
-                updateHandsSlammed(hero);
+                double swingT = Math.min(1.0, slamElapsedTicks / (double) SLAM_SWING_TICKS);
+                updateHandsSlamArc(hero, swingT);
             }
         }
 
@@ -170,27 +173,32 @@ public class FaultlineDunk extends BaseAbility {
         if (leftHand == null || rightHand == null || hero.getController() == null) return;
         Vector horiz = horizontalAim(hero);
         Vector side = rightVector(horiz);
-        Location eye = hero.getController().getEyeLocation();
-        double y = 0.65 + 0.85 * progress;
-        double fwd = 0.25 + 0.35 * progress;
+        Location feet = hero.getController().getLocation();
+        double y = 1.9 + 0.55 * progress; // rises overhead to ~2.45 above feet
+        double fwd = 0.25 + 0.30 * progress;
         double spread = HAND_SIDE_SPREAD * (1.0 - 0.35 * progress);
         Vector dir = horiz.clone().multiply(0.35).add(new Vector(0, 1.0, 0)).normalize();
 
-        Location lLoc = eye.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(-spread)).add(0, y, 0);
-        Location rLoc = eye.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(spread)).add(0, y, 0);
+        Location lLoc = feet.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(-spread)).add(0, y, 0);
+        Location rLoc = feet.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(spread)).add(0, y, 0);
         if (!leftHand.isDead()) AbstractDisplayBuilder.follow(leftHand, lLoc, dir, 0.0);
         if (!rightHand.isDead()) AbstractDisplayBuilder.follow(rightHand, rLoc, dir, 0.0);
     }
 
-    private void updateHandsSlammed(Hero hero) {
+    /** Pulls both hands smoothly from overhead (~2.45) down to knee level (~0.45) in front of Mr. Monster. */
+    private void updateHandsSlamArc(Hero hero, double swingT) {
         if (leftHand == null || rightHand == null || hero.getController() == null) return;
         Vector horiz = horizontalAim(hero);
         Vector side = rightVector(horiz);
-        Location impact = impactCenter(hero, horiz);
-        Vector slamDir = horiz.clone().multiply(0.45).add(new Vector(0, -1.0, 0)).normalize();
+        Location feet = hero.getController().getLocation();
 
-        Location lLoc = impact.clone().add(side.clone().multiply(-0.32));
-        Location rLoc = impact.clone().add(side.clone().multiply(0.32));
+        double y = 2.45 - 2.00 * swingT;       // overhead (2.45) -> knees (0.45)
+        double fwd = 0.55 + 0.45 * Math.sin(swingT * Math.PI * 0.75); // sweeps slightly out then down to knees
+        double spread = 0.36;
+        Vector slamDir = horiz.clone().multiply(0.45).add(new Vector(0, 1.0 - 2.0 * swingT, 0)).normalize();
+
+        Location lLoc = feet.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(-spread)).add(0, y, 0);
+        Location rLoc = feet.clone().add(horiz.clone().multiply(fwd)).add(side.clone().multiply(spread)).add(0, y, 0);
         if (!leftHand.isDead()) AbstractDisplayBuilder.follow(leftHand, lLoc, slamDir, 0.0);
         if (!rightHand.isDead()) AbstractDisplayBuilder.follow(rightHand, rLoc, slamDir, 0.0);
     }
@@ -200,7 +208,7 @@ public class FaultlineDunk extends BaseAbility {
         if (rightHand != null && !rightHand.isDead()) rightHand.remove();
         leftHand = null;
         rightHand = null;
-        slamLingerTicks = 0;
+        slamElapsedTicks = -1;
     }
 
     private static Vector rightVector(Vector horizontal) {
@@ -236,8 +244,8 @@ public class FaultlineDunk extends BaseAbility {
         Vector horizontal = horizontalAim(hero);
         Location impactCenter = impactCenter(hero, horizontal);
 
-        updateHandsSlammed(hero);
-        slamLingerTicks = SLAM_LINGER_TICKS;
+        slamElapsedTicks = 0;
+        updateHandsSlamArc(hero, 0.33);
 
         dunkSound.play(impactCenter, hero.getController());
         plungeIfOverFloor(hero);

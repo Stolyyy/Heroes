@@ -61,11 +61,43 @@ public final class YmlSurgeon {
         write(file, lines);
     }
 
+    private static final Pattern INLINE_LIST = Pattern.compile("^([^#]*?:)\\s*\\[(.*)\\](\\s*#.*)?$");
+
     /** Appends {@code entry} to the scalar list at {@code segments} (e.g. supported-modes). */
     public static void addListEntry(File file, String[] segments, String entry) {
         List<String> lines = read(file);
         int keyIdx = locate(file, lines, segments);
         int keyIndent = indentOf(lines.get(keyIdx));
+
+        // Handle inline flow lists like "supported-modes: []" or "supported-modes: [ONE_V_ONE]".
+        Matcher inline = INLINE_LIST.matcher(lines.get(keyIdx));
+        if (inline.matches()) {
+            String comment = inline.group(3) != null ? inline.group(3) : "";
+            String body = inline.group(2).strip();
+            List<String> existing = new ArrayList<>();
+            if (!body.isEmpty()) {
+                for (String raw : body.split(",")) {
+                    String item = raw.strip();
+                    if ((item.startsWith("\"") && item.endsWith("\"")) || (item.startsWith("'") && item.endsWith("'"))) {
+                        item = item.substring(1, item.length() - 1);
+                    }
+                    if (item.equalsIgnoreCase(entry)) {
+                        throw new IllegalStateException("'" + entry + "' is already in "
+                                + String.join(".", segments) + " of " + file.getName());
+                    }
+                    existing.add(item);
+                }
+            }
+            lines.set(keyIdx, inline.group(1) + comment);
+            int pos = keyIdx + 1;
+            String prefix = " ".repeat(keyIndent) + "- ";
+            for (String item : existing) {
+                lines.add(pos++, prefix + item);
+            }
+            lines.add(pos, prefix + entry);
+            write(file, lines);
+            return;
+        }
 
         // Existing items decide the dash indent; an empty list defaults to the key's own indent
         // (the style used by the map ymls and hero passives alike).
@@ -97,19 +129,64 @@ public final class YmlSurgeon {
         int keyIdx = locate(file, lines, segments);
         int keyIndent = indentOf(lines.get(keyIdx));
 
+        Matcher inline = INLINE_LIST.matcher(lines.get(keyIdx));
+        if (inline.matches()) {
+            String comment = inline.group(3) != null ? inline.group(3) : "";
+            String body = inline.group(2).strip();
+            List<String> kept = new ArrayList<>();
+            boolean removed = false;
+            if (!body.isEmpty()) {
+                for (String raw : body.split(",")) {
+                    String item = raw.strip();
+                    String unquoted = ((item.startsWith("\"") && item.endsWith("\""))
+                            || (item.startsWith("'") && item.endsWith("'")))
+                            ? item.substring(1, item.length() - 1) : item;
+                    if (!removed && unquoted.equalsIgnoreCase(entry)) {
+                        removed = true;
+                    } else {
+                        kept.add(item);
+                    }
+                }
+            }
+            if (!removed) {
+                throw new IllegalStateException("'" + entry + "' not found in "
+                        + String.join(".", segments) + " of " + file.getName());
+            }
+            lines.set(keyIdx, inline.group(1) + " [" + String.join(", ", kept) + "]" + comment);
+            write(file, lines);
+            return;
+        }
+
+        int matchIdx = -1;
+        int remaining = 0;
         for (int i = keyIdx + 1; i < lines.size(); i++) {
             String line = lines.get(i);
             if (isBlankOrComment(line)) continue;
             int indent = indentOf(line);
             if (indent < keyIndent || (indent == keyIndent && !stripped(line).startsWith("- "))) break;
-            if (stripped(line).startsWith("- ") && scalarOf(line).equalsIgnoreCase(entry)) {
-                lines.remove(i);
-                write(file, lines);
-                return;
+            if (stripped(line).startsWith("- ")) {
+                if (matchIdx < 0 && scalarOf(line).equalsIgnoreCase(entry)) {
+                    matchIdx = i;
+                } else {
+                    remaining++;
+                }
             }
         }
-        throw new IllegalStateException("'" + entry + "' not found in "
-                + String.join(".", segments) + " of " + file.getName());
+        if (matchIdx < 0) {
+            throw new IllegalStateException("'" + entry + "' not found in "
+                    + String.join(".", segments) + " of " + file.getName());
+        }
+        lines.remove(matchIdx);
+        if (remaining == 0) {
+            String keyLine = lines.get(keyIdx);
+            int hash = keyLine.indexOf('#');
+            if (hash >= 0) {
+                lines.set(keyIdx, keyLine.substring(0, hash).stripTrailing() + " [] " + keyLine.substring(hash));
+            } else {
+                lines.set(keyIdx, keyLine.stripTrailing() + " []");
+            }
+        }
+        write(file, lines);
     }
 
     // -----------------------------------------------------------------------

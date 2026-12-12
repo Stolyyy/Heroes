@@ -46,8 +46,11 @@ ability:
     throw-timer-no-ground: "&cNo ground below &7{seconds}s"
   tinmanator:
     out-of-fuel: "&cBike's out of fuel"
+    bike-cooldown: "&cMotorcycle on cooldown &7({seconds}s)"
     kamikaze-not-riding: "&cGet on the bike first"
-    throat-grab-holding: "&cHolding - {seconds}s"
+    kebabercycle-skewered: "&c&lSKEWERED x{count}! &7Crash or hold on!"
+    kebabercycle-head: "&e&lHEAD MODE &7— bounce to survive until you reform!"
+    kebabercycle-regrow: "&aReformed!"
   flush:
     blitz-not-ready: "&cLightning Blitz isn't ready"
     speed-force-1: "&#FFE680&lSpeed Force I"
@@ -106,9 +109,6 @@ ability:
     tripmine-ready: "&aTripmine ready"
     thunder-armed: "&eThunder Arrow armed &7(&f{shots}&7 shots)"
     thunder-timer: "&eThunder Arrow: &f{shots} left &7({seconds}s)"
-  gravyjones2:
-    tentacle-left: "&#5EE6C8{count} tentacle left — right-click to place ({seconds}s)"
-    tentacles-left: "&#5EE6C8{count} tentacles left — right-click to place ({seconds}s)"
   blade:
     offhand-item: "Katana"
     dash-again: "&cDash again! {seconds}s"

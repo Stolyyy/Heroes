@@ -10,6 +10,8 @@ import org.bukkit.GameRules;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.util.BoundingBox;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,7 +22,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Per-match temporary world cloning, gamerule application, teardown, and boot-time orphan cleanup.
@@ -32,6 +37,13 @@ import java.util.UUID;
  * {@link #load} refuses a nested call outright.
  */
 public final class WorldInstances {
+    /** Margin outside a map's boundaries whose overlapping region files are copied so walls & view load cleanly. */
+    private static final int BOUNDARY_BUFFER_BLOCKS = 32;
+    private static final Set<String> REGION_DIRS = Set.of("region", "entities", "poi");
+    private static final Pattern MCA_PATTERN = Pattern.compile("^r\\.(-?\\d+)\\.(-?\\d+)\\.mca$");
+    /** Empty void generator so chunks outside copied region files stay empty instead of generating vanilla terrain. */
+    private static final ChunkGenerator VOID_GENERATOR = new ChunkGenerator() {};
+
     private static final List<Map.Entry<String, GameRule<Boolean>>> BOOLEAN_RULES = List.of(
             Map.entry("SPAWN_MOBS", GameRules.SPAWN_MOBS),
             Map.entry("ADVANCE_TIME", GameRules.ADVANCE_TIME),
@@ -109,13 +121,15 @@ public final class WorldInstances {
         }
 
         try {
-            copyDirectory(templateWorldFolder, newWorldFolder);
+            copyDirectory(templateWorldFolder, newWorldFolder, template.boundaries());
             LevelDatCleaner.stripForeignGameRules(new File(newWorldFolder, "level.dat"));
         } catch (IOException e) {
             throw new IllegalStateException("Failed to copy template world '" + template.worldFolderName() + "'", e);
         }
 
-        World world = load(new WorldCreator(activeWorldsFolder.getName() + "/" + newWorldFolder.getName()));
+        WorldCreator creator = new WorldCreator(activeWorldsFolder.getName() + "/" + newWorldFolder.getName())
+                .generator(VOID_GENERATOR);
+        World world = load(creator);
         if (world == null) {
             throw new IllegalStateException("Failed to load Bukkit world for map '" + template.name()
                     + "' from " + newWorldFolder.getPath());
@@ -162,18 +176,39 @@ public final class WorldInstances {
         }
     }
 
-    private static void copyDirectory(File source, File target) throws IOException {
+    private static void copyDirectory(File source, File target, BoundingBox boundaries) throws IOException {
         if (!target.exists()) target.mkdirs();
+        int minRx = Math.floorDiv((int) Math.floor(boundaries.getMinX()) - BOUNDARY_BUFFER_BLOCKS, 512);
+        int maxRx = Math.floorDiv((int) Math.floor(boundaries.getMaxX()) + BOUNDARY_BUFFER_BLOCKS, 512);
+        int minRz = Math.floorDiv((int) Math.floor(boundaries.getMinZ()) - BOUNDARY_BUFFER_BLOCKS, 512);
+        int maxRz = Math.floorDiv((int) Math.floor(boundaries.getMaxZ()) + BOUNDARY_BUFFER_BLOCKS, 512);
+
         Path sourceRoot = source.toPath();
         Path targetRoot = target.toPath();
         try (var stream = Files.walk(sourceRoot)) {
             for (Path sourcePath : (Iterable<Path>) stream::iterator) {
+                Path rel = sourceRoot.relativize(sourcePath);
+                if (rel.getNameCount() == 0) continue;
                 String fileName = sourcePath.getFileName().toString();
                 if (fileName.equalsIgnoreCase("uid.dat") || fileName.equalsIgnoreCase("session.lock")) {
                     continue;
                 }
-                Path targetPath = targetRoot.resolve(sourceRoot.relativize(sourcePath));
-                Files.copy(sourcePath, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                if (rel.getNameCount() >= 2 && REGION_DIRS.contains(rel.getName(0).toString().toLowerCase())) {
+                    Matcher m = MCA_PATTERN.matcher(fileName);
+                    if (m.matches()) {
+                        int rx = Integer.parseInt(m.group(1));
+                        int rz = Integer.parseInt(m.group(2));
+                        if (rx < minRx || rx > maxRx || rz < minRz || rz > maxRz) {
+                            continue;
+                        }
+                    }
+                }
+                Path targetPath = targetRoot.resolve(rel);
+                if (Files.isDirectory(sourcePath)) {
+                    Files.createDirectories(targetPath);
+                } else {
+                    Files.copy(sourcePath, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
         }
     }

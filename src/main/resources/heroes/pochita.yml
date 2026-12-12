@@ -1,67 +1,157 @@
 name: Pokita
-admin-only: true   # held back from non-op players until his moveset is reworked
+admin-only: true   # reworked Pokita kit (Double Dash + Pokita Rush + Malevolent Shrine + Chain Slash)
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5
+  min_damage: 0
+  chance: 1.0
 
 stats:
   type: MELEE
   weight: 2.0
+  speed: 0.21
 
 combat:
   jab_damage: 5.0
-  jab_cooldown_ms: 400
-
-energy:
-  starting_energy: 100
-  max_energy: 100
-  energy_per_tick: 0.5
-  can_increase_energy: true
 
 abilities:
   primary:
-    type: chainrev
-    name: Chain Rev
-    description: Press once to rush where you aim, turning as sharply as you look. The saw carries enemies along in front of you, hitting them as you go, and knockback barely moves you while you rush.
-    cooldown: 2.5
-    active_duration: 1.0            # FILL - one press rushes for this long. Was 2.5 as a hold cap, but energy ended a whiffed rev after about 1.65s
-    speed: 0.75                      # rush speed along the full aim (in the air, or aiming up past airborne_pitch)
-    grounded_speed: 0.83           # rush speed on the ground, along the horizontal aim
-    radius: 2.0
-    damage: 2.5
-    hit_interval: 5                # FILL - ticks before the rush can re-hit the same target
-    knockback_taken_mult: 0.25      # FILL - knockback taken multiplier while the rush is active
-    push_decay: 0.8                 # FILL - knockback taken mid-rush is kept on top of the rush and fades by this per tick
-    carry_distance: 1.8             # FILL - blocks ahead of Pokita, along his travel, that carried enemies are pulled toward
-    carry_pull: 0.6                 # FILL - cap on that pull, in blocks per tick, added to the rush velocity
-    # While Pochita has dealt damage within damage_window_ms, damage taken is scaled.
-    damage_window_ms: 500          # FILL - ms after dealing damage that the window stays open
-    damage_taken_mult: 0.75         # FILL - damage taken multiplier inside the window
-    airborne_pitch: 45.0            # FILL - on the ground, aim up more than this many degrees to rush along the full aim
-    loop_sound_interval: 8
-    visuals:
-      activation_sound:
-        sound: entity.iron_golem.attack
-      active_sound:
-        sound: block.grindstone.use
-        volume: 0.6
-      hit_sound:
-        sound: entity.experience_orb.pickup
-        scope: PLAYER
-      trail_visual:
-        type: PARTICLE
-        particle: SWEEP_ATTACK
-
-  secondary:
-    type: chainslash
-    name: Chain Slash
-    description: A brutal all-around slash that stops you dead.
-    cooldown: 5.0
-    damage: 7.0
-    knockback: 4.5
-    radius: 4.0
+    type: bladedash
+    name: Double Dash
+    description: Dash along your aim, cutting everyone in your path, then recast to dash a second time.
+    cooldown: 3.5 # FILL
+    cooldown_starts: RESOLVE
+    recast_window: 1.5
+    recast_delay: 0.1
+    damage: 5.0
+    knockback: 1.6
+    vertical_knockback: 0.3
+    double_slash_bonus: 3.0
+    double_slash_knockback_bonus: 1.0
+    radius: 1.6
+    speed: 2.5
+    duration: 4
+    exit_velocity_factor: 0.35
+    hitbox_grace_ticks: 4
     visuals:
       activation_sound:
         sound: entity.player.attack.sweep
+        pitch: 1.35
       hit_sound:
-        sound: entity.experience_orb.pickup
+        sound: entity.player.attack.strong
+        pitch: 1.15
+      double_slash_sound:
+        sound: entity.player.attack.crit
+        pitch: 1.4
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SWEEP_ATTACK
+        count: 1
+
+  secondary:
+    type: chainrev
+    name: Chain Rush
+    description: Tear forward along your aim as a steered hitbox, dealing damage and static knockback to anyone you track through.
+    cooldown: 7.0 # FILL
+    active_duration: 1.8 # FILL — compact secondary rush window
+    hit_interval: 8
+    damage: 3.5
+    knockback: 1.6
+    radius: 1.75
+    speed: 1.05
+    grounded_speed: 1.0
+    airborne_pitch: 20.0
+    knockback_taken_mult: 0.5
+    push_decay: 0.75
+    carry_victims: false
+    damage_window_ms: 800
+    damage_taken_mult: 0.85
+    loop_sound_interval: 6
+    visuals:
+      activation_sound:
+        sound: entity.iron_golem.attack
+        pitch: 0.7
+      active_sound:
+        sound: entity.minecart.riding
+        volume: 0.4
+        pitch: 1.6
+      hit_sound:
+        sound: entity.player.attack.crit
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE
+        particle: CRIT
+        count: 3
+        spread: 0.3
+
+  smash:
+    type: bladeshrine
+    name: Malevolent Shrine
+    description: Every melee swing unleashes a long-range slashing wave.
+    cooldown: 100.0 # FILL
+    active_duration: 10.0 # FILL
+    slash_cooldown: 0.5
+    visuals:
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.5
+        pitch: 1.2
+    slash:
+      cooldown: 0.0
+      damage: 4.0
+      knockback: 1.0
+      range: 18.0
+      speed: 1.6
+      gravity: 0.0
+      radius: 1.0
+      pierces_players: true
+      pierces_walls: false
+      visuals:
+        fire_sound:
+          sound: entity.player.attack.sweep
+          volume: 0.9
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        projectile_visual:
+          type: PARTICLE
+          shape: RING
+          radius: 1.0
+          points: 14
+          particles:
+          - particle: DUST
+            color: "205,25,35"
+            size: 1.4
+            count: 1
+          - particle: SWEEP_ATTACK
+            count: 1
+        trail_spacing: 1
+        trail_visual:
+          type: PARTICLE
+          particle: SMALL_GUST
+          count: 4
+          spread: 0.25
+
+  passives:
+  - type: chainslash
+    name: Chain Slash
+    description: Press Q to stop dead and cleave all around you, cancelling an active Chain Rush.
+    activation: DROP
+    cooldown: 5.5 # FILL
+    damage: 6.5
+    knockback: 2.6
+    radius: 3.3
+    visuals:
+      activation_sound:
+        sound: entity.player.attack.sweep
+        volume: 1.2
+        pitch: 0.8
+      hit_sound:
+        sound: entity.player.attack.crit
         scope: PLAYER
       wave_visual:
         type: PARTICLE
@@ -70,68 +160,6 @@ abilities:
         points: 16
         radius: 3.0
 
-  smash:
-    type: heroofhell
-    name: Hero Of Hell
-    description: Unleash the devil within for 8 seconds - take 25% less damage, your cooldowns are shorter, and every jab you land is followed by two quick chain hits.
-    cooldown: 100.0
-    active_duration: 8.0
-    active_skin: hell
-    chain_hits: 2                   # extra hits on the same victim after each jab that lands while active
-    chain_hit_interval_ticks: 3     # FILL - ticks from the jab to the first chain hit, and between chain hits
-    chain_hit_damage: 1.0           # damage per chain hit; chain hits carry no knockback
-    modifiers:
-    - target: DAMAGE_TAKEN
-      mult: 0.75
-    - target: PRIMARY_COOLDOWN
-      mult: 0.8 # FILL - Chain Rev cooldown multiplier while active
-    - target: SECONDARY_COOLDOWN
-      mult: 0.8 # FILL - Chain Slash cooldown multiplier while active
-    - target: PASSIVE_COOLDOWN
-      mult: 1.0 # FILL - Chain Hook cooldown multiplier while active
-    visuals:
-      activation_sound:
-        sound: entity.ender_dragon.growl
-        scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
-        volume: 2.0
-
-  passives:
-  - type: chainhook
-    name: Chain Hook
-    description: Fire a chain and reel yourself to the wall or enemy it hooks. A hooked enemy takes a hit but is not pulled - they are just your anchor.
-    activation: SNEAK
-    cooldown: 4.0                   # paid ON HIT (wall or player), not on cast
-    cooldown_starts: RESOLVE
-    miss_cooldown: 1.0              # FILL - whiffs only cost this much
-    speed: 8.0                      # FILL - chain projectile speed (fast but dodgeable)
-    range: 50
-    radius: 0.5
-    damage: 4                       # small on-hit chip - the incentive to hook players
-    pull_start: 1.0                 # FILL - self reel speed at the start of a pull (walls and players)
-    pull_accel_per_tick: 0.03       # FILL - added to the reel speed each tick the pull is held
-    pull_max: 1.6                   # FILL - reel speed cap
-    max_pull_ticks: 60             # reel duration cap, toward a wall or a hooked player
-    drift_strength: 0.35        # FILL - A/D lateral steering strength during the pull
-    vertical_drift_strength: 0.25   # FILL - W/S up/down steering strength during the pull
-    drift_accel_per_tick: 0.05      # FILL - max steering velocity change per tick toward WASD target (>= drift_strength = instant)
-    energy_cost_per_tick: 1         # energy drained each tick of a reel - the kit's only energy cost
-    messages:
-      touch_ground: "&7Touch the ground to use Chain Hook again."
-    visuals:
-      fire_sound:
-        sound: entity.fishing_bobber.throw
-      hit_sound:
-        sound: block.chain.hit
-        scope: PLAYER
-      wall_sound:
-        sound: block.chain.place
-      projectile_visual:
-        type: PARTICLE
-        particle: SQUID_INK
-      trail_visual:
-        type: PARTICLE
-        particle: CRIT
-
 skins:
   default:
     armor:
@@ -139,7 +167,6 @@ skins:
       legs: 25,25,25
       boots: 25,25,25
   hell:
-    # Applied and reverted by Hero of Hell — must never appear in the skin picker.
     hidden: true
     armor:
       chest: 160,20,20
@@ -151,39 +178,30 @@ skins:
       legs: 25,25,25
       boots: 25,25,25
 
-# Bot config (B28.2) — placeholder values; tune for feel. strategy_type archetype suggested.
 bot:
   strategy_type: AGGRESSIVE
 ai:
-  min_target_duration: 40   # FILL — ticks a target is kept before re-evaluating
-  switch_threshold: 3.0     # FILL — how much closer a new target must be to switch
-  search_radius: 100         # FILL — blocks scanned for targets
-  speed_modifier: 1.3 # FILL - x the hero's own pace, now with CORRECT math (sqrt-inverted Citizens squaring): 1.0 = walk parity, 1.3 = always-sprinting
-  input_delay: 2            # FILL — ticks between bot "inputs" (higher = slower reactions)
-# Bot movement kit (shared by RECOVER and EVADE): input slots tried lowest-priority-number
-# first; delay_after_ticks is the commit window before the NEXT action.
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
 movement:
   actions:
-  - action: primary # Chain Rev - one press, like players; rushes along the bot's aim for the full active_duration
-    priority: 2
-    delay_after_ticks: 20 # FILL
-  - action: jump
+  - action: primary
     priority: 1
-    delay_after_ticks: 8 # FILL
+    delay_after_ticks: 10
+  - action: jump
+    priority: 2
+    delay_after_ticks: 8
 strategy:
-  preferred_distance: 2.0   # FILL — distance the bot tries to hold
-  chase_range: 30           # FILL — max distance it will chase
+  preferred_distance: 3.0
+  chase_range: 30
   can_double_jump: true
-  far_distance: 12          # FILL — beyond this counts as "far" for decision-making
-  ult_min_target_hp_percent: 0.25  # don't ult a target already below this HP fraction
-  ult_min_self_hp_percent: 0.30    # don't ult below this own-HP fraction unless on last life
+  far_distance: 15
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
   ability_ranges:
-    primary: 5.0            # FILL — use primary within this range
-    secondary: 6.0          # FILL
-    smash: 5.0              # FILL
-
-# Unlock economy (B25)
-unlock:
-  default-unlocked: false
-  token-cost: 1
-  smash-level-requirement: 0
+    primary: 10.0
+    secondary: 12.0
+    smash: 15.0

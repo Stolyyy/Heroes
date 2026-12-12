@@ -40,9 +40,9 @@ abilities:
     name: Sonic Bork
     description: Unleash a wall-piercing cone of sonic waves in front of you.
     cooldown: 5.0
-    windup: 0.1 # FILL
+    windup: 0.05 # FILL
     fire_from_press: true   # after the windup the bork comes out where he stood and aimed when he pressed it, and stays there
-    active_duration: 0.20   # 5-tick linger; second visual pulse timed by visuals.replay_delay_ticks
+    stages: 3               # expands over 3 successive ticks (1/3, 2/3, 3/3 of range) with decreasing knockback
     damage: 8
     knockback: 5.0
     radius: 2.5

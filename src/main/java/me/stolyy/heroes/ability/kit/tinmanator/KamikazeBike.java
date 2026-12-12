@@ -71,6 +71,7 @@ public class KamikazeBike extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
+        if (Kebabercycle.isBusy(hero)) return false;
         Motorcycle moto = hero.findAbility(Motorcycle.class).orElse(null);
         if (moto != null && moto.isRiding() && moto.bikeLocation() != null) return true;
         hero.getController().sendActionBar(GameConfigManager.getMessage("ability.tinmanator.kamikaze-not-riding"));

@@ -51,6 +51,7 @@ public abstract class RangedAbility extends BaseAbility {
     protected double startOffset;
 
     protected double spreadDeg;
+    protected double verticalSpreadDeg;
     protected boolean spreadAlternate;
 
     protected int burstCount;
@@ -106,6 +107,7 @@ public abstract class RangedAbility extends BaseAbility {
         this.minDamage = Configs.orTemplate(this.config, "min_damage", "ranged.min_damage");
         this.dropoffDistance = Configs.orTemplate(this.config, "dropoff_distance", "ranged.dropoff_distance");
         this.spreadDeg = Configs.orTemplate(this.config, "spread_deg", "ranged.spread_deg");
+        this.verticalSpreadDeg = Configs.orTemplate(this.config, "vertical_spread_deg", "ranged.vertical_spread_deg");
         this.spreadAlternate = Configs.orTemplateBoolean(this.config, "spread_alternate", "ranged.spread_alternate");
         this.burstCount = Configs.orTemplateInt(this.config, "burst_count", "ranged.burst_count");
         this.burstDelay = Configs.orTemplateInt(this.config, "burst_delay_ms", "ranged.burst_delay_ms");
@@ -261,11 +263,24 @@ public abstract class RangedAbility extends BaseAbility {
 
     protected Vector getDirection(Location location) {
         Vector dir = location.getDirection();
-        if (spreadDeg <= 0) return dir;
+        if (spreadDeg <= 0 && verticalSpreadDeg <= 0) return dir;
         if (spreadAlternate) {
-            double angleRad = ThreadLocalRandom.current().nextDouble() * Math.toRadians(spreadDeg);
-            if (currentShotIndex % 2 != 0) angleRad = -angleRad;
-            return dir.clone().rotateAroundAxis(new Vector(0, 1, 0), angleRad).normalize();
+            Vector result = dir.clone();
+            Vector right = dir.clone().crossProduct(new Vector(0, 1, 0));
+            if (right.lengthSquared() < 1e-6) right = new Vector(1, 0, 0);
+            else right.normalize();
+            Vector up = right.clone().crossProduct(dir).normalize();
+
+            if (spreadDeg > 0) {
+                double horizRad = ThreadLocalRandom.current().nextDouble() * Math.toRadians(spreadDeg);
+                if (currentShotIndex % 2 != 0) horizRad = -horizRad;
+                result.rotateAroundAxis(up, horizRad);
+            }
+            if (verticalSpreadDeg > 0) {
+                double vertRad = (ThreadLocalRandom.current().nextDouble() * 2.0 - 1.0) * Math.toRadians(verticalSpreadDeg);
+                result.rotateAroundAxis(right, vertRad);
+            }
+            return result.normalize();
         }
         return VectorUtil.randomSpread(dir, spreadDeg);
     }

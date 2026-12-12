@@ -28,9 +28,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Blade Hero's Primary ({@code type: bladedash}): Double Dash copied from KatanaDash with offhand
- * sword management. While {@link SwordThrow} has the offhand sword thrown out, the offhand item is
- * removed and Double Dash is limited to a single dash until the sword returns.
+ * Pokita's Primary ({@code type: bladedash}): Double Dash copied from KatanaDash with optional
+ * offhand blade visual.
  */
 public class BladeDash extends Dash {
     private static final Particle.DustOptions CRIMSON = new Particle.DustOptions(Color.fromRGB(205, 25, 35), 1.1f);
@@ -57,34 +56,29 @@ public class BladeDash extends Dash {
         this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
         this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
         this.doubleKbBonus = Configs.requireDouble(this.config, "double_slash_knockback_bonus");
-        this.offhandHero = Configs.requireString(this.config, "offhand_model.hero");
-        this.offhandTexture = Configs.requireString(this.config, "offhand_model.texture");
+        ConfigurationSection offhandSec = this.config.getConfigurationSection("offhand_model");
+        this.offhandHero = offhandSec != null ? Configs.requireString(offhandSec, "hero") : null;
+        this.offhandTexture = offhandSec != null ? Configs.requireString(offhandSec, "texture") : null;
         this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
     }
 
-    private boolean isOffhandAvailable(Hero hero) {
-        return !hero.findAbility(SwordThrow.class).map(SwordThrow::isSwordOut).orElse(false);
-    }
-
-    /** Refreshes the hero's offhand katana visual based on whether {@link SwordThrow} currently has it out. */
+    /** Refreshes the hero's optional offhand blade visual. */
     void syncOffhand(Hero hero) {
+        if (offhandHero == null || offhandTexture == null) return;
         Controller c = hero.getController();
         if (c == null || c.getEntity() == null || hero.isRespawning()) return;
         EntityEquipment eq = c.getEntity().getEquipment();
         if (eq == null) return;
-        if (isOffhandAvailable(hero)) {
-            ItemStack item = ItemBuilder.from(Material.STICK)
-                    .name(GameConfigManager.getMessage("ability.blade.offhand-item"))
-                    .unbreakable(true)
-                    .modelData(offhandHero, offhandTexture, CosmeticManager.resolvedHeldSkin(hero))
-                    .build();
-            eq.setItemInOffHand(item);
-        } else {
-            clearOffhand(hero);
-        }
+        ItemStack item = ItemBuilder.from(Material.STICK)
+                .name(GameConfigManager.getMessage("ability.blade.offhand-item"))
+                .unbreakable(true)
+                .modelData(offhandHero, offhandTexture, CosmeticManager.resolvedHeldSkin(hero))
+                .build();
+        eq.setItemInOffHand(item);
     }
 
     private void clearOffhand(Hero hero) {
+        if (offhandHero == null || offhandTexture == null) return;
         Controller c = hero.getController();
         if (c == null || c.getEntity() == null) return;
         EntityEquipment eq = c.getEntity().getEquipment();
@@ -106,7 +100,6 @@ public class BladeDash extends Dash {
 
     @Override
     protected boolean canRecast(Hero hero) {
-        if (!isOffhandAvailable(hero)) return false;
         int now = Bukkit.getCurrentTick();
         return dashesUsed == 1 && currentDash == null && now >= recastFrom && now <= windowEndsAt;
     }
@@ -136,10 +129,6 @@ public class BladeDash extends Dash {
     protected void onDashEnd(Hero hero) {
         int now = Bukkit.getCurrentTick();
         if (dashesUsed == 1) {
-            if (!isOffhandAvailable(hero)) {
-                finish(hero);
-                return;
-            }
             recastFrom = now + recastGapTicks;
             windowEndsAt = now + windowTicks;
         } else if (dashesUsed == 2) {
@@ -154,7 +143,7 @@ public class BladeDash extends Dash {
             syncOffhand(hero);
         }
         if (dashesUsed == 1 && currentDash == null) {
-            if (!isOffhandAvailable(hero) || Bukkit.getCurrentTick() > windowEndsAt) {
+            if (Bukkit.getCurrentTick() > windowEndsAt) {
                 finish(hero);
                 return;
             }

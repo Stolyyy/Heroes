@@ -43,6 +43,7 @@ public class ShieldOfJustice extends BaseAbility {
     private boolean animating = false;
     private int animTick = 0;
     private @Nullable ItemDisplay shieldDisplay;
+    private @Nullable ItemStack savedMainHand;
     private Vector lockedForward = new Vector(0, 0, 1);
 
     public ShieldOfJustice(ConfigurationSection config, HeroSkin skin) {
@@ -95,8 +96,14 @@ public class ShieldOfJustice extends BaseAbility {
         Controller c = hero.getController();
         if (c == null) return;
         ItemStack shieldItem = c.getInventoryItem(CosmeticManager.SLOT_PRIMARY);
-        ItemStack item = (shieldItem != null && !shieldItem.getType().isAir())
-                ? shieldItem.clone()
+        if (shieldItem != null && !shieldItem.getType().isAir()) {
+            savedMainHand = shieldItem.clone();
+            c.setInventoryItem(CosmeticManager.SLOT_PRIMARY, null);
+        } else {
+            savedMainHand = null;
+        }
+        ItemStack item = savedMainHand != null
+                ? savedMainHand.clone()
                 : ItemBuilder.from(Material.STICK).modelData("sgt", "shield", CosmeticManager.resolvedHeldSkin(hero)).build();
         Location start = shieldPoseLocation(c.getLocation(), 0.75, 0.45);
         shieldDisplay = ItemDisplayBuilder.create(start)
@@ -189,6 +196,10 @@ public class ShieldOfJustice extends BaseAbility {
         animating = false;
         animTick = 0;
         removeDisplay();
+        if (savedMainHand != null && hero.getController() != null) {
+            hero.getController().setInventoryItem(CosmeticManager.SLOT_PRIMARY, savedMainHand);
+        }
+        savedMainHand = null;
         StatusEffects.removeAllFrom(this);
         hero.getAttributes().removeDamageTakenModifier(this);
         hero.getAttributes().removeKnockbackTakenModifier(this);

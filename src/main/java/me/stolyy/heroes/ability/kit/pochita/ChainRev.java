@@ -34,6 +34,7 @@ public class ChainRev extends BaseAbility {
     private final double airbornePitch;
     private final double knockbackTakenMult;
     private final double pushDecay;
+    private final boolean carryVictims;
     private final double carryDistance;
     private final double carryPull;
     private final int loopSoundInterval;
@@ -68,8 +69,9 @@ public class ChainRev extends BaseAbility {
         if (pushDecay < 0 || pushDecay >= 1) {
             throw new IllegalStateException("ChainRev push_decay must be in [0, 1), got " + pushDecay);
         }
-        this.carryDistance = Configs.requireDouble(this.config, "carry_distance");
-        this.carryPull = Configs.requireDouble(this.config, "carry_pull");
+        this.carryVictims = Configs.requireBoolean(this.config, "carry_victims");
+        this.carryDistance = this.carryVictims ? Configs.requireDouble(this.config, "carry_distance") : 0.0;
+        this.carryPull = this.carryVictims ? Configs.requireDouble(this.config, "carry_pull") : 0.0;
         this.damageWindowMs = Configs.requireLong(this.config, "damage_window_ms");
         this.damageTakenMult = Configs.requireDouble(this.config, "damage_taken_mult");
         this.loopSoundInterval = Configs.requireInt(this.config, "loop_sound_interval");
@@ -152,7 +154,11 @@ public class ChainRev extends BaseAbility {
         Rush rush = drive(hero);
         Location center = hero.getController().getCenter();
         for (LivingEntity victim : saw.moveTo(center).get()) {
-            carry(hero, victim, center, rush);
+            if (carryVictims) {
+                carry(hero, victim, center, rush);
+            } else {
+                strike(hero, victim, rush);
+            }
         }
 
         ticksSinceLoopSound++;
@@ -180,6 +186,20 @@ public class ChainRev extends BaseAbility {
         }
         Vector aim = loc.getDirection();
         return new Rush(aim, aim.clone().multiply(speed));
+    }
+
+    /** Non-carry rush hit: deals damage and static knockback per {@code hit_interval} ticks. */
+    private void strike(Hero hero, LivingEntity victim, Rush rush) {
+        Integer last = lastHitTick.get(victim.getUniqueId());
+        if (last != null && revTicks - last < hitIntervalTicks) return;
+        lastHitTick.put(victim.getUniqueId(), revTicks);
+        hitSound.play(victim.getEyeLocation(), hero.getController());
+        hit(hero, victim)
+                .damage(damage)
+                .knockback(knockback)
+                .direction(rush.direction())
+                .staticKnockback()
+                .execute();
     }
 
     /**

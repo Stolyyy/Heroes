@@ -22,7 +22,7 @@ abilities:
     description: Launch a guided pulling orb that drags enemies inward; right click again to speed it up.
     cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
     cooldown_starts: CAST
-    perpendicular_guiding: true # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
+    perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     damage: 2.5            # FILL — per-hit damage (up to 5 hits per victim)
     knockback: 0.0         # pull field acts as displacement
     radius: 3.0
@@ -38,7 +38,7 @@ abilities:
     hits_pierce_walls: true
     pierces_players: true
     pierces_walls: false
-    model_scale_per_radius: 2.0  # 1-block base orb model scaled to hitbox diameter (radius * 2)
+    model_scale_per_radius: 1.2  # Kame-style orb scaled to hitbox radius (radius * 1.2)
     pull_radius: 5.5       # FILL — scales proportionally with orb radius during Four Eyes
     pull_strength_centre: 0.3    # FILL — per-tick additive pull at centre (before weight)
     pull_strength_edge: 0.1     # FILL — per-tick additive pull at outer edge (before weight)
@@ -64,12 +64,10 @@ abilities:
         volume: 0.7
       trail_spacing: 4
       projectile_visual:
-        type: PARTICLE
-        shape: SPHERE
-        particle: DUST
-        color: 40,140,255
-        size: 1.6
-        points: 20
+        type: ITEM_DISPLAY
+        model:
+          hero: sato
+          texture: bloo
       hit_visual:
         type: PARTICLE
         particle: DUST
@@ -83,7 +81,7 @@ abilities:
     description: Launch a guided repelling orb that blasts enemies away without pushing them toward you.
     cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
     cooldown_starts: CAST
-    perpendicular_guiding: true # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
+    perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     damage: 7.0            # FILL
     knockback: 3.0         # FILL
     radius: 3.0
@@ -95,7 +93,7 @@ abilities:
     hits_pierce_walls: true
     pierces_players: true
     pierces_walls: false
-    model_scale_per_radius: 2.0
+    model_scale_per_radius: 1.2
     ult_charge_ms: 300     # FILL — per hit
     visuals:
       fire_sound:
@@ -109,12 +107,10 @@ abilities:
         volume: 0.7
       trail_spacing: 4
       projectile_visual:
-        type: PARTICLE
-        shape: SPHERE
-        particle: DUST
-        color: 235,45,45
-        size: 1.6
-        points: 20
+        type: ITEM_DISPLAY
+        model:
+          hero: sato
+          texture: radd
       hit_visual:
         type: PARTICLE
         particle: DUST
@@ -192,7 +188,7 @@ abilities:
   - type: combinatorics
     name: Combinatorics
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
-    merge_radius: 4.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
+    merge_radius: 5.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are (was 1.0 * (rBloo + rRadd) = 6.0, or 8.0 during Four Eyes)
     merge_delay_ticks: 6 # FILL — ticks after spawn before an orb can fuse (prevents instant point-blank merge)
     visuals:
       merge_sound:
@@ -215,7 +211,7 @@ abilities:
         points: 24
     blurple:
       name: Blurple
-      perpendicular_guiding: true
+      perpendicular_guiding: false
       damage: 14.0         # FILL — heavy damage, zero knockback
       knockback: 0.0
       radius: 3.0
@@ -227,7 +223,7 @@ abilities:
       hits_pierce_walls: true
       pierces_players: true
       pierces_walls: true
-      model_scale_per_radius: 2.0
+      model_scale_per_radius: 1.2
       ult_charge_ms: 200   # FILL
       visuals:
         fire_sound:
@@ -239,12 +235,10 @@ abilities:
           pitch: 0.8
         trail_spacing: 3
         projectile_visual:
-          type: PARTICLE
-          shape: SPHERE
-          particle: DUST
-          color: 155,35,235
-          size: 1.8
-          points: 24
+          type: ITEM_DISPLAY
+          model:
+            hero: sato
+            texture: blurple
         hit_visual:
           type: PARTICLE
           particle: DUST

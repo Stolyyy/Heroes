@@ -1,6 +1,7 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.hero.HeroConfig;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
@@ -15,7 +16,8 @@ import java.util.Map;
 
 /**
  * The skin gallery's hero list: one icon per hero that has gallery skins. Picking a hero opens
- * {@link SkinGalleryGUI} narrowed to it; the "all heroes" button opens the full gallery.
+ * {@link SkinGalleryGUI} narrowed to it (preserving rarity filter and sort order); the "all heroes"
+ * button opens the full gallery.
  */
 public class SkinGalleryHeroGUI extends GUI {
     private static final int PAGE_CAP = 45;
@@ -25,13 +27,22 @@ public class SkinGalleryHeroGUI extends GUI {
 
     /** What the gallery itself returns to; handed on unchanged to the gallery this opens. */
     private final @Nullable GUI galleryReturnTo;
+    private final @Nullable Rarity rarityFilter;
+    private final SkinGalleryGUI.SortMode sortMode;
     private final Pager pager = new Pager(PAGE_CAP);
     private final Map<Integer, String> slotToHero = new HashMap<>();
     private List<String> heroes;
 
     public SkinGalleryHeroGUI(Player player, @Nullable GUI galleryReturnTo) {
+        this(player, galleryReturnTo, null, SkinGalleryGUI.SortMode.OWNED_FIRST);
+    }
+
+    public SkinGalleryHeroGUI(Player player, @Nullable GUI galleryReturnTo,
+                              @Nullable Rarity rarityFilter, SkinGalleryGUI.SortMode sortMode) {
         super(player, 54, GuiText.raw("gui.skin-gallery.hero-title"));
         this.galleryReturnTo = galleryReturnTo;
+        this.rarityFilter = rarityFilter;
+        this.sortMode = sortMode;
     }
 
     @Override
@@ -69,7 +80,7 @@ public class SkinGalleryHeroGUI extends GUI {
         int slot = event.getSlot();
         if (slot == SLOT_ALL) {
             playClick();
-            GUIManager.open(player, new SkinGalleryGUI(player, galleryReturnTo));
+            GUIManager.open(player, new SkinGalleryGUI(player, galleryReturnTo, null, rarityFilter, sortMode));
             return;
         }
         if (slot == SLOT_PREV && pager.prev()) {
@@ -87,7 +98,7 @@ public class SkinGalleryHeroGUI extends GUI {
         String heroId = slotToHero.get(slot);
         if (heroId == null) return;
         playClick();
-        GUIManager.open(player, new SkinGalleryGUI(player, galleryReturnTo, heroId));
+        GUIManager.open(player, new SkinGalleryGUI(player, galleryReturnTo, heroId, rarityFilter, sortMode));
     }
 
     @Override

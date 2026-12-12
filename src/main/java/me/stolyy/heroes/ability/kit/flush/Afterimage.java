@@ -47,10 +47,18 @@ final class Afterimage {
     /** As above, with {@code puff} sparks when it vanishes (0 = it just fades). */
     static void spawn(Hero hero, int lifetimeTicks, boolean mirrored, int puff) {
         LivingEntity body = hero.getController().getEntity();
-
         Location at = body.getLocation();
         at.setPitch(0f);
-        ArmorStand stand = create(hero, body, at, mirrored);
+        spawnAt(hero, at, lifetimeTicks, mirrored, puff);
+    }
+
+    /** Spawns an afterimage at a specific location and yaw (used by {@link AfterimageUlt}). */
+    static void spawnAt(Hero hero, Location at, int lifetimeTicks, boolean mirrored, int puff) {
+        if (hero.getController() == null || hero.getController().getEntity() == null || at.getWorld() == null) return;
+        LivingEntity body = hero.getController().getEntity();
+        Location pose = at.clone();
+        pose.setPitch(0f);
+        ArmorStand stand = create(hero, body, pose, mirrored);
         ACTIVE.computeIfAbsent(hero, k -> Collections.newSetFromMap(new IdentityHashMap<>())).add(stand);
 
         Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {

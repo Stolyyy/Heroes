@@ -49,7 +49,7 @@ public class StatsCommand extends HeroesCommand {
         }
         String displayName = StatsFormat.displayName(stats, args[0]);
 
-        Filters filters = parseFilters(args, args.length);
+        Filters filters = parseFilters(args, args.length, sender.isOp());
         if (filters.unrecognized() != null) {
             sender.sendMessage(Component.text("Unrecognized argument: " + filters.unrecognized(), NamedTextColor.RED));
             return;
@@ -65,17 +65,18 @@ public class StatsCommand extends HeroesCommand {
         else sendOverview(sender, stats, displayName);
     }
 
-    private static Filters parseFilters(String[] args, int endExclusive) {
+    private static Filters parseFilters(String[] args, int endExclusive, boolean includeAdminOnly) {
         GameMode mode = null;
         String hero = null;
         String ability = null;
         for (int i = 1; i < endExclusive; i++) {
             String token = args[i];
             Optional<GameMode> parsedMode = GameMode.fromToken(token);
+            String lower = token.toLowerCase(Locale.ROOT);
             if (mode == null && parsedMode.isPresent()) {
                 mode = parsedMode.get();
-            } else if (hero == null && HeroConfig.exists(token.toLowerCase(Locale.ROOT))) {
-                hero = token.toLowerCase(Locale.ROOT);
+            } else if (hero == null && HeroConfig.exists(lower) && (includeAdminOnly || !HeroConfig.isAdminOnly(lower))) {
+                hero = lower;
             } else if (ability == null) {
                 ability = token;
             } else {
@@ -179,11 +180,17 @@ public class StatsCommand extends HeroesCommand {
             return TabComplete.onlinePlayers(args[0]);
         }
 
-        Filters seen = parseFilters(args, args.length - 1);
+        boolean isOp = sender.isOp();
+        Filters seen = parseFilters(args, args.length - 1, isOp);
         List<String> options = new ArrayList<>();
         if (seen.mode() == null) options.addAll(GameMode.tokens());
-        if (seen.hero() == null) options.addAll(HeroConfig.getAvailableNames());
-        else if (seen.ability() == null) options.addAll(HeroConfig.abilityDisplayNames(seen.hero()));
+        if (seen.hero() == null) {
+            for (String name : HeroConfig.getAvailableNames()) {
+                if (isOp || !HeroConfig.isAdminOnly(name)) options.add(name);
+            }
+        } else if (seen.ability() == null) {
+            options.addAll(HeroConfig.abilityDisplayNames(seen.hero()));
+        }
         return TabComplete.startsWith(options, args[args.length - 1]);
     }
 }

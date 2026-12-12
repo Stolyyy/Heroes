@@ -74,7 +74,7 @@ public final class Crater {
     private final int regenDelayTicks;
     private final int regenTicks;
 
-    Crater(ConfigurationSection c) {
+    public Crater(ConfigurationSection c) {
         this.radius = Configs.requireDouble(c, "radius");
         this.maxBlocks = Configs.requireInt(c, "max_blocks");
         this.debrisCount = Configs.requireInt(c, "debris_count");
@@ -166,6 +166,81 @@ public final class Crater {
                         BlockKey key = new BlockKey(worldId, block.getX(), block.getY(), block.getZ());
                         claimBlock(key, block);
                         claimed.add(key);
+                        block.setType(SCORCH[rng.nextInt(SCORCH.length)], false);
+                        rim.add(mid);
+                        changed++;
+                    }
+                }
+            }
+        }
+
+        Collections.shuffle(debris);
+        launchDebris(worldId, center, debris.subList(0, Math.min(debrisCount, debris.size())), null);
+        burn(worldId, center, rim, null);
+        regenerate(worldId, center, claimed);
+    }
+
+    /**
+     * Scorch-only blast (used by Tinmanator's Kebabercycle): replaces full solid blocks in range
+     * with the {@link #SCORCH} palette without carving any blocks to air, then restores them after
+     * {@code regen_delay}. Practice arenas perform zero block edits (visual debris & flames only).
+     */
+    public void scorchFullBlocks(Hero hero, LivingEntity self, Location centerLoc) {
+        World world = centerLoc.getWorld();
+        if (world == null) return;
+
+        PracticeArena practiceArena = PracticeManager.practiceArenaOf(hero);
+        if (practiceArena != null) {
+            carveVisualOnly(world, practiceArena, centerLoc.toVector());
+            return;
+        }
+
+        Game game = GameManager.getEntityGame(self);
+        if (game == null || game.gameState() != GameState.IN_PROGRESS) {
+            return;
+        }
+
+        GameMap map = game.settings().map();
+        BoundingBox bounds = map.boundaries();
+        List<Location> spawns = map.spawnLocations();
+
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        long seed = rng.nextLong();
+        UUID worldId = world.getUID();
+        Vector center = centerLoc.toVector();
+        int reach = (int) Math.ceil(radius + roughness + rimWidth);
+
+        List<BlockKey> claimed = new ArrayList<>();
+        List<Debris> debris = new ArrayList<>();
+        List<Location> rim = new ArrayList<>();
+        int changed = 0;
+
+        int cx = center.getBlockX();
+        int cy = center.getBlockY();
+        int cz = center.getBlockZ();
+        outer:
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dy = -reach; dy <= reach; dy++) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    if (changed >= maxBlocks) break outer;
+                    Block block = world.getBlockAt(cx + dx, cy + dy, cz + dz);
+                    Material type = block.getType();
+                    if (type.isAir() || unbreakable(type) || !type.isSolid() || !type.isOccluding() || block.isPassable()) {
+                        continue;
+                    }
+                    Location mid = block.getLocation().add(0.5, 0.5, 0.5);
+                    if (bounds != null && !bounds.contains(mid.toVector())) continue;
+                    if (nearSpawn(mid, spawns)) continue;
+
+                    double dist = mid.toVector().distance(center);
+                    double edge = radius + roughness * noise(block.getX(), block.getY(), block.getZ(), seed);
+                    if (dist <= edge || (dist <= edge + rimWidth && rng.nextDouble() < scorchChance)) {
+                        BlockKey key = new BlockKey(worldId, block.getX(), block.getY(), block.getZ());
+                        TrackedBlock tracked = claimBlock(key, block);
+                        claimed.add(key);
+                        if (dist <= edge) {
+                            debris.add(new Debris(tracked.original.getBlockData(), mid));
+                        }
                         block.setType(SCORCH[rng.nextInt(SCORCH.length)], false);
                         rim.add(mid);
                         changed++;
@@ -280,7 +355,7 @@ public final class Crater {
                     }
 
                     Block block = world.getBlockAt(key.x(), key.y(), key.z());
-                    if (isOccupied(world, block)) {
+                    if (block.getType().isAir() && isOccupied(world, block)) {
                         queue.addLast(key);
                         continue;
                     }

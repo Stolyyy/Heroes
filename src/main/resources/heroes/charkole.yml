@@ -78,7 +78,7 @@ abilities:
     additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
     hit_interval_ticks: 4
     ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
-    range: 13             # FILL
+    range: 11             # FILL
     min_radius: 0.6        # FILL — narrow frustum start
     radius: 2.0            # FILL — narrow frustum end
     pierces_walls: false
@@ -96,7 +96,7 @@ abilities:
         pitch: 0.9
       loop_sound:
         sound: block.fire.ambient
-        volume: 0.9
+        volume: 1.3
         pitch: 1.2
       hit_sound:
         sound: entity.experience_orb.pickup

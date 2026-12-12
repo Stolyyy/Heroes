@@ -25,17 +25,21 @@ abilities:
   primary:
     type: termshotgun
     name: Shotgun
-    description: A 5-shell tube of buckshot that reloads a shell at a time — fire mid-reload to cancel it. Q reloads. On the bike you spin-cock it faster between shots.
-    cooldown: 0.9 # FILL - between shots
-    tube_size: 5 # shells the tube holds (shown in your hotbar)
-    shell_load_time: 0.4 # seconds per shell going in
-    reload_delay: 1.4 # seconds without firing before auto-reloading (must be > cooldown so consecutive shots drain the tube)
-    cancel_delay: 0.1 # firing mid-reload cancels and fires shortly after
-    bike_cooldown_reduction: 0.25 # seconds off the time between shots while riding (0.9 -> 0.65)
+    description: A 5-shell buckshot shotgun (Q reloads, auto-reloads when empty). Riding the motorcycle speeds up the fire cycle and spin-cocks between shots.
+    cooldown: 0.85 # FILL - between shots
+    ammo:
+      mode: CLIP
+      max: 5
+      regen: 2.0 # FILL - full clip reload time (seconds)
+      reload_sound:
+        sound: item.crossbow.loading_end
+        pitch: 1.2
+        scope: PLAYER
+    bike_cooldown_reduction: 0.25 # seconds off the time between shots while riding
     # --- Buckshot ---
     damage: 10.5 # FILL - punchier point blank
     knockback: 3.0 # FILL - punchier point blank
-    buck_range: 15.0 # FILL - reaches further than old 10-block cutoff
+    buck_range: 15.0 # FILL
     buck_falloff_range: 13.0 # FILL - real damage out to here, falling off with distance
     buck_min_mult: 0.45 # FILL
     buck_far_mult: 0.25 # FILL
@@ -47,14 +51,6 @@ abilities:
         sound: punishgers.shotgunshot
       hit_sound:
         sound: entity.experience_orb.pickup
-        scope: PLAYER
-      shell_sound: # each shell going in
-        sound: item.crossbow.loading_middle
-        pitch: 1.3
-        scope: PLAYER
-      empty_sound: # trigger with an empty tube
-        sound: block.dispenser.fail
-        pitch: 1.6
         scope: PLAYER
       spin_cock_sound: # after each shot fired on the bike
         sound: item.crossbow.loading_end
@@ -112,57 +108,97 @@ abilities:
         spread: 0.35
 
   smash:
-    type: overclock
-    name: Overclock
-    description: Push your power cell past its limit for 8 seconds — stronger, faster shotgun, minimal bike fuel burn, half knockback, and 25% less damage. Ends with a radial blast against nearby enemies.
+    type: kebabercycle
+    name: Kebabercycle
+    description: Mount a supercharged motorcycle and skewer enemies onto the front. Crash into a wall or wait out the fuse to detonate in a massive scorch blast, reducing yourself to a bouncing head before reforming.
     cooldown: 100.0 # FILL
-    active_duration: 8.0 # seconds overclocked
-    modifiers:
-    - target: KNOCKBACK_TAKEN
-      mult: 0.5
-    - target: DAMAGE_TAKEN
-      mult: 0.75
-    - target: PRIMARY_COOLDOWN
-      mult: 0.75
-    - target: DAMAGE_DEALT
-      mult: 1.2
-    fuel_mult: 0.25 # bike barely burns fuel while overclocked
-    # --- the blow-out at the end (enemies only; no self-damage or after-slow) ---
-    damage: 10.0
-    knockback: 2.4
-    vertical_knockback: 0.8
-    blast_radius: 4.5
-    self_damage: 0.0
-    after_speed_mult: 1.0
-    after_time: 0.0
+    ride_speed: 1.05 # FILL - blocks per tick during ult ride
+    steer_blend: 0.45 # camera steer responsiveness
+    gravity: 0.08
+    hop_power: 0.55
+    ride_knockback_taken: 0.5 # Botmobile-style KB reduction while riding ult bike
+    ride_damage_taken: 0.65
+    skewer_window: 4.0 # FILL - seconds to skewer someone before auto-exploding
+    skewered_duration: 2.2 # FILL - seconds after first skewer before exploding (wall crash explodes early)
+    crash_before_skewer: false # if true, wall crash also detonates before anyone is skewered
+    skewer_radius: 1.5 # FILL
+    skewer_damage: 3.0 # FILL
+    skewer_spacing: 0.75
+    max_skewered: 4
+    # --- Explosion ---
+    blast_radius: 7.0 # FILL
+    damage: 14.0 # FILL
+    knockback: 3.2 # FILL
+    vertical_knockback: 1.0 # FILL
+    crater:
+      radius: 5.0
+      max_blocks: 1800
+      debris_count: 45
+      roughness: 1.2
+      rim_width: 1.0
+      scorch_chance: 0.65
+      spawn_protection: 4.0
+      burn_time: 5.0
+      regen_delay: 20.0
+      regen_time: 35.0
+    # --- Head regrow phase ---
+    head_duration: 4.0 # FILL - seconds as a bouncing head (with nametag) before reforming
+    head_launch: 0.85
+    head_scale: 0.45
+    head_display_scale: 0.75
+    head_knockback_taken: 1.4
+    head_speed_multiplier: 0.55
+    bounce_velocity: 0.42
+    hop_speed: 0.24
+    regrow_radius: 3.0
+    regrow_damage: 3.0
+    regrow_knockback: 1.4
+    status:
+      preset: disable
+      block_abilities: true
+      block_jab: true
     visuals:
       activation_sound:
         sounds:
-        - sound: block.beacon.activate
-          pitch: 1.6
-          volume: 2.0
-          scope: GLOBAL
         - sound: block.piston.extend
-          pitch: 0.6
+          pitch: 0.7
           volume: 2.0
           scope: GLOBAL
-      hum_sound:
-        sound: block.beacon.ambient
-        pitch: 1.8
-        volume: 1.2
+        - sound: entity.minecart.riding
+          pitch: 1.3
+          volume: 1.8
+          scope: GLOBAL
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 1.2
+        volume: 0.9
+      skewer_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.4
       blast_sound:
         sounds:
         - sound: entity.generic.explode
-          volume: 2.5
-        - sound: block.beacon.deactivate
-          pitch: 0.6
+          volume: 3.5
+          pitch: 0.85
+          scope: GLOBAL
+        - sound: entity.dragon_fireball.explode
+          volume: 2.0
+          scope: GLOBAL
+      bounce_sound:
+        sound: block.anvil.land
+        pitch: 1.8
+        volume: 0.5
+      regrow_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 1.2
+        - sound: block.anvil.use
+          pitch: 1.5
+          volume: 0.7
 
   passives:
-  - type: shotgunreload
-    name: Reload
-    description: Press Q to start loading shells into your tube (fire to cancel).
-    activation: DROP # Q key
-    cooldown: 0.2
   - type: kamikazebike
     name: Kamikaze Bike
     description: On the bike, press F - you hop off and the bike drives on riderless until it hits someone or something, then explodes. It burns your whole tank, so no riding for a few seconds.
@@ -192,6 +228,7 @@ abilities:
     name: Motorcycle
     description: Tap Shift to mount or dismount — W throttles, S brakes, steer with your camera, Space hops. Runs on energy, rams people, and keeps your speed when you hop off.
     activation: TICK
+    cooldown: 2.5 # FILL - activation cooldown before mounting again
     max_speed: 0.9 # blocks per tick
     acceleration: 0.12
     brake: 0.12
@@ -202,6 +239,8 @@ abilities:
     drain_per_tick: 1.5 # fuel burned per tick riding (no refuel while riding) - a full tank lasts ~3s
     min_ram_speed: 0.35 # needs this much speed to ram
     hit_grace: 0.6 # seconds before the same enemy can be rammed again
+    knockback_multiplier: 0.75 # FILL - Botmobile-style KB multiplier while riding
+    knockback_threshold: 0.4 # FILL - minimum KB magnitude to displace the bike
     radius: 1.2 # ram hit size
     damage: 5.0 # ram, at full speed
     knockback: 1.8 # ram, at full speed
@@ -267,6 +306,6 @@ strategy:
   ult_min_target_hp_percent: 0.25
   ult_min_self_hp_percent: 0.30
   ability_ranges:
-    primary: 9.0 # FILL
-    secondary: 4.0 # matching Throat Grab reach
-    smash: 25.0 # FILL
+    primary: 12.0 # FILL
+    secondary: 12.0 # Taser reach
+    smash: 20.0 # FILL

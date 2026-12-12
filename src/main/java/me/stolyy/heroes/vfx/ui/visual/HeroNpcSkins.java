@@ -2,6 +2,7 @@ package me.stolyy.heroes.vfx.ui.visual;
 
 import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.npc.NpcConfig;
 import me.stolyy.heroes.npc.NpcManager;
 import me.stolyy.heroes.npc.NpcServiceProvider;
@@ -41,10 +42,11 @@ public final class HeroNpcSkins {
         initialized = true;
     }
 
-    /** Re-sends viewer-selected skin equipment for every lobby hero NPC in {@code viewer}'s world. */
+    /** Re-sends viewer-selected skin equipment for every visible lobby hero NPC in {@code viewer}'s world. */
     public static void refresh(Player viewer) {
         if (!NpcServiceProvider.isAvailable() || !Interactions.isRealPlayer(viewer) || !viewer.isOnline()) return;
         for (Map.Entry<String, LivingEntity> entry : NpcManager.heroNpcEntities().entrySet()) {
+            if (HeroConfig.isAdminOnly(entry.getKey()) && !viewer.isOp()) continue;
             LivingEntity npc = entry.getValue();
             if (npc.isValid() && npc.getWorld().equals(viewer.getWorld())) {
                 apply(viewer, entry.getKey(), npc);
@@ -106,6 +108,7 @@ public final class HeroNpcSkins {
 
     private static @Nullable LivingEntity visibleNpc(Player viewer, String heroKey) {
         if (!NpcServiceProvider.isAvailable() || !Interactions.isRealPlayer(viewer) || !viewer.isOnline()) return null;
+        if (HeroConfig.isAdminOnly(heroKey) && !viewer.isOp()) return null;
         LivingEntity npc = NpcManager.heroNpcEntities().get(heroKey);
         return npc != null && npc.isValid() && npc.getWorld().equals(viewer.getWorld()) ? npc : null;
     }

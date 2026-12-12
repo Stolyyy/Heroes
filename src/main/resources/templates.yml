@@ -35,6 +35,7 @@ ranged:
   min_damage: 0.0
   dropoff_distance: 0.0
   spread_deg: 0.0
+  vertical_spread_deg: 0.0
   spread_alternate: false
   burst_count: 1
   burst_delay_ms: 0

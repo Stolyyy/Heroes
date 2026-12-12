@@ -136,6 +136,38 @@ abilities:
         particle: FLAME
         count: 8
         spread: 0.25
+  - type: gerspull
+    name: Gerspull
+    description: Sneak — fire a roped grapple that anchors to blocks or players and pulls you halfway there.
+    activation: SNEAK
+    cooldown: 8.0
+    cooldown_starts: RESOLVE
+    miss_cooldown: 2.0
+    speed: 3.5
+    max_range: 35.0
+    hit_radius: 0.9
+    pull_fraction: 0.5
+    pull_accel: 0.35
+    pull_max_speed: 1.5
+    arrival_threshold: 1.5
+    max_pull_ticks: 40
+    exit_y_boost: 0.45
+    exit_momentum_keep: 0.55
+    visuals:
+      fire_sound:
+        sound: item.crossbow.shoot
+        pitch: 1.2
+      anchor_sound:
+        sound: block.chain.place
+        volume: 1.2
+        pitch: 1.3
+      line_visual:
+        type: PARTICLE
+        particle: CRIT
+        spacing: 0.5
+        model_length: 1.0
+        model_origin: CENTER
+        anchor_y: 1.0
 
 skins:
   default:

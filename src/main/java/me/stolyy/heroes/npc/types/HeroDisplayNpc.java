@@ -129,6 +129,7 @@ public class HeroDisplayNpc extends Npc {
 
     @Override
     public void handleInteraction(Player player) {
+        if (isHiddenFrom(player)) return;
         if (heroName.equalsIgnoreCase("bug")) {
             GUIManager.open(player, new BugCharmsGUI(player));
             player.sendMessage(Component.text("Configure Bug's charms!", NamedTextColor.LIGHT_PURPLE));
@@ -138,6 +139,7 @@ public class HeroDisplayNpc extends Npc {
 
     @Override
     public void handleSecondaryInteraction(Player player) {
+        if (isHiddenFrom(player)) return;
         GUIManager.open(player, new HeroInfoGUI(player, heroName, null));
     }
 }

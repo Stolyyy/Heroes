@@ -47,6 +47,7 @@ public class GreenHoodBow extends BaseAbility {
         final double damage;
         final double speed;
         final boolean critical;
+        int arrowIndex;
         int remaining;
         int delayTicks;
 
@@ -55,6 +56,7 @@ public class GreenHoodBow extends BaseAbility {
             this.damage = damage;
             this.speed = speed;
             this.critical = critical;
+            this.arrowIndex = 1;
             this.remaining = remaining;
             this.delayTicks = delayTicks;
         }
@@ -73,7 +75,7 @@ public class GreenHoodBow extends BaseAbility {
     private final int overchargeBonusArrows;
     private final int burstDelayTicks;
     private final double spreadDeg;
-    private final boolean additiveKnockback;
+    private final double followupKbDecay;
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
@@ -98,7 +100,7 @@ public class GreenHoodBow extends BaseAbility {
         this.overchargeBonusArrows = Configs.requireInt(normal, "overcharge_bonus_arrows");
         this.burstDelayTicks = Configs.requireInt(normal, "burst_delay_ticks");
         this.spreadDeg = Configs.requireDouble(normal, "spread_deg");
-        this.additiveKnockback = Configs.requireBoolean(normal, "additive_knockback");
+        this.followupKbDecay = Configs.requireDouble(normal, "followup_kb_decay");
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
@@ -169,22 +171,24 @@ public class GreenHoodBow extends BaseAbility {
         arrow.setCritical(critical);
 
         Vector firstDir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
-        launchBarrageArrow(arrow, firstDir, speed, dmg);
+        launchBarrageArrow(arrow, firstDir, speed, dmg, 0);
         if (arrowCount > 1) {
             pendingBarrages.add(new PendingBarrage(hero, dmg, speed, critical, arrowCount - 1, Math.max(1, burstDelayTicks)));
         }
     }
 
-    private void launchBarrageArrow(AbstractArrow arrow, Vector dir, double speed, double dmg) {
+    private void launchBarrageArrow(AbstractArrow arrow, Vector dir, double speed, double dmg, int arrowIndex) {
+        boolean additive = arrowIndex > 0;
+        double arrowKb = arrowIndex == 0 ? knockback : knockback * Math.pow(followupKbDecay, arrowIndex);
         launch(arrow, dir, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 hitSound.play(victim.getEyeLocation(), h.getController());
                 hit(h, victim)
                         .damage(dmg)
-                        .knockback(knockback)
+                        .knockback(arrowKb)
                         .direction(a.getVelocity())
-                        .accumulate(additiveKnockback)
+                        .accumulate(additive)
                         .execute();
                 a.remove();
             }
@@ -291,7 +295,7 @@ public class GreenHoodBow extends BaseAbility {
             extra.setShooter(shooter);
             extra.setCritical(b.critical);
             fireSound.play(eye, hero.getController());
-            launchBarrageArrow(extra, dir, b.speed, b.damage);
+            launchBarrageArrow(extra, dir, b.speed, b.damage, b.arrowIndex++);
             if (--b.remaining <= 0) {
                 pendingBarrages.remove(b);
             } else {

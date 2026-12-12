@@ -1,11 +1,9 @@
 package me.stolyy.heroes.ability.kit.tinmanator;
 
-import me.stolyy.heroes.ability.Ammo;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -23,9 +21,9 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 /**
- * Shotgun (PRIMARY). Tube-fed buckshot that reloads one shell at a time — firing mid-reload
- * cancels the reload and fires after seating any in-progress shell. Riding the motorcycle speeds
- * up the cycle and plays the 3-frame spin-cock model animation on slot 0.
+ * Shotgun (PRIMARY). Standard CLIP-ammo buckshot (reloaded automatically on empty or with Q via
+ * {@link BaseAbility}'s standard {@code ammo:} block). Riding the motorcycle speeds up the fire
+ * cycle and plays the 3-frame spin-cock model animation on slot 0.
  */
 public class TermShotgun extends BaseAbility {
     private static final Object SPIN_KEY = new Object();
@@ -41,20 +39,11 @@ public class TermShotgun extends BaseAbility {
 
     private final double buckRange, buckFalloffRange, buckCone, buckMinMult, buckFarMult, pelletSpread;
     private final int pellets;
-    private final int tubeSize, shellLoadTicks, reloadDelayTicks, cancelDelayTicks;
     private final double bikeCooldownReductionMs;
-    private final SoundEffect buckSound, hitSound, shellSound, emptySound, spinCockSound;
+    private final SoundEffect buckSound, hitSound, spinCockSound;
 
-    private int shells;
-    private boolean reloading;
-    private int loadProgress;     // ticks into the shell going in now
-    private int sinceShot = 1000; // ticks since the last shot
-    private int pendingShot = -1; // ticks until a shot held up by a shell being seated
-    private int emptyClickWait;
     private boolean spinCocking;
-    private int spinTick = -1;    // ticks into the flip after a shot on the bike (-1 = not flipping)
-    /** Hotbar reads shell count from this; the tube state itself is managed here. */
-    private final Ammo display;
+    private int spinTick = -1; // ticks into the flip after a shot on the bike (-1 = not flipping)
 
     public TermShotgun(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -65,76 +54,20 @@ public class TermShotgun extends BaseAbility {
         this.buckFarMult = Configs.requireDouble(this.config, "buck_far_mult");
         this.pellets = Configs.requireInt(this.config, "pellets");
         this.pelletSpread = Configs.requireDouble(this.config, "pellet_spread");
-        this.tubeSize = Math.max(1, Configs.requireInt(this.config, "tube_size"));
-        this.shellLoadTicks = Math.max(1, (int) Math.round(Configs.requireDouble(this.config, "shell_load_time") * 20));
-        this.reloadDelayTicks = (int) Math.round(Configs.requireDouble(this.config, "reload_delay") * 20);
-        this.cancelDelayTicks = Math.max(0, (int) Math.round(Configs.requireDouble(this.config, "cancel_delay") * 20));
         this.bikeCooldownReductionMs = Configs.requireDouble(this.config, "bike_cooldown_reduction") * 1000;
         this.buckSound = SoundEffect.optional(this.config, "visuals.buck_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
-        this.shellSound = SoundEffect.optional(this.config, "visuals.shell_sound");
-        this.emptySound = SoundEffect.optional(this.config, "visuals.empty_sound");
         this.spinCockSound = SoundEffect.optional(this.config, "visuals.spin_cock_sound");
-        // POWER mode never refills on its own - it only carries the count for the hotbar.
-        this.display = new Ammo(Ammo.Mode.POWER, tubeSize, 0, null);
-        this.shells = tubeSize;
-        display.setAmmo(shells);
-    }
-
-    @Override
-    public Ammo getAmmo() {
-        return display;
-    }
-
-    private void setShells(int n) {
-        shells = Math.max(0, Math.min(tubeSize, n));
-        display.setAmmo(shells);
-    }
-
-    boolean canManualReload() {
-        return shells < tubeSize && !reloading && pendingShot < 0;
-    }
-
-    /** Q (Reload): start topping the tube up now. */
-    void manualReload() {
-        if (!canManualReload()) return;
-        reloading = true;
-        loadProgress = 0;
     }
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (pendingShot >= 0) return false;
-        if (shells > 0) return true;
-        if (!reloading) {
-            reloading = true;
-            loadProgress = 0;
-        }
-        if (emptyClickWait <= 0) {
-            emptySound.play(hero.getController().getLocation(), hero.getController());
-            emptyClickWait = 8;
-        }
-        return false;
+        return !Kebabercycle.isBusy(hero);
     }
 
     @Override
     public void perform(Hero hero) {
-        if (reloading) {
-            reloading = false;
-            loadProgress = 0;
-            if (cancelDelayTicks > 0) {
-                pendingShot = cancelDelayTicks;
-                return;
-            }
-        }
-        fire(hero);
-    }
-
-    private void fire(Hero hero) {
         Controller controller = hero.getController();
-        if (shells <= 0) return;
-        setShells(shells - 1);
-        sinceShot = 0;
         fireBuckshot(hero);
         if (spinCocking) {
             spinCockSound.play(controller.getLocation());
@@ -143,7 +76,9 @@ public class TermShotgun extends BaseAbility {
     }
 
     private void updateSpinCock(Hero hero) {
-        boolean onBike = !hero.isRespawning() && hero.findAbility(Motorcycle.class).map(Motorcycle::isRiding).orElse(false);
+        boolean onBike = !hero.isRespawning()
+                && !Kebabercycle.isBusy(hero)
+                && hero.findAbility(Motorcycle.class).map(Motorcycle::isRiding).orElse(false);
         if (onBike == spinCocking) return;
         spinCocking = onBike;
         if (onBike) cooldown.addDurationFlat(SPIN_KEY, -bikeCooldownReductionMs);
@@ -158,50 +93,29 @@ public class TermShotgun extends BaseAbility {
 
     private void stopSpin(Hero hero) {
         spinTick = -1;
-        CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
+        if (!Kebabercycle.isHeadless(hero)) {
+            CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
+        }
     }
 
     @Override
     protected void onTick(Hero hero) {
         updateSpinCock(hero);
         if (spinTick >= 0) {
+            if (Kebabercycle.isBusy(hero)) {
+                stopSpin(hero);
+                return;
+            }
             int frame = spinTick / SPIN_FRAME_TICKS + 1;
             if (spinTick % SPIN_FRAME_TICKS == 0) showFrame(hero, frame > 3 ? 0 : frame);
             if (frame > 3) spinTick = -1;
             else spinTick++;
-        }
-        sinceShot++;
-        if (emptyClickWait > 0) emptyClickWait--;
-        if (pendingShot > 0 && --pendingShot == 0) {
-            pendingShot = -1;
-            if (!hero.isRespawning()
-                    && !hero.status().blocks(StatusEffects.Restriction.ABILITIES)
-                    && !hero.isPrimarySuppressed()) {
-                fire(hero);
-            }
-        }
-        if (pendingShot >= 0) return;
-
-        if (!reloading && shells < tubeSize && (shells == 0 || sinceShot >= reloadDelayTicks)) {
-            reloading = true;
-            loadProgress = 0;
-        }
-        if (!reloading) return;
-        if (++loadProgress >= shellLoadTicks) {
-            loadProgress = 0;
-            setShells(shells + 1);
-            shellSound.play(hero.getController().getLocation(), hero.getController());
-            if (shells >= tubeSize) reloading = false;
         }
     }
 
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
-        setShells(tubeSize);
-        reloading = false;
-        loadProgress = 0;
-        pendingShot = -1;
         stopSpin(hero);
         spinCocking = false;
         cooldown.removeDurationModifier(SPIN_KEY);

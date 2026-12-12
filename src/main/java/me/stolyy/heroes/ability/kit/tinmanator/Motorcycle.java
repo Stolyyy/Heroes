@@ -38,10 +38,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Motorcycle (TICK passive). Hold Shift to ride: W throttles, S brakes, steer with camera, Space
- * hops. Mounting mid-air zeroes vertical speed and caps horizontal speed, so it doubles as recovery
- * and a knockback cancel. Runs on energy (fuel), rams enemies scaled by speed, and preserves
- * momentum on dismount.
+ * Motorcycle (TICK passive). Tap Shift to mount or dismount: W throttles, S brakes, steer with
+ * camera, Space hops. Mounting has an activation cooldown ({@code cooldown}) and runs on energy
+ * (fuel), takes Botmobile-style thresholded knockback while riding, rams enemies scaled by speed,
+ * and preserves momentum on dismount.
  */
 public class Motorcycle extends BaseAbility {
     private static final double RIDER_WIDTH = 0.6;
@@ -56,6 +56,7 @@ public class Motorcycle extends BaseAbility {
     private final float mountMinEnergy, drainPerTick;
     private final double minRamSpeed;
     private final long hitGraceMs;
+    private final double knockbackMultiplier, knockbackThreshold;
     private final ModelRef bikeModel;
     private final float bikeScale;
     private final double bikeYawOffset;
@@ -63,15 +64,12 @@ public class Motorcycle extends BaseAbility {
     private final int interpolationTicks;
     private final SoundEffect startSound, engineSound, ramSound, stopSound;
 
-    /** Scales fuel burned per tick (Overclock runs leaner). */
-    private float drainMult = 1f;
     private @Nullable RideDisplay ride;
     private @Nullable UUID trackedId;
     private @Nullable ItemDisplay bikeDisplay;
     private Vector heading = new Vector(0, 0, 1);
     private double speed;
     private double vy;
-    private Vector push = new Vector();
     private int age;
     private boolean wasHoldingShift;
     private final Map<UUID, Long> hitHistory = new HashMap<>();
@@ -88,6 +86,8 @@ public class Motorcycle extends BaseAbility {
         this.drainPerTick = (float) Configs.requireDouble(this.config, "drain_per_tick");
         this.minRamSpeed = Configs.requireDouble(this.config, "min_ram_speed");
         this.hitGraceMs = (long) (Configs.requireDouble(this.config, "hit_grace") * 1000);
+        this.knockbackMultiplier = Configs.requireDouble(this.config, "knockback_multiplier");
+        this.knockbackThreshold = Configs.requireDouble(this.config, "knockback_threshold");
         this.bikeModel = ModelRef.parse(Configs.requireSection(this.config, "visuals.bike_model"));
         this.bikeScale = (float) Configs.requireDouble(this.config, "bike_scale");
         this.bikeYawOffset = Configs.requireDouble(this.config, "bike_yaw_offset");
@@ -101,10 +101,6 @@ public class Motorcycle extends BaseAbility {
 
     @Override
     public void perform(Hero hero) {} // TICK passive: never cast
-
-    public void setDrainMultiplier(float mult) {
-        drainMult = mult;
-    }
 
     boolean isRiding() {
         return ride != null;
@@ -130,6 +126,14 @@ public class Motorcycle extends BaseAbility {
         return bikeScale;
     }
 
+    double seatHeight() {
+        return seatHeight;
+    }
+
+    int interpolationTicks() {
+        return interpolationTicks;
+    }
+
     /** Heading adjusted by {@code bike_yaw_offset} for models not authored facing +Z. */
     Vector modelHeading(Vector dir) {
         return dir.clone().rotateAroundY(Math.toRadians(bikeYawOffset));
@@ -153,9 +157,20 @@ public class Motorcycle extends BaseAbility {
         boolean sneakPressed = holdingShift && !wasHoldingShift;
         wasHoldingShift = holdingShift;
 
+        if (Kebabercycle.isBusy(hero)) {
+            if (ride != null) dismount(hero, false);
+            return;
+        }
+
         if (ride == null) {
             if (!sneakPressed || hero.isRespawning() || isStatusBlocked(hero, self)) return;
             if (self.isInsideVehicle()) return;
+            long remainingMs = cooldown.getTimeRemaining();
+            if (remainingMs > 0) {
+                controller.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.bike-cooldown",
+                        Map.of("seconds", String.format("%.1f", remainingMs / 1000.0))));
+                return;
+            }
             if (hero.getEnergy().getCurrentEnergy() < mountMinEnergy) {
                 controller.sendActionBar(GameConfigManager.getMessage("ability.tinmanator.out-of-fuel"));
                 return;
@@ -189,7 +204,6 @@ public class Motorcycle extends BaseAbility {
         Vector v = (WallDetection.isGrounded(self) ? hero.getMeasuredVelocity() : self.getVelocity()).setY(0);
         speed = Math.min(maxSpeed, v.length());
         vy = 0;
-        push = new Vector();
         hitHistory.clear();
         ItemDisplay display = ItemDisplayBuilder.create(seatLoc)
                 .tag(DisplayTags.VFX_DISPLAY)
@@ -201,7 +215,9 @@ public class Motorcycle extends BaseAbility {
         ride = RideDisplay.mount(hero, display, interpolationTicks);
         bikeDisplay = display;
         aimBike();
+        hero.getAttributes().addKnockbackTakenMultiplier(this, knockbackMultiplier);
         hero.getEnergy().blockRegen(this);
+        cooldown.start();
         startSound.play(at);
     }
 
@@ -215,6 +231,7 @@ public class Motorcycle extends BaseAbility {
         ride = null;
         bikeDisplay = null;
         r.dismountAndRemove(hero);
+        hero.getAttributes().removeKnockbackTakenModifier(this);
         hero.getEnergy().unblockRegen(this);
         if (controller != null && controller.getEntity() != null && !hero.isRespawning()) {
             WallDetection.unstick(controller);
@@ -262,15 +279,7 @@ public class Motorcycle extends BaseAbility {
         BikePhysics.Step probe = BikePhysics.step(world, at.toVector(), heading, 0, vy, 0, 0.3, boxHeight);
         if (input.isJump() && probe.grounded() && vy <= 0) vy = hopPower;
 
-        Vector extra = push.clone();
-        push.multiply(0.8);
-        if (push.lengthSquared() < 1.0E-4) push = new Vector();
-        if (extra.getY() > 0) vy = Math.max(vy, extra.getY());
-
-        Vector driveDir = heading.clone().multiply(speed).add(extra.clone().setY(0));
-        double driveSpeed = driveDir.length();
-        Vector driveHeading = driveSpeed > 1.0E-6 ? driveDir.multiply(1.0 / driveSpeed) : heading.clone();
-        BikePhysics.Step step = BikePhysics.step(world, at.toVector(), driveHeading, driveSpeed, vy, gravity, 0.3, boxHeight);
+        BikePhysics.Step step = BikePhysics.step(world, at.toVector(), heading, speed, vy, gravity, 0.3, boxHeight);
         vy = step.vy();
         if (step.blocked() && speed > 0.2) {
             speed *= 0.3;
@@ -281,7 +290,7 @@ public class Motorcycle extends BaseAbility {
         aimBike();
         controller.setFallDistance(0);
 
-        hero.getEnergy().changeEnergy(-drainPerTick * drainMult);
+        hero.getEnergy().changeEnergy(-drainPerTick);
         if (speed > 0.15 && age % 2 == 0) {
             EXHAUST_SMOKE.spawn(next.clone().subtract(heading.clone().multiply(1.1)).add(0, 0.3, 0));
         }
@@ -299,7 +308,6 @@ public class Motorcycle extends BaseAbility {
                 .checkWalls(true)
                 .attackDamage(damage * Math.min(1.0, speed / maxSpeed))
                 .get()) {
-            if (hero.findAbility(ThroatGrab.class).map(g -> g.isHolding(victim)).orElse(false)) continue;
             Long last = hitHistory.get(victim.getUniqueId());
             if (last != null && now - last < hitGraceMs) continue;
             double mult = Math.min(1.0, speed / maxSpeed);
@@ -314,9 +322,19 @@ public class Motorcycle extends BaseAbility {
         }
     }
 
+    /** Botmobile-style thresholded knockback: displaces the mounted bike directly along wall-clamped KB. */
     @Override
     public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
-        if (ride != null) push.add(knockback);
+        if (ride == null || !ride.isValid()) return;
+        if (knockback.length() < knockbackThreshold) return;
+
+        LivingEntity player = hero.getController().getEntity();
+        Vector safeKnockback = WallDetection.clampToWalls(
+                player.getWorld(), player.getBoundingBox().expand(0.15), knockback);
+        ride.moveTo(ride.location().add(safeKnockback));
+        if (safeKnockback.getY() > 0) {
+            vy = Math.max(vy, safeKnockback.getY() * 0.4);
+        }
     }
 
     @Override
@@ -335,6 +353,7 @@ public class Motorcycle extends BaseAbility {
             ride = null;
             r.dismountAndRemove(hero);
         }
+        hero.getAttributes().removeKnockbackTakenModifier(this);
         hero.getEnergy().unblockRegen(this);
     }
 }

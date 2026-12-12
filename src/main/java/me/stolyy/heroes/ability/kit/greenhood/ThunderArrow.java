@@ -11,29 +11,55 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
- * Green Hood's ultimate ({@code type: thunderarrow}): arms up to {@code shots} lightning-charged
- * arrows for {@code armed_window} seconds. Each impact calls down instant lightning and detonates
- * an AoE that applies a trap/paralyze status blended from Net Arrow.
+ * Green Hood's ultimate ({@code type: thunderarrow}): arms {@code shots} (default 1) lightning-charged
+ * arrow for {@code armed_window} seconds. Impact calls down multiple lightning bolts and leaves a
+ * lingering shock zone for {@code linger_ticks} so each enemy touched is hit once with AoE damage,
+ * knockback, and the trap/paralyze status.
  */
 public class ThunderArrow extends BaseAbility implements ArmedShot {
+    private static final class LingerZone {
+        final Location center;
+        final Vector dir;
+        final Map<UUID, Long> hitHistory = new HashMap<>();
+        int ticksLeft;
+        int tickCounter;
+
+        LingerZone(Location center, Vector dir, int ticksLeft) {
+            this.center = center.clone();
+            this.dir = dir.clone();
+            this.ticksLeft = ticksLeft;
+        }
+    }
+
     private final int maxShots;
     private final int armedWindowTicks;
     private final double forceMultiplier;
+    private final int extraBolts;
+    private final double extraBoltSpread;
+    private final int lingerTicks;
+    private final int lingerVisualInterval;
     private final Aoe aoe;
     private final SoundEffect activationSound;
     private final SoundEffect thunderSound;
+    private final VisualEffect lingerVisual;
 
     private int shotsRemaining = 0;
     private int armedTicksLeft = 0;
+    private final List<LingerZone> lingerZones = new ArrayList<>();
 
     public ThunderArrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -43,9 +69,14 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
         this.maxShots = Configs.requireInt(this.config, "shots");
         this.armedWindowTicks = (int) Math.round(Configs.requireDouble(this.config, "armed_window") * Heroes.TICKS_PER_SECOND);
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
+        this.extraBolts = Configs.requireInt(this.config, "extra_bolts");
+        this.extraBoltSpread = Configs.requireDouble(this.config, "extra_bolt_spread");
+        this.lingerTicks = Configs.requireInt(this.config, "linger_ticks");
+        this.lingerVisualInterval = Math.max(1, Configs.requireInt(this.config, "linger_visual_interval"));
         this.aoe = new Aoe(Configs.requireSection(this.config, "aoe"), this);
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.thunderSound = SoundEffect.optional(this.config, "visuals.thunder_sound");
+        this.lingerVisual = VisualEffect.optional(this.config, "visuals.linger_visual");
     }
 
     @Override
@@ -67,6 +98,11 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
     @Override
     protected boolean canUse(Hero hero) {
         return !isArmed() && super.canUse(hero);
+    }
+
+    @Override
+    public boolean isIndependent() {
+        return true;
     }
 
     @Override
@@ -108,13 +144,41 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
         if (!PracticeManager.isWithinPracticeBounds(hero, loc)) return;
         if (loc.getWorld() != null) {
             loc.getWorld().strikeLightningEffect(loc);
+            for (int i = 0; i < extraBolts; i++) {
+                double angle = (2.0 * Math.PI * i) / Math.max(1, extraBolts);
+                Location offset = loc.clone().add(
+                        Math.cos(angle) * extraBoltSpread, 0, Math.sin(angle) * extraBoltSpread);
+                if (PracticeManager.isWithinPracticeBounds(hero, offset)) {
+                    loc.getWorld().strikeLightningEffect(offset);
+                }
+            }
         }
         thunderSound.play(loc, hero.getController());
-        aoe.detonate(loc, dir, hero, null, 0.0, 0.0);
+
+        LingerZone zone = new LingerZone(loc, dir, Math.max(0, lingerTicks));
+        aoe.detonate(loc, dir, hero, null, 0.0, 0.0, null, zone.hitHistory);
+        if (zone.ticksLeft > 0) {
+            lingerZones.add(zone);
+        }
     }
 
     @Override
     protected void onTick(Hero hero) {
+        if (!lingerZones.isEmpty()) {
+            for (LingerZone zone : new ArrayList<>(lingerZones)) {
+                zone.ticksLeft--;
+                if (zone.ticksLeft < 0 || !PracticeManager.isWithinPracticeBounds(hero, zone.center)) {
+                    lingerZones.remove(zone);
+                    continue;
+                }
+                // Re-check the AoE sharing zone.hitHistory so each enemy is struck at most once.
+                aoe.detonate(zone.center, zone.dir, hero, null, 0.0, 0.0, null, zone.hitHistory);
+                if (++zone.tickCounter % lingerVisualInterval == 0) {
+                    lingerVisual.play(zone.center, new Vector(0, 1, 0), hero.getSkin().getId());
+                }
+            }
+        }
+
         if (shotsRemaining <= 0) return;
         if (--armedTicksLeft <= 0) {
             disarm();
@@ -136,6 +200,7 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
     @Override
     public void onOwnerLost(Hero hero) {
         disarm();
+        lingerZones.clear();
         StatusEffects.removeAllFrom(this);
         super.onOwnerLost(hero);
     }

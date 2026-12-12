@@ -153,6 +153,7 @@ public class Game {
             aliveIds.add(p.getUniqueId());
             originalTeams.put(p.getUniqueId(), playerTeam(p.getUniqueId()).color());
         }
+        rewards.snapshotInitialRatings();
 
         heroes.initPlayers();
         heroes.initBots();
@@ -491,9 +492,11 @@ public class Game {
         Team team = playerTeam(uuid);
         if (team == null) return;
 
-        if (gameState == GameState.IN_PROGRESS
-                && team.color() != TeamColor.SPECTATOR
-                && aliveIds.contains(uuid)) {
+        boolean wasActiveMatch = gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING;
+        boolean wasAliveCombatant = team.color() != TeamColor.SPECTATOR && aliveIds.contains(uuid);
+        TeamColor leavingColor = team.color();
+
+        if (gameState == GameState.IN_PROGRESS && wasAliveCombatant) {
             credit.creditLeaveAsKill(player);
         }
 
@@ -505,7 +508,12 @@ public class Game {
 
         MapSkipPoll.endForLeader(uuid);
         rosterChanged();
-        if (gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING) checkEnd();
+        if (wasActiveMatch) {
+            boolean ended = checkEnd();
+            if (!ended && wasAliveCombatant) {
+                rewards.penalizeEarlyLeaver(uuid, leavingColor);
+            }
+        }
     }
 
     /**

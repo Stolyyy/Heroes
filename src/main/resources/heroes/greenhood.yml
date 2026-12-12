@@ -23,23 +23,32 @@ abilities:
     name: Barrage
     description: Draw the bow to fire 1-3 arrows based on pull-back stage; hold past full draw to overcharge for up to 2 more arrows.
     cooldown: 0.0
-    knockback: 1.4
     speed_max: 3.5
     speed_min: 1.5
     hit_radius: 1.33
-    normal:
+    max_overcharge_ticks: 40
+    first_arrow:
       min_damage: 1.8
       max_damage: 2.6
+      knockback: 1.4
+      additive_kb: false
       force_multiplier: 1.0
       overcharge_damage_multiplier: 1.25
-      max_overcharge_ticks: 40
-      min_arrows: 1
-      max_draw_arrows: 3
-      overcharge_bonus_arrows: 2
+      spread_deg: 0.0
+    barrage:
+      min_damage: 1.8
+      max_damage: 2.6
+      knockback: 0.9            # first barrage arrow KB (arrow #2 overall)
+      additive_kb: true         # true = barrage arrows use additive KB; false = normal KB
+      kb_decay: 0.65            # subsequent barrage arrows multiply KB by kb_decay^i (barrage #1 = 1x, #2 = 0.65x, #3 = 0.42x...)
+      damage_decay: 1.0         # subsequent barrage arrows multiply damage by damage_decay^i (1.0 = no decay)
+      force_multiplier: 1.0
+      overcharge_damage_multiplier: 1.25
+      min_arrows: 1             # total arrows at minimum draw (1 = first_arrow only)
+      max_draw_arrows: 3        # total arrows at full draw (1 first_arrow + 2 barrage arrows)
+      overcharge_bonus_arrows: 2 # up to +2 extra barrage arrows when overcharged (5 total)
       burst_delay_ticks: 2
       spread_deg: 2.0
-      followup_kb_decay: 0.65 # follow-up arrow KB scaled by decay^i
-      followup_additive_kb: true # true = follow-ups use additive KB; false = normal KB
     visuals:
       fire_sound:
         sound: entity.arrow.shoot

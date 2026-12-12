@@ -208,7 +208,8 @@ public class MonsterGrab extends BaseAbility {
                 canThrow(hero) ? "ability.monster-grab.throw-timer" : "ability.monster-grab.throw-timer-no-ground",
                 Map.of("seconds", seconds)));
         if (throwTicksLeft <= 0) {
-            release(hero);
+            if (canThrow(hero)) executeThrow(hero);
+            else release(hero);
         }
     }
 

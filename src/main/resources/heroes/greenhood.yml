@@ -38,7 +38,8 @@ abilities:
       overcharge_bonus_arrows: 2
       burst_delay_ticks: 2
       spread_deg: 2.0
-      followup_kb_decay: 0.65 # arrow 1 = standard KB; follow-ups = additive KB scaled by decay^i
+      followup_kb_decay: 0.65 # follow-up arrow KB scaled by decay^i
+      followup_additive_kb: true # true = follow-ups use additive KB; false = normal KB
     visuals:
       fire_sound:
         sound: entity.arrow.shoot
@@ -189,8 +190,9 @@ abilities:
             color: "#FFE866"
             size: 1.3
             count: 2
-          - particle: FLASH
+          - particle: END_ROD
             count: 1
+            extra: 0.12
       status:
         preset: net
         duration: 2.6 # FILL — blended net trap + lightning paralyze

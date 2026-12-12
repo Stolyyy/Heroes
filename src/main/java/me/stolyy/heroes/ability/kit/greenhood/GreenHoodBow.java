@@ -76,6 +76,7 @@ public class GreenHoodBow extends BaseAbility {
     private final int burstDelayTicks;
     private final double spreadDeg;
     private final double followupKbDecay;
+    private final boolean followupAdditiveKb;
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
@@ -101,6 +102,7 @@ public class GreenHoodBow extends BaseAbility {
         this.burstDelayTicks = Configs.requireInt(normal, "burst_delay_ticks");
         this.spreadDeg = Configs.requireDouble(normal, "spread_deg");
         this.followupKbDecay = Configs.requireDouble(normal, "followup_kb_decay");
+        this.followupAdditiveKb = Configs.requireBoolean(normal, "followup_additive_kb");
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
@@ -178,7 +180,7 @@ public class GreenHoodBow extends BaseAbility {
     }
 
     private void launchBarrageArrow(AbstractArrow arrow, Vector dir, double speed, double dmg, int arrowIndex) {
-        boolean additive = arrowIndex > 0;
+        boolean additive = followupAdditiveKb && arrowIndex > 0;
         double arrowKb = arrowIndex == 0 ? knockback : knockback * Math.pow(followupKbDecay, arrowIndex);
         launch(arrow, dir, speed, new ArrowShot() {
             @Override

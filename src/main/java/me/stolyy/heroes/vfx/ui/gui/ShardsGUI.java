@@ -12,6 +12,7 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
+import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -57,6 +58,7 @@ public class ShardsGUI extends GUI {
     /** Closes the menu and plays Crack the Shard; the chat line lands when the card is revealed (or skipped). */
     static void announceWon(Player player, SkinShards.PoolEntry won, Rarity rarity) {
         GUIManager.close(player);
+        LobbyScoreboard.refresh(player);
         me.stolyy.heroes.vfx.killeffect.ShardPullAnimation.play(player, won.heroId(), won.skin(), rarity,
                 () -> player.sendMessage(GameConfigManager.getMessage("shards.consumed", Map.of(
                         "skin", won.skin().getDisplayName(),
@@ -203,6 +205,7 @@ public class ShardsGUI extends GUI {
         playConfirm();
         player.sendMessage(GameConfigManager.getMessage("shards.broken-forged",
                 Map.of("need", String.valueOf(SkinShards.BROKEN_PER_RARE))));
+        LobbyScoreboard.refresh(player);
         populate();
         update();
     }

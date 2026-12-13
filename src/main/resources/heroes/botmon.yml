@@ -133,13 +133,14 @@ abilities:
         model:
           hero: botmon
           texture: grapple
+        scale: 0.45             # thinner rope so it doesn't obscure first-person vision
         model_length: 2.0 # FILL - rope length in blocks at scale 1 AFTER the head transform:
                           # 16px = 1 block authored, doubled by display.head's scale [2,1.25,1.25]
         # CENTER, not END: grapple.json is one element spanning the full 0..16 of its long axis,
         # so the display pivot (model coord 8,8,8) is its MIDPOINT. END skips the half-length
         # correction and half the rope shoots out behind the player.
         model_origin: CENTER
-        anchor_y: 1.0 # FILL - height above the feet the rope hangs from
+        anchor_y: 0.55 # waist/hip height so the rope stays below eye level
   
   smash:
     type: botmobile

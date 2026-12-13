@@ -174,8 +174,9 @@ public class CooldownManager {
 
         Ammo ammo = (passive instanceof BaseAbility base) ? base.getAmmo() : null;
         Cooldown display = passive.getDisplayCooldown(hero);
-        boolean ready = display.isReady(currentEnergy) && (ammo == null || ammo.getCurrent() > 0);
-        float progress = display.getVisualProgress(currentEnergy);
+        boolean busy = (passive instanceof BaseAbility base && base.isWindingUp()) || passive.isDeployed(hero);
+        boolean ready = !busy && display.isReady(currentEnergy) && (ammo == null || ammo.getCurrent() > 0);
+        float progress = busy ? 1.0f : display.getVisualProgress(currentEnergy);
 
         // 1. Durability — identical treatment to the STICK ability path.
         ItemBuilder.applyDamage(item, computeDurabilityDamage(ammo, progress));

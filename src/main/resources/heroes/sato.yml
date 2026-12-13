@@ -196,7 +196,7 @@ abilities:
         volume: 1.5
         pitch: 1.5
       merge_indicator:
-        display: ACTION_BAR # ACTION_BAR or SUBTITLE
+        display: SUBTITLE # SUBTITLE so the primary cooldown action bar never overwrites it
         text: "<light_purple><bold>BLURPLE <dark_purple>— Orbs fused"
         fade_in_ticks: 2
         stay_ticks: 14

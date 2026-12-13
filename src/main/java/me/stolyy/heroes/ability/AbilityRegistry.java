@@ -87,7 +87,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("botmobile", Botmobile::new);
 
         // --- Bug ---
-        HeroBuilder.registerAbility("bugspell", BugSpell::new);
         HeroBuilder.registerAbility("bugvoidbeast", BugVoidBeast::new);
         HeroBuilder.registerAbility("bugcharms", BugCharms::new);
 

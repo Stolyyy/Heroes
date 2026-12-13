@@ -72,7 +72,7 @@ public class Bloo extends SatoOrbAbility {
 
     @Override
     protected boolean canRecast(Hero hero) {
-        if (!deferCooldown && !cooldown.isInUse()) return false;
+        if (!deferCooldown && cooldown.isReady((int) hero.getEnergy().getCurrentEnergy())) return false;
         OrbInstance orb = guidedOrb();
         return orb != null && useReleased && boostsByOrb.getOrDefault(orb, 0) < maxBoosts;
     }

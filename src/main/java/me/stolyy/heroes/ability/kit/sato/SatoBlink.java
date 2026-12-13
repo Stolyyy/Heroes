@@ -10,10 +10,13 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
+import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
 /**
@@ -29,6 +32,10 @@ import org.bukkit.util.Vector;
  */
 public class SatoBlink extends BaseAbility {
     private static final double SWEEP_STEP = 0.25;
+    private static final Particle.DustOptions LANDING_CHARGING =
+            new Particle.DustOptions(Color.fromRGB(145, 145, 165), 0.9f);
+    private static final Particle.DustOptions LANDING_READY =
+            new Particle.DustOptions(Color.fromRGB(180, 110, 255), 1.15f);
 
     private final double drainPerTick;
     private final double minEnergy;
@@ -95,10 +102,12 @@ public class SatoBlink extends BaseAbility {
         return !charging && !(oncePerAirtime && spentInAir);
     }
 
-    /** Charging: not castable again, with no cooldown running yet. */
+    /** Not ready on the passive card while charging, already spent in mid-air, or below min_energy. */
     @Override
     public boolean isDeployed(Hero hero) {
-        return charging;
+        return charging
+                || (oncePerAirtime && spentInAir)
+                || hero.getEnergy().getCurrentEnergy() < minEnergy;
     }
 
     @Override
@@ -154,6 +163,46 @@ public class SatoBlink extends BaseAbility {
             readySound.play(controller.getLocation(), controller);
         }
         chargeVisual.play(controller.getLocation().add(0, 1, 0));
+        showLandingPreview(hero, controller);
+    }
+
+    private void showLandingPreview(Hero hero, Controller controller) {
+        if (!(controller.getEntity() instanceof Player viewer)) return;
+        boolean ready = drained >= minEnergy;
+        double previewDist = Math.max(minEnergy, drained) * blocksPerEnergy;
+        Location target = computeTarget(hero, previewDist);
+        Particle.DustOptions dust = ready ? LANDING_READY : LANDING_CHARGING;
+
+        int ringPoints = 14;
+        double ringRadius = 0.55;
+        for (int i = 0; i < ringPoints; i++) {
+            double angle = 2.0 * Math.PI * i / ringPoints;
+            viewer.spawnParticle(Particle.DUST,
+                    target.getX() + Math.cos(angle) * ringRadius,
+                    target.getY() + 0.1,
+                    target.getZ() + Math.sin(angle) * ringRadius,
+                    1, 0, 0, 0, 0, dust);
+        }
+        if (ready) {
+            for (double y = 0.2; y <= 1.7; y += 0.5) {
+                viewer.spawnParticle(Particle.END_ROD,
+                        target.getX(), target.getY() + y, target.getZ(),
+                        1, 0.03, 0.03, 0.03, 0.0);
+            }
+        }
+    }
+
+    private Location computeTarget(Hero hero, double distance) {
+        Controller controller = hero.getController();
+        LivingEntity entity = controller.getEntity();
+        Location from = controller.getLocation();
+        Vector direction = controller.getEyeLocation().getDirection().normalize();
+
+        double reach = PracticeManager.clampPracticeRange(hero, from, direction, distance);
+        Location to = from.clone().add(direction.clone().multiply(reach));
+        Location blocked = WallDetection.sweepClearPath(
+                from.getWorld(), from, to, entity.getWidth(), entity.getHeight(), SWEEP_STEP);
+        return blocked != null ? blocked : to;
     }
 
     private void applyFallStall(Controller controller) {
@@ -200,15 +249,8 @@ public class SatoBlink extends BaseAbility {
         Controller controller = hero.getController();
         LivingEntity entity = controller.getEntity();
         Location from = controller.getLocation();
-        Vector direction = controller.getEyeLocation().getDirection().normalize();
         Vector momentum = controller.getVelocity();
-
-        double reach = PracticeManager.clampPracticeRange(hero, from, direction, distance);
-        Location to = from.clone().add(direction.clone().multiply(reach));
-        // Null means the whole path is clear; otherwise this is the last spot his body fits before a wall.
-        Location blocked = WallDetection.sweepClearPath(
-                from.getWorld(), from, to, entity.getWidth(), entity.getHeight(), SWEEP_STEP);
-        Location target = blocked != null ? blocked : to;
+        Location target = computeTarget(hero, distance);
 
         Location chest = from.clone().add(0, entity.getHeight() / 2, 0);
         departVisual.play(chest);

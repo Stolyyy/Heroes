@@ -6,6 +6,8 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.progression.ModeStats;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
+import me.stolyy.heroes.progression.ShardKind;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -16,6 +18,8 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
+
+import java.util.Map;
 
 /** Builds and refreshes the per-player lobby sidebar and below-name Smash Level scoreboard. */
 public class LobbyScoreboard {
@@ -48,7 +52,7 @@ public class LobbyScoreboard {
 
         HeroNpcLevelTags.refresh(player);
 
-        int score = 13;
+        int score = 14;
 
         sidebar.getScore(line("scoreboard.lobby.smash-level", stats.smashLevel())).setScore(score--);
         sidebar.getScore(BLANK_1).setScore(score--);
@@ -72,19 +76,43 @@ public class LobbyScoreboard {
                 ? HeroConfig.formatName(heroName)
                 : GuiText.raw("scoreboard.lobby.hero-none");
         sidebar.getScore(line("scoreboard.lobby.hero", heroDisplay)).setScore(score--);
-        sidebar.getScore(line("scoreboard.lobby.tokens", stats.getTokenBalance())).setScore(score);
+        sidebar.getScore(line("scoreboard.lobby.tokens", stats.getTokenBalance())).setScore(score--);
+        sidebar.getScore(shardsLine(stats)).setScore(score);
 
         player.setScoreboard(scoreboard);
         TabList.refreshAll();
     }
 
+    /** Re-applies the lobby board to {@code player} only if they are currently viewing it. */
+    public static void refresh(Player player) {
+        if (player != null && player.isOnline() && player.getScoreboard().getObjective("lobby") != null) {
+            apply(player);
+        }
+    }
+
     /** Re-applies the lobby board only to viewers currently displaying it, leaving live matches alone. */
     public static void refreshAll() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getScoreboard().getObjective("lobby") != null) {
-                apply(p);
-            }
+            refresh(p);
         }
+    }
+
+    private static String shardsLine(PlayerStats stats) {
+        int broken = stats.getBrokenShards();
+        int rare = totalShards(stats, Rarity.RARE);
+        int legendary = totalShards(stats, Rarity.LEGENDARY);
+        return toLegacy(GuiText.component("scoreboard.lobby.shards", Map.of(
+                "broken", String.valueOf(broken),
+                "rare", String.valueOf(rare),
+                "legendary", String.valueOf(legendary))));
+    }
+
+    private static int totalShards(PlayerStats stats, Rarity rarity) {
+        int total = 0;
+        for (ShardKind kind : ShardKind.values()) {
+            total += stats.getShardCount(kind, rarity);
+        }
+        return total;
     }
 
     private static String line(String key, Object value) {

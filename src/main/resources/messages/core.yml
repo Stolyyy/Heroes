@@ -123,6 +123,7 @@ scoreboard:
     hero: "<aqua>Hero: <white>{value}"
     hero-none: "None"
     tokens: "<aqua>Tokens: <white>{value}"
+    shards: "<light_purple>Shards: <gray>{broken}<dark_gray>/<aqua>{rare}<dark_gray>/<gold>{legendary}"
   game:
     title: "<gold>SMASH HEROES 4"
     tab-header: "<gold>SMASH HEROES 4"

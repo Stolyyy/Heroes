@@ -137,17 +137,58 @@ public class Cooldown {
         }
     }
 
-    public void addDurationMultiplier(Object key, double mult) { durationMods.putMult(key, mult); }
-    public void addDurationFlat(Object key, double deltaMs) { durationMods.putFlat(key, deltaMs); }
-    public void removeDurationModifier(Object key) { durationMods.remove(key); }
+    public void addDurationMultiplier(Object key, double mult) {
+        long oldEff = effectiveDuration();
+        long oldRem = getTimeRemaining();
+        durationMods.putMult(key, mult);
+        adjustOnDurationChange(oldEff, oldRem);
+    }
+
+    public void addDurationFlat(Object key, double deltaMs) {
+        long oldEff = effectiveDuration();
+        long oldRem = getTimeRemaining();
+        durationMods.putFlat(key, deltaMs);
+        adjustOnDurationChange(oldEff, oldRem);
+    }
+
+    public void removeDurationModifier(Object key) {
+        long oldEff = effectiveDuration();
+        long oldRem = getTimeRemaining();
+        durationMods.remove(key);
+        adjustOnDurationChange(oldEff, oldRem);
+    }
 
     public void addEnergyCostMultiplier(Object key, double mult) { energyCostMods.putMult(key, mult); }
     public void addEnergyCostFlat(Object key, double delta) { energyCostMods.putFlat(key, delta); }
     public void removeEnergyCostModifier(Object key) { energyCostMods.remove(key); }
 
     public void clearModifiers() {
+        long oldEff = effectiveDuration();
+        long oldRem = getTimeRemaining();
         durationMods.clear();
         energyCostMods.clear();
+        adjustOnDurationChange(oldEff, oldRem);
+    }
+
+    /**
+     * Keeps cooldown progress monotonic when a duration buff starts or ends: an already-ready
+     * ability never snaps back onto cooldown, and a running cooldown preserves its remaining
+     * fraction so its hotbar bar smoothly changes rate instead of jumping backwards.
+     */
+    private void adjustOnDurationChange(long oldEffective, long oldRemaining) {
+        if (isInUse() || lastUsed <= 0) return;
+        if (oldRemaining <= 0) {
+            lastUsed = 0;
+            return;
+        }
+        long newEffective = effectiveDuration();
+        if (newEffective <= 0 || oldEffective <= 0) {
+            lastUsed = 0;
+            return;
+        }
+        double remainingFrac = Math.min(1.0, oldRemaining / (double) oldEffective);
+        long newRemaining = Math.round(remainingFrac * newEffective);
+        lastUsed = System.currentTimeMillis() - (newEffective - newRemaining);
     }
 
     public int getEnergyCost() { return (int) Math.max(0L, Math.round(energyCostMods.evaluate(baseEnergyCost, 0.0))); }

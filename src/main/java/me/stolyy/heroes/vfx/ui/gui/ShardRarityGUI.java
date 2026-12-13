@@ -10,6 +10,7 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
+import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -219,6 +220,7 @@ public class ShardRarityGUI extends GUI {
         player.sendMessage(GameConfigManager.getMessage("shards.combined", Map.of(
                 "input", fromLabel,
                 "output", toLabel)));
+        LobbyScoreboard.refresh(player);
         populate();
         update();
     }

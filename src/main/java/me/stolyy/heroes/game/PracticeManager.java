@@ -18,20 +18,25 @@ import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
+import me.stolyy.heroes.vfx.effect.DisplayTags;
 import me.stolyy.heroes.vfx.effect.TextDisplayBuilder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -71,11 +76,12 @@ public class PracticeManager {
 
     /** Spawns every arena's configured target dummies. Called after worlds are loaded. */
     public static void spawnDummies() {
+        DisplayTags.sweep(DisplayTags.PRACTICE_DUMMY_HP);
         for (PracticeArena arena : GameConfigManager.getPracticeArenas()) {
             for (Location loc : arena.dummyLocations()) {
                 DummySlot slot = new DummySlot(arena, loc);
-                slot.spawn();
                 dummies.add(slot);
+                slot.spawn();
             }
         }
     }
@@ -87,7 +93,25 @@ public class PracticeManager {
         dummies.clear();
         dummyIds.clear();
         practicing.clear();
+        DisplayTags.sweep(DisplayTags.PRACTICE_DUMMY_HP);
         StatusEffects.clearAllNonHero();
+    }
+
+    /** Removes any loaded dummy HP label not currently owned by an active DummySlot. */
+    private static void sweepOrphanHpLabels(World world) {
+        if (world == null) return;
+        Set<UUID> liveLabels = new HashSet<>();
+        for (DummySlot slot : dummies) {
+            if (slot.hpLabel != null) {
+                liveLabels.add(slot.hpLabel.getUniqueId());
+            }
+        }
+        for (Entity entity : new ArrayList<>(world.getEntitiesByClass(TextDisplay.class))) {
+            if (entity.getPersistentDataContainer().has(DisplayTags.PRACTICE_DUMMY_HP, PersistentDataType.BYTE)
+                    && !liveLabels.contains(entity.getUniqueId())) {
+                entity.remove();
+            }
+        }
     }
 
     // --- Player state ---
@@ -336,7 +360,16 @@ public class PracticeManager {
             return (entity != null && entity.isValid() && !entity.isDead()) ? entity : null;
         }
 
+        private boolean isSpawnChunkTicking() {
+            World world = location.getWorld();
+            return world != null
+                    && location.isChunkLoaded()
+                    && location.getChunk().getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING;
+        }
+
         void spawn() {
+            if (!isSpawnChunkTicking()) return;
+            despawn();
             handle = NpcServiceProvider.get().create(
                     "dummy_" + UUID.randomUUID().toString().substring(0, 8), location);
             if (handle == null) return; // NPC backend unavailable
@@ -365,16 +398,18 @@ public class PracticeManager {
             int hp = displayHp(entity);
             lastShownHp = hp;
             hpLabel = TextDisplayBuilder.create(hpLabelLocation(entity))
+                    .tag(DisplayTags.PRACTICE_DUMMY_HP)
                     .text(formatHp(hp))
                     .billboard(Display.Billboard.CENTER)
                     .defaultBackground(true)
                     .smooth(1, 1)
                     .spawn();
+            sweepOrphanHpLabels(entity.getWorld());
         }
 
         private void removeHpLabel() {
             if (hpLabel != null) {
-                if (hpLabel.isValid()) hpLabel.remove();
+                hpLabel.remove();
                 hpLabel = null;
             }
             lastShownHp = -1;
@@ -409,6 +444,13 @@ public class PracticeManager {
         }
 
         void tick() {
+            if (!isSpawnChunkTicking()) {
+                if (handle != null || hpLabel != null) {
+                    despawn();
+                }
+                respawnCountdown = -1;
+                return;
+            }
             if (respawnCountdown > 0) {
                 respawnCountdown--;
                 if (respawnCountdown == 0) {
@@ -417,7 +459,10 @@ public class PracticeManager {
                 }
                 return;
             }
-            if (handle == null) return;
+            if (handle == null) {
+                spawn();
+                return;
+            }
             LivingEntity entity = NpcServiceProvider.get().getBukkitEntity(handle);
             if (entity == null || entity.isDead() || !arena.contains(entity.getLocation())) {
                 despawn();

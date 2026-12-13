@@ -21,6 +21,7 @@ public final class DisplayTags {
     public static final NamespacedKey HERO_NPC_NAME = new NamespacedKey("heroes", "hero_npc_name");
     public static final NamespacedKey QUEUE_NPC_TEXT = new NamespacedKey("heroes", "queue_npc_text");
     public static final NamespacedKey SKIN_MUSEUM = new NamespacedKey("heroes", "skin_museum");
+    public static final NamespacedKey PRACTICE_DUMMY_HP = new NamespacedKey("heroes", "practice_dummy_hp");
 
     private DisplayTags() {}
 

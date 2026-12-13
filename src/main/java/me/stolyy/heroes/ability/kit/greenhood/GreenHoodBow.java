@@ -47,16 +47,17 @@ public class GreenHoodBow extends BaseAbility {
         final double baseDamage;
         final double speed;
         final boolean critical;
-        int barrageIndex; // 0 = first barrage arrow (arrow #2 overall), 1 = second barrage arrow, etc.
+        final Map<UUID, Integer> volleyHits;
         int remaining;
         int delayTicks;
 
-        PendingBarrage(Hero hero, double baseDamage, double speed, boolean critical, int remaining, int delayTicks) {
+        PendingBarrage(Hero hero, double baseDamage, double speed, boolean critical,
+                       Map<UUID, Integer> volleyHits, int remaining, int delayTicks) {
             this.hero = hero;
             this.baseDamage = baseDamage;
             this.speed = speed;
             this.critical = critical;
-            this.barrageIndex = 0;
+            this.volleyHits = volleyHits;
             this.remaining = remaining;
             this.delayTicks = delayTicks;
         }
@@ -66,28 +67,18 @@ public class GreenHoodBow extends BaseAbility {
     private final double speedMin;
     private final double hitRadius;
     private final int maxOverchargeTicks;
-
-    // First arrow stats
-    private final double firstMinDamage, firstMaxDamage;
-    private final double firstKnockback;
-    private final boolean firstAdditiveKb;
-    private final double firstForceMultiplier;
-    private final double firstOverchargeDamageMultiplier;
-    private final double firstSpreadDeg;
-
-    // Barrage arrow stats (first barrage arrow + decay for subsequent barrage arrows)
-    private final double barrageMinDamage, barrageMaxDamage;
-    private final double barrageKnockback;
-    private final boolean barrageAdditiveKb;
-    private final double barrageKbDecay;
-    private final double barrageDamageDecay;
-    private final double barrageForceMultiplier;
-    private final double barrageOverchargeDamageMultiplier;
+    private final double minDamage;
+    private final double maxDamage;
+    private final double forceMultiplier;
+    private final double overchargeDamageMultiplier;
     private final int minArrows;
     private final int maxDrawArrows;
     private final int overchargeBonusArrows;
     private final int burstDelayTicks;
-    private final double barrageSpreadDeg;
+    private final double spreadDeg;
+    private final double damageDecay;
+    private final double kbDecay;
+    private final boolean followupAdditiveKb;
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
@@ -97,34 +88,23 @@ public class GreenHoodBow extends BaseAbility {
 
     public GreenHoodBow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        Configs.requireDouble(this.config, "knockback");
         this.speedMax = Configs.requireDouble(this.config, "speed_max");
         this.speedMin = Configs.requireDouble(this.config, "speed_min");
         this.hitRadius = Configs.requireDouble(this.config, "hit_radius");
         this.maxOverchargeTicks = Configs.requireInt(this.config, "max_overcharge_ticks");
-
-        ConfigurationSection first = Configs.requireSection(this.config, "first_arrow");
-        this.firstMinDamage = Configs.requireDouble(first, "min_damage");
-        this.firstMaxDamage = Configs.requireDouble(first, "max_damage");
-        this.firstKnockback = Configs.requireDouble(first, "knockback");
-        this.firstAdditiveKb = Configs.requireBoolean(first, "additive_kb");
-        this.firstForceMultiplier = Configs.requireDouble(first, "force_multiplier");
-        this.firstOverchargeDamageMultiplier = Configs.requireDouble(first, "overcharge_damage_multiplier");
-        this.firstSpreadDeg = Configs.requireDouble(first, "spread_deg");
-
-        ConfigurationSection barrage = Configs.requireSection(this.config, "barrage");
-        this.barrageMinDamage = Configs.requireDouble(barrage, "min_damage");
-        this.barrageMaxDamage = Configs.requireDouble(barrage, "max_damage");
-        this.barrageKnockback = Configs.requireDouble(barrage, "knockback");
-        this.barrageAdditiveKb = Configs.requireBoolean(barrage, "additive_kb");
-        this.barrageKbDecay = Configs.requireDouble(barrage, "kb_decay");
-        this.barrageDamageDecay = Configs.requireDouble(barrage, "damage_decay");
-        this.barrageForceMultiplier = Configs.requireDouble(barrage, "force_multiplier");
-        this.barrageOverchargeDamageMultiplier = Configs.requireDouble(barrage, "overcharge_damage_multiplier");
-        this.minArrows = Configs.requireInt(barrage, "min_arrows");
-        this.maxDrawArrows = Configs.requireInt(barrage, "max_draw_arrows");
-        this.overchargeBonusArrows = Configs.requireInt(barrage, "overcharge_bonus_arrows");
-        this.burstDelayTicks = Configs.requireInt(barrage, "burst_delay_ticks");
-        this.barrageSpreadDeg = Configs.requireDouble(barrage, "spread_deg");
+        this.minDamage = Configs.requireDouble(this.config, "min_damage");
+        this.maxDamage = Configs.requireDouble(this.config, "max_damage");
+        this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
+        this.overchargeDamageMultiplier = Configs.requireDouble(this.config, "overcharge_damage_multiplier");
+        this.minArrows = Configs.requireInt(this.config, "min_arrows");
+        this.maxDrawArrows = Configs.requireInt(this.config, "max_draw_arrows");
+        this.overchargeBonusArrows = Configs.requireInt(this.config, "overcharge_bonus_arrows");
+        this.burstDelayTicks = Configs.requireInt(this.config, "burst_delay_ticks");
+        this.spreadDeg = Configs.requireDouble(this.config, "spread_deg");
+        this.damageDecay = Configs.requireDouble(this.config, "damage_decay");
+        this.kbDecay = Configs.requireDouble(this.config, "kb_decay");
+        this.followupAdditiveKb = Configs.requireBoolean(this.config, "followup_additive_kb");
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
@@ -183,14 +163,15 @@ public class GreenHoodBow extends BaseAbility {
             return;
         }
 
-        double firstDmg = overchargeDamage(
-                firstMinDamage, firstMaxDamage, charge, overchargeTicks, maxOverchargeTicks, firstOverchargeDamageMultiplier);
-        double firstSpeed = launchSpeed(force, firstForceMultiplier);
+        double baseDamage = overchargeDamage(
+                minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
+        double speed = launchSpeed(force, forceMultiplier);
         boolean critical = arrow.isCritical() || charge >= 0.99 || overchargeTicks > 0;
         arrow.setCritical(critical);
 
-        Vector firstDir = firstSpreadDeg > 0 ? VectorUtil.randomSpread(aim, firstSpreadDeg) : aim;
-        launchTrackedArrow(arrow, firstDir, firstSpeed, firstDmg, firstKnockback, firstAdditiveKb);
+        // Shared across every arrow in this volley so decay counts hits landed per victim, not arrow index.
+        Map<UUID, Integer> volleyHits = new HashMap<>();
+        launchVolleyArrow(arrow, aim, speed, baseDamage, volleyHits);
 
         int drawArrows = minArrows + (int) Math.floor(Math.clamp(charge, 0.0, 1.0) * Math.max(0, maxDrawArrows - minArrows) + 1e-9);
         double overchargeFrac = maxOverchargeTicks > 0
@@ -199,18 +180,21 @@ public class GreenHoodBow extends BaseAbility {
                 ? (int) Math.floor(overchargeFrac * overchargeBonusArrows + 1e-9) : 0;
         int totalArrows = Math.max(1, drawArrows + bonusArrows);
         if (totalArrows > 1) {
-            double barrageDmg = overchargeDamage(
-                    barrageMinDamage, barrageMaxDamage, charge, overchargeTicks, maxOverchargeTicks, barrageOverchargeDamageMultiplier);
-            double barrageSpeed = launchSpeed(force, barrageForceMultiplier);
             pendingBarrages.add(new PendingBarrage(
-                    hero, barrageDmg, barrageSpeed, critical, totalArrows - 1, Math.max(1, burstDelayTicks)));
+                    hero, baseDamage, speed, critical, volleyHits, totalArrows - 1, Math.max(1, burstDelayTicks)));
         }
     }
 
-    private void launchTrackedArrow(AbstractArrow arrow, Vector dir, double speed, double dmg, double kb, boolean additive) {
+    private void launchVolleyArrow(AbstractArrow arrow, Vector dir, double speed, double baseDamage,
+                                   Map<UUID, Integer> volleyHits) {
         launch(arrow, dir, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
+                int hitIndex = volleyHits.merge(victim.getUniqueId(), 1, Integer::sum) - 1;
+                double dmg = baseDamage * Math.pow(damageDecay, hitIndex);
+                double kb = knockback * Math.pow(kbDecay, hitIndex);
+                boolean additive = hitIndex > 0 && followupAdditiveKb;
+
                 hitSound.play(victim.getEyeLocation(), h.getController());
                 hit(h, victim)
                         .damage(dmg)
@@ -317,17 +301,14 @@ public class GreenHoodBow extends BaseAbility {
             if (--b.delayTicks > 0) continue;
             Location eye = hero.getController().getEyeLocation();
             Vector aim = eye.getDirection().normalize();
-            Vector dir = barrageSpreadDeg > 0 ? VectorUtil.randomSpread(aim, barrageSpreadDeg) : aim;
+            Vector dir = spreadDeg > 0 ? VectorUtil.randomSpread(aim, spreadDeg) : aim;
             // spawnArrow orients the entity's yaw/pitch from dir instead of Bukkit's inverted location yaw.
             Arrow extra = shooter.getWorld().spawnArrow(eye, dir, (float) b.speed, 0f);
             extra.setShooter(shooter);
             extra.setCritical(b.critical);
             fireSound.play(eye, hero.getController());
 
-            int idx = b.barrageIndex++;
-            double dmg = b.baseDamage * Math.pow(barrageDamageDecay, idx);
-            double kb = barrageKnockback * Math.pow(barrageKbDecay, idx);
-            launchTrackedArrow(extra, dir, b.speed, dmg, kb, barrageAdditiveKb);
+            launchVolleyArrow(extra, dir, b.speed, b.baseDamage, b.volleyHits);
 
             if (--b.remaining <= 0) {
                 pendingBarrages.remove(b);

@@ -20,8 +20,10 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,7 +36,8 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
     private static final class LingerZone {
         final Location center;
         final Vector dir;
-        final Map<UUID, Long> hitHistory = new HashMap<>();
+        final Set<UUID> hitVictims = new HashSet<>();
+        final Map<UUID, Long> worldTargetHistory = new HashMap<>();
         int ticksLeft;
         int tickCounter;
 
@@ -156,7 +159,9 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
         thunderSound.play(loc, hero.getController());
 
         LingerZone zone = new LingerZone(loc, dir, Math.max(0, lingerTicks));
-        aoe.detonate(loc, dir, hero, null, 0.0, 0.0, null, zone.hitHistory);
+        aoe.detonate(loc, dir, hero, zone.hitVictims,
+                (victim, hitLoc) -> zone.hitVictims.add(victim.getUniqueId()),
+                zone.worldTargetHistory, true);
         if (zone.ticksLeft > 0) {
             lingerZones.add(zone);
         }
@@ -171,8 +176,10 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
                     lingerZones.remove(zone);
                     continue;
                 }
-                // Re-check the AoE sharing zone.hitHistory so each enemy is struck at most once.
-                aoe.detonate(zone.center, zone.dir, hero, null, 0.0, 0.0, null, zone.hitHistory);
+                // Re-check the AoE excluding already-struck victims so each enemy is hit at most once.
+                aoe.detonate(zone.center, zone.dir, hero, zone.hitVictims,
+                        (victim, hitLoc) -> zone.hitVictims.add(victim.getUniqueId()),
+                        zone.worldTargetHistory, false);
                 if (++zone.tickCounter % lingerVisualInterval == 0) {
                     lingerVisual.play(zone.center, new Vector(0, 1, 0), hero.getSkin().getId());
                 }

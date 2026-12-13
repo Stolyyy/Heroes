@@ -18,6 +18,7 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -108,6 +109,21 @@ public class Aoe {
                          double fallbackDamage, double fallbackKnockback,
                          @Nullable BiConsumer<LivingEntity, Location> onHitCallback,
                          @Nullable Map<UUID, Long> worldTargetHistory) {
+        detonate(rawCenter, trajectory, attacker,
+                excludeVictim != null ? Set.of(excludeVictim.getUniqueId()) : null,
+                onHitCallback, worldTargetHistory, true);
+    }
+
+    /**
+     * Detonates an AoE explosion with an arbitrary set of excluded victim UUIDs and explicit control
+     * over whether center visuals/sounds play (for lingering multi-tick zones that hit each victim
+     * at most once without replaying the initial blast effect every tick).
+     */
+    public void detonate(Location rawCenter, @Nullable Vector trajectory, Hero attacker,
+                         @Nullable Set<UUID> excludedVictims,
+                         @Nullable BiConsumer<LivingEntity, Location> onHitCallback,
+                         @Nullable Map<UUID, Long> worldTargetHistory,
+                         boolean playCenterEffects) {
 
         Location center = resolveCenter(rawCenter, trajectory, attacker);
         PracticeArena arena = PracticeManager.practiceArenaOf(attacker);
@@ -115,8 +131,10 @@ public class Aoe {
             return;
         }
 
-        centerVisual.play(center, attacker.getSkin().getId());
-        centerSound.play(center, attacker.getController());
+        if (playCenterEffects) {
+            centerVisual.play(center, attacker.getSkin().getId());
+            centerSound.play(center, attacker.getController());
+        }
 
         final double effectiveDmg = damage;
         final double effectiveKb = knockback;
@@ -128,6 +146,7 @@ public class Aoe {
                 .exclude(attacker.getController().getEntity())
                 .excludeTeammates(attacker.getController().getEntity())
                 .filter(target -> arena == null || arena.contains(target.getLocation()))
+                .filter(target -> excludedVictims == null || !excludedVictims.contains(target.getUniqueId()))
                 .checkWalls(!piercesWalls)
                 .pierce(true)
                 .attackDamage(effectiveDmg);
@@ -137,10 +156,6 @@ public class Aoe {
         }
         if (worldTargetHistory != null) {
             hitbox.shareWorldTargetHistory(worldTargetHistory);
-        }
-
-        if (excludeVictim != null) {
-            hitbox = hitbox.exclude(excludeVictim);
         }
 
         hitbox.onHit((LivingEntity target, Location hitLoc) -> {

@@ -497,6 +497,10 @@ public class Interactions {
         } finally {
             processingDamage.remove(victim.getUniqueId());
         }
+        // Floating number for the player who dealt it (a minion's hits show to its owner).
+        if (attackerPlayer != null && attackerPlayer != victim) {
+            me.stolyy.heroes.vfx.effect.DamageNumbers.show(attackerPlayer, victim, damage);
+        }
 
         // Fires LAST, exactly once, on every damage-applying path (lethal included) — after the
         // health write so a throwing cosmetic listener can no longer suppress real damage, and

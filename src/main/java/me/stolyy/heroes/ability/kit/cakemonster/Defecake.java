@@ -119,9 +119,13 @@ public class Defecake extends DoubleJump {
         }
     }
 
-    /** Fills until there is energy to launch on a cake instead of spending a double jump. */
+    /** Fills toward the next cake launch, with how many cakes the energy covers as the number. */
     @Override
     public me.stolyy.heroes.vfx.ui.PassiveHud passiveHud(me.stolyy.heroes.hero.Hero hero) {
-        return me.stolyy.heroes.vfx.ui.PassiveHud.filling(me.stolyy.heroes.vfx.ui.PassiveHud.Icon.DEFECAKE, hero.getEnergy().getCurrentEnergy() / Math.max(1f, energyCost));
+        float energy = hero.getEnergy().getCurrentEnergy();
+        int cost = Math.max(1, energyCost);
+        int cakes = (int) Math.floor((energy + 1e-3f) / cost);
+        return new me.stolyy.heroes.vfx.ui.PassiveHud(me.stolyy.heroes.vfx.ui.PassiveHud.Icon.DEFECAKE,
+                Math.min(1f, energy / cost), cakes, 1);
     }
 }

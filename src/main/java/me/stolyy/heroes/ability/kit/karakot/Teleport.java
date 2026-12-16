@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.karakot;
 
+import me.stolyy.heroes.vfx.ui.PassiveHud;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.util.Configs;
@@ -56,5 +57,12 @@ public class Teleport extends BaseAbility {
 
         trailVisual.play(start, target);
         endVisual.play(target);
+    }
+
+    /** Instant Transmission: fills toward the next blink, and shows how many blinks the energy covers. */
+    @Override
+    public PassiveHud passiveHud(Hero hero) {
+        return PassiveHud.fromCooldown(PassiveHud.Icon.TELEPORT, getDisplayCooldown(hero),
+                hero.getEnergy().getCurrentEnergy(), true);
     }
 }

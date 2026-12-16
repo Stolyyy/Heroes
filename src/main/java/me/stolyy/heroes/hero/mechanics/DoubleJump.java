@@ -1,5 +1,7 @@
 package me.stolyy.heroes.hero.mechanics;
 
+import me.stolyy.heroes.vfx.ui.PassiveHud;
+import org.jetbrains.annotations.Nullable;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroStats;
 import me.stolyy.heroes.control.Controller;
@@ -124,6 +126,13 @@ public class DoubleJump {
     // Exposed for DashSafety's recovery allowance: a dash that would land over the void is
     // still permitted when a double jump remains to get back onto stage with.
     public int getRemainingJumps() { return maxJumps - jumpsUsed; }
+
+    /** The jumps HUD's cap: base jumps here; mobilities that grow it mid-air (Skullfire) override. */
+    public int getHudJumpCap() { return maxJumps; }
+    public int getHudJumpsLeft() { return Math.max(0, getHudJumpCap() - jumpsUsed); }
+
+    /** Mobility's own icon on the optional passive readout (Skullfire's jumps still to gain), or null. */
+    public @Nullable PassiveHud passiveHud(Hero hero) { return null; }
 
     /**
      * Handles {@link PlayerToggleFlightEvent} for this mobility. Standard double-jump mobilities

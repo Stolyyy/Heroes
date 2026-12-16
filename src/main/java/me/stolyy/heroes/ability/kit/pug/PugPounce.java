@@ -112,4 +112,10 @@ public class PugPounce extends BaseAbility {
             resetBuff(hero);
         }
     }
+
+    /** Fills until Pounce can start charging. */
+    @Override
+    public me.stolyy.heroes.vfx.ui.PassiveHud passiveHud(me.stolyy.heroes.hero.Hero hero) {
+        return me.stolyy.heroes.vfx.ui.PassiveHud.fromCooldown(me.stolyy.heroes.vfx.ui.PassiveHud.Icon.POUNCE, getDisplayCooldown(hero), hero.getEnergy().getCurrentEnergy(), false);
+    }
 }

@@ -1,5 +1,7 @@
 package me.stolyy.heroes.ability;
 
+import me.stolyy.heroes.vfx.ui.PassiveHud;
+import org.jetbrains.annotations.Nullable;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
 import net.kyori.adventure.text.Component;
@@ -127,6 +129,9 @@ public interface Ability {
 
     /** Return true while this ability prevents manual Q-reloading the hero's primary clip. */
     default boolean blocksManualReload(Hero hero) { return false; }
+
+    /** This ability's icon on the optional passive readout above the action bar, or null for none. */
+    default @Nullable PassiveHud passiveHud(Hero hero) { return null; }
 
     /** Side-effect hook invoked when cosmetics are applied to a hero wearing this ability. */
     default void onCosmeticsApplied(Controller controller) {}

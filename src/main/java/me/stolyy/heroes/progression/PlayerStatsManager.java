@@ -1,5 +1,8 @@
 package me.stolyy.heroes.progression;
 
+import org.jetbrains.annotations.Nullable;
+import me.stolyy.heroes.hero.mechanics.HudPosition;
+import me.stolyy.heroes.hero.mechanics.JumpDisplayStyle;
 import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameMode;
@@ -212,6 +215,14 @@ public class PlayerStatsManager {
         config.set("selected-kill-effect", stats.selectedKillEffect());
         config.set("all-kill-effects", stats.allKillEffects());
         config.set("chat-pings", stats.isChatPingsEnabled());
+        config.set("damage-numbers", stats.isDamageNumbersEnabled());
+        config.set("damage-number-scale", stats.damageNumberScale());
+        config.set("damage-numbers-cumulative", stats.isDamageNumbersCumulative());
+        config.set("hud-jumps", stats.isHudJumpsEnabled());
+        config.set("hud-hp", stats.isHudHpEnabled());
+        config.set("hud-passives", stats.isHudPassivesEnabled());
+        config.set("hud-lift", stats.hudLift());
+        config.set("jump-display-style", stats.jumpDisplayStyle().name());
         config.set("status-display", stats.statusDisplay() == null ? null : stats.statusDisplay().name());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
@@ -287,6 +298,19 @@ public class PlayerStatsManager {
         stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
         stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
+        stats.setDamageNumbersEnabled(config.getBoolean("damage-numbers", true));
+        stats.setDamageNumberScale(config.getDouble("damage-number-scale", 1.0));
+        stats.setDamageNumbersCumulative(config.getBoolean("damage-numbers-cumulative", false));
+        // "hud-info" was the single switch for both halves before they split.
+        boolean legacyHud = config.getBoolean("hud-info", false);
+        stats.setHudJumpsEnabled(config.getBoolean("hud-jumps", legacyHud));
+        stats.setHudHpEnabled(config.getBoolean("hud-hp", legacyHud));
+        stats.setHudPassivesEnabled(config.getBoolean("hud-passives", false));
+        // "hud-position" held one of four presets before the height became a number.
+        stats.setHudLift(config.contains("hud-lift") ? config.getInt("hud-lift")
+                : HudPosition.fromLegacy(config.getString("hud-position")));
+        stats.setJumpDisplayStyle(parseEnum(JumpDisplayStyle.class, config.getString("jump-display-style"),
+                JumpDisplayStyle.DEFAULT));
         String statusDisplay = config.getString("status-display");
         stats.setStatusDisplay(statusDisplay == null ? null : StatusDisplay.valueOf(statusDisplay));
         List<String> unlocked = config.getStringList("unlocked-heroes");
@@ -609,4 +633,14 @@ public class PlayerStatsManager {
 
     /** One leaderboard row; {@code value} is elo or level depending on the query. */
     public record LeaderboardEntry(String name, int value) {}
+
+    // A missing or renamed value falls back to the default instead of failing the whole load.
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, @Nullable String name, E fallback) {
+        if (name == null) return fallback;
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException e) {
+            return fallback;
+        }
+    }
 }

@@ -285,4 +285,13 @@ public class Dash extends BaseAbility {
     private void recomputeSpeed() { this.speed = speedMods.evaluate(baseSpeed, 0.0); }
 
     public int getDurationTicks() { return ticks; }
+
+    /** Icon when this dash is a passive (Greenhood's Death's Grasp). Subclasses that are passives pick their own. */
+    protected me.stolyy.heroes.vfx.ui.PassiveHud.Icon hudIcon() { return me.stolyy.heroes.vfx.ui.PassiveHud.Icon.GRASP; }
+
+    /** Only shown for passive dashes: fills until the dash can be used again. */
+    @Override
+    public me.stolyy.heroes.vfx.ui.PassiveHud passiveHud(me.stolyy.heroes.hero.Hero hero) {
+        return me.stolyy.heroes.vfx.ui.PassiveHud.fromCooldown(hudIcon(), getDisplayCooldown(hero), hero.getEnergy().getCurrentEnergy(), false);
+    }
 }

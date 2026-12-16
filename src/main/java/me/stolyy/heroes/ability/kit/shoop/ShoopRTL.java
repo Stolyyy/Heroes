@@ -265,4 +265,10 @@ public class ShoopRTL extends Projectile {
             super.cleanup();
         }
     }
+
+    /** Fills until there is enough energy (and no cooldown) to ride the lightning. */
+    @Override
+    public me.stolyy.heroes.vfx.ui.PassiveHud passiveHud(me.stolyy.heroes.hero.Hero hero) {
+        return me.stolyy.heroes.vfx.ui.PassiveHud.fromCooldown(me.stolyy.heroes.vfx.ui.PassiveHud.Icon.RTL, getDisplayCooldown(hero), hero.getEnergy().getCurrentEnergy(), false);
+    }
 }

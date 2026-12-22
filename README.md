@@ -66,7 +66,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 | `/settings` | `/prefs`, `/preferences` | Open personal preferences |
 | `/stats [player]` | — | View player and hero stats |
 | `/leaderboard` | `/lb`, `/elo` | View rankings |
-| `/charms` | `/charm`, `/bugcharms` | Open Bug's charm loadout menu |
+| `/charms [player]` | `/charm`, `/bugcharms` | Open Bug's charm loadout menu, or list the charms another player has equipped |
 | `/skipmap` | — | Start or vote in a custom-game map skip poll |
 | `/stuck` | `/s` | Unstick yourself inside an arena |
 | `/heroesversion` | `/hver` | Show the running Heroes build version |

@@ -1,5 +1,6 @@
 package me.stolyy.heroes.vfx.ui.visual;
 
+import me.stolyy.heroes.ability.kit.bug.BugCharms;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.game.Game;
@@ -217,7 +218,7 @@ public class GameVisuals {
     /**
      * Chat roster at countdown start: one line per team (or one line of players when every team has a
      * single member), each name in its team colour followed by the hero it plays. Bots are listed
-     * like players. Sent to everyone in the game, spectators included.
+     * like players. Hovering Bug shows the equipped charms. Sent to everyone in the game, spectators included.
      */
     public void sendStartRoster() {
         Map<TeamColor, List<UUID>> rosters = new EnumMap<>(TeamColor.class);
@@ -252,9 +253,15 @@ public class GameVisuals {
 
     private Component rosterName(TeamColor color, UUID uuid) {
         GamePlayer gamePlayer = game.getGamePlayer(uuid);
-        return Component.text(game.participantName(gamePlayer), color.textColor())
-                .append(GameConfigManager.getMessage("game.roster.hero",
-                        Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName()))));
+        Component hero = GameConfigManager.getMessage("game.roster.hero",
+                Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName())));
+        if (gamePlayer.currentHeroName().equalsIgnoreCase("bug")) {
+            List<Component> charms = BugCharms.equippedLines(uuid);
+            hero = hero.hoverEvent(HoverEvent.showText(charms.isEmpty()
+                    ? GameConfigManager.getMessage("game.roster.charms-none")
+                    : Component.join(JoinConfiguration.newlines(), charms)));
+        }
+        return Component.text(game.participantName(gamePlayer), color.textColor()).append(hero);
     }
 
     /**

@@ -27,6 +27,8 @@ game:
     team: "{team}&7: "
     separator: "&7, "
     hero: " &7({hero})"
+    # Hovering Bug in the roster lists the equipped charms, or shows this when there are none.
+    charms-none: "&7No charms equipped"
 
 # Game End Messages
 end:
@@ -345,6 +347,15 @@ discord:
     unknown-player: "No player named **{player}** has played here."
     wrong-channel: "Use commands in <#{channel}>."
     cooldown: "Slow down a little."
+
+# /charms <player>
+charms:
+  # {player}, {used} and {total} notches
+  list-header: "&6{player}'s charms &8(&b{used}&7/&b{total} &7notches&8)"
+  # One line per charm; hovering it shows the description. {charm} {cost}
+  list-line: "&8- &f{charm} &8(&b{cost}&8)"
+  list-none: "&7{player} has no charms equipped."
+  not-found: "&cNo player found named {player}."
 
 # /hero with no hero named: the chat line sent before the hero menu opens. {hero}
 hero:

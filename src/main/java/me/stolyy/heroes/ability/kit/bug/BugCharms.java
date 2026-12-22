@@ -26,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class BugCharms extends BaseAbility {
@@ -142,7 +143,12 @@ public class BugCharms extends BaseAbility {
 
     @Override
     public List<Component> passiveCardExtras(Controller controller) {
-        Set<Charms> equippedCharms = HeroManager.getEquippedCharms(controller.getUniqueId());
+        return equippedLines(controller.getUniqueId());
+    }
+
+    /** Header plus one line per charm equipped by {@code uuid} (player or bot); empty when there are none. */
+    public static List<Component> equippedLines(UUID uuid) {
+        Set<Charms> equippedCharms = HeroManager.getEquippedCharms(uuid);
         if (equippedCharms.isEmpty()) return List.of();
 
         List<Component> lines = new ArrayList<>();

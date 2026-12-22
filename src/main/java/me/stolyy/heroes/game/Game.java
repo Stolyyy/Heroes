@@ -164,6 +164,8 @@ public class Game {
         PlayerVisibility.refreshGlow(this);
         AutoSpectate.onGameStarting(this);
         announcer.onCountdownStart();
+        // After hero init (random and Evolution picks are settled) and auto-spectators joining.
+        visuals.sendStartRoster();
 
         BukkitTask startTask = Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
             if (gameState != GameState.STARTING) return;
@@ -172,7 +174,6 @@ public class Game {
             secondsLeft = settings.timer();
             visuals.update();
             announcer.onMatchStart();
-            visuals.sendStartRoster();
 
             activeTasks.add(Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
                 if (gameState != GameState.IN_PROGRESS) return;

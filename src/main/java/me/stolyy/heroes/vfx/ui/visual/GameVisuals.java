@@ -215,8 +215,8 @@ public class GameVisuals {
     }
 
     /**
-     * Chat roster at match start: one line per team (or one line of players when every team has a
-     * single member), each name in its team colour with the hero it plays on hover. Bots are listed
+     * Chat roster at countdown start: one line per team (or one line of players when every team has a
+     * single member), each name in its team colour followed by the hero it plays. Bots are listed
      * like players. Sent to everyone in the game, spectators included.
      */
     public void sendStartRoster() {
@@ -253,8 +253,8 @@ public class GameVisuals {
     private Component rosterName(TeamColor color, UUID uuid) {
         GamePlayer gamePlayer = game.getGamePlayer(uuid);
         return Component.text(game.participantName(gamePlayer), color.textColor())
-                .hoverEvent(HoverEvent.showText(GameConfigManager.getMessage("game.roster.hero-hover",
-                        Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName())))));
+                .append(GameConfigManager.getMessage("game.roster.hero",
+                        Map.of("hero", HeroConfig.formatName(gamePlayer.currentHeroName()))));
     }
 
     /**

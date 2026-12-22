@@ -27,7 +27,7 @@ import java.util.Map;
  * Per-rarity Skin Shards menu (5 rows / 45 slots) for Rare or Legendary shards:
  * <ul>
  *   <li>Row 2 (slots 11–15): Random Shard → Convert (2→1) → Hero Selection Shard → Convert (2→1) → Skin Selection Shard</li>
- *   <li>Row 3 (slot 20, Rare only): Upgrade 2 Random Rare → 1 Random Legendary</li>
+ *   <li>Row 3 (slots 20, 22, 24, Rare only): under each shard, upgrade 2 of it → 1 Legendary of the same kind</li>
  *   <li>Row 4 (slot 31): Skin Pool viewer (opens {@link ShardPoolGUI})</li>
  *   <li>Row 5 (slot 40): Back to {@link ShardsGUI}</li>
  * </ul>
@@ -38,7 +38,9 @@ public class ShardRarityGUI extends GUI {
     private static final int SLOT_HERO_SELECT = 13;
     private static final int SLOT_TO_SKIN = 14;
     private static final int SLOT_SKIN_SELECT = 15;
-    private static final int SLOT_UPGRADE_RARITY = 20;
+    private static final int SLOT_UPGRADE_RANDOM = 20;
+    private static final int SLOT_UPGRADE_HERO = 22;
+    private static final int SLOT_UPGRADE_SKIN = 24;
     private static final int SLOT_POOL = 31;
     private static final int SLOT_BACK = 40;
 
@@ -64,8 +66,10 @@ public class ShardRarityGUI extends GUI {
         inventoryItems.put(SLOT_TO_SKIN, convertItem(stats, CombineRecipe.TO_SKIN_SELECT));
         inventoryItems.put(SLOT_SKIN_SELECT, shardItem(stats, ShardKind.SKIN_SELECT, poolSize));
 
-        if (SkinShards.resolveCombine(CombineRecipe.UPGRADE_RARITY, rarity) != null) {
-            inventoryItems.put(SLOT_UPGRADE_RARITY, upgradeRarityItem(stats));
+        if (rarity.next() != null) {
+            inventoryItems.put(SLOT_UPGRADE_RANDOM, upgradeItem(stats, CombineRecipe.UPGRADE_RANDOM));
+            inventoryItems.put(SLOT_UPGRADE_HERO, upgradeItem(stats, CombineRecipe.UPGRADE_HERO_SELECT));
+            inventoryItems.put(SLOT_UPGRADE_SKIN, upgradeItem(stats, CombineRecipe.UPGRADE_SKIN_SELECT));
         }
 
         inventoryItems.put(SLOT_POOL, poolItem(poolSize));
@@ -140,8 +144,8 @@ public class ShardRarityGUI extends GUI {
                 .build();
     }
 
-    private ItemStack upgradeRarityItem(PlayerStats stats) {
-        CombineSpec spec = SkinShards.resolveCombine(CombineRecipe.UPGRADE_RARITY, rarity);
+    private ItemStack upgradeItem(PlayerStats stats, CombineRecipe recipe) {
+        CombineSpec spec = SkinShards.resolveCombine(recipe, rarity);
         int cost = SkinShards.COMBINE_COST;
         int have = stats.getShardCount(spec.fromKind(), spec.fromRarity());
         boolean affordable = have >= cost;
@@ -160,7 +164,7 @@ public class ShardRarityGUI extends GUI {
         return ShardsGUI.crystalItem(
                 ShardsGUI.crystalMaterial(spec.toRarity()),
                 ShardsGUI.crystalModel(spec.toRarity()),
-                GuiText.component("gui.shards.upgrade-name", "rarity", SkinShards.formatRarity(spec.toRarity())),
+                GuiText.component("gui.shards.upgrade-name", "output", toLabel),
                 lore,
                 affordable);
     }
@@ -194,11 +198,10 @@ public class ShardRarityGUI extends GUI {
             }
             case SLOT_TO_HERO -> combine(CombineRecipe.TO_HERO_SELECT);
             case SLOT_TO_SKIN -> combine(CombineRecipe.TO_SKIN_SELECT);
-            case SLOT_UPGRADE_RARITY -> {
-                if (SkinShards.resolveCombine(CombineRecipe.UPGRADE_RARITY, rarity) != null) {
-                    combine(CombineRecipe.UPGRADE_RARITY);
-                }
-            }
+            // combine() ignores these in the Legendary menu, where the slots are empty.
+            case SLOT_UPGRADE_RANDOM -> combine(CombineRecipe.UPGRADE_RANDOM);
+            case SLOT_UPGRADE_HERO -> combine(CombineRecipe.UPGRADE_HERO_SELECT);
+            case SLOT_UPGRADE_SKIN -> combine(CombineRecipe.UPGRADE_SKIN_SELECT);
             case SLOT_RANDOM -> openOrConsume(ShardKind.RANDOM);
             case SLOT_HERO_SELECT -> openOrConsume(ShardKind.HERO_SELECT);
             case SLOT_SKIN_SELECT -> openOrConsume(ShardKind.SKIN_SELECT);

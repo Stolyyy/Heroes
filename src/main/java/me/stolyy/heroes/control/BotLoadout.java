@@ -1,7 +1,6 @@
 package me.stolyy.heroes.control;
 
 import me.stolyy.heroes.ability.kit.bug.BugCharms;
-import me.stolyy.heroes.ability.kit.bug.Charms;
 import me.stolyy.heroes.control.ai.HeroBotAI;
 import me.stolyy.heroes.control.strategy.Strategy;
 import me.stolyy.heroes.game.GameBot;
@@ -11,7 +10,6 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.util.BotConfig;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.util.Set;
 import java.util.UUID;
 
 /** Wires a bot hero's config-driven strategy, AI controller, difficulty delay, and transient charms. */
@@ -31,9 +29,7 @@ public final class BotLoadout {
         if (tierDelay >= 0) botAI.setInputDelayTicks(tierDelay);
         ((BotController) hero.getController()).setAI(botAI);
 
-        Set<Charms> charmPreset = BugCharms.rollRandomPreset();
-        if (!charmPreset.isEmpty()) {
-            HeroManager.setEquippedCharmsTransient(botUUID, charmPreset);
-        }
+        // Registered even when empty, so reading a bot's charms never falls back to player stats.
+        HeroManager.setEquippedCharmsTransient(botUUID, BugCharms.rollRandomPreset());
     }
 }

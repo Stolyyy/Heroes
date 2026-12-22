@@ -10,6 +10,7 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.mechanics.JabListener;
 import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.mechanics.MovementListener;
+import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.LivingEntity;
@@ -21,6 +22,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -46,16 +48,7 @@ public class HeroManager {
     public static Set<Charms> getEquippedCharms(UUID uuid) {
         if (!equippedCharms.containsKey(uuid)) {
             // Load from persistent stats if not in memory
-            Set<String> savedNames = PlayerStatsManager.getStats(uuid).equippedCharms();
-            Set<Charms> loaded = new HashSet<>();
-            for (String name : savedNames) {
-                try {
-                    loaded.add(Charms.valueOf(name));
-                } catch (IllegalArgumentException e) {
-                    Heroes.getInstance().getLogger().warning(
-                            "Ignoring unknown saved charm '" + name + "' for player " + uuid);
-                }
-            }
+            Set<Charms> loaded = savedCharms(PlayerStatsManager.getStats(uuid));
             if (!loaded.isEmpty()) {
                 equippedCharms.put(uuid, loaded);
                 return loaded;
@@ -63,6 +56,20 @@ public class HeroManager {
             return new HashSet<>();
         }
         return equippedCharms.get(uuid);
+    }
+
+    /** The charms saved on {@code stats}, which may belong to an offline player. */
+    public static Set<Charms> savedCharms(PlayerStats stats) {
+        Set<Charms> loaded = EnumSet.noneOf(Charms.class);
+        for (String name : stats.equippedCharms()) {
+            try {
+                loaded.add(Charms.valueOf(name));
+            } catch (IllegalArgumentException e) {
+                Heroes.getInstance().getLogger().warning(
+                        "Ignoring unknown saved charm '" + name + "' for player " + stats.playerId());
+            }
+        }
+        return loaded;
     }
 
     /** Bot-only: registers equipped charms in memory WITHOUT touching PlayerStats — an NPC uuid

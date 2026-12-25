@@ -383,7 +383,7 @@ heroes:
         skin: "Default"
       color: "195,128,41"
 
-  # The nine newer heroes. Blud and Charkole have no head model in the pack yet, so they have no `head:`.
+  # The newer heroes. Charkole has no head model in the pack yet, so it has no `head:`.
   tinmanator:
     name: "<color:#9aa0aa>Tinmanator</color>"
     hero: tinmanator
@@ -482,19 +482,6 @@ heroes:
     armor:
       color: "50,30,25"
 
-  blud:
-    name: "<color:#c81e28>Blud</color>"
-    hero: blud
-    location:
-      world: world
-      x: -12.5
-      y: 0.5
-      z: 489.5
-      yaw: -69
-      pitch: 0
-    armor:
-      color: "140,20,25"
-
   sato:
     name: "<color:#288cff>Sato</color>"
     hero: sato
@@ -511,23 +498,6 @@ heroes:
         texture: "Head"
         skin: "Default"
       color: "25,25,40"
-
-  crossbone:
-    name: "<color:#e1dccd>Crossbone</color>"
-    hero: crossbone
-    location:
-      world: world
-      x: -11.5
-      y: 1.0
-      z: 487.5
-      yaw: -60
-      pitch: 0
-    armor:
-      head:
-        hero: "Crossbone"
-        texture: "Head"
-        skin: "Default"
-      color: "225,220,205"
 
 # Leaderboard Display (text display entity stack in lobby)
 leaderboard:

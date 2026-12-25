@@ -3,8 +3,8 @@ package me.stolyy.heroes.ability;
 import me.stolyy.heroes.hero.Hero;
 
 /**
- * Shared contract for abilities that arm a weapon's next shot (e.g. Green Hood's bow arrows,
- * Crossbone's crossbow bolts), with priority-aware mutual disarming.
+ * Shared contract for abilities that arm a weapon's next shot (e.g. Green Hood's bow arrows),
+ * with priority-aware mutual disarming.
  */
 public interface Armable extends Ability {
     boolean isArmed();

@@ -50,6 +50,18 @@ gui:
           - "<gray>normally with no sound."
           - ""
           - "<yellow>Click to enable"
+      walk-in-practice:
+        "on": "<green>Walk Into Practice: Enabled"
+        on-lore:
+          - "<gray>Stepping into the practice arena"
+          - "<gray>gives you your hero right there."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Walk Into Practice: Disabled"
+        off-lore:
+          - "<gray>Only <yellow>/practice <gray>starts practice."
+          - ""
+          - "<yellow>Click to enable"
       status-display:
         name: "<yellow>Effect Display: <white>{value}"
         lore:

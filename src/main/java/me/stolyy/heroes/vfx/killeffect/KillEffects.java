@@ -357,12 +357,16 @@ public final class KillEffects {
         return player.isOp() && Interactions.isRealPlayer(player) && PlayerStatsManager.getStats(player).allKillEffects();
     }
 
+    /** Whether {@code player} may use {@code effect}: earned, or granted by {@code /killeffect all} for testing. */
+    public static boolean isUnlocked(Player player, KillEffect effect) {
+        return hasAllForTesting(player) || hasEarned(player, effect);
+    }
+
     /**
      * Checks whether {@code player} meets the unlock requirement for {@code effect}.
      * Uses read-only hero level lookups to avoid mutating {@link PlayerStats#heroLevels()} during GUI/tick reads.
      */
-    public static boolean isUnlocked(Player player, KillEffect effect) {
-        if (hasAllForTesting(player)) return true;
+    public static boolean hasEarned(Player player, KillEffect effect) {
         if (isAdminOnly(effect) || SPECIAL_TBD.contains(effect.id())) return false;
         PlayerStats stats = PlayerStatsManager.getStats(player);
         Integer all = ALL_HEROES_LEVEL.get(effect.id());

@@ -187,6 +187,14 @@ kill-effects:
   # the effect (mid-air, over a slab gap). true = stone debris there; false = no debris there.
   stone-debris-fallback: false
 
+# Server resource pack. pack.json comes with every release of the Heroes4Pack repository and is read when the server
+# starts and on /pack reload. Leave manifest-url empty to send no pack. Clear resource-pack in server.properties when
+# this is on, or players are sent two packs.
+resource-pack:
+  manifest-url: "https://github.com/Stolyyy/Heroes4Pack/releases/latest/download/pack.json"
+  required: false   # true = players who decline the pack can't join
+  prompt: "<gold>Smash Heroes</gold> uses a resource pack for its heroes, weapons and sounds."
+
 # Discord webhooks. Leave a URL empty to disable that feed.
 discord:
   invite: ""                 # full invite URL sent by /discord, e.g. https://discord.gg/<code>. Empty = "not set up" reply.

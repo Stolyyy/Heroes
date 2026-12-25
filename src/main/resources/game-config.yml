@@ -196,7 +196,10 @@ discord:
   status:
     webhook: ""              # channel for the single live status message
     update-seconds: 30
-    offline-text: "Server offline"
+    offline-text: "Server offline"   # also used by the health message
+  health:
+    webhook: ""              # staff channel for the single live server health message (TPS, tick time, memory)
+    update-seconds: 60
   mastery-webhook: ""        # general channel; one post per hero mastered
   bot:
     token: ""                    # SECRET. Live config only, never commit a real value. Empty = bot off.

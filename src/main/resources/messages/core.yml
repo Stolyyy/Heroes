@@ -344,6 +344,18 @@ discord:
     player-list: "{players}"
     queue-line: "**{mode}:** in queue ({queued}) | in game ({ingame})"
     custom-line: "**Custom:** in game ({ingame})"
+  # Staff message for discord.health in game-config.yml. {updated} is a Discord time that counts up on its own.
+  health:
+    message: |-
+      **Server health**
+      **TPS:** {tps-1m} (1 min) | {tps-5m} (5 min) | {tps-15m} (15 min)
+      **Tick time:** {tick-ms} ms (over 50 means lag)
+      **Memory:** {memory-used} / {memory-max} GB
+      **Players:** {players}
+      **Matches:** 1v1 ({matches-1v1}) | 2v2 ({matches-2v2}) | custom ({matches-custom})
+      **Uptime:** {uptime}
+      **Version:** {version}
+      Updated {updated}
   mastery: "🏆 **{player}** mastered **{hero}** (level {level})"
   bot:
     unknown-player: "No player named **{player}** has played here."

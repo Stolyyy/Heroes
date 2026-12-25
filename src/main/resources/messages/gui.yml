@@ -569,6 +569,7 @@ gui:
       normal: "<white>Normal"
       rare: "<aqua>Rare"
       legendary: "<gold>Legendary"
+      master: "<light_purple>Master Skin"
 
   bot:
     title: "Bot: {bot}"

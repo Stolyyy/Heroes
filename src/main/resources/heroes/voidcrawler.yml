@@ -122,6 +122,7 @@ skins:
       legs: 4,4,43
       boots: 202,22,22
   masterskin:
+    name: "Azazel"
     armor:
       chest: 202,22,22
       legs: 34,34,34

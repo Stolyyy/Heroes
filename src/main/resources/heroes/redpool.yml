@@ -446,7 +446,8 @@ skins:
       chest: 150,12,22 # red
       legs: 150,12,22
       boots: 28,28,28 # black
-  masterskin: # X-Force
+  masterskin:
+    name: "X-Force"
     deagle_glint: false # the enchant shimmer turns purple on the black slide
     armor:
       chest: 211,211,211 # D3D3D3

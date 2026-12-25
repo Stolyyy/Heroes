@@ -198,6 +198,7 @@ skins:
       legs: 32,28,29
       boots: 0,158,16
   masterskin:
+    name: "Perfect Shoop"
     armor:
       chest: 60,19,98
       legs: 32,28,29

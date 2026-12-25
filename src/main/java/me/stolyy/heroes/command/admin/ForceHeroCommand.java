@@ -11,7 +11,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Admin command: /forcehero <player> <hero> — selects any hero for a player, bypassing unlock and admin-only gates. */
@@ -54,9 +53,7 @@ public class ForceHeroCommand extends HeroesCommand {
             return TabComplete.onlinePlayers(args[0]);
         }
         if (args.length == 2) {
-            List<String> options = new ArrayList<>(HeroConfig.getAvailableNames());
-            options.addAll(HeroConfig.aliases().keySet());
-            return TabComplete.startsWith(options, args[1]);
+            return TabComplete.startsWith(HeroConfig.getAvailableNames(), args[1]);
         }
         return List.of();
     }

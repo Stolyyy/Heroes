@@ -152,10 +152,6 @@ public class HeroConfig {
         return HERO_ALIASES.getOrDefault(lower, lower);
     }
 
-    public static Map<String, String> aliases() {
-        return HERO_ALIASES;
-    }
-
     /** Underscore-escaped ability display names configured on {@code heroName}, plus {@code Jab}. */
     public static List<String> abilityDisplayNames(String heroName) {
         List<String> names = new ArrayList<>();

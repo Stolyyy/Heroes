@@ -1,0 +1,323 @@
+name: Bug
+stats:
+  type: HYBRID
+  weight: 1.5
+
+combat:
+  jab_damage: 4.0
+  # He jabs with the nail: sword sounds instead of the default punch.
+  swing_sound:
+    sound: melee.sword.meleemiss
+    volume: 1.0
+    pitch: 1.0
+  hit_sound:
+    sound: melee.sword.meleehit
+    volume: 1.0
+    pitch: 1.0
+
+energy:
+  starting_energy: 0
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: true
+
+abilities:
+  primary:
+    type: dash
+    name: Mothwing Cloak
+    description: Dash sharply forward through the air.
+    cooldown: 2.0
+    damage: 5.0
+    knockback: 2.0
+    radius: 1.5
+    speed: 2.65
+    duration: 3
+    visuals:
+      activation_sound:
+        sound: bug.dash
+      hit_sound:
+        sound: melee.sword.meleehit
+      dash_visual:
+        type: ITEM_DISPLAY
+        model:
+          hero: bug
+          texture: dash
+  
+  secondary:
+    type: projectile
+    name: Vengeful Spirit
+    description: Channel Soul into a piercing spirit blast straight ahead.
+    cooldown: 0.5
+    energy_cost: 33
+    damage: 6.5
+    knockback: 1.6
+    radius: 1.5
+    pierces_players: true
+    range: 35.0
+    speed: 3.5
+    visuals:
+      fire_sound:
+        sound: bug.fireball
+        volume: 2.0
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      projectile_visual:
+        type: ITEM_DISPLAY
+        model:
+          hero: bug
+          texture: spirit
+        scale: 2.0
+  
+  smash:
+    type: bugvoidbeast
+    name: Void Beast
+    description: Embrace the void, temporarily activating every charm you do not have equipped.
+    cooldown: 105.0
+    active_duration: 8.0
+    visuals:
+      # Sparse follow-aura while the ult is active.
+      aura_visual:
+        type: PARTICLE
+        particle: SCULK_SOUL
+        count: 2
+        spread: 0.4
+        speed: 0.02
+      aura_interval: 10       # FILL - ticks between aura puffs
+      activation_sound:
+        sound: bug.death
+        scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
+        volume: 5.0
+  
+  passives:
+  - type: bugcharms
+    name: Charms
+    description: Build Soul by landing jabs and customize your charm loadout with /charms.
+    base_soul_per_hit: 17
+
+skins:
+  default:
+    armor:
+      chest: 34,34,68
+      legs: 34,34,68
+      boots: 34,34,68
+  masterskin:
+    armor:
+      chest: 34,34,68
+      legs: 34,34,68
+      boots: 34,34,68
+  voidknight:
+    name: "Void Knight"
+    rarity: legendary
+    armor:
+      chest: 18,16,25
+      legs: 9,8,13
+      boots: 18,16,25
+    ability_visuals: # the void: every soul effect is black ink and shade
+      smash:
+        visuals:
+          aura_visual:
+            particle: SQUID_INK
+
+charms:
+  notches: 9
+  dashmaster:
+    cost: 2
+    description: Faster Dash Cooldown
+    modifiers:
+    - target: PRIMARY_COOLDOWN
+      mult: 0.8
+  grubsong:
+    cost: 2
+    description: Get soul when hit
+    soul:
+      trigger: ON_DAMAGE_TAKEN
+      value: 0.75
+  heavy_blow:
+    cost: 1
+    description: Increases knockback on jabs and the dash
+    modifiers:
+    - target: JAB_KNOCKBACK
+      mult: 1.3
+    - target: PRIMARY_KNOCKBACK
+      mult: 1.3
+  kingsoul:
+    cost: 4
+    description: Passively gain soul every second
+    modifiers:
+    - target: ENERGY_REGEN_PER_SECOND
+      add: 2.4
+  mark_of_pride:
+    cost: 3
+    description: Increase jab length
+    modifiers:
+    - target: JAB_RANGE
+      mult: 1.25
+  nail_master:
+    cost: 1
+    description: Get soul when you land your primary
+    soul:
+      trigger: ON_PRIMARY_HIT
+      value: 11
+  quick_slash:
+    cost: 3
+    description: Reduce jab cooldown
+    modifiers:
+    - target: JAB_COOLDOWN
+      mult: 0.68
+  shaman_stone:
+    cost: 3
+    description: Increase secondary radius, damage, and knockback
+    modifiers:
+    - target: SECONDARY_DAMAGE
+      mult: 1.1
+    - target: SECONDARY_KNOCKBACK
+      mult: 1.1
+    - target: SECONDARY_RADIUS
+      add: 0.25
+  sharp_shadow:
+    cost: 2
+    description: Faster and stronger primary dash
+    modifiers:
+    - target: PRIMARY_DAMAGE
+      mult: 1.2
+    - target: PRIMARY_DASH_SPEED
+      mult: 1.2
+  soul_eater:
+    cost: 3
+    description: More soul on jab hit
+    soul:
+      trigger: JAB_MULTIPLIER
+      value: 1.4
+  soul_twister:
+    cost: 2
+    description: Less soul per secondary cast
+    modifiers:
+    - target: SECONDARY_ENERGY_COST
+      add: -6
+  sprintmaster:
+    cost: 1
+    description: Faster movement speed and 1 step height
+    modifiers:
+    - target: SPEED
+      mult: 1.16
+    - target: STEP_HEIGHT
+      add: 0.4
+  steady_body:
+    cost: 2
+    description: More weight
+    modifiers:
+    - target: WEIGHT
+      mult: 2.25
+  strength:
+    cost: 3
+    description: More jab damage
+    modifiers:
+    - target: JAB_DAMAGE
+      mult: 1.5
+  weaversong:
+    cost: 2
+    description: Two permanent spooder buddy minions
+    count: 2
+    respawn_delay: 11.5
+    minion:
+      name: Weaverling
+      invincible: false  # FILL - false = killable; true = untargetable (Game.canTarget)
+      skin:
+        head:
+          hero: spooderman
+          texture: spooderbuddy
+          skin: default
+      stats:
+        type: MELEE
+        weight: 0.5
+        health: 10.0
+        speed: 0.375
+        scale: 0.75
+      mobility:
+        max_jumps: 0
+        x_strength: 0.0
+        y_strength: 0.0
+      combat:
+        jab_range: 3.0
+        jab_cooldown_ms: 1000
+        jab_damage: 3.0
+      bot:
+        strategy_type: AGGRESSIVE
+      ai:
+        min_target_duration: 60
+        switch_threshold: 5.0
+        search_radius: 30
+        speed_modifier: 0.25 # = its stats.speed - preserves the pace that already read right (see corrected sqrt math)
+        input_delay: 0
+        climb_height_threshold: 2.0
+        stuck_move_threshold: 0.5
+        stuck_check_interval: 10
+        stuck_counter_threshold: 2
+      strategy:
+        preferred_distance: 1.0
+        chase_range: 30
+        can_double_jump: false
+      abilities:
+        passives:
+        - type: spooderbuddyclimb
+          name: Climb
+          climb_speed: 0.4
+          climb_cost: 0
+        - type: tether
+          name: Tether
+          tether_distance: 30.0
+
+# Unlock economy (B25)
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+# Bot config (B28.7) - placeholder values; tune for feel. strategy_type archetype suggested
+# from stats.type; ai.* read by BaseBotAI, strategy.* by the Strategy classes.
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40 # FILL - ticks a target is kept before re-evaluating
+  switch_threshold: 3.0 # FILL - how much closer a new target must be to switch
+  search_radius: 100 # FILL - blocks scanned for targets
+  speed_modifier: 1.3 # FILL - x the hero's own pace, now with CORRECT math (sqrt-inverted Citizens squaring): 1.0 = walk parity, 1.3 = always-sprinting
+  input_delay: 2 # FILL - ticks between bot "inputs"
+# Bot movement kit (shared by RECOVER and EVADE): input slots tried lowest-priority-number
+# first; delay_after_ticks is the commit window before the NEXT action.
+movement:
+  actions:
+  - action: primary # Bug Dash, ~7.5 blocks along aim
+    priority: 2
+    delay_after_ticks: 10 # FILL
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 5.0 # FILL - distance the bot tries to hold
+  chase_range: 30 # FILL - max distance it will chase
+  can_double_jump: true
+  panic_distance: 4.0 # FILL - EVADE trigger: a MELEE/HYBRID enemy inside this range makes the bot flee (0 = never)
+  far_distance: 12 # FILL - beyond this counts as "far"
+  ult_min_target_hp_percent: 0.25  # don't ult a target already below this HP fraction
+  ult_min_self_hp_percent: 0.30    # don't ult below this own-HP fraction unless on last life
+  ability_ranges:
+    primary: 7.0 # FILL - use primary within this range
+    secondary: 25.0 # FILL
+    smash: 10.0 # FILL
+
+# Bot charm presets (bot-architecture V2): when a bot plays bug, it equips one preset picked
+# at random at game start. Each preset is a list of charm names: DASHMASTER, GRUBSONG,
+# HEAVY_BLOW, KINGSOUL, MARK_OF_PRIDE, NAIL_MASTER, QUICK_SLASH, SHAMAN_STONE, SHARP_SHADOW,
+# SOUL_EATER, SOUL_TWISTER, SPRINTMASTER, STEADY_BODY, STRENGTH, WEAVERSONG.
+# Empty = bot bug plays charmless. No notch validation - presets are trusted as authored.
+charm_presets: 
+- [QUICK_SLASH, STRENGTH, MARK_OF_PRIDE]
+- [SHAMAN_STONE, SOUL_TWISTER, KINGSOUL]
+- [DASHMASTER, SPRINTMASTER, SHARP_SHADOW, STEADY_BODY, HEAVY_BLOW] 
+- [SOUL_EATER, WEAVERSONG, GRUBSONG, NAIL_MASTER]
+# FILL - replace with presets, e.g.:
+#charm_presets:
+#- [QUICK_SLASH, STRENGTH, MARK_OF_PRIDE]
+#- [SHAMAN_STONE, SOUL_TWISTER, KINGSOUL]

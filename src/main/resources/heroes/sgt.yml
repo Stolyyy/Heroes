@@ -1,0 +1,243 @@
+name: Sgt
+hurt_sound:
+  sound: sgtshield.pain
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0 # only for hits dealing at least this much damage
+  chance: 1.0 # 0-1 probability the sound plays
+
+stats:
+  type: MELEE
+  weight: 4.0
+
+energy:
+  starting_energy: 1
+  max_energy: 1
+  energy_per_tick: 0.0125 # FILL — slightly faster regen, scaled by 0.01 (1 = parry ready)
+  can_increase_energy: true
+
+abilities:
+  primary:
+    type: shieldbash
+    name: Shield Bash
+    description: Wind up, then lunge shield-first.
+    cooldown: 2.0
+    windup: 0.1 # FILL
+    speed: 3.0
+    duration: 3
+    damage: 6.0
+    knockback: 2.0
+    radius: 1.75
+    visuals:
+      windup_sound:
+        sound: item.shield.block
+      activation_sound:
+        sound: entity.iron_golem.attack
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE
+        particle: CLOUD
+      dash_visual:
+        type: ITEM_DISPLAY
+        model:
+          hero: sgt
+          texture: dash
+  
+  secondary:
+    type: ricochet
+    name: Ricochet
+    description: A seeking shield that bounces between enemies.
+    cooldown: 6.0
+    damage: 7.0 # FILL
+    knockback: 2.5 # FILL
+    range: 13 # FILL
+    speed: 2.5 # FILL — raised with the range so the return leg doesn't drag
+    radius: 1.5
+    gravity: 0.0
+    seek_radius: 4.0 # FILL
+    large_seek_radius: 5.0 # FILL
+    arming_distance: 5.0 # no target seeking until it has flown this far — FILL/tune
+    pierces_players: true
+    returns: true
+    visuals:
+      fire_sound:
+        sound: item.trident.throw
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      wall_sound:
+        sound: item.shield.block
+      projectile_visual:
+        type: ITEM_DISPLAY
+        model:
+          hero: sgt
+          texture: shield
+      trail_visual:
+        type: PARTICLE
+        particle: CRIT
+  
+  smash:
+    type: shieldofjustice
+    name: Shield Of Justice
+    description: Raise your shield overhead and slam it down for an unavoidable shockwave of justice.
+    cooldown: 2.0 # inter-use gate only — charges come from the STOCK regen below
+    damage: 5.0 # FILL
+    knockback: 6.0 # FILL — knockback is what scores kills, and radius 50 hits the whole map
+    min_kb_pitch_deg: 10 # floor on knockback pitch (0 = never spikes downward, purely horizontal at minimum)
+    radius: 50 # no line-of-sight gating: this reaches every enemy, through walls
+    lift_ticks: 10 # 0.50s overhead lift & hold
+    slam_ticks: 3  # 0.15s rapid descent to feet (shockwave fires on impact)
+    linger_ticks: 7 # 0.35s follow-through linger before releasing (~1.0s total)
+    shield_scale: 1.35
+    self_status:
+      preset: pin
+      block_abilities: true
+      block_jab: true
+    ammo:
+      mode: STOCK
+      max: 2
+      regen: 45.0
+    visuals:
+      windup_sound:
+        sound: sgtshield.crystal
+        scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
+        volume: 5.0
+      activation_sound:
+        sound: entity.iron_golem.repair
+        scope: GLOBAL
+        volume: 2.2
+        pitch: 0.7
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      blast_visual:
+        type: PARTICLE
+        shape: RING
+        particle: EXPLOSION
+        points: 24
+        radius: 5.0
+  
+  passives:
+  - type: parry
+    name: Parry
+    description: Brace your shield to halve damage and negate knockback; a successful
+      parry refunds energy and grants a burst of speed.
+    activation: SNEAK
+    cooldown: 0.0
+    active_duration: 0.65
+    energy_cost: 1
+    energy_refund: 0.5 # FILL — lower reward scaled by 0.01 (was 65/100)
+    parry_window_ms: 250
+    success_invuln_ms: 150
+    parry_damage_taken_multiplier: 0.5
+    parry_knockback_taken_multiplier: 0
+    buff_speed_multiplier: 1.2 # FILL
+    buff_duration: 1.75
+    charged_message: <gold>⛨ Parried — speed boosted</gold>
+    visuals:
+      activation_sound:
+        sound: minecraft:item.armor.equip_netherite
+        pitch: 1.4
+      success_sound:
+        sound: minecraft:block.anvil.land
+        volume: 1.2
+        pitch: 1.0
+        scope: LOCAL
+      success_visual:
+        type: PARTICLE
+        particle: TOTEM_OF_UNDYING
+        count: 28
+        spread: 0.45
+        extra: 0.35
+      miss_sound:
+        sound: block.note_block.bass
+        volume: 0.6
+        pitch: 0.6
+        scope: PLAYER
+      success_title:
+        title: <gold>⛨
+        subtitle: <yellow>Speed boosted
+        fade_in_ticks: 0
+        stay_ticks: 20
+        fade_out_ticks: 10
+
+skins:
+  default:
+    armor:
+      chest: 60,90,160
+      legs: 120,120,130
+      boots: 60,90,160
+  masterskin:
+    armor:
+      chest: 60,90,160
+      legs: 120,120,130
+      boots: 60,90,160
+
+  peasant:
+    name: "Peasant"
+    rarity: rare
+    armor:
+      chest: 168,139,138
+      legs: 58,29,28
+      boots: 58,29,28
+  bucks:
+    name: "Bucks"
+    rarity: rare
+    armor:
+      chest: 67,55,46
+      legs: 50,41,34
+      boots: 34,28,23
+  sergeant_america:
+    name: "Sergeant America"
+    rarity: legendary
+    armor:
+      chest: 0,95,204
+      legs: 219,21,21
+      boots: 219,21,21
+  multitasker:
+    name: "Multitasker"
+    rarity: legendary
+    armor:
+      chest: 255,255,255
+      legs: 25,25,25
+      boots: 245,245,245
+
+# Bot config (B28.4) — placeholder values; tune for feel. Parry is reactive — bots won't
+# parry well without a custom per-hero AI hook (stretch goal, see B28.7 note).
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40 # FILL — ticks a target is kept before re-evaluating
+  switch_threshold: 3.0 # FILL — how much closer a new target must be to switch
+  search_radius: 100 # FILL — blocks scanned for targets
+  speed_modifier: 1.3 # FILL - x the hero's own pace, now with CORRECT math (sqrt-inverted Citizens squaring): 1.0 = walk parity, 1.3 = always-sprinting
+  input_delay: 2 # FILL — ticks between bot "inputs"
+# Bot movement kit (shared by RECOVER and EVADE): input slots tried lowest-priority-number
+# first; delay_after_ticks is the commit window before the NEXT action.
+movement:
+  actions:
+  - action: primary # Shield Bash, ~9 blocks (2-tick windup)
+    priority: 2
+    delay_after_ticks: 10 # FILL
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 3.5 # FILL — distance the bot tries to hold
+  chase_range: 30 # FILL — max distance it will chase
+  can_double_jump: true
+  far_distance: 16 # FILL — beyond this counts as "far"
+  ult_min_target_hp_percent: 0.25  # don't ult a target already below this HP fraction
+  ult_min_self_hp_percent: 0.30    # don't ult below this own-HP fraction unless on last life
+  ability_ranges:
+    primary: 8.0 # FILL — use primary within this range
+    secondary: 12.0 # FILL
+    smash: 30.0 # FILL
+
+# Unlock economy (B25)
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

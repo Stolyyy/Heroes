@@ -1,0 +1,212 @@
+# Template-level defaults. Every value here applies to all heroes unless the hero's own yml sets the
+# same key on the ability; default.yml stays hero-specific (stats, mobility, jab). Units are in the
+# key name or the comment.
+ability:
+  name: "Unknown Ability"
+  description: ""
+  cooldown: 0.0            # seconds
+  active_duration: 0.0     # seconds
+  energy_cost: 0
+  charges: 0
+  damage: 0.0
+  knockback: 0.0
+  radius: 0.0
+  windup: 0.0              # seconds between a successful cast and the ability performing
+  cooldown_starts: CAST    # CAST | RESOLVE (when cooldown begins for deferred-cooldown kits)
+  miss_cooldown: -1.0      # seconds applied by resolveMissCooldown() (< 0 = use full cooldown)
+  charge_on_primary_hit: false
+  ult_charge_ms:           # SMASH cooldown removed per hit, by hero type and hit kind
+    melee_jab: 3000
+    hybrid_jab: 1000
+    ranged_ability: 2000
+    hybrid_ability: 1000
+    melee_ability: 0
+    ranged_jab: 0
+
+active:
+  aura_interval: 10        # ticks between ActiveAbility aura_visual emissions
+
+ranged:
+  range: 50.0
+  start_offset: 0.0        # blocks along the aim from the eye to where the shot starts; negative = behind the eye
+  pierces_players: false
+  pierces_walls: false
+  kb_type: DIRECTION
+  min_damage: 0.0
+  dropoff_distance: 0.0
+  spread_deg: 0.0
+  vertical_spread_deg: 0.0
+  spread_alternate: false
+  burst_count: 1
+  burst_delay_ms: 0
+  burst_start_delay_ms: 0
+  burst_until_inactive: false
+  hit_interval_ticks: 0
+  trail_spacing: 1.0
+  trail_spacing_distance: 0.0
+  trail_persists: false
+
+projectile:
+  speed: 1.0
+  gravity: 0.0
+  trail_spacing: 2.0
+  returns: false           # true for boomerangs / returning shields
+  reset_hits_on_return: true # true = a returning projectile can hit again on its way back; false = one hit per victim per throw
+  catch_radius: 1.5        # blocks from owner to catch returning projectile
+  return_range_mult: 2.0   # max return distance = flightRange * return_range_mult
+  spin_deg_per_tick: 0.0   # local-Y display spin per tick
+
+cone:
+  range: 5.0
+  min_radius: 0.0
+  spacing: 1.0
+  pierces_walls: false
+  hit_interval_ticks: 0    # 0 = once per cast; > 0 = per-victim re-hit interval while lingering
+  replay_delay_ticks: -1   # -1 = linger midpoint; 0 = disabled
+  replay_at_cast: true    # true = the replay is drawn where the cast was instead of following the caster
+  fire_from_press: false   # true = the cone comes out where the caster stood and aimed at the key press, and stays there through the linger
+  repeat_interval_ticks: 0 # 0 = one-shot replay via replay_delay_ticks; > 0 = periodic visuals while lingering
+  loop_sound_interval: 0   # 0 = disabled; > 0 = ticks between visuals.loop_sound plays while lingering
+
+dash:
+  speed: 3.0
+  duration: 7              # ticks
+  trail_spacing: 2         # ticks
+  hitbox_grace_ticks: 6
+  exit_velocity_factor: 0.0   # fraction of the dash velocity kept when it ends (0 = dead stop)
+  vertical_knockback: 0.0
+  kb_reverse: false
+
+shockwave:
+  height: 2.0
+  pierces_walls: false
+  show_block_wave: true
+
+tether:
+  tether_distance: 15.0
+
+protean:
+  cooldown_mode: PER_FORM  # PER_FORM | SHARED
+  reset_on_respawn: false
+  swap_ticks: 0            # ticks of swap draw lockout when cycling SELECTED forms
+
+formswap:
+  reverse_on_sneak: false  # true lets sneak + swap cycle backwards
+
+aoe:
+  pierces_walls: false
+  kb_type: POSITIONAL
+
+minion:
+  grants_charge: 0.0       # fraction of on-hit resource gain a hit on this minion grants
+                           # (ult charge is scaled; whole-number gains such as ability charges or
+                           # ammo are granted with this probability)
+
+bot:
+  strategy:
+    aggressive:
+      ability_range: 5.0
+      far_distance: 15.0
+    defensive:
+      ability_range: 10.0
+      far_distance: 15.0
+      panic_distance: 0.0
+    midrange:
+      ability_range: 7.0
+      far_distance: 12.0
+      panic_distance: 0.0
+    ult_min_target_hp_percent: 0.0
+    ult_min_self_hp_percent: 0.0
+
+visual:
+  shape: POINT
+  offset:
+    x: 0.0
+    y: 0.0
+    z: 0.0
+  particle:
+    count: 1
+    extra: 0.0
+    spread: 0.0
+    size: 1.0
+    radius: 1.0
+    points: 12
+    step: 0.5
+  display:
+    scale: 1.0
+    duration: 20             # ticks for one-shot displays
+    step: 0.5                # blocks between LINE display segments
+    model_back_offset: 0.0   # blocks from model pivot back to rear face along forward axis
+    transform: HEAD
+
+sound:
+  volume: 1.0
+  pitch: 1.0
+  pitch_variation: 0.0
+  scope: LOCAL
+
+status:
+  defaults:                     # the generic effect: restricts nothing
+    block_move: false           # cannot walk or ground-jump; still falls, still takes knockback
+    block_jump: false           # no double jumps
+    block_abilities: false      # no primary / secondary / smash / passive inputs (primary override still fires)
+    block_jab: false
+    hold: false                 # pinned in place: no gravity, no knockback, small drift pulled back
+    hold_break_distance: 1.5    # FILL - blocks; moved further than this off the hold's spot in one tick (a teleport) ends the hold
+    break_on_knockback: false   # ends when hit by something that carries knockback
+    speed_multiplier: 1.0       # movement speed multiplier while active (1.0 = no change)
+    gravity_multiplier: 1.0     # gravity multiplier while active (1.0 = no change)
+    knockback_taken_multiplier: 1.0 # knockback taken multiplier while active (1.0 = no change)
+    hit_reduction_ms: 0         # ms shaved off remaining duration per damaging hit (0 = none)
+    loop_interval_ticks: 10
+    apply_sound:                # every effect has an apply sound unless its block or preset replaces it
+      sound: "block.note_block.bass"   # FILL
+      volume: 0.6                      # FILL
+      pitch: 1.0                       # FILL
+      scope: PLAYER
+  presets:
+    stun:
+      block_move: true
+      block_jump: true
+      break_on_knockback: true
+      apply_sound:
+        sound: "block.anvil.land"        # FILL
+        volume: 0.6                      # FILL
+        pitch: 1.6                       # FILL
+        scope: PLAYER
+    pin:
+      block_move: true
+      block_jump: true
+      hold: true
+      apply_sound:
+        sound: "block.chain.place"       # FILL
+        volume: 0.8                      # FILL
+        pitch: 0.8                       # FILL
+        scope: PLAYER
+    root:
+      block_jump: true
+      apply_sound:
+        sound: "block.rooted_dirt.place" # FILL
+        volume: 0.8                      # FILL
+        pitch: 0.9                       # FILL
+        scope: PLAYER
+    disable:
+      block_abilities: true
+      block_jab: true
+      apply_sound:
+        sound: "entity.elder_guardian.curse" # FILL
+        volume: 0.5                          # FILL
+        pitch: 1.8                           # FILL
+        scope: PLAYER
+    net:
+      block_jump: true
+      speed_multiplier: 0.4            # FILL
+      gravity_multiplier: 2.5          # FILL
+      knockback_taken_multiplier: 0.4  # FILL
+      hit_reduction_ms: 400            # FILL
+      apply_sound: { sound: "block.cobweb.place", volume: 0.8, pitch: 0.9, scope: PLAYER }  # FILL
+    slow:
+      block_jump: false
+      speed_multiplier: 0.5           # FILL
+      apply_sound: { sound: "entity.elder_guardian.curse", volume: 0.5, pitch: 1.6, scope: PLAYER }  # FILL
+

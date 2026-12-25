@@ -1,0 +1,184 @@
+name: Flush
+admin-only: false   # new hero — hidden from non-op players until playtested
+
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: MELEE
+  weight: 2.5
+  speed: 0.21
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: lightningblitz
+    name: Lightning Blitz
+    description: Fire a lightning bolt, then dash to where it stopped. Sneak while casting to throw an extended bolt without dashing.
+    cooldown: 3.0
+    bolt_speed: 2.5
+    bolt_range: 14.0
+    sneak_extra_range: 8.0
+    bolt_damage: 5.0
+    bolt_knockback: 1.0
+    bolt_radius: 0.6
+    bolt_scale: 1.0
+    dash_delay: 0.1
+    max_dash_distance: 15.0
+    damage: 4.0
+    knockback: 1.5
+    radius: 1.0
+    speed: 4.0
+    visuals:
+      fire_sound:
+        sound: entity.lightning_bolt.thunder
+        volume: 0.4
+        pitch: 1.8
+      bolt_hit_sound:
+        sound: entity.lightning_bolt.impact
+        pitch: 1.5
+      activation_sound:
+        sound: entity.breeze.wind_burst
+        pitch: 1.4
+      hit_sound:
+        sound: entity.player.attack.strong
+      bolt_model:
+        hero: flush
+        texture: bolt
+    particle_color: 60,140,255
+    particle_size: 0.9
+    zigzag_step: 0.8
+    zigzag_amplitude: 0.35
+
+  secondary:
+    type: flurry
+    name: Speed Flurry
+    description: Unleash a rapid flurry of afterimage punches with a burst of move speed, ending in a launching finisher punch.
+    cooldown: 6.5 # FILL
+    punches: 8 # FILL
+    barrage_duration: 1.3 # FILL
+    damage: 1.5
+    knockback: 0.25
+    range: 5.0
+    cone_radius: 2.0
+    self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
+    step_impulse: 0.55 # FILL — small forward lunge on cast
+    punch_scale: 0.85
+    punch_display_ticks: 3
+    finisher_damage: 4.0
+    finisher_knockback: 2.8
+    finisher_vertical_knockback: 0.55
+    finisher_scale: 1.65
+    visuals:
+      punch_sound:
+        sound: entity.player.attack.sweep
+        pitch: 1.8
+        volume: 0.6
+      hit_sound:
+        sound: entity.player.attack.crit
+      finisher_sound:
+        sounds:
+        - sound: entity.warden.sonic_boom
+          pitch: 1.6
+          volume: 0.8
+        - sound: entity.lightning_bolt.impact
+          pitch: 1.2
+      punch_model:
+        hero: flush
+        texture: punch
+
+  smash:
+    type: afterimageult
+    name: Afterimage
+    description: For 8 seconds, every Lightning Blitz and Speed Flurry you cast leaves an afterimage that repeats it 0.5s later.
+    cooldown: 90.0 # FILL
+    active_duration: 8.0 # FILL
+    echo_delay: 0.5 # seconds before the afterimage repeats the cast
+    echo_damage_mult: 0.7 # FILL — damage/KB multiplier for echoed hits
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.lightning_bolt.thunder
+          pitch: 1.7
+          volume: 2.2
+        - sound: block.beacon.activate
+          pitch: 2.0
+        scope: GLOBAL
+      echo_sound:
+        sound: entity.breeze.wind_burst
+        volume: 0.8
+        pitch: 1.8
+      aura_interval: 6
+      aura_visual:
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 4
+          spread: 0.35
+          extra: 0.08
+        - particle: DUST
+          color: "255,215,40"
+          size: 1.0
+          count: 2
+          spread: 0.3
+
+  passives:
+  - type: speedster
+    name: Speedster
+    description: Permanently move faster and land quicker jabs than standard heroes.
+    speed_multiplier: 1.12       # FILL — passive movement speed multiplier
+    jab_cooldown_multiplier: 0.8 # FILL — 20% faster jabs
+
+skins:
+  default:
+    armor:
+      chest: 190,20,20
+      legs: 190,20,20
+      boots: 230,190,30
+  masterskin:
+    armor:
+      chest: 239,107,0
+      legs: 239,107,0
+      boots: 247,14,14
+    ability_visuals:
+      primary:
+        particle_color: 255,50,35
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+movement:
+  actions:
+  - action: primary
+    priority: 1
+    delay_after_ticks: 12
+  - action: jump
+    priority: 2
+    delay_after_ticks: 8
+strategy:
+  preferred_distance: 3.0
+  chase_range: 30
+  can_double_jump: true
+  far_distance: 15
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 13.0
+    secondary: 4.5
+    smash: 14.0

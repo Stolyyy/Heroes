@@ -1,0 +1,207 @@
+name: Punishgers
+
+stats:
+  type: RANGED
+  weight: 4.0
+
+energy:
+  starting_energy: 0
+  max_energy: 0
+  energy_per_tick: 0
+  can_increase_energy: false
+
+abilities:
+  primary:
+    type: punishgersminigun
+    name: Minigun
+    description: Rapid-fire hitscan rifle with additive knockback and movement slow while firing.
+    cooldown: 0.133
+    movement_penalty_multiplier: 0.6
+    penalty_linger_ticks: 12
+    damage: 1.6
+    min_damage: 1.0
+    dropoff_distance: 10
+    knockback: 0.3
+    additive_knockback: true
+    kb_falloff_start: 10
+    kb_falloff_end: 55
+    kb_falloff_min_mult: 0.5
+    ult_charge_ms: 500
+    range: 55
+    radius: 1
+    ammo:
+      mode: CLIP
+      max: 24
+      regen: 2.8
+      reload_sound:
+        sound: item.crossbow.loading_middle
+    visuals:
+      trail_spacing: 1.5
+      fire_sound:
+        sound: punishgers.carbineshot
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE
+        particle: CRIT
+
+  secondary:
+    type: punishgersmolotov
+    name: Molotov
+    description: Lob an incendiary bottle that bursts into a burning hazard zone.
+    cooldown: 10.0
+    speed: 1.8
+    gravity: 0.08
+    range: 55
+    radius: 0.5
+    visuals:
+      fire_sound:
+        sound: punishgers.grenadethrow
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      trail_visual:
+        type: PARTICLE
+        particle: FLAME
+      projectile_visual:
+        type: ITEM_DISPLAY
+        model:
+          hero: punishgers
+          texture: molotov
+    hazard:
+      damage: 1.5
+      radius: 3.5
+      duration: 4.0
+      hit_interval: 5
+      area_ring_spacing: 0.5
+      area_points_per_block: 1.5
+      area_jitter: 0.3
+      visuals:
+        area_visual:
+          type: PARTICLE
+          particle: FLAME
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+          volume: 0.15
+          pitch: 0.8
+    aoe:
+      radius: 3.0
+      damage: 0
+      knockback: 0
+      pierces_walls: false
+      center_sound:
+        sound: punishgers.explodefirebomb
+        volume: 2.0
+
+  smash:
+    type: executioner
+    name: Executioner
+    description: Unlimited ammo. No mercy.
+    cooldown: 130.0
+    windup: 0.5
+    active_duration: 4.0
+    fire_rate_multiplier: 0.75
+    modifiers:
+    - target: SECONDARY_COOLDOWN
+      mult: 0.5
+    visuals:
+      activation_sound:
+        sound: punishgers.ult
+        scope: GLOBAL
+        volume: 5.0
+
+  passives:
+  - type: gerspull
+    name: Gerspull
+    description: Sneak — fire a roped grapple that anchors to blocks or players and pulls you halfway there.
+    activation: SNEAK
+    cooldown: 8.0
+    cooldown_starts: RESOLVE
+    miss_cooldown: 2.0
+    speed: 3.5
+    gravity: 0.04
+    range: 35.0
+    radius: 0.9
+    pull_fraction: 0.5
+    pull_accel: 0.35
+    pull_max_speed: 1.5
+    arrival_threshold: 1.5
+    max_pull_ticks: 40
+    exit_y_boost: 0.45
+    exit_momentum_keep: 0.55
+    visuals:
+      fire_sound:
+        sound: item.crossbow.shoot
+        pitch: 1.2
+      anchor_sound:
+        sound: block.chain.place
+        volume: 1.2
+        pitch: 1.3
+      projectile_visual:
+        type: PARTICLE
+        particles:
+        - particle: DUST
+          color: "255,215,120"
+          size: 1.5
+          count: 2
+          spread: 0.08
+        - particle: CRIT
+          count: 2
+          spread: 0.1
+      trail_spacing_distance: 0.6
+      trail_visual:
+        type: PARTICLE
+        particles:
+        - particle: DUST
+          color: "225,225,225"
+          size: 1.15
+          count: 1
+        - particle: CRIT
+          count: 1
+      line_visual:
+        type: PARTICLE
+        particle: CRIT
+        spacing: 0.5
+        model_length: 1.0
+        model_origin: CENTER
+        anchor_y: 1.0
+
+skins:
+  default:
+    armor:
+      chest: 60,80,50
+      legs: 25,25,25
+      boots: 25,25,25
+  masterskin:
+    armor:
+      chest: 60,80,50
+      legs: 25,25,25
+      boots: 25,25,25
+
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+strategy:
+  preferred_distance: 25.0
+  chase_range: 35
+  can_double_jump: true
+  panic_distance: 4.0
+  far_distance: 55
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 40.0
+    secondary: 18.0
+    smash: 25.0
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

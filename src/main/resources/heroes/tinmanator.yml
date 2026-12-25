@@ -1,0 +1,311 @@
+admin-only: false
+name: Tinmanator
+hurt_sound:
+  sound: entity.iron_golem.hurt
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: RANGED
+  weight: 5.0 # FILL - heavy machine
+
+# Energy is the motorcycle's fuel (Kamikaze Bike burns the whole tank, so no riding until it refills to mount_min_energy).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.5 # FILL - refuel rate while off the bike
+  can_increase_energy: true
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: termshotgun
+    name: Shotgun
+    description: A 5-shell buckshot shotgun (Q reloads, auto-reloads when empty). Riding the motorcycle speeds up the fire cycle and spin-cocks between shots.
+    cooldown: 0.85 # FILL - between shots
+    ammo:
+      mode: CLIP
+      max: 5
+      regen: 2.0 # FILL - full clip reload time (seconds)
+      reload_sound:
+        sound: item.crossbow.loading_end
+        pitch: 1.2
+        scope: PLAYER
+    bike_cooldown_reduction: 0.25 # seconds off the time between shots while riding
+    # --- Buckshot ---
+    damage: 10.5 # FILL - punchier point blank
+    knockback: 3.0 # FILL - punchier point blank
+    buck_range: 15.0 # FILL
+    buck_falloff_range: 13.0 # FILL - real damage out to here, falling off with distance
+    buck_min_mult: 0.45 # FILL
+    buck_far_mult: 0.25 # FILL
+    buck_cone: 2.8 # cone radius at its far end
+    pellets: 12 # pellet trails drawn
+    pellet_spread: 9 # degrees of spray on the pellet trails
+    visuals:
+      buck_sound:
+        sound: punishgers.shotgunshot
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      spin_cock_sound: # after each shot fired on the bike
+        sound: item.crossbow.loading_end
+        pitch: 1.5
+        volume: 0.8
+
+  secondary:
+    type: projectile
+    name: Taser
+    description: Fire a quick short-range taser bolt that locks an enemy's movement and jumping until hit or it wears off (abilities remain usable).
+    cooldown: 7.0 # FILL
+    damage: 3.0 # FILL
+    knockback: 0.0 # zero KB so the taser does not break its own stun
+    radius: 0.75 # FILL
+    range: 14.0 # FILL — short range
+    speed: 2.8 # FILL — fast bolt
+    gravity: 0.0
+    pierces_players: false
+    pierces_walls: false
+    status:
+      preset: stun
+      duration: 1.5 # FILL — blocks walking & jumping (abilities still work), breaks on hit/knockback
+      loop_interval_ticks: 4
+      loop_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 6
+        spread: 0.35
+    visuals:
+      fire_sound:
+        sound: entity.guardian.attack
+        volume: 1.1
+        pitch: 1.8
+      hit_sound:
+        sound: entity.lightning_bolt.impact
+        volume: 0.6
+        pitch: 1.8
+      projectile_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 5
+        spread: 0.12
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: DUST
+        color: "100,220,255"
+        size: 1.0
+        count: 2
+        spread: 0.08
+      hit_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 14
+        spread: 0.35
+
+  smash:
+    type: kebabercycle
+    name: Kebabercycle
+    description: Mount a supercharged motorcycle and skewer enemies onto the front. Crash into a wall or wait out the fuse to detonate in a massive scorch blast, reducing yourself to a bouncing head before reforming.
+    cooldown: 100.0 # FILL
+    ride_speed: 1.05 # FILL - blocks per tick during ult ride
+    steer_blend: 0.45 # camera steer responsiveness
+    gravity: 0.08
+    hop_power: 0.55
+    ride_knockback_taken: 0.5 # Botmobile-style KB reduction while riding ult bike
+    ride_damage_taken: 0.65
+    skewer_window: 4.0 # FILL - seconds to skewer someone before auto-exploding
+    skewered_duration: 2.2 # FILL - seconds after first skewer before exploding (wall crash explodes early)
+    crash_before_skewer: false # if true, wall crash also detonates before anyone is skewered
+    skewer_radius: 1.5 # FILL
+    skewer_damage: 3.0 # FILL
+    skewer_spacing: 0.75
+    max_skewered: 4
+    # --- Explosion ---
+    blast_radius: 7.0 # FILL
+    damage: 14.0 # FILL
+    knockback: 3.2 # FILL
+    vertical_knockback: 1.0 # FILL
+    crater:
+      radius: 5.0
+      max_blocks: 1800
+      debris_count: 45
+      roughness: 1.2
+      rim_width: 1.0
+      scorch_chance: 0.65
+      spawn_protection: 4.0
+      burn_time: 5.0
+      regen_delay: 20.0
+      regen_time: 35.0
+    # --- Head regrow phase ---
+    head_duration: 4.0 # FILL - seconds as a bouncing head (with nametag) before reforming
+    head_launch: 0.85
+    head_scale: 0.45
+    head_display_scale: 0.75
+    head_knockback_taken: 1.4
+    head_speed_multiplier: 0.55
+    bounce_velocity: 0.42
+    hop_speed: 0.24
+    regrow_radius: 3.0
+    regrow_damage: 3.0
+    regrow_knockback: 1.4
+    status:
+      preset: disable
+      block_abilities: true
+      block_jab: true
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 0.7
+          volume: 2.0
+          scope: GLOBAL
+        - sound: entity.minecart.riding
+          pitch: 1.3
+          volume: 1.8
+          scope: GLOBAL
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 1.2
+        volume: 0.9
+      skewer_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.4
+      blast_sound:
+        sounds:
+        - sound: entity.generic.explode
+          volume: 3.5
+          pitch: 0.85
+          scope: GLOBAL
+        - sound: entity.dragon_fireball.explode
+          volume: 2.0
+          scope: GLOBAL
+      bounce_sound:
+        sound: block.anvil.land
+        pitch: 1.8
+        volume: 0.5
+      regrow_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 1.2
+        - sound: block.anvil.use
+          pitch: 1.5
+          volume: 0.7
+
+  passives:
+  - type: kamikazebike
+    name: Kamikaze Bike
+    description: On the bike, press F - you hop off and the bike drives on riderless until it hits someone or something, then explodes. It burns your whole tank, so no riding for a few seconds.
+    activation: SWAP # F key
+    cooldown: 8.0 # FILL
+    speed: 1.2 # blocks per tick (more if you were already going faster)
+    max_time: 3.0 # seconds before it blows on its own
+    gravity: 0.08
+    radius: 1.3 # how close an enemy has to be to set it off
+    blast_radius: 4.5
+    damage: 10
+    knockback: 2.8
+    vertical_knockback: 0.9
+    hop_off: 0.6 # your upward hop as the bike leaves from under you
+    visuals:
+      launch_sound:
+        sound: entity.minecart.riding
+        pitch: 1.4
+        volume: 1.5
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 1.2
+      blast_sound:
+        sound: entity.generic.explode
+        volume: 2.5
+  - type: motorcycle
+    name: Motorcycle
+    description: Tap Shift to mount or dismount — W throttles, S brakes, steer with your camera, Space hops. Runs on energy, rams people, and keeps your speed when you hop off.
+    activation: TICK
+    cooldown: 2.5 # FILL - activation cooldown before mounting again
+    max_speed: 0.9 # blocks per tick
+    acceleration: 0.12
+    brake: 0.12
+    coast_drag: 0.01 # speed lost per tick with no throttle (share)
+    gravity: 0.08
+    hop_power: 0.55
+    mount_min_energy: 25 # fuel needed to start it
+    drain_per_tick: 1.5 # fuel burned per tick riding (no refuel while riding) - a full tank lasts ~3s
+    min_ram_speed: 0.35 # needs this much speed to ram
+    hit_grace: 0.6 # seconds before the same enemy can be rammed again
+    knockback_multiplier: 0.75 # FILL - Botmobile-style KB multiplier while riding
+    knockback_threshold: 0.4 # FILL - minimum KB magnitude to displace the bike
+    radius: 1.2 # ram hit size
+    damage: 5.0 # ram, at full speed
+    knockback: 1.8 # ram, at full speed
+    bike_scale: 1
+    bike_yaw_offset: 0 # turn the model if it drives backwards/sideways (180 = flip)
+    seat_height: 0.7 # how high you sit above the ground on the bike
+    visuals:
+      interpolation_ticks: 3 # FILL - ticks clients take to glide the bike to each new spot (0-59); more is smoother but trails the real position further
+      bike_model:
+        hero: tinmanator
+        texture: bike
+      start_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 1.4
+        - sound: entity.minecart.riding
+          pitch: 0.8
+      engine_sound:
+        sound: entity.minecart.riding
+        pitch: 0.7
+        volume: 0.6
+      ram_sound:
+        sound: entity.player.attack.strong
+      stop_sound:
+        sound: block.piston.contract
+        pitch: 1.4
+
+skins:
+  default: # Leather jacket
+    armor:
+      chest: 25,22,22
+      legs: 30,30,40
+      boots: 20,18,18
+  masterskin: # Liquid metal
+    armor:
+      chest: 175,180,190
+      legs: 150,155,165
+      boots: 130,135,145
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 6.0 # FILL - buckshot range
+  chase_range: 30 # FILL
+  can_double_jump: true
+  far_distance: 25 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 12.0 # FILL
+    secondary: 12.0 # Taser reach
+    smash: 20.0 # FILL

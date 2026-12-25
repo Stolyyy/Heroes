@@ -189,6 +189,7 @@ skins:
       legs: 29,29,33
       boots: 29,29,33
   masterskin:
+    name: "Soldier"
     armor:
       chest: 0,0,0
       legs: 0,0,0

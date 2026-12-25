@@ -255,7 +255,8 @@ skins:
       chest: 40,50,65
       legs: 70,55,40
       boots: 25,20,20
-  masterskin: # Drowned
+  masterskin:
+    name: "Drowned"
     armor:
       chest: 60,120,110
       legs: 40,80,75

@@ -72,6 +72,19 @@ abilities:
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER
+    # Left behind where he teleported from, so enemies can see both ends.
+    origin_visual:
+      effects:
+      - type: PARTICLE
+        offset: {y: 1.0}
+        particle: LARGE_SMOKE
+        count: 14
+        spread: 0.35
+      - type: PARTICLE
+        offset: {y: 1.0}
+        particle: REVERSE_PORTAL
+        count: 24
+        spread: 0.4
     boom_visual:
       type: PARTICLE
       shape: RING

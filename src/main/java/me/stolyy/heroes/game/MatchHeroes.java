@@ -120,7 +120,6 @@ final class MatchHeroes {
                 ErrorReporter.report(game, "Failed to initialize bot " + bot.getName() + " (" + botUUID
                         + ") — removing it from the game", e);
                 game.detachBot(botUUID);
-                NpcServiceProvider.get().remove(bot.getNpcHandle().id());
                 removedAny = true;
             }
         }

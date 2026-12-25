@@ -205,6 +205,9 @@ public class PlayerStatsManager {
         config.set("last-known-name", stats.lastKnownName());
         config.set("last-seen", stats.lastSeen());
         config.set("selected-hero", stats.selectedHero());
+        config.set("random-hero", stats.isRandomHero());
+        config.set("hero-sort", stats.heroSort().name());
+        config.set("favorite-heroes", new ArrayList<>(stats.favoriteHeroes()));
         config.set("equipped-charms", stats.equippedCharms().stream().toList());
         config.set("token-balance", stats.getTokenBalance());
         config.set("season-champion", stats.isSeasonChampion());
@@ -274,6 +277,9 @@ public class PlayerStatsManager {
         stats.setLastKnownName(config.getString("last-known-name"));
         stats.setLastSeen(config.getLong("last-seen"));
         stats.setSelectedHero(config.getString("selected-hero"));
+        stats.setRandomHero(config.getBoolean("random-hero", false));
+        stats.setHeroSort(HeroSort.valueOf(config.getString("hero-sort", HeroSort.NAME.name())));
+        stats.favoriteHeroes().addAll(config.getStringList("favorite-heroes"));
         List<String> charmNames = config.getStringList("equipped-charms");
         stats.setEquippedCharms(new HashSet<>(charmNames));
 

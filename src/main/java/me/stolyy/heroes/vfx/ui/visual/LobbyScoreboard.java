@@ -72,8 +72,9 @@ public class LobbyScoreboard {
         sidebar.getScore(BLANK_3).setScore(score--);
 
         String heroName = stats.selectedHero();
-        String heroLine = heroName == null
-                ? line("scoreboard.lobby.hero", GuiText.raw("scoreboard.lobby.hero-none"))
+        String heroLine = heroName == null || stats.isRandomHero()
+                ? line("scoreboard.lobby.hero", GuiText.raw(
+                        stats.isRandomHero() ? "scoreboard.lobby.hero-random" : "scoreboard.lobby.hero-none"))
                 : toLegacy(GuiText.component("scoreboard.lobby.hero-with-level",
                         "value", HeroConfig.formatName(heroName), "level", stats.getHeroLevel(heroName).level()));
         sidebar.getScore(heroLine).setScore(score--);

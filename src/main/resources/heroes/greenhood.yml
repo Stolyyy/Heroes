@@ -99,6 +99,7 @@ abilities:
         sound: item.crossbow.shoot
       hit_sound:
         sound: entity.arrow.hit_player
+        scope: PLAYER
       # Bolt: a bright core with a green dust sheath.
       trail_visual:
         type: PARTICLE

@@ -4,6 +4,7 @@ import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.AbstractArrow;
@@ -59,7 +60,7 @@ public class GreenHoodListener implements Listener {
         long heldMs = drawHeldMs(p.getUniqueId());
         drawStart.remove(p.getUniqueId());
 
-        if (!GameManager.canUseAbility(p)) {
+        if (!GameManager.canUseAbility(p) || hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
             event.setCancelled(true);
             return;
         }

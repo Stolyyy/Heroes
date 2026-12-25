@@ -4,8 +4,6 @@
 # Heroes bots never roll and cannot be picked for them in the GUI.
 disabled_heroes:
 - greenhood # bow flow is player-packet-driven; bots cannot draw
-- blud # new hero (admin-only playtest)
-- crossbone # vanilla crossbow flow is player-packet-driven; bots cannot load/fire
 - mrmonster # new hero rebuild (admin-only playtest)
 - charkole # new hero (admin-only playtest)
 - sato # guided orbs and creative flight have no bot AI (admin-only playtest)

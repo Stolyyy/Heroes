@@ -17,10 +17,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +29,9 @@ import java.util.UUID;
 final class Respawns {
     private final Game game;
     private final Set<UUID> reportedMissingRespawners = new HashSet<>();
+    // Which spawn-offsets entry each participant stands on. Held from the moment they join a team:
+    // members arrive one at a time, so a position derived from the current roster would shift later.
+    private final Map<UUID, Integer> spawnSlots = new HashMap<>();
 
     Respawns(Game game) {
         this.game = game;
@@ -100,6 +103,7 @@ final class Respawns {
 
     void teleportToSpawn(UUID uuid, TeamColor teamColor) {
         Objects.requireNonNull(teamColor, "teamColor must not be null");
+        if (teamColor != TeamColor.SPECTATOR) claimSpawnSlot(game.teamMap().get(teamColor), uuid);
         Player entity = game.resolveParticipantEntity(uuid);
         if (entity == null) return;
 
@@ -108,10 +112,8 @@ final class Respawns {
             return;
         }
 
-        Team team = game.teamMap().get(teamColor);
-        int playerIndex = rosterIndex(team, uuid);
         List<Vector> offsets = GameConfigManager.getSpawnOffsets();
-        teleportParticipant(uuid, entity, game.settings().map().getSpawnForTeam(teamColor.ordinal(), playerIndex, offsets));
+        teleportParticipant(uuid, entity, game.settings().map().getSpawnForTeam(teamColor.ordinal(), spawnSlots.get(uuid), offsets));
     }
 
     void teleportParticipant(UUID uuid, Player entity, Location location) {
@@ -135,12 +137,17 @@ final class Respawns {
         Location base = reference == null
                 ? game.settings().map().spawnLocations().get(0).clone()
                 : game.settings().map().getFurthestSpawnFromLocation(reference);
-        return GameMap.applyOffset(base, rosterIndex(team, player.getUniqueId()), GameConfigManager.getSpawnOffsets());
+        return GameMap.applyOffset(base, spawnSlots.get(player.getUniqueId()), GameConfigManager.getSpawnOffsets());
     }
 
-    private static int rosterIndex(Team team, UUID uuid) {
-        List<UUID> roster = new ArrayList<>(team.playerUUIDs());
-        roster.sort(Comparator.naturalOrder());
-        return roster.indexOf(uuid);
+    /** Gives {@code uuid} the lowest spawn slot no current member of {@code team} holds. */
+    private void claimSpawnSlot(Team team, UUID uuid) {
+        Set<Integer> taken = new HashSet<>();
+        for (UUID member : team.playerUUIDs()) {
+            if (!member.equals(uuid) && spawnSlots.containsKey(member)) taken.add(spawnSlots.get(member));
+        }
+        int slot = 0;
+        while (taken.contains(slot)) slot++;
+        spawnSlots.put(uuid, slot);
     }
 }

@@ -78,16 +78,11 @@ public class SetHeroCommand extends HeroesCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean isOp = (sender instanceof Player p) && p.isOp();
         if (args.length == 1) {
+            // Aliases work when typed but are not suggested.
             List<String> options = new ArrayList<>();
             for (String name : HeroConfig.getAvailableNames()) {
                 if (!HeroConfig.isAdminOnly(name) || isOp) {
                     options.add(name);
-                }
-            }
-            for (Map.Entry<String, String> entry : HeroConfig.aliases().entrySet()) {
-                String key = entry.getKey();
-                if (!HeroConfig.isAdminOnly(entry.getValue()) || isOp) {
-                    options.add(key);
                 }
             }
             return TabComplete.startsWith(options, args[0]);

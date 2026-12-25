@@ -62,7 +62,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 | `/spectate [player]` | `/spec` | Open spectate GUI or spectate a player's match |
 | `/autospectate <player\|off>` | `/autospec`, `/aspec`, `/as` | Automatically spectate a player whenever their match starts |
 | `/leave` | `/lobby`, `/hub`, `/l`, `/gg` | Return to the lobby |
-| `/practice [arena]` | — | Enter/leave the practice range |
+| `/practice [hero]` | `/range`, `/train` | Enter/leave the practice range, or try any hero there, unlocked or not |
 | `/settings` | `/prefs`, `/preferences` | Open personal preferences |
 | `/stats [player]` | — | View player and hero stats |
 | `/leaderboard` | `/lb`, `/elo` | View rankings |

@@ -507,6 +507,10 @@ gui:
     cosmetics-name: "<light_purple>Cosmetics"
     cosmetics-lore:
       - "<gray>Pick this hero's skin"
+    practice-name: "<green>Practice"
+    practice-lore:
+      - "<gray>Try this hero in the practice arena,"
+      - "<gray>even if you haven't unlocked them"
     # Ability values listed under a description when the hero yml sets lore_values on that ability.
     lore-values:
       line: "<dark_gray>• <gray>{label}: <white>{value}"

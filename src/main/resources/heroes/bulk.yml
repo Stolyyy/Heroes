@@ -157,6 +157,7 @@ skins:
       legs: 49,22,81
       boots: 53,119,73
   masterskin:
+    name: "Abomination"
     armor:
       chest: 138,165,147
       legs: 49,22,81

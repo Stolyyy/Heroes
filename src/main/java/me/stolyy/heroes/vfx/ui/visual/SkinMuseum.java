@@ -32,7 +32,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -49,8 +48,7 @@ public final class SkinMuseum {
     private static final double LABEL_Y_OFFSET = 2.35;
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
-    private static final Comparator<HeroSkin> SKIN_ORDER = Comparator
-            .comparingInt(SkinMuseum::skinOrderBucket)
+    private static final Comparator<HeroSkin> SKIN_ORDER = HeroSkin.TIER_ORDER
             .thenComparing(HeroSkin::getDisplayName, String.CASE_INSENSITIVE_ORDER);
 
     private static boolean listenerRegistered;
@@ -152,27 +150,14 @@ public final class SkinMuseum {
     private static Component buildLabel(String heroId, HeroSkin skin) {
         Component line1 = GuiText.component("visual.museum.line-1", "skin", skin.getDisplayName());
 
-        String rarityRaw = skin.getRarity() != null
-                ? GuiText.raw("gui.skins.rarity." + skin.getRarity().name().toLowerCase(Locale.ROOT))
-                : "";
+        String tierKey = skin.tierKey();
         String line2Template = GuiText.raw("visual.museum.line-2")
                 .replace("{hero}", MM.escapeTags(HeroConfig.formatName(heroId)))
-                .replace("{rarity}", rarityRaw)
+                .replace("{rarity}", tierKey != null ? GuiText.raw(tierKey) : "")
                 .trim();
         Component line2 = MM.deserialize(line2Template);
 
         return Component.empty().append(line1).append(Component.newline()).append(line2);
-    }
-
-    private static int skinOrderBucket(HeroSkin skin) {
-        if (skin.getId().equalsIgnoreCase("default")) return 0;
-        if (skin.getId().equalsIgnoreCase("masterskin")) return 4;
-        HeroSkin.Rarity rarity = skin.getRarity();
-        if (rarity == null) return 1;
-        return switch (rarity) {
-            case RARE -> 2;
-            case LEGENDARY -> 3;
-        };
     }
 
     public void despawn() {

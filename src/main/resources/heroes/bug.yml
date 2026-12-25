@@ -102,6 +102,7 @@ skins:
       legs: 34,34,68
       boots: 34,34,68
   masterskin:
+    name: "Hornet"
     armor:
       chest: 34,34,68
       legs: 34,34,68

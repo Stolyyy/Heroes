@@ -165,7 +165,7 @@ skins:
       boots:
         equipment: "minecraft:karakot_gi"
   masterskin:
-    name: "Vegeta"
+    name: "Kakacarrot"
     armor:
       chest: 0,60,158
       legs: 255,213,61

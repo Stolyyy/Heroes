@@ -166,6 +166,7 @@ skins:
       legs: 120,120,130
       boots: 60,90,160
   masterskin:
+    name: "Summer Corporal"
     armor:
       chest: 60,90,160
       legs: 120,120,130

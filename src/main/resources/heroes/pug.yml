@@ -250,6 +250,7 @@ skins:
       legs: 190,141,89
       boots: 190,141,89
   masterskin:
+    name: "Baby Pug"
     armor:
       chest: 190,141,89
       legs: 190,141,89

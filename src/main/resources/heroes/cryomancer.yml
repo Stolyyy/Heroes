@@ -169,6 +169,7 @@ skins:
       boots:
         material: CHAINMAIL_BOOTS
   masterskin:
+    name: "Elder Cryomancer"
     armor:
       chest:
         material: CHAINMAIL_CHESTPLATE

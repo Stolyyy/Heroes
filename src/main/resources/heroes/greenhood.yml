@@ -304,6 +304,7 @@ skins:
       legs: 25,60,30
       boots: 30,110,45
   masterskin:
+    name: "Red Hood"
     hand:
       material: BOW
       hero: greenhood

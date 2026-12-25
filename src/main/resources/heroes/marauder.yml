@@ -177,6 +177,7 @@ skins:
       legs: 34,34,34
       boots: 34,34,34
   masterskin:
+    name: "Kyolo Ran"
     armor:
       chest: 34,34,34
       legs: 34,34,34

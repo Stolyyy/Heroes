@@ -47,6 +47,8 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 
 ## Commands & Permissions
 
+Every command also has one group prefix, such as `/party:party` or `/admin:token`. The groups are set in `Heroes.registerCommands()`.
+
 ### Player Commands
 
 | Command | Aliases | Description |

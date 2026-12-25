@@ -185,6 +185,7 @@ public class GreenHoodBow extends BaseAbility {
         }
     }
 
+    /** The arrow's critical flag is already set: only a fully drawn shot is critical, and only those show the trail. */
     private void launchVolleyArrow(AbstractArrow arrow, Vector dir, double speed, double baseDamage,
                                    Map<UUID, Integer> volleyHits) {
         launch(arrow, dir, speed, new ArrowShot() {
@@ -209,7 +210,7 @@ public class GreenHoodBow extends BaseAbility {
             public void onGroundHit(Hero h, AbstractArrow a) {
                 a.remove();
             }
-        }, true);
+        }, arrow.isCritical());
     }
 
     public void handleEntityHit(Hero hero, AbstractArrow arrow, LivingEntity victim) {

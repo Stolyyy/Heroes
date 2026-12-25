@@ -48,7 +48,7 @@ abilities:
       hit_sound:
         sound: entity.arrow.hit_player
         scope: PLAYER
-      trail_visual:
+      trail_visual: # only behind fully drawn (or overcharged) shots
         type: PARTICLE
         particle: CRIT
         count: 1

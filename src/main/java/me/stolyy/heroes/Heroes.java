@@ -6,7 +6,9 @@ import me.stolyy.heroes.ability.kit.tinmanator.TinmanatorListener;
 import me.stolyy.heroes.ability.kit.redpool.Crater;
 import me.stolyy.heroes.ability.kit.gravyjones.GravyListener;
 import me.stolyy.heroes.command.HeroesCommand;
+import me.stolyy.heroes.command.admin.AddSkinCommand;
 import me.stolyy.heroes.command.admin.BalanceCommand;
+import me.stolyy.heroes.command.admin.EditSkinCommand;
 import me.stolyy.heroes.command.admin.ForceEndCommand;
 import me.stolyy.heroes.command.admin.ForceHeroCommand;
 import me.stolyy.heroes.command.admin.ForceReadyCommand;
@@ -19,6 +21,8 @@ import me.stolyy.heroes.command.general.AutoQueueCommand;
 import me.stolyy.heroes.command.general.AutoSpectateCommand;
 import me.stolyy.heroes.command.general.CharmsCommand;
 import me.stolyy.heroes.command.general.DiscordCommand;
+import me.stolyy.heroes.command.general.GameStatsCommand;
+import me.stolyy.heroes.command.general.GuideCommand;
 import me.stolyy.heroes.command.general.JoinCommand;
 import me.stolyy.heroes.command.general.KillEffectCommand;
 import me.stolyy.heroes.command.general.LeaderboardCommand;
@@ -30,6 +34,7 @@ import me.stolyy.heroes.command.general.SetHeroCommand;
 import me.stolyy.heroes.command.general.SettingsCommand;
 import me.stolyy.heroes.command.general.ShardsCommand;
 import me.stolyy.heroes.command.general.SkinCommand;
+import me.stolyy.heroes.command.general.SkinGalleryCommand;
 import me.stolyy.heroes.command.general.SkipMapCommand;
 import me.stolyy.heroes.command.general.SpectateCommand;
 import me.stolyy.heroes.command.general.StatsCommand;
@@ -241,47 +246,59 @@ public final class Heroes extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new HungerListener(), this);
     }
 
+    /** Every command belongs to one group, the prefix that tells it apart in tab completion ({@code /party:p}). */
     private void registerCommands() {
-        registerCommand(new SetHeroCommand());
-        registerCommand(new PartyCommand());
-        registerCommand(new PartyChatCommand());
-        registerCommand(new JoinCommand());
-        registerCommand(new AutoQueueCommand());
-        registerCommand(new SpectateCommand());
-        registerCommand(new AutoSpectateCommand());
-        registerCommand(new StatsCommand());
-        registerCommand(new LobbyCommand());
-        registerCommand(new StuckCommand());
-        registerCommand(new CharmsCommand());
-        registerCommand(new MapAdminCommand());
-        registerCommand(new MapPoolCommand());
-        registerCommand(new BalanceCommand());
-        registerCommand(new ForceReadyCommand());
-        registerCommand(new ForceEndCommand());
-        registerCommand(new ForceHeroCommand());
-        registerCommand(new UnlockCommand());
-        registerCommand(new TokenCommand());
-        registerCommand(new PracticeCommand());
-        registerCommand(new SettingsCommand());
-        registerCommand(new ShardsCommand());
-        registerCommand(new me.stolyy.heroes.command.general.SkinGalleryCommand());
-        registerCommand(new SkinCommand());
-        registerCommand(new KillEffectCommand());
-        registerCommand(new DiscordCommand());
-        registerCommand(new VersionCommand());
-        registerCommand(new RestartCommand());
-        registerCommand(new SkipMapCommand());
-        registerCommand(new LeaderboardCommand());
-        registerCommand(new me.stolyy.heroes.command.general.GuideCommand());
-        registerCommand(new me.stolyy.heroes.command.general.GameStatsCommand());
-        registerCommand(new me.stolyy.heroes.command.admin.AddSkinCommand());
-        registerCommand(new me.stolyy.heroes.command.admin.EditSkinCommand());
+        registerCommands("party",
+                new PartyCommand(),
+                new PartyChatCommand());
+        registerCommands("play",
+                new JoinCommand(),
+                new AutoQueueCommand(),
+                new LobbyCommand(),
+                new SpectateCommand(),
+                new AutoSpectateCommand(),
+                new PracticeCommand(),
+                new SkipMapCommand(),
+                new StuckCommand());
+        registerCommands("hero",
+                new SetHeroCommand(),
+                new CharmsCommand(),
+                new GuideCommand());
+        registerCommands("cosmetics",
+                new SkinCommand(),
+                new SkinGalleryCommand(),
+                new KillEffectCommand(),
+                new ShardsCommand());
+        registerCommands("stats",
+                new StatsCommand(),
+                new GameStatsCommand(),
+                new LeaderboardCommand());
+        registerCommands("general",
+                new SettingsCommand(),
+                new DiscordCommand(),
+                new VersionCommand());
+        registerCommands("balance",
+                new BalanceCommand());
+        registerCommands("maps",
+                new MapAdminCommand(),
+                new MapPoolCommand());
+        registerCommands("admin",
+                new AddSkinCommand(),
+                new EditSkinCommand(),
+                new ForceEndCommand(),
+                new ForceHeroCommand(),
+                new ForceReadyCommand(),
+                new RestartCommand(),
+                new TokenCommand(),
+                new UnlockCommand());
     }
 
-    private void registerCommand(HeroesCommand command) {
-        registerOpPermission(command.getPermission());
-        command.extraPermissions().forEach(this::registerOpPermission);
-        Bukkit.getCommandMap().register("heroes", command);
+    private void registerCommands(String group, HeroesCommand... commands) {
+        for (HeroesCommand command : commands) {
+            registerOpPermission(command.getPermission());
+            command.extraPermissions().forEach(this::registerOpPermission);
+            Bukkit.getCommandMap().register(group, command);
+        }
     }
 
     private void registerOpPermission(@Nullable String node) {

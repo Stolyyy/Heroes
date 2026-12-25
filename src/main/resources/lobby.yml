@@ -58,6 +58,21 @@ queue-npcs:
       yaw: 180
       pitch: 0
 
+# Featured gamemode NPC: recommends one custom gamemode at a time, and clicking it opens a custom lobby in that mode.
+# Every mode gets a turn before any repeats. Remove this block to have no such NPC.
+featured-mode:
+  name: "<light_purple><bold>Featured Mode</bold></light_purple>"
+  skin: "MHF_Steve"   # FILL - skin username
+  rotation-minutes: 60  # changes on the hour at 60
+  modes: [tdm, evolution, series, nuzlocke, ironman, boss]
+  location:
+    world: world
+    x: -13.5            # FILL - next to Customs
+    y: 1
+    z: 493.5
+    yaw: 180
+    pitch: 0
+
 # Right-clicking a skin in the skin menu shows it on that hero's NPC below, to that player only, for this long.
 skin-preview-ticks: 200
 

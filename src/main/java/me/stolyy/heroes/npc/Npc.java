@@ -56,6 +56,9 @@ public abstract class Npc {
         }
     }
 
+    /** Rewrites this NPC's live text lines. Called every second; NPCs with fixed text leave it empty. */
+    public void updateText() {}
+
     /**
      * Handles a player interaction with this NPC.
      * @param player the player who interacted

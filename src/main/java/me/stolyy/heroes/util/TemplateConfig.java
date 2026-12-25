@@ -112,17 +112,18 @@ public final class TemplateConfig {
         return true;
     }
 
+    /** The {@code /balance templates} get/set logic. Returns true only when a value was changed. */
     public static boolean handleConfigCommand(Player player, String[] pathArgs) {
         String fullPath = String.join(".", pathArgs);
         Object node = YmlPaths.resolve(config, fullPath.split("\\."));
         if (YmlPaths.isScalar(node)) {
             player.sendMessage(Component.text(fullPath + " = " + node, NamedTextColor.GREEN));
-            return true;
+            return false;
         }
 
         if (node != null) {
             BalanceTree.send(player, "templates", Arrays.asList(pathArgs), node, null);
-            return true;
+            return false;
         }
 
         if (pathArgs.length >= 2) {
@@ -135,12 +136,12 @@ public final class TemplateConfig {
                 }
             } catch (IllegalStateException e) {
                 player.sendMessage(Component.text(e.getMessage(), NamedTextColor.RED));
-                return true;
+                return false;
             }
         }
 
         player.sendMessage(Component.text("Path not found: " + fullPath, NamedTextColor.RED));
-        return true;
+        return false;
     }
 
     private static ConfigurationSection section(String path) {

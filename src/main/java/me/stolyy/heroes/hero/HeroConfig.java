@@ -323,7 +323,7 @@ public class HeroConfig {
     }
 
     /**
-     * Handles the balance command logic for get/set operations.
+     * Handles the balance command logic for get/set operations. Returns true only when a value was changed.
      */
     public static boolean handleConfigCommand(Player player, String heroName, String[] pathArgs) {
         String fullPath = String.join(".", expandShorthand(heroName, pathArgs));
@@ -334,14 +334,14 @@ public class HeroConfig {
         Object node = YmlPaths.resolve(getConfig(heroName), fullPath.split("\\."));
         if (YmlPaths.isScalar(node)) {
             player.sendMessage(Component.text(fullPath + " = " + node, NamedTextColor.GREEN));
-            return true;
+            return false;
         }
 
         // A section: show everything under it
         if (node != null) {
             BalanceTree.send(player, heroName, Arrays.asList(pathArgs), node,
                     heroName.equalsIgnoreCase("default") ? null : "default");
-            return true;
+            return false;
         }
 
         // Try as SET (last arg is value)
@@ -356,11 +356,11 @@ public class HeroConfig {
                 // Surgery failures carry the exact reason (path not found / not a scalar /
                 // would corrupt the file) — show it rather than the generic path error.
                 player.sendMessage(Component.text(e.getMessage(), NamedTextColor.RED));
-                return true;
+                return false;
             }
         }
 
         player.sendMessage(Component.text("Path not found: " + fullPath, NamedTextColor.RED));
-        return true;
+        return false;
     }
 }

@@ -19,7 +19,7 @@ abilities:
     cooldown: 0.0
     damage: 2.5            # FILL — per arrow; a volley is the arrows in the Quiver when he fires (they leave it then, not at load)
     knockback: 1.0        # FILL — per arrow
-    additive_knockback: false # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
+    additive_knockback: false # true = always count the speed the victim already has; false = a normal hit
     speed: 3.0             # FILL
     hit_radius: 1.25        # FILL — every arrow he fires uses this (Barrage, Thundershot, Roped Arrow)
     spread_deg: 2.5        # FILL — slight stream spread

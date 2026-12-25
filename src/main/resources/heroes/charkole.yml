@@ -75,7 +75,7 @@ abilities:
     active_duration: 2.0  # 45 ticks
     damage: 2.5            # per hit
     knockback: 0.55        # FILL
-    additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
+    additive_knockback: true # true = always count the speed the victim already has; false = a normal hit
     hit_interval_ticks: 5
     ult_charge_ms: 500     # FILL — ~9-10 hits per full channel
     range: 11             # FILL

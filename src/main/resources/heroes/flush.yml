@@ -141,7 +141,8 @@ skins:
       chest: 190,20,20
       legs: 190,20,20
       boots: 230,190,30
-  masterskin: # Reverse-Flush
+  masterskin:
+    name: "Reverse-Flush"
     armor:
       chest: 239,107,0
       legs: 239,107,0

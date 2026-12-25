@@ -112,14 +112,31 @@ abilities:
     - target: ENERGY_REGEN_PER_SECOND
       mult: 2.5
     visuals:
-      # Sparse follow-aura while the ult is active.
+      # Follow-aura while the ult is active: smoke circling the feet, dark red dust and souls on the body.
       aura_visual:
-        type: PARTICLE
-        particle: SOUL
-        count: 2
-        spread: 0.4
-        speed: 0.02
-      aura_interval: 10       # FILL - ticks between aura puffs
+        effects:
+        - type: PARTICLE
+          shape: RING
+          radius: 0.7
+          points: 8
+          offset:
+            y: -0.9            # the aura plays 1 block above the feet
+          particle: SMOKE
+          speed: 0.01
+        - type: PARTICLE
+          offset:
+            y: -0.2            # keeps most of it below the eyes in first person
+          particles:
+          - particle: DUST
+            color: "150,0,0"
+            size: 1.2
+            count: 4
+            spread: 0.35
+          - particle: SOUL
+            count: 1
+            spread: 0.35
+            speed: 0.02
+      aura_interval: 3         # FILL - ticks between aura puffs
       activation_sound:
         sound: marauder.forceunleashed
         scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)

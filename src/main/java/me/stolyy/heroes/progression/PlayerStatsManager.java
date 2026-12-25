@@ -212,6 +212,7 @@ public class PlayerStatsManager {
         config.set("selected-kill-effect", stats.selectedKillEffect());
         config.set("all-kill-effects", stats.allKillEffects());
         config.set("chat-pings", stats.isChatPingsEnabled());
+        config.set("walk-in-practice", stats.isWalkInPracticeEnabled());
         config.set("status-display", stats.statusDisplay() == null ? null : stats.statusDisplay().name());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
@@ -287,6 +288,7 @@ public class PlayerStatsManager {
         stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
         stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
+        stats.setWalkInPracticeEnabled(config.getBoolean("walk-in-practice", true));
         String statusDisplay = config.getString("status-display");
         stats.setStatusDisplay(statusDisplay == null ? null : StatusDisplay.valueOf(statusDisplay));
         List<String> unlocked = config.getStringList("unlocked-heroes");

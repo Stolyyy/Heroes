@@ -51,6 +51,7 @@ public class PlayerStats {
     // Read by the async chat renderer, hence volatile.
     private volatile boolean seasonChampion;
     private volatile boolean chatPingsEnabled = true;
+    private boolean walkInPracticeEnabled = true;
     // Null until the player picks one in the preferences menu; the server default applies until then.
     private volatile @Nullable StatusDisplay statusDisplay;
 
@@ -209,6 +210,10 @@ public class PlayerStats {
 
     public boolean isChatPingsEnabled() { return chatPingsEnabled; }
     public void setChatPingsEnabled(boolean chatPingsEnabled) { this.chatPingsEnabled = chatPingsEnabled; }
+
+    /** Whether walking into the practice arena starts practice ({@code /practice} always works). */
+    public boolean isWalkInPracticeEnabled() { return walkInPracticeEnabled; }
+    public void setWalkInPracticeEnabled(boolean walkInPracticeEnabled) { this.walkInPracticeEnabled = walkInPracticeEnabled; }
 
     /** The player's own status-effect display choice, or {@code null} if they never chose one. */
     public @Nullable StatusDisplay statusDisplay() { return statusDisplay; }

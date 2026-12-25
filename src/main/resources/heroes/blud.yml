@@ -1,5 +1,5 @@
 name: Blud
-admin-only: false   # new hero — hidden from non-op players until playtested
+admin-only: true   # new hero — hidden from non-op players until playtested
 
 stats:
   type: HYBRID

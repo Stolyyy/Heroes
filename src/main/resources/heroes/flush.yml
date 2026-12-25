@@ -1,5 +1,5 @@
 name: Flush
-admin-only: false   # new hero — hidden from non-op players until playtested
+admin-only: true   # new hero — hidden from non-op players until playtested
 
 hurt_sound:
   sound: entity.player.hurt
@@ -65,7 +65,7 @@ abilities:
     barrage_duration: 1.3 # FILL
     damage: 1.5
     knockback: 0.25
-    range: 5.0
+    range: 6.5
     cone_radius: 2.0
     self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
     step_impulse: 0.55 # FILL — small forward lunge on cast
@@ -141,7 +141,7 @@ skins:
       chest: 190,20,20
       legs: 190,20,20
       boots: 230,190,30
-  masterskin:
+  masterskin: # Reverse-Flush
     armor:
       chest: 239,107,0
       legs: 239,107,0
@@ -150,6 +150,24 @@ skins:
       primary:
         particle_color: 255,50,35
 
+  zoomer:
+    name: "Zoomer"
+    rarity: rare
+    armor:
+      chest: 24,24,26
+      legs: 24,24,26
+      boots: 24,24,26
+  black_flush:
+    name: "Black Flush"
+    rarity: legendary
+    lore: "Wherever the Black Flush appears, a speedster falls soon after. It is not evil. It is the Speed Force collecting what it is owed, wearing the face of everyone it already took."
+    armor:
+      chest: 20,20,22
+      legs: 20,20,22
+      boots: 20,20,22
+    ability_visuals:
+      primary:
+        particle_color: 255,50,35 # red bolt like the chest emblem
 unlock:
   default-unlocked: false
   token-cost: 1

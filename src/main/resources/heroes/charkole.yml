@@ -3,7 +3,7 @@ admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
   type: HYBRID
-  weight: 3.75
+  weight: 3.0
 
 combat:
   jab_damage: 4.0
@@ -12,7 +12,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.75 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.66 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -22,10 +22,10 @@ abilities:
     description: Launch a fireball that explodes on impact and can boost you when detonated nearby.
     cooldown: 1.25          # FILL — Frostbolt reference is 1.4s
     damage: 6.5            # direct hit damage
-    knockback: 2.0         # FILL
-    radius: 1.1            # FILL — Frostbolt reference
+    knockback: 1.5         # FILL
+    radius: 0.9            # FILL — Frostbolt reference
     range: 70.0            # FILL
-    speed: 2.1             # FILL — straight flight, Frostbolt feel
+    speed: 2.0             # FILL — straight flight, Frostbolt feel
     gravity: 0.0
     pierces_players: false
     pierces_walls: false
@@ -35,7 +35,7 @@ abilities:
     aoe:
       damage: 5.5          # splash damage (direct hit takes 7.0 total, not 7 + 6)
       knockback: 1.8       # FILL
-      radius: 2.66         # FILL — slightly smaller than boost_radius
+      radius: 1.8         # FILL — slightly smaller than boost_radius
       pierces_walls: false
       kb_type: HIT_LOCATION
       hit_sound:
@@ -58,7 +58,7 @@ abilities:
       projectile_visual:
         type: PARTICLE
         particle: LAVA
-        count: 6
+        count: 4
         spread: 0.16
       trail_spacing: 1
       trail_visual:
@@ -72,12 +72,12 @@ abilities:
     name: Flamethrower
     description: Commit to a steady stream of fire that pierces enemies; casting another ability cancels it.
     cooldown: 7.0          # FILL — starts when stream ends or is cancelled
-    active_duration: 2.25  # 45 ticks
-    damage: 2.0            # per hit
-    knockback: 0.45        # FILL
+    active_duration: 2.0  # 45 ticks
+    damage: 2.5            # per hit
+    knockback: 0.55        # FILL
     additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
-    hit_interval_ticks: 4
-    ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
+    hit_interval_ticks: 5
+    ult_charge_ms: 500     # FILL — ~9-10 hits per full channel
     range: 11             # FILL
     min_radius: 0.6        # FILL — narrow frustum start
     radius: 2.0            # FILL — narrow frustum end

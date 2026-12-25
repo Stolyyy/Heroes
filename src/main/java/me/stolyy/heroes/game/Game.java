@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.control.BotController;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.map.GameMap;
@@ -768,6 +769,7 @@ public class Game {
         if (modeConfig.deathOutcome().consumesLife()) gamePlayer.subtractLife();
 
         Location deathLocation = player.getLocation().clone();
+        MonsterGrab.freeDyingVictim(player);
         if (Interactions.isRealPlayer(player)) PlayerStatsManager.getStats(player).recordDeath();
 
         Hero hero = HeroManager.getHero(player);

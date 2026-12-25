@@ -170,9 +170,10 @@ public class HeroManager {
         LobbyMobility.clear();
     }
 
-    /** Unlock check: default-unlocked in the YML or purchased/granted on the player's stats. */
+    /** Unlock check: default-unlocked in the YML, purchased/granted on the player's stats, or an admin-only hero for an op. */
     public static boolean isHeroUnlockedFor(Player player, String heroName) {
         return HeroConfig.isDefaultUnlocked(heroName)
+                || (HeroConfig.isAdminOnly(heroName) && player.isOp())
                 || PlayerStatsManager.getStats(player).isHeroUnlocked(heroName);
     }
 

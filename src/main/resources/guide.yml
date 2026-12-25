@@ -102,6 +102,7 @@ topics:
       - "<gray>Every game you play to the end gives a Broken Shard; 10 of them forge a Random Rare Skin Shard."
       - "<gray>Using a shard grants a skin you do not own yet."
       - "<gray>Combine two shards into a better one: a random skin, then a hero of your choice, then the exact skin."
+      - "<gray>Two Rare shards of the same kind also upgrade into one Legendary shard of that kind."
       - "<gray>Open <yellow>/shards<gray> in the lobby."
     actions:
       - label: "Open shards"

@@ -746,7 +746,7 @@ gui:
     none-lore: "<red>You have no shards of this type"
     empty-pool-lore: "<red>No unowned skins left in this pool"
     convert-name: "<yellow>Convert → {output}"
-    upgrade-name: "<gold>Upgrade → Random {rarity}"
+    upgrade-name: "<gold>Upgrade → {output}"
     combine-cost-lore-n: "<gray>Cost: <white>{n}x {input}"
     combine-result-lore: "<gray>Result: <white>1x {output}"
     combine-have-lore: "<gray>You have: <white>{have}"

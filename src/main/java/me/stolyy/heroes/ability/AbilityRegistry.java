@@ -2,13 +2,11 @@ package me.stolyy.heroes.ability;
 
 import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.ability.kit.blade.*;
-import me.stolyy.heroes.ability.kit.blud.*;
 import me.stolyy.heroes.ability.kit.botmon.*;
 import me.stolyy.heroes.ability.kit.bug.*;
 import me.stolyy.heroes.ability.kit.bulk.*;
 import me.stolyy.heroes.ability.kit.cakemonster.*;
 import me.stolyy.heroes.ability.kit.charkole.*;
-import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
 import me.stolyy.heroes.ability.kit.flush.*;
 import me.stolyy.heroes.ability.kit.gravyjones.*;
@@ -71,16 +69,9 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("protean", ProteanAbility::new);
         HeroBuilder.registerAbility("formswap", FormSwap::new);
 
-        // --- Blade (shared by New Pokita) ---
+        // --- Blade (Pokita) ---
         HeroBuilder.registerAbility("bladedash", BladeDash::new);
         HeroBuilder.registerAbility("bladeshrine", BladeShrine::new);
-
-        // --- Blud ---
-        HeroBuilder.registerAbility("bludstream", BludStream::new);
-        HeroBuilder.registerAbility("bludsplash", BludSplash::new);
-        HeroBuilder.registerAbility("evilkitchen", EvilKitchen::new);
-        HeroBuilder.registerAbility("bluddoping", BludDoping::new);
-        HeroBuilder.registerAbility("bluddopingdrop", BludDopingDrop::new);
 
         // --- Botmon ---
         HeroBuilder.registerAbility("botclaw", Botclaw::new);
@@ -103,13 +94,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
         HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);
-
-        // --- Crossbone ---
-        HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);
-        HeroBuilder.registerAbility("fireworkshot", FireworkShot::new);
-        HeroBuilder.registerAbility("thundershot", Thundershot::new);
-        HeroBuilder.registerAbility("ropedarrow", RopedArrow::new);
-        HeroBuilder.registerAbility("quiver", Quiver::new);
 
         // --- Cryomancer ---
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);
@@ -242,7 +226,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
 
         GreenHoodListener.initialize();
-        CrossboneListener.initialize();
         MonsterGrab.initialize();
         TinmanatorListener.initialize();
         GravyListener.initialize();

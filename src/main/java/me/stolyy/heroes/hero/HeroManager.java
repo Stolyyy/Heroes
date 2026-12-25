@@ -7,10 +7,13 @@ import me.stolyy.heroes.ability.kit.greenhood.GreenHoodListener;
 import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.mechanics.JabListener;
 import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.mechanics.MovementListener;
+import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
+import me.stolyy.heroes.util.GameConfigManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -19,14 +22,18 @@ import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Registry of live {@link Hero} instances, hero construction and cleanup, lobby selection, and
@@ -46,16 +53,7 @@ public class HeroManager {
     public static Set<Charms> getEquippedCharms(UUID uuid) {
         if (!equippedCharms.containsKey(uuid)) {
             // Load from persistent stats if not in memory
-            Set<String> savedNames = PlayerStatsManager.getStats(uuid).equippedCharms();
-            Set<Charms> loaded = new HashSet<>();
-            for (String name : savedNames) {
-                try {
-                    loaded.add(Charms.valueOf(name));
-                } catch (IllegalArgumentException e) {
-                    Heroes.getInstance().getLogger().warning(
-                            "Ignoring unknown saved charm '" + name + "' for player " + uuid);
-                }
-            }
+            Set<Charms> loaded = savedCharms(PlayerStatsManager.getStats(uuid));
             if (!loaded.isEmpty()) {
                 equippedCharms.put(uuid, loaded);
                 return loaded;
@@ -63,6 +61,20 @@ public class HeroManager {
             return new HashSet<>();
         }
         return equippedCharms.get(uuid);
+    }
+
+    /** The charms saved on {@code stats}, which may belong to an offline player. */
+    public static Set<Charms> savedCharms(PlayerStats stats) {
+        Set<Charms> loaded = EnumSet.noneOf(Charms.class);
+        for (String name : stats.equippedCharms()) {
+            try {
+                loaded.add(Charms.valueOf(name));
+            } catch (IllegalArgumentException e) {
+                Heroes.getInstance().getLogger().warning(
+                        "Ignoring unknown saved charm '" + name + "' for player " + stats.playerId());
+            }
+        }
+        return loaded;
     }
 
     /** Bot-only: registers equipped charms in memory WITHOUT touching PlayerStats — an NPC uuid
@@ -170,9 +182,10 @@ public class HeroManager {
         LobbyMobility.clear();
     }
 
-    /** Unlock check: default-unlocked in the YML or purchased/granted on the player's stats. */
+    /** Unlock check: default-unlocked in the YML, purchased/granted on the player's stats, or an admin-only hero for an op. */
     public static boolean isHeroUnlockedFor(Player player, String heroName) {
         return HeroConfig.isDefaultUnlocked(heroName)
+                || (HeroConfig.isAdminOnly(heroName) && player.isOp())
                 || PlayerStatsManager.getStats(player).isHeroUnlocked(heroName);
     }
 
@@ -201,6 +214,38 @@ public class HeroManager {
         applySelection(player, heroName);
     }
 
+    /** Pool for random picks: never admin-only, and unlocked when a real player is given. */
+    public static List<String> eligibleRandomHeroes(@Nullable Player player) {
+        return HeroConfig.getAvailableNames().stream()
+                .filter(name -> !HeroConfig.isAdminOnly(name))
+                .filter(name -> player == null || isHeroUnlockedFor(player, name))
+                .toList();
+    }
+
+    /** A random hero {@code player} has unlocked, never the one they are on unless it is their only one. */
+    public static String randomHeroFor(Player player) {
+        List<String> pool = new ArrayList<>(eligibleRandomHeroes(player));
+        if (pool.isEmpty()) {
+            throw new IllegalStateException("Player " + player.getName() + " has no unlocked hero to roll");
+        }
+        if (pool.size() > 1) pool.remove(getHeroName(player));
+        return pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
+    }
+
+    /** The hero {@code player} brings into a game that starts now: their pick, or a fresh roll in random mode. */
+    public static @Nullable String heroForNewGame(Player player) {
+        PlayerStats stats = PlayerStatsManager.getStats(player);
+        if (stats.isRandomHero()) stats.setSelectedHero(randomHeroFor(player));
+        return stats.selectedHero();
+    }
+
+    /** Turns random mode on or off. While on, every game rolls a new hero; picking one by hand also ends it. */
+    public static void setRandomMode(Player player, boolean on) {
+        PlayerStatsManager.getStats(player).setRandomHero(on);
+        player.sendMessage(GameConfigManager.getMessage(on ? "hero.random-on" : "hero.random-off"));
+        if (!GameManager.isPlayerInGame(player)) LobbyScoreboard.apply(player);
+    }
+
     /**
      * Forcibly selects a hero for the player, bypassing admin-only and unlock gates.
      */
@@ -212,7 +257,9 @@ public class HeroManager {
     }
 
     private static void applySelection(Player player, String heroName) {
-        PlayerStatsManager.getStats(player).setSelectedHero(heroName.toLowerCase(Locale.ROOT));
+        PlayerStats stats = PlayerStatsManager.getStats(player);
+        stats.setSelectedHero(heroName.toLowerCase(Locale.ROOT));
+        stats.setRandomHero(false);
 
         // Selection is pure preference — the live hero is built once in Game.start() from
         // resolveHeroName — so a selection made while attached to a game only takes effect next
@@ -224,6 +271,9 @@ public class HeroManager {
         } else {
             player.sendMessage(Component.text("Selected hero: " + HeroConfig.formatName(heroName), NamedTextColor.GREEN));
             LobbyScoreboard.apply(player);
+            if (PracticeManager.isPracticing(player)) {
+                PracticeManager.swapHero(player, heroName.toLowerCase(Locale.ROOT));
+            }
         }
     }
 }

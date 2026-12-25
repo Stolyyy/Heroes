@@ -16,6 +16,8 @@ import me.stolyy.heroes.hero.minion.MinionHero;
 import me.stolyy.heroes.hero.minion.MinionManager;
 import me.stolyy.heroes.npc.NpcHandle;
 import me.stolyy.heroes.npc.NpcServiceProvider;
+import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.effect.DisplayTags;
@@ -38,6 +40,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,7 +57,8 @@ import java.util.UUID;
  * knockback (they have no Hero — Interactions.applyKnockback special-cases them with
  * DUMMY_WEIGHT) and respawn a few seconds after dying.
  *
- * <p>Leaving every arena on foot, /practice again, or logging out ends practice mode.
+ * <p>Walking into an arena starts practice on the spot (a player setting, on by default).
+ * Leaving every arena on foot, /practice again, or logging out ends practice mode.
  */
 public class PracticeManager {
     private static final int DUMMY_RESPAWN_TICKS = 60;
@@ -64,6 +68,10 @@ public class PracticeManager {
     public static final double DUMMY_WEIGHT = 2.0;
 
     private static final Map<UUID, PracticeArena> practicing = new HashMap<>();
+    /** The hero id each practicing player is on, which can differ from the one they selected. */
+    private static final Map<UUID, String> practiceHeroes = new HashMap<>();
+    /** Per online player, whether they stood inside an arena last tick: practice starts on the step in, not while standing. */
+    private static final Map<UUID, Boolean> insideArena = new HashMap<>();
     private static final Set<UUID> dummyIds = new HashSet<>();
     private static final List<DummySlot> dummies = new ArrayList<>();
 
@@ -93,6 +101,8 @@ public class PracticeManager {
         dummies.clear();
         dummyIds.clear();
         practicing.clear();
+        practiceHeroes.clear();
+        insideArena.clear();
         DisplayTags.sweep(DisplayTags.PRACTICE_DUMMY_HP);
         StatusEffects.clearAllNonHero();
     }
@@ -201,17 +211,56 @@ public class PracticeManager {
         return best;
     }
 
-    public static void enterPractice(Player player, PracticeArena arena) {
-        if (GameManager.isPlayerInGame(player)) {
-            player.sendMessage(Component.text("Leave your game before entering practice.", NamedTextColor.RED));
-            return;
-        }
+    /** Practice with the hero {@code player} has selected. */
+    public static void enterPractice(Player player) {
         String heroName = HeroManager.getHeroName(player);
         if (heroName == null || !HeroConfig.exists(heroName)) {
             player.sendMessage(Component.text("Select a hero first!", NamedTextColor.RED));
             return;
         }
+        practiceAs(player, heroName);
+    }
 
+    /**
+     * Practice with {@code heroName}, owned or not, without changing the player's selected hero. Someone already
+     * practicing swaps to it where they stand.
+     */
+    public static void practiceAs(Player player, String heroName) {
+        if (GameManager.isPlayerInGame(player)) {
+            player.sendMessage(Component.text("Leave your game before entering practice.", NamedTextColor.RED));
+            return;
+        }
+        if (isPracticing(player)) {
+            swapHero(player, heroName);
+            return;
+        }
+        PracticeArena arena = nearestArena(player);
+        player.teleport(arena.spawn());
+        startPractice(player, arena, heroName);
+        player.sendMessage(Component.text("Practicing as " + HeroConfig.formatName(heroName)
+                + ". Abilities are live. /practice to leave.", NamedTextColor.GREEN));
+    }
+
+    /** Replaces a practicing player's hero with a fresh {@code heroName} on the spot, built from the current YML. */
+    public static void swapHero(Player player, String heroName) {
+        PracticeArena arena = arenaOf(player);
+        tearDownHero(player);
+        startPractice(player, arena, heroName);
+        player.sendMessage(Component.text("Practicing as " + HeroConfig.formatName(heroName) + ".", NamedTextColor.GREEN));
+    }
+
+    /** Rebuilds a practicing player's current hero after a config change; does nothing for anyone else. */
+    public static void rebuildHero(Player player) {
+        if (isPracticing(player)) swapHero(player, practiceHeroes.get(player.getUniqueId()));
+    }
+
+    /** The hero id {@code player} is practicing with; null when they are not practicing. */
+    public static @Nullable String practiceHeroOf(Player player) {
+        return practiceHeroes.get(player.getUniqueId());
+    }
+
+    /** Hands {@code player} a live {@code heroName} where they stand, momentum kept. */
+    private static void startPractice(Player player, PracticeArena arena, String heroName) {
         LobbyMobility.reset(player);
         Hero hero = HeroManager.createHero(heroName, new PlayerController(player));
         // Games do this at countdown end; without it practice players kept vanilla's 3.0 entity
@@ -232,26 +281,30 @@ public class PracticeManager {
         AttributeInstance practiceMaxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         if (practiceMaxHealth != null) player.setHealth(practiceMaxHealth.getValue());
         player.setGameMode(org.bukkit.GameMode.ADVENTURE);
-        player.teleport(arena.spawn());
         // Prime the double jump — games do this at countdown end and on every respawn;
         // without it the toggle-flight jump is dead until the first landing.
         player.setAllowFlight(true);
 
         practicing.put(player.getUniqueId(), arena);
-        player.sendMessage(Component.text("Practice mode (" + arena.name() + ") — abilities are live. /practice to leave.",
-                NamedTextColor.GREEN));
+        practiceHeroes.put(player.getUniqueId(), heroName);
+    }
+
+    /** Removes the practice hero with everything it left in the world, and the attributes and items it gave. */
+    private static void tearDownHero(Player player) {
+        practiceHeroes.remove(player.getUniqueId());
+        Hero hero = HeroManager.getHero(player);
+        if (hero != null) MinionManager.despawnAll(hero);
+        HeroManager.removePlayer(player);
+        GameEffects.removeEffects(player);
+        player.getInventory().clear();
     }
 
     public static void exitPractice(Player player, boolean toLobby) {
         if (practicing.remove(player.getUniqueId()) == null) return;
 
-        Hero hero = HeroManager.getHero(player);
-        if (hero != null) MinionManager.despawnAll(hero);
-        HeroManager.removePlayer(player);
-        GameEffects.removeEffects(player);
         // The walked-out exit never routes through teleportToLobby (which owns the usual
         // inventory reset), so strip the kit items here in every case.
-        player.getInventory().clear();
+        tearDownHero(player);
         // Practice primed the toggle-flight double jump with setAllowFlight(true). The hero is
         // gone by now, so MovementListener.onDoubleJump no longer cancels PlayerToggleFlightEvent
         // and the leftover mayfly bit is literal creative flight in the lobby. setFlying(false)
@@ -269,7 +322,25 @@ public class PracticeManager {
 
     // --- Ticking ---
 
+    /** Starts practice for lobby players who step into an arena, unless they turned that off in their settings. */
+    private static void tickWalkIns() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!Interactions.isRealPlayer(player)) continue;
+            PracticeArena arena = GameConfigManager.arenaAt(player.getLocation());
+            Boolean wasInside = insideArena.put(player.getUniqueId(), arena != null);
+            boolean steppedIn = arena != null && Boolean.FALSE.equals(wasInside);
+            if (!steppedIn || !LobbyMobility.isInLobby(player)) continue;
+            if (!PlayerStatsManager.getStats(player).isWalkInPracticeEnabled()) continue;
+            String heroName = HeroManager.getHeroName(player);
+            if (heroName == null || !HeroConfig.exists(heroName)) continue;
+            startPractice(player, arena, heroName);
+            player.sendMessage(Component.text("Practicing as " + HeroConfig.formatName(heroName)
+                    + ". Walk out to stop.", NamedTextColor.GREEN));
+        }
+    }
+
     private static void tick() {
+        tickWalkIns();
         for (UUID uuid : new HashSet<>(practicing.keySet())) {
             Player p = Bukkit.getPlayer(uuid);
             Hero hero = HeroManager.getHero(uuid);
@@ -283,6 +354,7 @@ public class PracticeManager {
                     HeroManager.removeHero(uuid);
                 }
                 practicing.remove(uuid);
+                practiceHeroes.remove(uuid);
                 continue;
             }
             // The arena boundary is enforced here rather than only from PlayerMoveEvent:
@@ -324,6 +396,8 @@ public class PracticeManager {
         public void onQuit(PlayerQuitEvent event) {
             Player player = event.getPlayer();
             boolean wasPracticing = practicing.remove(player.getUniqueId()) != null;
+            practiceHeroes.remove(player.getUniqueId());
+            insideArena.remove(player.getUniqueId());
             // Hero teardown happens in PlayerLeaveListener via GameManager.detach ->
             // HeroManager.removePlayer is a no-op there for practice players, so do it here.
             Hero hero = HeroManager.getHero(player);

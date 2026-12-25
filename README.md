@@ -29,7 +29,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 - **Optional plugins:**
   - **Citizens** — required for lobby NPCs, game bots, minions, and `/practice` target dummies. Without it, the plugin runs cleanly with NPC features disabled (`NoOpNpcService`).
   - **LuckPerms** — registers the `heroes:template-world=true` context calculator so map-builder permissions can be scoped to template worlds.
-  - **PacketEvents** — enables Citizens' `RotationTrait` packet hook so bots smoothly face targets while kiting.
+  - **PacketEvents** — enables Citizens' `RotationTrait` packet hook so bots smoothly face targets while kiting, and keeps sneaking players' nametags as clear as standing ones.
 
 ---
 
@@ -47,6 +47,8 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 
 ## Commands & Permissions
 
+Every command also has one group prefix, such as `/party:party` or `/admin:token`. The groups are set in `Heroes.registerCommands()`.
+
 ### Player Commands
 
 | Command | Aliases | Description |
@@ -62,11 +64,11 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 | `/spectate [player]` | `/spec` | Open spectate GUI or spectate a player's match |
 | `/autospectate <player\|off>` | `/autospec`, `/aspec`, `/as` | Automatically spectate a player whenever their match starts |
 | `/leave` | `/lobby`, `/hub`, `/l`, `/gg` | Return to the lobby |
-| `/practice [arena]` | — | Enter/leave the practice range |
+| `/practice [hero]` | `/range`, `/train` | Enter/leave the practice range, or try any hero there, unlocked or not |
 | `/settings` | `/prefs`, `/preferences` | Open personal preferences |
 | `/stats [player]` | — | View player and hero stats |
 | `/leaderboard` | `/lb`, `/elo` | View rankings |
-| `/charms` | `/charm`, `/bugcharms` | Open Bug's charm loadout menu |
+| `/charms [player]` | `/charm`, `/bugcharms` | Open Bug's charm loadout menu, or list the charms another player has equipped |
 | `/skipmap` | — | Start or vote in a custom-game map skip poll |
 | `/stuck` | `/s` | Unstick yourself inside an arena |
 | `/heroesversion` | `/hver` | Show the running Heroes build version |
@@ -89,6 +91,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 | `/skin reload` | `/cosmetic` | `heroes.skin.admin` | Reload hero YMLs, re-validate every skin and refresh the lobby skin displays |
 | `/addskin <hero> <rare\|legendary> <name>` |  | `heroes.addskin` | Save the worn helmet, armor and held item as a new skin in the live hero YML (`/addskin remove <hero> <skin>` undoes it) |
 | `/editskin <hero> <skin> ...` |  | `heroes.editskin` | Change a skin's items, models or settings in the live hero YML; every edit saves a backup first |
+| `/pack [reload]` |  | `heroes.pack` | Show the resource pack in use, or switch everyone to the newest release of Heroes4Pack |
 | `/heroesrestart <now\|drain>` | `/hrestart` | `heroes.restart` | Gracefully drain ranked games and restart the server |
 
 ---

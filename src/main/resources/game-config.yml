@@ -132,7 +132,7 @@ defaults:
 # 7.5: REPLACES the old single `practice-region:` block (delete it; the code no longer reads it and
 # requires `practice-arenas`). First entry is the default arena for /practice with no argument
 # when no other arena spawn is nearer. Values copied from the LIVE practice-region block.
-# `name` is what /practice <arena> takes. Each arena needs world, min/max, spawn (incl. yaw);
+# `name` identifies the arena in code and errors. Each arena needs world, min/max, spawn (incl. yaw);
 # dummies may be empty.
 practice-arenas:
   - name: main
@@ -187,6 +187,14 @@ kill-effects:
   # the effect (mid-air, over a slab gap). true = stone debris there; false = no debris there.
   stone-debris-fallback: false
 
+# Server resource pack. pack.json comes with every release of the Heroes4Pack repository and is read when the server
+# starts and on /pack reload. Leave manifest-url empty to send no pack. Clear resource-pack in server.properties when
+# this is on, or players are sent two packs.
+resource-pack:
+  manifest-url: "https://github.com/Stolyyy/Heroes4Pack/releases/latest/download/pack.json"
+  required: false   # true = players who decline the pack can't join
+  prompt: "<gold>Smash Heroes</gold> uses a resource pack for its heroes, weapons and sounds."
+
 # Discord webhooks. Leave a URL empty to disable that feed.
 discord:
   invite: ""                 # full invite URL sent by /discord, e.g. https://discord.gg/<code>. Empty = "not set up" reply.
@@ -196,7 +204,10 @@ discord:
   status:
     webhook: ""              # channel for the single live status message
     update-seconds: 30
-    offline-text: "Server offline"
+    offline-text: "Server offline"   # also used by the health message
+  health:
+    webhook: ""              # staff channel for the single live server health message (TPS, tick time, memory)
+    update-seconds: 60
   mastery-webhook: ""        # general channel; one post per hero mastered
   bot:
     token: ""                    # SECRET. Live config only, never commit a real value. Empty = bot off.

@@ -172,6 +172,7 @@ public class Aoe {
             // Default is POSITIONAL (attacker→victim by player positions); HIT_LOCATION opts a
             // blast into radiating from its center instead.
             if (kbFromCenter) interaction.fromLocation(center);
+            if (sourceAbility instanceof BaseAbility base) interaction.hurtTiltTicks(base.hurtTiltTicks());
             boolean accepted = interaction.execute();
 
             if (accepted && status != null) {

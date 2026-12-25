@@ -4,6 +4,7 @@ import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -185,6 +186,7 @@ public class GreenHoodBow extends BaseAbility {
         }
     }
 
+    /** The arrow's critical flag is already set: only a fully drawn shot is critical, and only those show the trail. */
     private void launchVolleyArrow(AbstractArrow arrow, Vector dir, double speed, double baseDamage,
                                    Map<UUID, Integer> volleyHits) {
         launch(arrow, dir, speed, new ArrowShot() {
@@ -209,7 +211,7 @@ public class GreenHoodBow extends BaseAbility {
             public void onGroundHit(Hero h, AbstractArrow a) {
                 a.remove();
             }
-        }, true);
+        }, arrow.isCritical());
     }
 
     public void handleEntityHit(Hero hero, AbstractArrow arrow, LivingEntity victim) {
@@ -292,7 +294,8 @@ public class GreenHoodBow extends BaseAbility {
     private void tickPendingBarrages(Hero hero) {
         if (pendingBarrages.isEmpty()) return;
         if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null
-                || hero.getController().getEntity() == null) {
+                || hero.getController().getEntity() == null
+                || hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
             pendingBarrages.clear();
             return;
         }

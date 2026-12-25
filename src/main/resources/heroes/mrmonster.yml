@@ -9,7 +9,7 @@ hurt_sound:
 
 stats:
   type: MELEE
-  weight: 3.5 # FILL — heavy bruiser, normal base movement speed
+  weight: 4.0 # FILL — heavy bruiser, normal base movement speed
 
 abilities:
   primary:
@@ -18,9 +18,9 @@ abilities:
     description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). Sneak for a quick angular pop.
     cooldown: 5.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
-    damage: 5.0            # FILL — descent hit damage
+    damage: 7.5            # FILL — descent hit damage
     knockback: 2.5         # FILL — descent hit knockback
-    radius: 1.8            # FILL — blocks, sphere around him that hits on the way down
+    radius: 1.5            # FILL — blocks, sphere around him that hits on the way down
     launch_delay_ticks: 0  # FILL
     launch_horizontal_strength: 1.4  # FILL
     launch_vertical_strength: 1.2    # FILL
@@ -34,11 +34,11 @@ abilities:
       radius: 1.7          # FILL
       damage: 2.0          # FILL
     aoe:                   # pops on landing (with crater) or immediately on midair player contact; never double-hits descent victim
-      damage: 3.0          # FILL
+      damage: 6.0          # FILL
       knockback: 2.0       # FILL
-      radius: 3.0          # FILL
+      radius: 3.5          # FILL
       kb_angle_deg: -35.0  # FILL — set downward angle along descent heading so victims are driven toward the floor
-      pierces_walls: false
+      pierces_walls: true
       visuals:
         activation_sound:
           sound: entity.generic.explode
@@ -135,10 +135,10 @@ abilities:
         name: Faultline
         cooldown: 0.0
         block_during_primary: true # toggleable — prevents combining secondary inside Rampage
-        windup: 0.15       # FILL
-        forward_offset: 1.0
+        windup: 0.2       # FILL
+        forward_offset: 0.5
         vertical_offset: -0.6
-        radius: 2.6
+        radius: 2.8
         damage: 7.0
         knockback: 3.2
         kb_angle: -65.0
@@ -285,6 +285,7 @@ skins:
       boots:
         equipment: "minecraft:mrmonster_sully"
   masterskin:
+    name: "Wazokki"
     armor:
       chest: 136,178,53
       legs: 86,122,33

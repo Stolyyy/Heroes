@@ -7,7 +7,7 @@ existing files; `src/main/resources/heroes/` holds fresh-install defaults).
 **Key convention:** `ItemBuilder.modelData(hero, texture, skin)` → string key
 `<hero>_<texture>_<skin>`, lowercased (`HeroConfig.assetKey` strips spaces from display names).
 `ItemBuilder.applyModelData(item, rawKey)` is the raw-key variant (map icons).
-The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Its `assets/minecraft/items/*.json`
+The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Merging to its `main` publishes a release, which the plugin sends to players after a restart or `/pack reload`. Its `assets/minecraft/items/*.json`
 files are item-model *select* definitions keyed on these strings —
 one file per **base material** (`stick.json` → `minecraft:stick`, etc.). A key only renders
 if the item's base material has a selector file containing a `when` case for it.
@@ -40,8 +40,8 @@ if the item's base material has a selector file containing a `when` case for it.
   keep as reserved art).
 - `NO FILE` — the key's base material has no selector JSON at all yet.
 
-Hero roster (19 configs; key prefix = yml `name:` lowercased):
-blud, botmon, bug, bulk, cakemonster, cryomancer, greenhood, karakot, marauder, pochita,
+Hero roster (18 configs; key prefix = yml `name:` lowercased):
+botmon, bug, bulk, cakemonster, cryomancer, greenhood, karakot, marauder, pochita,
 pug, punishgers, railgunner, **sgt → name "Sgt Shield" → prefix `sgt shield` (bug!)**,
 shoop, skullfire, spooderman, tinman, voidcrawler.
 
@@ -53,7 +53,6 @@ Keys: `<name>_item_<skinId>` for every skin id in the hero's `skins:` section.
 
 | Key | Model Path | Status |
 |---|---|---|
-| blud_item_default / _masterskin | item/bludclub / item/bludclubms | EXISTS |
 | botmon_item_default / _masterskin | item/botarang / item/botarangms | EXISTS |
 | **bug_item_default / _masterskin** | suggest item/bugnail / item/bugnailms | **MISSING** — Bug is a full playable hero but has NO hand-item entries at all |
 | bulk_item_default / _masterskin | item/bulkfist / item/abominationfist | EXISTS |
@@ -86,7 +85,6 @@ material — no hero currently does).
 
 | Key | Model Path | Status |
 |---|---|---|
-| blud_head_default / _masterskin | block/bludhead / block/bludmshead | EXISTS |
 | botmon_head_default / _masterskin | block/botmonhead / block/botmonmshead | EXISTS |
 | **bug_head_default / _masterskin** | suggest block/bughead / block/bugmshead | **MISSING** — also breaks the Bug lobby NPC (section 7) |
 | bulk_head_default / _masterskin | block/bulkhead / block/abominationhead | EXISTS |
@@ -179,7 +177,6 @@ sets one explicitly (none do), so only `_default` keys are live.
 
 | Key | Emitter (live yml) | Model Path | Status |
 |---|---|---|---|
-| blud_boomerang_default | Blud Boomerang projectile | item/bludclub | EXISTS (stopgap — dedicated thrown model welcome) |
 | **botmon_botrang_default** | Botarang primary projectile (`texture: botrang`) | block/botarang | **MISSING** — pack has `botmon_botarang_default/_masterskin` (one-letter mismatch, both ORPHAN). Fix the yml texture or rekey the json |
 | botmon_botbomb_default | Botbomb sub-projectile | block/botbomb | EXISTS |
 | botmon_grapple_default | Grapple line display | block/grapple | EXISTS |
@@ -220,7 +217,7 @@ sets one explicitly (none do), so only `_default` keys are live.
 - **Spooderman's Cave Spooderman** (NEW smash): activation sound + stat buffs only; the
   on-demand buddies are SpooderFriends minions (sponge head keys, section 2).
 - **Pochita** (Chain Rev / Chain Slash / Chain Hook — particles), **Punishgers**,
-  **Cryomancer**, **Voidcrawler**, **Blud's tracking + bludgeon modes** (particles),
+  **Cryomancer**, **Voidcrawler** (particles),
   **Sgt's Shield Of Justice + Parry** (particles), **Bulk dash/smash/slam**, **Bug's
   up/down spells**.
 - Config gap: **tinman.yml Overload `wave_visual`** declares `type: ITEM_DISPLAY` with a stray

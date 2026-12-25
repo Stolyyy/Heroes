@@ -20,7 +20,7 @@ public class RestartCommand extends HeroesCommand {
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length != 1 || !(args[0].equalsIgnoreCase("now") || args[0].equalsIgnoreCase("drain"))) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 

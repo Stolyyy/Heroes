@@ -19,14 +19,16 @@ game:
   respawning: "&eRespawning in &c{seconds} &eseconds..."
   countdown: "&eGame starting in &c{seconds}&e..."
   started: "&aThe game has started!"
-  # Chat roster sent when the match starts. Hovering a name shows its hero ({hero}).
+  # Chat roster sent when the countdown starts. {hero} is the hero, shown right after each name.
   # {team} is the team name in its colour.
   roster:
     header: "&6&lTeams"
     ffa-header: "&6&lPlayers"
     team: "{team}&7: "
     separator: "&7, "
-    hero-hover: "&7Hero: &f{hero}"
+    hero: " &7({hero})"
+    # Hovering Bug in the roster lists the equipped charms, or shows this when there are none.
+    charms-none: "&7No charms equipped"
 
 # Game End Messages
 end:
@@ -121,7 +123,9 @@ scoreboard:
     2v2-wins: "<green>2v2 Wins: <white>{value}"
     2v2-kills: "<green>2v2 Kills: <white>{value}"
     hero: "<aqua>Hero: <white>{value}"
+    hero-with-level: "<aqua>Hero: <white>{value} <gray>(Lv. {level})"
     hero-none: "None"
+    hero-random: "Random"
     tokens: "<aqua>Tokens: <white>{value}"
     shards: "<light_purple>Shards: <gray>{broken}<dark_gray>/<aqua>{rare}<dark_gray>/<gold>{legendary}"
   game:
@@ -340,13 +344,37 @@ discord:
     player-list: "{players}"
     queue-line: "**{mode}:** in queue ({queued}) | in game ({ingame})"
     custom-line: "**Custom:** in game ({ingame})"
+  # Staff message for discord.health in game-config.yml. {updated} is a Discord time that counts up on its own.
+  health:
+    message: |-
+      **Server health**
+      **TPS:** {tps-1m} (1 min) | {tps-5m} (5 min) | {tps-15m} (15 min)
+      **Tick time:** {tick-ms} ms (over 50 means lag)
+      **Memory:** {memory-used} / {memory-max} GB
+      **Players:** {players}
+      **Matches:** 1v1 ({matches-1v1}) | 2v2 ({matches-2v2}) | custom ({matches-custom})
+      **Uptime:** {uptime}
+      **Version:** {version}
+      Updated {updated}
   mastery: "🏆 **{player}** mastered **{hero}** (level {level})"
   bot:
     unknown-player: "No player named **{player}** has played here."
     wrong-channel: "Use commands in <#{channel}>."
     cooldown: "Slow down a little."
 
+# /charms <player>
+charms:
+  # {player}, {used} and {total} notches
+  list-header: "&6{player}'s charms &8(&b{used}&7/&b{total} &7notches&8)"
+  # One line per charm; hovering it shows the description. {charm} {cost}
+  list-line: "&8- &f{charm} &8(&b{cost}&8)"
+  list-none: "&7{player} has no charms equipped."
+  not-found: "&cNo player found named {player}."
+
 # /hero with no hero named: the chat line sent before the hero menu opens. {hero}
 hero:
   current: "&7Your hero: &e{hero}"
   current-none: "&7You have no hero selected."
+  current-random: "&7Your hero: &eRandom &7(a new one every game)"
+  random-on: "&aRandom hero is on: you get a new hero every game. Pick a hero to turn it off."
+  random-off: "&eRandom hero is off."

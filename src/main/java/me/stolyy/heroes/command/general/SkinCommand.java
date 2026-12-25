@@ -246,11 +246,6 @@ public class SkinCommand extends HeroesCommand {
                     options.add(name);
                 }
             }
-            for (Map.Entry<String, String> entry : HeroConfig.aliases().entrySet()) {
-                if (!HeroConfig.isAdminOnly(entry.getValue()) || isOp) {
-                    options.add(entry.getKey());
-                }
-            }
             if (isAdmin) {
                 options.add("grant");
                 options.add("revoke");

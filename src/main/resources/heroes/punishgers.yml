@@ -20,15 +20,15 @@ abilities:
     penalty_linger_ticks: 12
     damage: 1.6
     min_damage: 1.0
-    dropoff_distance: 10
-    knockback: 0.3
+    dropoff_distance: 20
+    knockback: 0.5
     additive_knockback: true
     kb_falloff_start: 10
     kb_falloff_end: 55
     kb_falloff_min_mult: 0.5
     ult_charge_ms: 500
     range: 55
-    radius: 1
+    radius: 0.66
     ammo:
       mode: CLIP
       max: 24
@@ -107,7 +107,7 @@ abilities:
     - target: SECONDARY_COOLDOWN
       mult: 0.5
     visuals:
-      activation_sound:
+      windup_sound:
         sound: punishgers.ult
         scope: GLOBAL
         volume: 5.0

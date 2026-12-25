@@ -54,12 +54,12 @@ abilities:
     type: voidteleboom
     name: Telebom
     description: Blink instantly along your aim, exploding at your destination.
-    cooldown: 5.0
+    cooldown: 5.5
     damage: 7.0
     knockback: 2.0
     radius: 1.0
     range: 17
-    distance_to_teleport_spot: 0.05
+    distance_to_teleport_spot: 0.08
     # Burst at the teleport destination (fires on enemy hit, wall contact, and max range)
     aoe:
       radius: 2.25 # FILL
@@ -72,6 +72,19 @@ abilities:
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER
+    # Left behind where he teleported from, so enemies can see both ends.
+    origin_visual:
+      effects:
+      - type: PARTICLE
+        offset: {y: 1.0}
+        particle: LARGE_SMOKE
+        count: 14
+        spread: 0.35
+      - type: PARTICLE
+        offset: {y: 1.0}
+        particle: REVERSE_PORTAL
+        count: 24
+        spread: 0.4
     boom_visual:
       type: PARTICLE
       shape: RING
@@ -122,6 +135,7 @@ skins:
       legs: 4,4,43
       boots: 202,22,22
   masterskin:
+    name: "Azazel"
     armor:
       chest: 202,22,22
       legs: 34,34,34

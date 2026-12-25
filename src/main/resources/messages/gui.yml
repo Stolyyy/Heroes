@@ -11,6 +11,17 @@ prompt:
 visual:
   npc:
     level-tag: "<gold>✫ <white>{level}/{cap}"
+  # Lines above the featured gamemode NPC (featured-mode in lobby.yml).
+  featured-mode:
+    mode: "<gold>{mode}"
+    counts: "<gray>Playing: <white>{playing}  <gray>Waiting: <white>{waiting}"
+    descriptions:
+      tdm: "<white>Teams race to a kill limit, no eliminations"
+      evolution: "<white>Every kill moves you on to your next hero"
+      series: "<white>Best of several rounds on different maps"
+      nuzlocke: "<white>A hero that dies is gone for the series"
+      ironman: "<white>Win a round with every one of your heroes"
+      boss: "<white>Everyone against one boss with extra lives"
   board:
     elo-value: "<yellow> - {value}"
     elo-label: "<gold>Leaderboard: {mode}"
@@ -48,6 +59,18 @@ gui:
         off-lore:
           - "<gray>Mentions of <yellow>@you <gray>appear"
           - "<gray>normally with no sound."
+          - ""
+          - "<yellow>Click to enable"
+      walk-in-practice:
+        "on": "<green>Walk Into Practice: Enabled"
+        on-lore:
+          - "<gray>Stepping into the practice arena"
+          - "<gray>gives you your hero right there."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Walk Into Practice: Disabled"
+        off-lore:
+          - "<gray>Only <yellow>/practice <gray>starts practice."
           - ""
           - "<yellow>Click to enable"
       status-display:
@@ -456,6 +479,8 @@ gui:
     selectable-name: "<gold>{hero}"
     select-hint: "<yellow>Click to select!"
     info-hint: "<gray>Right-click for info & skins"
+    pin-hint: "<gray>Sneak + left-click to pin to the top"
+    unpin-hint: "<aqua>★ Pinned<gray> - sneak + left-click to unpin"
     locked-name: "<gray>{hero}"
     locked-hints:
       - "<yellow>Click to unlock!"
@@ -480,6 +505,26 @@ gui:
     reset-name: "<yellow>Reset to Selected Hero"
     reset-lore:
       - "<gray>Clears the override"
+    sort-name: "<yellow>Sort: <white>{sort}"
+    sort-lore:
+      - "<gray>Pinned heroes always come first"
+      - ""
+      - "<yellow>Left-click: next, right-click: previous"
+    sort-values:
+      NAME: "Name"
+      LEVEL: "Level"
+      CLOSEST_LEVEL: "Closest to level up"
+      WINS: "Wins"
+      WIN_LOSS: "W/L"
+      KILL_DEATH: "K/D"
+      KILLS: "Kills"
+    random-name: "<yellow>Random Hero"
+    random-name-on: "<green>Random Hero: <white>every game"
+    random-lore:
+      - "<gray>Only picks heroes you've unlocked"
+      - ""
+      - "<yellow>Click to get one random hero"
+      - "<yellow>Sneak + right-click: new one every game (on/off)"
 
   hero-info:
     head-stats-kd: "<white>Kills: {kills}  Deaths: {deaths}"
@@ -495,6 +540,10 @@ gui:
     cosmetics-name: "<light_purple>Cosmetics"
     cosmetics-lore:
       - "<gray>Pick this hero's skin"
+    practice-name: "<green>Practice"
+    practice-lore:
+      - "<gray>Try this hero in the practice arena,"
+      - "<gray>even if you haven't unlocked them"
     # Ability values listed under a description when the hero yml sets lore_values on that ability.
     lore-values:
       line: "<dark_gray>• <gray>{label}: <white>{value}"
@@ -569,6 +618,7 @@ gui:
       normal: "<white>Normal"
       rare: "<aqua>Rare"
       legendary: "<gold>Legendary"
+      master: "<light_purple>Master Skin"
 
   bot:
     title: "Bot: {bot}"
@@ -619,6 +669,8 @@ gui:
     general-lore: "<gray>General"
     description-lore: "<gray>{description}"
     locked-lore: "<red>Locked - reach {requirement}"
+    earned-lore: "<green>✔ {requirement}"
+    free-lore: "<green>✔ Free"
     equipped-lore: "<green>Equipped - click to take off"
     equip-lore: "<yellow>Left-click to equip"
     preview-lore: "<aqua>Right-click to preview"
@@ -746,7 +798,7 @@ gui:
     none-lore: "<red>You have no shards of this type"
     empty-pool-lore: "<red>No unowned skins left in this pool"
     convert-name: "<yellow>Convert → {output}"
-    upgrade-name: "<gold>Upgrade → Random {rarity}"
+    upgrade-name: "<gold>Upgrade → {output}"
     combine-cost-lore-n: "<gray>Cost: <white>{n}x {input}"
     combine-result-lore: "<gray>Result: <white>1x {output}"
     combine-have-lore: "<gray>You have: <white>{have}"

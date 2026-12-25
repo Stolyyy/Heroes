@@ -44,14 +44,6 @@ final class MatchHeroes {
         this.rewards = rewards;
     }
 
-    /** Eligible pool for randomized hero picks: never admin-only, and unlocked when a real player is given. */
-    static List<String> eligibleRandomHeroes(@Nullable Player player) {
-        return HeroConfig.getAvailableNames().stream()
-                .filter(name -> !HeroConfig.isAdminOnly(name))
-                .filter(name -> player == null || HeroManager.isHeroUnlockedFor(player, name))
-                .toList();
-    }
-
     void initPlayers() {
         for (Player p : game.onlinePlayers(false)) {
             GamePlayer gamePlayer = game.getGamePlayer(p.getUniqueId());
@@ -64,7 +56,7 @@ final class MatchHeroes {
                 heroName = gamePlayer.resolveHeroName();
             }
             if (heroName == null || !HeroConfig.exists(heroName)) {
-                List<String> available = eligibleRandomHeroes(p);
+                List<String> available = HeroManager.eligibleRandomHeroes(p);
                 if (available.isEmpty()) {
                     throw new IllegalStateException("Player " + p.getName() + " has no unlocked or valid hero available");
                 }
@@ -120,7 +112,6 @@ final class MatchHeroes {
                 ErrorReporter.report(game, "Failed to initialize bot " + bot.getName() + " (" + botUUID
                         + ") — removing it from the game", e);
                 game.detachBot(botUUID);
-                NpcServiceProvider.get().remove(bot.getNpcHandle().id());
                 removedAny = true;
             }
         }

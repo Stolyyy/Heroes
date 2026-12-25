@@ -37,8 +37,8 @@ abilities:
     cooldown: 0.35 # per-shot interval (cooldown now gates primaries) — FILL/tune
     active_duration: 0.0
     damage: 3
-    knockback: 0.9
-    radius: 0.8
+    knockback: 0.77
+    radius: 0.77
     range: 66
     pierces_players: false
     shots_while_sneaking: 3
@@ -70,14 +70,14 @@ abilities:
     cooldown: 9.0
     damage: 7.0
     knockback: 4.0
-    radius: 0.66
+    radius: 0.55
     range: 75
     speed: 2.0
     gravity: 0.08
     aoe:
       damage: 7.0
       knockback: 3.5
-      radius: 3.5
+      radius: 3.15
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the grenade stops on the wall. True because a grenade lands flat on
       # the stage by design, and the wall check then eats everyone recovering below the ledge.
@@ -152,6 +152,7 @@ skins:
       legs: 30,30,30
       boots: 30,30,30
   masterskin:
+    name: "Angelfire"
     armor:
       chest: 30,30,30
       legs: 30,30,30
@@ -194,6 +195,53 @@ skins:
             sound: skullfire.rattlemebonesshot
       smash: # Blazing Deagle: the red-hot flintlock
         ult_item_skin: crossbones_ult
+  rider:
+    name: Rider
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:skullfire_rider",slot:"chest"}'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1973790'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1973790'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["skullfire_item_rider"]}'
+        schema_version: 1
+    ability_visuals:
+      smash:
+        ult_item_skin: rider_ult
+    lore: A stunt rider traded his cops and crims KD to save someone he loved. Now his
+      skull ignites whenever the guilty are near, and no sinner has ever outrun the
+      Rider.
 
 # Unlock economy (B25)
 unlock:

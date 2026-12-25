@@ -6,6 +6,7 @@ import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -58,7 +59,7 @@ public class EditSkinCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length < 3) {
-            fail(player, "Usage: " + getUsage());
+            sendUsage(player);
             return;
         }
         String hero = HeroConfig.resolve(args[0]);
@@ -87,7 +88,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "reset" -> {
                 if (args.length < 4 || !PIECES.contains(args[3].toLowerCase(Locale.ROOT))) {
-                    fail(player, "Usage: /editskin " + hero + " " + id + " reset <head|chest|legs|boots|weapon>");
+                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " reset <head|chest|legs|boots|weapon>"));
                     return;
                 }
                 String path = piecePath(args[3].toLowerCase(Locale.ROOT));
@@ -99,7 +100,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "model" -> {
                 if (args.length < 4) {
-                    fail(player, "Usage: /editskin " + hero + " " + id + " model <texture> [reset]");
+                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " model <texture> [reset]"));
                     return;
                 }
                 String tex = args[3].toLowerCase(Locale.ROOT);
@@ -124,7 +125,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "set" -> {
                 if (args.length < 5) {
-                    fail(player, "Usage: /editskin " + hero + " " + id + " set <path> <value>");
+                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " set <path> <value>"));
                     return;
                 }
                 String path = args[3];
@@ -134,14 +135,14 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "unset" -> {
                 if (args.length < 4) {
-                    fail(player, "Usage: /editskin " + hero + " " + id + " unset <path>");
+                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " unset <path>"));
                     return;
                 }
                 String path = args[3];
                 if (!okPath(player, path)) return;
                 edit(player, hero, id, s -> s.set(path, null), "Removed " + path);
             }
-            default -> fail(player, "Usage: " + getUsage());
+            default -> sendUsage(player);
         }
     }
 

@@ -4,19 +4,27 @@ import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.hero.HeroConfig;
+import me.stolyy.heroes.progression.AbilityStats;
 import me.stolyy.heroes.progression.HeroLevel;
 import me.stolyy.heroes.progression.ModeStats;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.StatsFormat;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * {@code /stats <player> [hero] [gamemode] [ability]} — progression rundowns at every depth of
@@ -27,18 +35,23 @@ import java.util.Optional;
  */
 public class StatsCommand extends HeroesCommand {
 
+    private static final int TOP_ABILITIES = 4;
+    /** Second argument that lists every hero the player has used. */
+    private static final String HERO_LIST = "heroes";
+
     private record Filters(GameMode mode, String hero, String ability, String unrecognized) {}
 
     public StatsCommand() {
         super("stats", "Show a player's stats",
-                "/stats <player> [hero] [gamemode] [ability]",
+                "/stats [player] [hero|heroes] [gamemode] [ability]",
                 List.of(), null, false);
     }
 
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            if (sender instanceof Player self) sendOverview(self, PlayerStatsManager.getStats(self), self.getName());
+            else sendUsage(sender);
             return;
         }
 
@@ -48,6 +61,11 @@ public class StatsCommand extends HeroesCommand {
             return;
         }
         String displayName = StatsFormat.displayName(stats, args[0]);
+
+        if (args.length == 2 && args[1].equalsIgnoreCase(HERO_LIST)) {
+            sendHeroList(sender, stats, displayName);
+            return;
+        }
 
         Filters filters = parseFilters(args, args.length, sender.isOp());
         if (filters.unrecognized() != null) {
@@ -91,46 +109,61 @@ public class StatsCommand extends HeroesCommand {
     // -----------------------------------------------------------------------
 
     private void sendOverview(CommandSender sender, PlayerStats stats, String name) {
-        header(sender, name);
-        sender.sendMessage(line("Smash Level", stats.smashLevel() + " ✫")
-                .append(Component.text("   Tokens: ", NamedTextColor.GRAY))
-                .append(Component.text(stats.getTokenBalance(), NamedTextColor.WHITE)));
-        sender.sendMessage(line("Elo", "1v1 " + stats.getElo(GameMode.ONE_V_ONE)
-                + " | 2v2 " + stats.getElo(GameMode.TWO_V_TWO)));
-        sender.sendMessage(recordLine(stats.totalWins(), stats.totalLosses(),
-                stats.totalKills(), stats.totalDeaths()));
-        sender.sendMessage(damageLine(stats.totalDamage(), stats.totalVoidDamage()));
-
-        sender.sendMessage(line("Most played", StatsFormat.mostPlayed(stats, 3)));
-        sender.sendMessage(Component.text("More: /stats " + name + " <hero|1v1|2v2|custom>", NamedTextColor.DARK_GRAY));
+        sender.sendMessage(ChatPanel.header(name));
+        sender.sendMessage(ChatPanel.row("Smash Level", ChatPanel.value(stats.smashLevel() + " ✫", ChatPanel.LEVEL)));
+        sender.sendMessage(ChatPanel.row("Tokens", ChatPanel.value(stats.getTokenBalance(), NamedTextColor.WHITE)));
+        sender.sendMessage(ChatPanel.row("Elo", Stream.of(GameMode.values()).filter(GameMode::hasElo)
+                .map(mode -> Component.text(mode.displayName() + " ", NamedTextColor.GRAY)
+                        .append(ChatPanel.value(stats.getElo(mode), ChatPanel.ELO)))
+                .toList()));
+        sender.sendMessage(recordRow(stats.totalWins(), stats.totalLosses()));
+        sender.sendMessage(killsRow(stats.totalKills(), stats.totalDeaths()));
+        sender.sendMessage(damageRow(stats.totalDamage(), stats.totalVoidDamage()));
+        sender.sendMessage(ChatPanel.row("Most played", heroLinks(name, stats.gamesPerHero(), 3, null)));
+        sender.sendMessage(modeButtons(name, null, null, true));
     }
 
     private void sendModeView(CommandSender sender, PlayerStats stats, String name, GameMode mode) {
-        header(sender, name + " — " + mode.displayName());
+        sender.sendMessage(ChatPanel.header(name + " in " + mode.displayName()));
         ModeStats modeStats = stats.getModeStats(mode);
-        if (mode.hasElo()) sender.sendMessage(line("Elo", String.valueOf(stats.getElo(mode))));
-        sender.sendMessage(recordLine(modeStats.totalWins(), modeStats.totalLosses(),
-                modeStats.totalKills(), modeStats.totalDeaths()));
-        sender.sendMessage(damageLine(modeStats.totalDamage(), modeStats.totalVoidDamage()));
-        sender.sendMessage(line("Heroes", StatsFormat.modeHeroes(modeStats)));
+        if (mode.hasElo()) sender.sendMessage(ChatPanel.row("Elo", ChatPanel.value(stats.getElo(mode), ChatPanel.ELO)));
+        sender.sendMessage(recordRow(modeStats.totalWins(), modeStats.totalLosses()));
+        sender.sendMessage(killsRow(modeStats.totalKills(), modeStats.totalDeaths()));
+        sender.sendMessage(damageRow(modeStats.totalDamage(), modeStats.totalVoidDamage()));
+        Map<String, Integer> games = new HashMap<>();
+        modeStats.heroStats().forEach((hero, progress) -> games.put(hero, progress.wins() + progress.losses()));
+        sender.sendMessage(ChatPanel.row("Most played", heroLinks(name, games, 5, mode)));
+        sender.sendMessage(modeButtons(name, null, mode, true));
+    }
+
+    /** Every hero the player has used, most played first; each opens that hero's stats. */
+    private void sendHeroList(CommandSender sender, PlayerStats stats, String name) {
+        sender.sendMessage(ChatPanel.header(name + "'s heroes"));
+        sender.sendMessage(ChatPanel.row("Games", heroLinks(name, stats.gamesPerHero(), Integer.MAX_VALUE, null)));
+        sender.sendMessage(modeButtons(name, null, null, false));
     }
 
     private void sendHeroView(CommandSender sender, PlayerStats stats, String name, String hero, GameMode mode) {
-        String heroDisplay = HeroConfig.formatName(hero);
-        header(sender, name + " — " + heroDisplay + (mode != null ? " (" + mode.displayName() + ")" : ""));
+        sender.sendMessage(ChatPanel.header(name + " as " + HeroConfig.formatName(hero)
+                + (mode != null ? " in " + mode.displayName() : "")));
 
         HeroLevel level = stats.getHeroLevel(hero);
-        sender.sendMessage(line("Level", StatsFormat.heroLevel(level)));
+        sender.sendMessage(ChatPanel.row("Level", ChatPanel.hover(ChatPanel.value(level.level(), ChatPanel.LEVEL),
+                ChatPanel.count(level.xp(), ChatPanel.LEVEL, "XP into this level"))));
 
         PlayerStats.HeroSummary summary = stats.summarizeHero(hero, mode);
-        sender.sendMessage(recordLine(summary.wins(), summary.losses(), summary.kills(), summary.deaths()));
-        sender.sendMessage(damageLine(summary.damage(), summary.voidDamage()));
-
-        if (mode == null) {
-            sender.sendMessage(line("Per mode", StatsFormat.heroPerMode(stats, hero)));
-        }
-
-        sender.sendMessage(line("Top abilities", StatsFormat.topAbilities(summary, 4)));
+        sender.sendMessage(recordRow(summary.wins(), summary.losses()));
+        sender.sendMessage(killsRow(summary.kills(), summary.deaths()));
+        sender.sendMessage(damageRow(summary.damage(), summary.voidDamage()));
+        List<Component> abilities = summary.abilities().entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(Comparator.comparingDouble(AbilityStats::damage).reversed()))
+                .limit(TOP_ABILITIES)
+                .map(entry -> ChatPanel.hover(Component.text(entry.getKey(), NamedTextColor.WHITE),
+                        ChatPanel.count(StatsFormat.round(entry.getValue().damage()), ChatPanel.DAMAGE, "damage"),
+                        ChatPanel.count(entry.getValue().kills(), ChatPanel.KILLS, "kills")))
+                .toList();
+        sender.sendMessage(ChatPanel.row("Top abilities", orNone(abilities)));
+        sender.sendMessage(modeButtons(name, hero, mode, true));
     }
 
     private void sendAbilityView(CommandSender sender, PlayerStats stats, String name,
@@ -143,31 +176,70 @@ public class StatsCommand extends HeroesCommand {
             return;
         }
 
-        header(sender, name + " — " + HeroConfig.formatName(hero) + " / " + result.matchedKey()
-                + (mode != null ? " (" + mode.displayName() + ")" : ""));
-        sender.sendMessage(line("Kills", String.valueOf(result.stats().kills())));
-        sender.sendMessage(damageLine(result.stats().damage(), result.stats().voidDamage()));
+        sender.sendMessage(ChatPanel.header(name + "'s " + result.matchedKey()
+                + (mode != null ? " in " + mode.displayName() : "")));
+        sender.sendMessage(ChatPanel.row("Kills", ChatPanel.value(result.stats().kills(), ChatPanel.KILLS)));
+        sender.sendMessage(damageRow(result.stats().damage(), result.stats().voidDamage()));
+        sender.sendMessage(ChatPanel.buttons(
+                ChatPanel.button("Back to " + HeroConfig.formatName(hero), statsCommand(name, hero, mode))));
     }
 
     // -----------------------------------------------------------------------
-    // Helpers
+    // Rows
     // -----------------------------------------------------------------------
 
-    private void header(CommandSender sender, String title) {
-        sender.sendMessage(Component.text("=== " + title + " ===", NamedTextColor.GOLD));
+    private static Component recordRow(int wins, int losses) {
+        int games = wins + losses;
+        String winRate = games == 0 ? "-" : Math.round(100.0 * wins / games) + "%";
+        return ChatPanel.hover(ChatPanel.row("Record",
+                        ChatPanel.count(wins, ChatPanel.WINS, "wins"),
+                        ChatPanel.count(losses, ChatPanel.LOSSES, "losses")),
+                ChatPanel.row("Win rate", ChatPanel.value(winRate, ChatPanel.WINS)),
+                ChatPanel.row("Games", ChatPanel.value(games, NamedTextColor.WHITE)));
     }
 
-    private Component line(String label, String value) {
-        return Component.text(label + ": ", NamedTextColor.GRAY)
-                .append(Component.text(value, NamedTextColor.WHITE));
+    private static Component killsRow(int kills, int deaths) {
+        return ChatPanel.hover(ChatPanel.row("Combat",
+                        ChatPanel.count(kills, ChatPanel.KILLS, "kills"),
+                        ChatPanel.count(deaths, ChatPanel.DEATHS, "deaths")),
+                ChatPanel.row("K/D", ChatPanel.value(StatsFormat.kd(kills, deaths), ChatPanel.KILLS)));
     }
 
-    private Component recordLine(int wins, int losses, int kills, int deaths) {
-        return line("Record", StatsFormat.record(wins, losses, kills, deaths));
+    private static Component damageRow(double damage, double voidDamage) {
+        return ChatPanel.hover(ChatPanel.row("Damage", ChatPanel.value(StatsFormat.round(damage), ChatPanel.DAMAGE)),
+                ChatPanel.row("Void damage", ChatPanel.value(StatsFormat.round(voidDamage), ChatPanel.DAMAGE)));
     }
 
-    private Component damageLine(double damage, double voidDamage) {
-        return line("Damage", StatsFormat.damage(damage, voidDamage));
+    /** The {@code limit} most played heroes with their game counts, each linking to that hero's stats. */
+    private static List<Component> heroLinks(String name, Map<String, Integer> games, int limit, @Nullable GameMode mode) {
+        return orNone(games.entrySet().stream()
+                .filter(entry -> entry.getValue() > 0)
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .limit(limit)
+                .map(entry -> ChatPanel.link(ChatPanel.value(HeroConfig.formatName(entry.getKey()), NamedTextColor.WHITE)
+                        .append(Component.text(" " + entry.getValue(), NamedTextColor.GRAY)),
+                        statsCommand(name, entry.getKey(), mode)))
+                .toList());
+    }
+
+    private static List<Component> orNone(List<Component> values) {
+        return values.isEmpty() ? List.of(Component.text("none yet", NamedTextColor.DARK_GRAY)) : values;
+    }
+
+    /** Buttons to the same view in every other mode, back to the overview, and to the hero list. */
+    private static Component modeButtons(String name, @Nullable String hero, @Nullable GameMode current, boolean heroList) {
+        List<Component> buttons = new ArrayList<>();
+        if (hero != null || current != null || !heroList) buttons.add(ChatPanel.button("Overview", statsCommand(name, null, null)));
+        if (hero != null && current != null) buttons.add(ChatPanel.button("All modes", statsCommand(name, hero, null)));
+        for (GameMode mode : GameMode.values()) {
+            if (mode != current) buttons.add(ChatPanel.button(mode.displayName(), statsCommand(name, hero, mode)));
+        }
+        if (heroList) buttons.add(ChatPanel.button("Heroes", "/stats " + name + " " + HERO_LIST));
+        return ChatPanel.buttons(buttons);
+    }
+
+    private static String statsCommand(String name, @Nullable String hero, @Nullable GameMode mode) {
+        return "/stats " + name + (hero != null ? " " + hero : "") + (mode != null ? " " + mode.token() : "");
     }
 
     // -----------------------------------------------------------------------
@@ -184,6 +256,7 @@ public class StatsCommand extends HeroesCommand {
         Filters seen = parseFilters(args, args.length - 1, isOp);
         List<String> options = new ArrayList<>();
         if (seen.mode() == null) options.addAll(GameMode.tokens());
+        if (args.length == 2) options.add(HERO_LIST);
         if (seen.hero() == null) {
             for (String name : HeroConfig.getAvailableNames()) {
                 if (isOp || !HeroConfig.isAdminOnly(name)) options.add(name);

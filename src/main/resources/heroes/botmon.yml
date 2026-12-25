@@ -41,12 +41,12 @@ abilities:
     type: projectile
     name: BOTARANG!
     description: Hurl a rapid burst of botarangs straight ahead.
-    cooldown: 1.33
+    cooldown: 1.4
     damage: 4
-    knockback: 1.9
-    radius: 1.0
+    knockback: 1.63
+    radius: 0.88
     range: 100
-    speed: 2.25
+    speed: 2.20
     burst_count: 3
     burst_delay_ms: 250
     visuals:
@@ -69,14 +69,14 @@ abilities:
     type: botclaw
     name: bot claw!
     description: Fire a grappling hook that pulls you across the arena, dropping bombs along the way.
-    cooldown: 10.0
+    cooldown: 11.0
     grapple_range: 50
     max_grapple_range: 50.0
     grapple_speed: 0.8
     arrival_threshold: 3.0
     y_boost_on_end: 0.85
     loop_sound_interval: 1000
-    bomb_count: 6
+    bomb_count: 5
     bomb_start_delay_ticks: 4
     bomb_interval_ticks: 3
     bomb:
@@ -146,18 +146,18 @@ abilities:
     type: botmobile
     name: The Botmobile.
     description: Take flight in the Botmobile, steering through the air and slamming into enemies.
-    cooldown: 100.0
-    active_duration: 8.0
+    cooldown: 110.0
+    active_duration: 7.5
     damage: 8.0
-    knockback: 2.5
+    knockback: 1.33
     radius: 2.0
     windup: 1.0
-    move_speed: 0.8
+    move_speed: 0.74
     hit_grace_period_ms: 500
     knockback_multiplier: 0.5
     knockback_threshold: 2.0
     damage_taken_mult: 0.5          # FILL - damage taken multiplier while riding
-    loop_sound_interval: 5
+    loop_sound_interval: 3
     visuals:
       display:
         model:
@@ -182,6 +182,7 @@ skins:
       legs: 26,42,52
       boots: 26,42,52
   masterskin:
+    name: "Rooban"
     armor:
       chest: 202,22,22
       legs: 26,42,52
@@ -209,6 +210,47 @@ skins:
       chest: 30,30,34
       legs: 30,30,34
       boots: 30,30,34
+  nightswing:
+    name: Nightswing
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:botmon_nightwing",slot:"chest"}'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1053210'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1053210'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["botmon_item_nightswing"]}'
+        schema_version: 1
 
 # Unlock economy (B25)
 unlock:

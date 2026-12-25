@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
@@ -36,7 +37,9 @@ public class SetHeroCommand extends HeroesCommand {
         // sidebar alone.
         if (args.length == 0) {
             String selected = HeroManager.getHeroName(player);
-            player.sendMessage(selected == null
+            player.sendMessage(PlayerStatsManager.getStats(player).isRandomHero()
+                    ? GameConfigManager.getMessage("hero.current-random")
+                    : selected == null
                     ? GameConfigManager.getMessage("hero.current-none")
                     : GameConfigManager.getMessage("hero.current", Map.of("hero", HeroConfig.formatName(selected))));
             GUIManager.open(player, GameManager.isPlayerInGame(player)
@@ -78,16 +81,11 @@ public class SetHeroCommand extends HeroesCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         boolean isOp = (sender instanceof Player p) && p.isOp();
         if (args.length == 1) {
+            // Aliases work when typed but are not suggested.
             List<String> options = new ArrayList<>();
             for (String name : HeroConfig.getAvailableNames()) {
                 if (!HeroConfig.isAdminOnly(name) || isOp) {
                     options.add(name);
-                }
-            }
-            for (Map.Entry<String, String> entry : HeroConfig.aliases().entrySet()) {
-                String key = entry.getKey();
-                if (!HeroConfig.isAdminOnly(entry.getValue()) || isOp) {
-                    options.add(key);
                 }
             }
             return TabComplete.startsWith(options, args[0]);

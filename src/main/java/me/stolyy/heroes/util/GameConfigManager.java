@@ -165,13 +165,6 @@ public class GameConfigManager {
         return null;
     }
 
-    public static PracticeArena getPracticeArena(String name) {
-        for (PracticeArena arena : getPracticeArenas()) {
-            if (arena.name().equalsIgnoreCase(name)) return arena;
-        }
-        return null;
-    }
-
     public static double getCrystalWidth() { return Configs.requireDouble(gameConfig, "crystals.width"); }
     public static double getCrystalHeight() { return Configs.requireDouble(gameConfig, "crystals.height"); }
     public static double getCrystalYOffset() { return Configs.requireDouble(gameConfig, "crystals.y-offset"); }
@@ -230,6 +223,21 @@ public class GameConfigManager {
 
     // --- Discord webhooks ---
 
+    // --- Resource pack ---
+
+    /** Where the newest pack's {@code pack.json} is; empty when the plugin sends no pack. */
+    public static String getResourcePackManifestUrl() {
+        return gameConfig.getString("resource-pack.manifest-url", "");
+    }
+
+    public static boolean isResourcePackRequired() {
+        return Configs.requireBoolean(gameConfig, "resource-pack.required");
+    }
+
+    public static String getResourcePackPrompt() {
+        return Configs.requireString(gameConfig, "resource-pack.prompt");
+    }
+
     public static String getDiscordStatusWebhook() {
         return gameConfig.getString("discord.status.webhook", "");
     }
@@ -238,6 +246,15 @@ public class GameConfigManager {
         return Configs.requireInt(gameConfig, "discord.status.update-seconds");
     }
 
+    public static String getDiscordHealthWebhook() {
+        return gameConfig.getString("discord.health.webhook", "");
+    }
+
+    public static int getDiscordHealthUpdateSeconds() {
+        return Configs.requireInt(gameConfig, "discord.health.update-seconds");
+    }
+
+    /** What the live status and health messages say after a clean shutdown. */
     public static String getDiscordStatusOfflineText() {
         return Configs.requireString(gameConfig, "discord.status.offline-text");
     }

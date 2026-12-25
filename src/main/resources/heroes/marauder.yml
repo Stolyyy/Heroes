@@ -25,7 +25,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.6
+  energy_per_tick: 0.85
   can_increase_energy: true
 
 mobility:
@@ -49,12 +49,12 @@ abilities:
     name: Lightning
     description: Spend energy to blast a short-range arc of dark lightning; landing jabs restores energy.
     energy_cost: 40
-    damage: 8.0
+    damage: 7
     knockback: 2.0
     radius: 1.1
-    range: 7.7
+    range: 7.5
     pierces_players: true
-    energy_per_jab: 15 # FILL - energy a landed jab feeds back into the lightning
+    energy_per_jab: 10 # FILL - energy a landed jab feeds back into the lightning
     visuals:
       fire_sound:
         sound: marauder.forcelightning.activation
@@ -112,14 +112,31 @@ abilities:
     - target: ENERGY_REGEN_PER_SECOND
       mult: 2.5
     visuals:
-      # Sparse follow-aura while the ult is active.
+      # Follow-aura while the ult is active: smoke circling the feet, dark red dust and souls on the body.
       aura_visual:
-        type: PARTICLE
-        particle: SOUL
-        count: 2
-        spread: 0.4
-        speed: 0.02
-      aura_interval: 10       # FILL - ticks between aura puffs
+        effects:
+        - type: PARTICLE
+          shape: RING
+          radius: 0.7
+          points: 8
+          offset:
+            y: -0.9            # the aura plays 1 block above the feet
+          particle: SMOKE
+          speed: 0.01
+        - type: PARTICLE
+          offset:
+            y: -0.2            # keeps most of it below the eyes in first person
+          particles:
+          - particle: DUST
+            color: "150,0,0"
+            size: 1.2
+            count: 4
+            spread: 0.35
+          - particle: SOUL
+            count: 1
+            spread: 0.35
+            speed: 0.02
+      aura_interval: 3         # FILL - ticks between aura puffs
       activation_sound:
         sound: marauder.forceunleashed
         scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
@@ -133,7 +150,7 @@ abilities:
     energy_cost: 75
     damage: 7.5
     knockback: 2.0
-    radius: 1.6
+    radius: 1.33
     range: 30
     speed: 1.5
     pierces_players: true
@@ -160,6 +177,7 @@ skins:
       legs: 34,34,34
       boots: 34,34,34
   masterskin:
+    name: "Kyolo Ran"
     armor:
       chest: 34,34,34
       legs: 34,34,34
@@ -214,6 +232,47 @@ skins:
       chest: 25,25,25
       legs: 25,25,25
       boots: 25,25,25
+  darth_bader:
+    name: Darth Bader
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["marauder_item_darth_bader"]}'
+        schema_version: 1
 
 # Unlock economy (B25)
 unlock:

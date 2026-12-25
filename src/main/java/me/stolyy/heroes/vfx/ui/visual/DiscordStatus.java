@@ -1,6 +1,5 @@
 package me.stolyy.heroes.vfx.ui.visual;
 
-import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.GameMode;
@@ -10,14 +9,9 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.DiscordWebhook;
 import me.stolyy.heroes.util.GameConfigManager;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -25,14 +19,8 @@ import java.util.stream.Collectors;
  * hero-mastery announcements when configured.
  */
 public final class DiscordStatus {
-    private static final String STATE_FILE_NAME = "discord-state.yml";
-    private static final String MESSAGE_ID_KEY = "status-message-id";
-    private static final Object STATE_LOCK = new Object();
-
-    private static BukkitTask task;
-    private static volatile String messageId;
-    private static volatile String lastSentContent;
-    private static final AtomicBoolean inFlight = new AtomicBoolean(false);
+    private static final LiveDiscordMessage message = new LiveDiscordMessage(
+            "status-message-id", () -> formatStatus(captureSnapshot()));
 
     private DiscordStatus() {}
 
@@ -47,32 +35,12 @@ public final class DiscordStatus {
     ) {}
 
     public static void start() {
-        stopTask();
-        lastSentContent = null;
-        inFlight.set(false);
-        loadState();
-
         String webhook = GameConfigManager.getDiscordStatusWebhook();
-        if (webhook.isEmpty()) return;
-
-        int intervalSeconds = GameConfigManager.getDiscordStatusUpdateSeconds();
-        if (intervalSeconds <= 0) {
-            throw new IllegalStateException("discord.status.update-seconds must be positive, got: " + intervalSeconds);
-        }
-        long periodTicks = intervalSeconds * 20L;
-        task = Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), DiscordStatus::tick, 20L, periodTicks);
+        if (!webhook.isEmpty()) message.start(webhook, GameConfigManager.getDiscordStatusUpdateSeconds());
     }
 
     public static void shutdown() {
-        stopTask();
-        String webhook = GameConfigManager.getDiscordStatusWebhook();
-        String id = messageId;
-        if (!webhook.isEmpty() && id != null && !id.isEmpty()) {
-            String offlineText = GameConfigManager.getDiscordStatusOfflineText();
-            DiscordWebhook.editSync(webhook, id, DiscordWebhook.contentPayload(offlineText));
-        }
-        lastSentContent = null;
-        inFlight.set(false);
+        message.shutdown(GameConfigManager.getDiscordStatusOfflineText());
     }
 
     /** Captures live real-player online, queue, and match counts on the main thread. */
@@ -147,83 +115,11 @@ public final class DiscordStatus {
         DiscordWebhook.post(webhook, DiscordWebhook.contentPayload(text));
     }
 
-    private static void tick() {
-        String webhook = GameConfigManager.getDiscordStatusWebhook();
-        if (webhook.isEmpty()) return;
-        if (!inFlight.compareAndSet(false, true)) return;
-
-        String content = formatStatus(captureSnapshot());
-        if (content.equals(lastSentContent)) {
-            inFlight.set(false);
-            return;
-        }
-
-        String json = DiscordWebhook.contentPayload(content);
-        String id = messageId;
-        if (id == null || id.isEmpty()) {
-            DiscordWebhook.postForId(webhook, json, newId -> {
-                saveMessageId(newId);
-                lastSentContent = content;
-                inFlight.set(false);
-            }, () -> inFlight.set(false));
-        } else {
-            DiscordWebhook.edit(webhook, id, json, result -> {
-                switch (result) {
-                    case OK -> lastSentContent = content;
-                    case NOT_FOUND -> {
-                        saveMessageId(null);
-                        lastSentContent = null;
-                    }
-                    case FAILED -> {}
-                }
-                inFlight.set(false);
-            });
-        }
-    }
-
     private static int countRealPlayers(Game game, boolean includeSpectators) {
         int count = 0;
         for (Player p : game.onlinePlayers(includeSpectators)) {
             if (Interactions.isRealPlayer(p)) count++;
         }
         return count;
-    }
-
-    private static void stopTask() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
-    }
-
-    private static File stateFile() {
-        return new File(Heroes.getInstance().getDataFolder(), STATE_FILE_NAME);
-    }
-
-    private static void loadState() {
-        synchronized (STATE_LOCK) {
-            File file = stateFile();
-            if (!file.exists()) {
-                messageId = null;
-                return;
-            }
-            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-            String saved = yaml.getString(MESSAGE_ID_KEY, "");
-            messageId = saved.isEmpty() ? null : saved;
-        }
-    }
-
-    private static void saveMessageId(String newId) {
-        synchronized (STATE_LOCK) {
-            messageId = newId;
-            File file = stateFile();
-            YamlConfiguration yaml = file.exists() ? YamlConfiguration.loadConfiguration(file) : new YamlConfiguration();
-            yaml.set(MESSAGE_ID_KEY, newId);
-            try {
-                yaml.save(file);
-            } catch (IOException e) {
-                Heroes.getInstance().getLogger().warning("Failed to save " + STATE_FILE_NAME + ": " + e);
-            }
-        }
     }
 }

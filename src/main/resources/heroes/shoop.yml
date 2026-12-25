@@ -25,9 +25,9 @@ abilities:
     name: LAZOR
     description: Fire rapid piercing bolts that charge up your secondary laser.
     cooldown: 0.34
-    damage: 2.0
-    knockback: 1.0
-    radius: 0.75
+    damage: 1.75
+    knockback: 0.9
+    radius: 0.83
     range: 100
     speed: 2.5
     pierces_players: true
@@ -129,8 +129,8 @@ abilities:
     cooldown: 110
     windup: 1.0
     active_duration: 3.0
-    damage: 8
-    knockback: 2.0
+    damage: 7
+    knockback: 1.5
     radius: 2.0
     range: 100
     pierces_players: true
@@ -198,6 +198,7 @@ skins:
       legs: 32,28,29
       boots: 0,158,16
   masterskin:
+    name: "Perfect Shoop"
     armor:
       chest: 60,19,98
       legs: 32,28,29

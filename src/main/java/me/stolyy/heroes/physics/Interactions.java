@@ -12,6 +12,7 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
+import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.vfx.effect.BloodTrail;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -20,8 +21,11 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -32,6 +36,12 @@ public class Interactions {
 
     // Recursion guard — prevents damage() from re-triggering JabListener
     private static final Set<UUID> processingDamage = new HashSet<>();
+
+    /** Which hits share a hurt tilt cooldown: one ability of one attacker on one victim. */
+    private record TiltKey(UUID attacker, UUID victim, String ability) {}
+
+    /** Server tick at which each {@link TiltKey} may play the hurt animation again; expired entries are pruned on use. */
+    private static final Map<TiltKey, Integer> nextTiltTick = new HashMap<>();
 
     // --- Named Constants ---
     private static final double WEIGHT_FACTOR = 0.125;
@@ -83,6 +93,7 @@ public class Interactions {
         private double knockback = 0;
         private double verticalKnockback = 0;
         private String abilityName = null;
+        private @Nullable Integer hurtTiltTicks = null;
 
         // KB direction
         private KBType kbType = KBType.DIRECTIONAL;
@@ -119,6 +130,8 @@ public class Interactions {
         public InteractionBuilder knockback(double knockback) { this.knockback = knockback; return this; }
         public InteractionBuilder verticalKnockback(double vKb) { this.verticalKnockback = vKb; return this; }
         public InteractionBuilder abilityName(String name) { this.abilityName = name; return this; }
+        /** Shortest gap between hurt animations from this ability on this victim; unset uses the {@code templates.yml} default. */
+        public InteractionBuilder hurtTiltTicks(int ticks) { this.hurtTiltTicks = ticks; return this; }
 
         // KB direction
         public InteractionBuilder kbType(KBType type) { this.kbType = type; return this; }
@@ -142,9 +155,9 @@ public class Interactions {
         public InteractionBuilder processDirection(boolean b) { this.processDirection = b; return this; }
         public InteractionBuilder clamp(boolean b) { this.clamp = b; return this; }
         public InteractionBuilder additive(boolean b) { this.additive = b; return this; }
-        /** Always add the computed knockback to the victim's current velocity: it slows momentum before it pushes back. */
+        /** Always add the victim's opposing momentum to the computed knockback: it slows them before it pushes back. */
         public InteractionBuilder accumulate() { this.accumulate = true; return this; }
-        /** {@code true} always adds this knockback to the victim's velocity; {@code false} leaves the normal rule. */
+        /** {@code true} always counts the victim's opposing momentum; {@code false} only when it outweighs the hit. */
         public InteractionBuilder accumulate(boolean b) { this.accumulate = b; return this; }
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
@@ -185,7 +198,10 @@ public class Interactions {
             if ((knockback != 0 || verticalKnockback != 0) && applyKnockback(dir)) {
                 BloodTrail.start(victim);
             }
-            if (damage != 0) applyDamage(damage, abilityName, attacker, victim);
+            if (damage != 0) {
+                int tiltTicks = hurtTiltTicks != null ? hurtTiltTicks : TemplateConfig.requireInt("ability.hurt_tilt_ticks");
+                applyDamage(damage, abilityName, attacker, victim, tiltTicks);
+            }
             return true;
         }
 
@@ -240,15 +256,35 @@ public class Interactions {
             }
 
             Vector knockbackVelocity = calculateVelocity(direction, finalKb, finalYKb);
-            Vector velocity = knockbackVelocity.clone();
-            if (accumulate || (additive && velocity.length() < victim.getVelocity().length())) {
-                velocity.add(victim.getVelocity());
-            }
+            Vector velocity = withMomentum(knockbackVelocity);
+            boolean outrun = outrunsHit(hero, knockbackVelocity);
             // Listeners get the knockback this hit adds, not the merged result: a hero that writes
             // its own velocity every tick (Chain Rev) would otherwise be handed its own drive back.
             if (hero != null) hero.triggerKnockbackTaken(attacker, knockbackVelocity);
-            applyVelocity(victim, velocity);
+            if (!outrun) applyVelocity(victim, velocity);
             return true;
+        }
+
+        /**
+         * Adds the victim's momentum to {@code knockback} when it works against the hit, so the hit slows them before
+         * it pushes them back. Momentum along the hit is never added: the two would stack into a far longer launch.
+         */
+        private Vector withMomentum(Vector knockback) {
+            Vector momentum = victim.getVelocity();
+            boolean stacks = accumulate || (additive && knockback.length() < momentum.length());
+            if (!stacks || momentum.dot(knockback) > 0) return knockback.clone();
+            return knockback.clone().add(momentum);
+        }
+
+        /**
+         * True when an airborne victim already flies along the hit faster than it would push them. Writing the
+         * knockback would brake them, so a weak hit could rescue someone from a launch.
+         */
+        private boolean outrunsHit(@Nullable Hero hero, Vector knockback) {
+            if (!(accumulate || additive) || knockback.isZero() || WallDetection.isGrounded(victim)) return false;
+            // Players simulate their own movement: the server's velocity for them goes stale, the measured one doesn't.
+            Vector movement = hero != null ? hero.getMeasuredVelocity() : victim.getVelocity();
+            return movement.dot(knockback) / knockback.length() > knockback.length();
         }
 
         private double falloffMultiplier() {
@@ -397,7 +433,16 @@ public class Interactions {
         return isRealPlayer(attacker) ? (Player) attacker : null;
     }
 
-    private static void applyDamage(double damage, String abilityName, LivingEntity attacker, LivingEntity victim) {
+    /** True, and starts the next wait, when this hit may play the hurt animation; false while a recent one covers it. */
+    private static boolean claimHurtTilt(LivingEntity attacker, LivingEntity victim, String abilityName, int tiltTicks) {
+        int now = Bukkit.getCurrentTick();
+        nextTiltTick.values().removeIf(next -> next <= now);
+        return nextTiltTick.putIfAbsent(
+                new TiltKey(attacker.getUniqueId(), victim.getUniqueId(), abilityName), now + tiltTicks) == null;
+    }
+
+    private static void applyDamage(double damage, String abilityName, LivingEntity attacker, LivingEntity victim,
+                                    int tiltTicks) {
         Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
         if (attackerHero != null) {
             damage *= attackerHero.getAttributes().getDamageDealtMultiplier();
@@ -481,7 +526,10 @@ public class Interactions {
 
                 // Cosmetic hit: hurt animation/sound + damage-event bookkeeping (last-damager
                 // tracking). Never lethal here since current >= 1.0. Real HP is set below.
-                victim.damage(COSMETIC_HIT_DAMAGE, attacker);
+                // Rapid hits skip it between tilts: the camera shake and red flash are one animation.
+                if (claimHurtTilt(attacker, victim, abilityName, tiltTicks)) {
+                    victim.damage(COSMETIC_HIT_DAMAGE, attacker);
+                }
                 victim.setHealth(newHP);
 
                 // Minions excluded: the health objectives are keyed by entity NAME, so every hit on

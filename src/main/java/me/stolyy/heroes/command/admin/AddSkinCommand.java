@@ -48,7 +48,7 @@ public class AddSkinCommand extends HeroesCommand {
             return;
         }
         if (args.length < 3) {
-            fail(player, "Usage: " + getUsage());
+            sendUsage(player);
             return;
         }
         String hero = HeroConfig.resolve(args[0]);

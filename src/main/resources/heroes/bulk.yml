@@ -7,7 +7,7 @@ hurt_sound:
   chance: 1.0 # 0-1 probability the sound plays
 stats:
   type: MELEE
-  weight: 4.5
+  weight: 5.0
 
 combat:
   jab_damage: 5.0
@@ -27,7 +27,7 @@ abilities:
     cooldown: 5.4
     damage: 7.5
     knockback: 2.4
-    radius: 1.5
+    radius: 1.33
     range: 50.0
     speed: 1.8
     gravity: 0.08
@@ -157,6 +157,7 @@ skins:
       legs: 49,22,81
       boots: 53,119,73
   masterskin:
+    name: "Abomination"
     armor:
       chest: 138,165,147
       legs: 49,22,81

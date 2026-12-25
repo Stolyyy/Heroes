@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 /** Personal player preferences menu (opened from the lobby menu or {@code /settings}). */
 public class PreferencesGUI extends SettingsGUI {
     private static final int SIZE = 27;
+    private static final int SLOT_WALK_IN_PRACTICE = 10;
     private static final int SLOT_CHAT_PINGS = 12;
     private static final int SLOT_STATUS_DISPLAY = 14;
     private static final String STATUS_DISPLAY_KEY = "gui.settings.preferences.status-display";
@@ -32,6 +33,11 @@ public class PreferencesGUI extends SettingsGUI {
                 Lens.mutable(PlayerStats::isChatPingsEnabled, PlayerStats::setChatPingsEnabled),
                 "gui.settings.preferences.chat-pings",
                 Material.BELL, Material.GRAY_DYE));
+
+        addRow(Row.toggle(SLOT_WALK_IN_PRACTICE, target,
+                Lens.mutable(PlayerStats::isWalkInPracticeEnabled, PlayerStats::setWalkInPracticeEnabled),
+                "gui.settings.preferences.walk-in-practice",
+                Material.TARGET, Material.GRAY_DYE));
 
         addRow(Row.action(SLOT_STATUS_DISPLAY,
                 () -> {

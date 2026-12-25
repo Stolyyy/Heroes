@@ -8,6 +8,7 @@ import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
+import me.stolyy.heroes.vfx.ui.HudInfo;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -150,8 +151,8 @@ public class CooldownManager {
             } else if (slot == 0) {
                 // Non-STICK primaries (e.g. Green Hood's BOW) skip the cooldown bar above; still show
                 // active opponent-applied status labels so those heroes receive the same indicator.
-                Component label = statusIndicator(hero);
-                if (label != null) controller.sendActionBar(label);
+                Component full = HudInfo.compose(hero, statusIndicator(hero));
+                if (full != null) controller.sendActionBar(full);
             }
         }
 
@@ -263,12 +264,14 @@ public class CooldownManager {
     }
 
     private static Component withStatusPrefix(Hero hero, Component bar) {
-        if (StatusDisplay.of(hero.getController()) != StatusDisplay.ACTION_BAR) return bar;
-        Component label = statusIndicator(hero);
-        if (label == null) return bar;
-        return label.append(Component.text(" | ", NamedTextColor.DARK_GRAY)).append(bar);
+        if (StatusDisplay.of(hero.getController()) == StatusDisplay.ACTION_BAR) {
+            Component label = statusIndicator(hero);
+            if (label != null) bar = label.append(Component.text(" | ", NamedTextColor.DARK_GRAY)).append(bar);
+        }
+        // The opt-in jumps + HP readout, in line or raised above the bar (Action Bar Settings).
+        Component full = HudInfo.compose(hero, bar);
+        return full != null ? full : bar;
     }
-
     private static @Nullable Component statusIndicator(Hero hero) {
         StatusEffects.ActiveEffect chosen = null;
         int chosenRank = Integer.MAX_VALUE;

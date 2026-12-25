@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.skullfire;
 
+import me.stolyy.heroes.vfx.ui.PassiveHud;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroStats;
 import me.stolyy.heroes.control.Controller;
@@ -43,6 +44,10 @@ public class SkullMobility extends DoubleJump {
         else return performSkullJump(hero);
     }
 
+    /** Skulls raise the cap past the base jumps, so the HUD counts against the live cap. */
+    @Override
+    public int getHudJumpCap() { return currentCap; }
+
     @Override
     public void resetJumps() {
         jumpsUsed = 0;
@@ -80,5 +85,12 @@ public class SkullMobility extends DoubleJump {
         } else {
             return false;
         }
+    }
+
+    /** Orange jumps: how many more jumps skulls can still add before the jump cap. */
+    @Override
+    public PassiveHud passiveHud(Hero hero) {
+        int toGain = jumpCap - currentCap;
+        return toGain > 0 ? new PassiveHud(PassiveHud.Icon.SKULL_JUMP, 1f, -1, toGain) : null;
     }
 }

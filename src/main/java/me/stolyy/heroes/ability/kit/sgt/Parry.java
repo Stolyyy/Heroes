@@ -171,4 +171,11 @@ public class Parry extends BaseAbility {
         endInvuln(hero);
         clearBuff(hero);
     }
+
+    /** Fills toward the next parry; lit when it's ready. */
+    @Override
+    public me.stolyy.heroes.vfx.ui.PassiveHud passiveHud(Hero hero) {
+        return me.stolyy.heroes.vfx.ui.PassiveHud.fromCooldown(me.stolyy.heroes.vfx.ui.PassiveHud.Icon.PARRY, cooldown,
+                hero.getEnergy().getCurrentEnergy(), false);
+    }
 }

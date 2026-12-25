@@ -217,4 +217,7 @@ public class FlameDash extends Dash {
                 })
                 .check();
     }
+
+    @Override
+    protected me.stolyy.heroes.vfx.ui.PassiveHud.Icon hudIcon() { return me.stolyy.heroes.vfx.ui.PassiveHud.Icon.FLAME_DASH; }
 }

@@ -1,5 +1,7 @@
 package me.stolyy.heroes.progression;
 
+import me.stolyy.heroes.hero.mechanics.HudPosition;
+import me.stolyy.heroes.hero.mechanics.JumpDisplayStyle;
 import me.stolyy.heroes.hero.mechanics.StatusDisplay;
 import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.hero.HeroConfig;
@@ -51,6 +53,17 @@ public class PlayerStats {
     // Read by the async chat renderer, hence volatile.
     private volatile boolean seasonChampion;
     private volatile boolean chatPingsEnabled = true;
+    // Floating damage numbers over enemies you hit (only you see them), and their size.
+    private volatile boolean damageNumbersEnabled = true;
+    private volatile double damageNumberScale = 1.0;
+    // Cumulative: hits on one enemy within 2s add into one combo number instead of one number each.
+    private volatile boolean damageNumbersCumulative = false;
+    // Jumps left and HP on the action bar, above the energy bar. Off unless the player turns it on.
+    private volatile boolean hudJumpsEnabled = false;
+    private volatile boolean hudHpEnabled = false;
+    private volatile boolean hudPassivesEnabled = false;
+    private volatile int hudLift = HudPosition.DEFAULT;
+    private volatile JumpDisplayStyle jumpDisplayStyle = JumpDisplayStyle.DEFAULT;
     // Null until the player picks one in the preferences menu; the server default applies until then.
     private volatile @Nullable StatusDisplay statusDisplay;
 
@@ -209,6 +222,25 @@ public class PlayerStats {
 
     public boolean isChatPingsEnabled() { return chatPingsEnabled; }
     public void setChatPingsEnabled(boolean chatPingsEnabled) { this.chatPingsEnabled = chatPingsEnabled; }
+    public boolean isDamageNumbersEnabled() { return damageNumbersEnabled; }
+    public void setDamageNumbersEnabled(boolean enabled) { this.damageNumbersEnabled = enabled; }
+    public double damageNumberScale() { return damageNumberScale; }
+    public void setDamageNumberScale(double scale) { this.damageNumberScale = scale; }
+    public boolean isDamageNumbersCumulative() { return damageNumbersCumulative; }
+    public void setDamageNumbersCumulative(boolean cumulative) { this.damageNumbersCumulative = cumulative; }
+    /** Any part of the jumps / HP / passives readout is on. */
+    public boolean isHudInfoEnabled() { return hudJumpsEnabled || hudHpEnabled || hudPassivesEnabled; }
+    public boolean isHudJumpsEnabled() { return hudJumpsEnabled; }
+    public void setHudJumpsEnabled(boolean enabled) { this.hudJumpsEnabled = enabled; }
+    public boolean isHudHpEnabled() { return hudHpEnabled; }
+    public void setHudHpEnabled(boolean enabled) { this.hudHpEnabled = enabled; }
+    public boolean isHudPassivesEnabled() { return hudPassivesEnabled; }
+    public void setHudPassivesEnabled(boolean enabled) { this.hudPassivesEnabled = enabled; }
+    /** GUI pixels the jumps / HP readout is raised above the action bar (0 = in line). */
+    public int hudLift() { return hudLift; }
+    public void setHudLift(int lift) { this.hudLift = HudPosition.clamp(lift); }
+    public JumpDisplayStyle jumpDisplayStyle() { return jumpDisplayStyle; }
+    public void setJumpDisplayStyle(JumpDisplayStyle style) { this.jumpDisplayStyle = style; }
 
     /** The player's own status-effect display choice, or {@code null} if they never chose one. */
     public @Nullable StatusDisplay statusDisplay() { return statusDisplay; }

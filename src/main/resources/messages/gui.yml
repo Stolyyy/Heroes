@@ -50,6 +50,38 @@ gui:
           - "<gray>normally with no sound."
           - ""
           - "<yellow>Click to enable"
+      damage-numbers:
+        "on": "<green>Damage Numbers: Enabled"
+        on-lore:
+          - "<gray>Show how much damage you deal as a"
+          - "<gray>number over the enemy you hit."
+          - "<gray>Only you can see them."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Damage Numbers: Disabled"
+        off-lore:
+          - "<gray>No numbers appear when you"
+          - "<gray>hit enemies."
+          - ""
+          - "<yellow>Click to enable"
+      damage-numbers-cumulative:
+        "on": "<gold>Combo Damage: On"
+        on-lore:
+          - "<gray>Hits on the same enemy within 2s"
+          - "<gray>add into one combo number."
+          - ""
+          - "<yellow>Click to show each hit instead"
+        "off": "<gray>Combo Damage: Off"
+        off-lore:
+          - "<gray>Every hit shows its own number."
+          - ""
+          - "<yellow>Click to add hits into combos"
+      damage-number-size:
+        name: "<yellow>Damage Number Size: <white>{value}"
+        lore:
+          - "<gray>How big your damage numbers are."
+          - ""
+          - "<yellow>Click to change"
       status-display:
         name: "<yellow>Effect Display: <white>{value}"
         lore:
@@ -62,6 +94,79 @@ gui:
           ACTION_BAR: "Action Bar"
           SUBTITLE: "Subtitle"
           CHAT: "Chat Only"
+      action-bar:
+        name: "<yellow>Action Bar Settings"
+        lore:
+          - "<gray>Jumps, HP and passives display,"
+          - "<gray>where it sits, and how jumps show."
+          - ""
+          - "<yellow>Click to open"
+    action-bar:
+      title: "Action Bar Settings"
+      jumps:
+        "on": "<green>Jumps Display: Enabled"
+        on-lore:
+          - "<gray>Shows how many jumps you have left."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Jumps Display: Disabled"
+        off-lore:
+          - "<gray>Show how many jumps you have left."
+          - ""
+          - "<yellow>Click to enable"
+      hp:
+        "on": "<green>HP Display: Enabled"
+        on-lore:
+          - "<gray>Shows your current HP."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>HP Display: Disabled"
+        off-lore:
+          - "<gray>Show your current HP."
+          - ""
+          - "<yellow>Click to enable"
+      passives:
+        "on": "<green>Passive Display: Enabled"
+        on-lore:
+          - "<gray>Shows hero passives: Instant"
+          - "<gray>Transmission, Overload, Parry, and"
+          - "<gray>Skullfire's jumps still to gain."
+          - "<gray>Lit when ready, grey when not."
+          - ""
+          - "<yellow>Click to disable"
+        "off": "<red>Passive Display: Disabled"
+        off-lore:
+          - "<gray>Show hero passives: Instant"
+          - "<gray>Transmission, Overload, Parry, and"
+          - "<gray>Skullfire's jumps still to gain."
+          - "<gray>Lit when ready, grey when not."
+          - ""
+          - "<yellow>Click to enable"
+      position:
+        name: "<yellow>Display Height: <white>{value}"
+        in-line: "On the Action Bar"
+        lore:
+          - "<gray>How high the jumps, HP and passives"
+          - "<gray>sit above the action bar. The primary"
+          - "<gray>bar always stays in place."
+          - ""
+          - "<gray>Under the crosshair is about <white>50<gray> at"
+          - "<gray>GUI scale 4 on 1080p. The highest is"
+          - "<white>240<gray>, for small GUI scales."
+          - ""
+          - "<yellow>Left-click to raise, right-click to lower"
+          - "<yellow>Shift-click to move 5 times as far"
+      jump-style:
+        name: "<yellow>Jump Display: <white>{value}"
+        lore:
+          - "<gray>Icons: one icon per jump, greyed out"
+          - "<gray>once used."
+          - "<gray>Number: one icon and how many are left."
+          - ""
+          - "<yellow>Click to change"
+        values:
+          ICONS: "Icons"
+          COUNT: "Number"
     player:
       team-title: "{team} Team Settings"
       player-title: "Player Settings: {player}"

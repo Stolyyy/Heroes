@@ -202,6 +202,7 @@ public final class Heroes extends JavaPlugin {
             DiscordStatus.shutdown();
             GUIManager.clear();
             MapSkipPoll.clear();
+            me.stolyy.heroes.vfx.effect.DamageNumbers.clearAll();
             Crater.restoreAll();
             GameManager.clear();
             MatchLog.clear();

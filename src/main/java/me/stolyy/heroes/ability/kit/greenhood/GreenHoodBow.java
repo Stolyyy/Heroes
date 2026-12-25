@@ -4,6 +4,7 @@ import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -292,7 +293,8 @@ public class GreenHoodBow extends BaseAbility {
     private void tickPendingBarrages(Hero hero) {
         if (pendingBarrages.isEmpty()) return;
         if (hero.isRespawning() || hero.isEliminated() || hero.getController() == null
-                || hero.getController().getEntity() == null) {
+                || hero.getController().getEntity() == null
+                || hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
             pendingBarrages.clear();
             return;
         }

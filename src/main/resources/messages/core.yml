@@ -123,6 +123,7 @@ scoreboard:
     hero: "<aqua>Hero: <white>{value}"
     hero-with-level: "<aqua>Hero: <white>{value} <gray>(Lv. {level})"
     hero-none: "None"
+    hero-random: "Random"
     tokens: "<aqua>Tokens: <white>{value}"
     shards: "<light_purple>Shards: <gray>{broken}<dark_gray>/<aqua>{rare}<dark_gray>/<gold>{legendary}"
   game:
@@ -351,3 +352,6 @@ discord:
 hero:
   current: "&7Your hero: &e{hero}"
   current-none: "&7You have no hero selected."
+  current-random: "&7Your hero: &eRandom &7(a new one every game)"
+  random-on: "&aRandom hero is on: you get a new hero every game. Pick a hero to turn it off."
+  random-off: "&eRandom hero is off."

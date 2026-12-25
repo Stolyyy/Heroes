@@ -20,6 +20,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -142,9 +143,9 @@ public class Interactions {
         public InteractionBuilder processDirection(boolean b) { this.processDirection = b; return this; }
         public InteractionBuilder clamp(boolean b) { this.clamp = b; return this; }
         public InteractionBuilder additive(boolean b) { this.additive = b; return this; }
-        /** Always add the computed knockback to the victim's current velocity: it slows momentum before it pushes back. */
+        /** Always add the victim's opposing momentum to the computed knockback: it slows them before it pushes back. */
         public InteractionBuilder accumulate() { this.accumulate = true; return this; }
-        /** {@code true} always adds this knockback to the victim's velocity; {@code false} leaves the normal rule. */
+        /** {@code true} always counts the victim's opposing momentum; {@code false} only when it outweighs the hit. */
         public InteractionBuilder accumulate(boolean b) { this.accumulate = b; return this; }
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
@@ -240,15 +241,35 @@ public class Interactions {
             }
 
             Vector knockbackVelocity = calculateVelocity(direction, finalKb, finalYKb);
-            Vector velocity = knockbackVelocity.clone();
-            if (accumulate || (additive && velocity.length() < victim.getVelocity().length())) {
-                velocity.add(victim.getVelocity());
-            }
+            Vector velocity = withMomentum(knockbackVelocity);
+            boolean outrun = outrunsHit(hero, knockbackVelocity);
             // Listeners get the knockback this hit adds, not the merged result: a hero that writes
             // its own velocity every tick (Chain Rev) would otherwise be handed its own drive back.
             if (hero != null) hero.triggerKnockbackTaken(attacker, knockbackVelocity);
-            applyVelocity(victim, velocity);
+            if (!outrun) applyVelocity(victim, velocity);
             return true;
+        }
+
+        /**
+         * Adds the victim's momentum to {@code knockback} when it works against the hit, so the hit slows them before
+         * it pushes them back. Momentum along the hit is never added: the two would stack into a far longer launch.
+         */
+        private Vector withMomentum(Vector knockback) {
+            Vector momentum = victim.getVelocity();
+            boolean stacks = accumulate || (additive && knockback.length() < momentum.length());
+            if (!stacks || momentum.dot(knockback) > 0) return knockback.clone();
+            return knockback.clone().add(momentum);
+        }
+
+        /**
+         * True when an airborne victim already flies along the hit faster than it would push them. Writing the
+         * knockback would brake them, so a weak hit could rescue someone from a launch.
+         */
+        private boolean outrunsHit(@Nullable Hero hero, Vector knockback) {
+            if (!(accumulate || additive) || knockback.isZero() || WallDetection.isGrounded(victim)) return false;
+            // Players simulate their own movement: the server's velocity for them goes stale, the measured one doesn't.
+            Vector movement = hero != null ? hero.getMeasuredVelocity() : victim.getVelocity();
+            return movement.dot(knockback) / knockback.length() > knockback.length();
         }
 
         private double falloffMultiplier() {

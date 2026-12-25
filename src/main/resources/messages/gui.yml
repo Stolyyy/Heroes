@@ -619,6 +619,8 @@ gui:
     general-lore: "<gray>General"
     description-lore: "<gray>{description}"
     locked-lore: "<red>Locked - reach {requirement}"
+    earned-lore: "<green>✔ {requirement}"
+    free-lore: "<green>✔ Free"
     equipped-lore: "<green>Equipped - click to take off"
     equip-lore: "<yellow>Left-click to equip"
     preview-lore: "<aqua>Right-click to preview"

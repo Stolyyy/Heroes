@@ -100,10 +100,12 @@ public class Hazard {
                     .onHit(victim -> {
                         hitSound.play(victim.getEyeLocation(), owner.getController());
                         owner.triggerAbilityHit(sourceAbility, victim);
-                        boolean accepted = Interactions.on(owner.getController().getEntity(), victim)
-                                .abilityName(sourceAbility.getName())
-                                .damage(damage)
-                                .execute();
+                        Interactions.InteractionBuilder interaction =
+                                Interactions.on(owner.getController().getEntity(), victim)
+                                        .abilityName(sourceAbility.getName())
+                                        .damage(damage);
+                        if (sourceAbility instanceof BaseAbility base) interaction.hurtTiltTicks(base.hurtTiltTicks());
+                        boolean accepted = interaction.execute();
                         if (accepted && status != null) {
                             StatusEffects.applyTo(victim, status, sourceAbility, owner, null);
                         }

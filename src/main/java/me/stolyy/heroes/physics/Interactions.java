@@ -12,6 +12,7 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.npc.NpcServiceProvider;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
+import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.vfx.effect.BloodTrail;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -22,7 +23,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -33,6 +36,12 @@ public class Interactions {
 
     // Recursion guard — prevents damage() from re-triggering JabListener
     private static final Set<UUID> processingDamage = new HashSet<>();
+
+    /** Which hits share a hurt tilt cooldown: one ability of one attacker on one victim. */
+    private record TiltKey(UUID attacker, UUID victim, String ability) {}
+
+    /** Server tick at which each {@link TiltKey} may play the hurt animation again; expired entries are pruned on use. */
+    private static final Map<TiltKey, Integer> nextTiltTick = new HashMap<>();
 
     // --- Named Constants ---
     private static final double WEIGHT_FACTOR = 0.125;
@@ -84,6 +93,7 @@ public class Interactions {
         private double knockback = 0;
         private double verticalKnockback = 0;
         private String abilityName = null;
+        private @Nullable Integer hurtTiltTicks = null;
 
         // KB direction
         private KBType kbType = KBType.DIRECTIONAL;
@@ -120,6 +130,8 @@ public class Interactions {
         public InteractionBuilder knockback(double knockback) { this.knockback = knockback; return this; }
         public InteractionBuilder verticalKnockback(double vKb) { this.verticalKnockback = vKb; return this; }
         public InteractionBuilder abilityName(String name) { this.abilityName = name; return this; }
+        /** Shortest gap between hurt animations from this ability on this victim; unset uses the {@code templates.yml} default. */
+        public InteractionBuilder hurtTiltTicks(int ticks) { this.hurtTiltTicks = ticks; return this; }
 
         // KB direction
         public InteractionBuilder kbType(KBType type) { this.kbType = type; return this; }
@@ -186,7 +198,10 @@ public class Interactions {
             if ((knockback != 0 || verticalKnockback != 0) && applyKnockback(dir)) {
                 BloodTrail.start(victim);
             }
-            if (damage != 0) applyDamage(damage, abilityName, attacker, victim);
+            if (damage != 0) {
+                int tiltTicks = hurtTiltTicks != null ? hurtTiltTicks : TemplateConfig.requireInt("ability.hurt_tilt_ticks");
+                applyDamage(damage, abilityName, attacker, victim, tiltTicks);
+            }
             return true;
         }
 
@@ -418,7 +433,16 @@ public class Interactions {
         return isRealPlayer(attacker) ? (Player) attacker : null;
     }
 
-    private static void applyDamage(double damage, String abilityName, LivingEntity attacker, LivingEntity victim) {
+    /** True, and starts the next wait, when this hit may play the hurt animation; false while a recent one covers it. */
+    private static boolean claimHurtTilt(LivingEntity attacker, LivingEntity victim, String abilityName, int tiltTicks) {
+        int now = Bukkit.getCurrentTick();
+        nextTiltTick.values().removeIf(next -> next <= now);
+        return nextTiltTick.putIfAbsent(
+                new TiltKey(attacker.getUniqueId(), victim.getUniqueId(), abilityName), now + tiltTicks) == null;
+    }
+
+    private static void applyDamage(double damage, String abilityName, LivingEntity attacker, LivingEntity victim,
+                                    int tiltTicks) {
         Hero attackerHero = HeroManager.getHero(attacker.getUniqueId());
         if (attackerHero != null) {
             damage *= attackerHero.getAttributes().getDamageDealtMultiplier();
@@ -502,7 +526,10 @@ public class Interactions {
 
                 // Cosmetic hit: hurt animation/sound + damage-event bookkeeping (last-damager
                 // tracking). Never lethal here since current >= 1.0. Real HP is set below.
-                victim.damage(COSMETIC_HIT_DAMAGE, attacker);
+                // Rapid hits skip it between tilts: the camera shake and red flash are one animation.
+                if (claimHurtTilt(attacker, victim, abilityName, tiltTicks)) {
+                    victim.damage(COSMETIC_HIT_DAMAGE, attacker);
+                }
                 victim.setHealth(newHP);
 
                 // Minions excluded: the health objectives are keyed by entity NAME, so every hit on

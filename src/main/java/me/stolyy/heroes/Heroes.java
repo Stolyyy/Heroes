@@ -75,6 +75,7 @@ import me.stolyy.heroes.vfx.killeffect.KillEffects;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.ui.prompt.PromptManager;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
+import me.stolyy.heroes.vfx.ui.visual.DiscordHealth;
 import me.stolyy.heroes.vfx.ui.visual.DiscordStatus;
 import me.stolyy.heroes.vfx.ui.visual.EloBoardSource;
 import me.stolyy.heroes.vfx.ui.visual.HeroNpcLevelTags;
@@ -176,6 +177,7 @@ public final class Heroes extends JavaPlugin {
         SkinMuseum.initialize();
         PracticeManager.initialize();
         DiscordStatus.start();
+        DiscordHealth.start();
         DiscordBot.start();
         AbstractDisplayBuilder.sweepOrphans();
 
@@ -200,6 +202,7 @@ public final class Heroes extends JavaPlugin {
         try {
             DiscordBot.shutdown();
             DiscordStatus.shutdown();
+            DiscordHealth.shutdown();
             GUIManager.clear();
             MapSkipPoll.clear();
             Crater.restoreAll();

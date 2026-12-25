@@ -238,6 +238,15 @@ public class GameConfigManager {
         return Configs.requireInt(gameConfig, "discord.status.update-seconds");
     }
 
+    public static String getDiscordHealthWebhook() {
+        return gameConfig.getString("discord.health.webhook", "");
+    }
+
+    public static int getDiscordHealthUpdateSeconds() {
+        return Configs.requireInt(gameConfig, "discord.health.update-seconds");
+    }
+
+    /** What the live status and health messages say after a clean shutdown. */
     public static String getDiscordStatusOfflineText() {
         return Configs.requireString(gameConfig, "discord.status.offline-text");
     }

@@ -61,6 +61,7 @@ public class QueueNpc extends Npc {
     }
 
     /** Rewrites the active and waiting player counts above this NPC. */
+    @Override
     public void updateText() {
         if (lines.size() < 3 || !lines.get(1).isValid()) return;
 

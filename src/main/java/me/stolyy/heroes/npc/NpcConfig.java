@@ -2,6 +2,7 @@ package me.stolyy.heroes.npc;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameMode;
+import me.stolyy.heroes.game.rules.GameModePreset;
 import me.stolyy.heroes.util.Configs;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -9,10 +10,12 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Loads and parses NPC configuration from lobby.yml.
@@ -103,6 +106,29 @@ public class NpcConfig {
 
         return result;
     }
+
+    /** The featured gamemode NPC ({@code featured-mode:} in lobby.yml), or null when the lobby has none. */
+    public static @Nullable FeaturedModeData getFeaturedModeData() {
+        ConfigurationSection section = config.getConfigurationSection("featured-mode");
+        if (section == null) return null;
+
+        List<GameModePreset> modes = new ArrayList<>();
+        for (String token : section.getStringList("modes")) {
+            modes.add(GameModePreset.fromToken(token).orElseThrow(() -> new IllegalStateException(
+                    "Unknown featured-mode mode in lobby.yml: '" + token + "'")));
+        }
+        if (modes.isEmpty()) throw new IllegalStateException("lobby.yml featured-mode.modes must list at least one mode");
+        int minutes = Configs.requireInt(section, "rotation-minutes");
+        if (minutes <= 0) {
+            throw new IllegalStateException("lobby.yml featured-mode.rotation-minutes must be > 0, got " + minutes);
+        }
+        return new FeaturedModeData(Configs.requireString(section, "name"),
+                parseLocation(Configs.requireSection(section, "location")),
+                Configs.requireString(section, "skin"), TimeUnit.MINUTES.toMillis(minutes), List.copyOf(modes));
+    }
+
+    public record FeaturedModeData(String name, Location location, String skin, long rotationMs,
+                                   List<GameModePreset> modes) {}
 
     public record QueueNpcData(GameMode mode, String name,
                                Location location, String skin) {}

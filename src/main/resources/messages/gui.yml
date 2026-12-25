@@ -456,6 +456,8 @@ gui:
     selectable-name: "<gold>{hero}"
     select-hint: "<yellow>Click to select!"
     info-hint: "<gray>Right-click for info & skins"
+    pin-hint: "<gray>Sneak + left-click to pin to the top"
+    unpin-hint: "<aqua>★ Pinned<gray> - sneak + left-click to unpin"
     locked-name: "<gray>{hero}"
     locked-hints:
       - "<yellow>Click to unlock!"
@@ -480,6 +482,26 @@ gui:
     reset-name: "<yellow>Reset to Selected Hero"
     reset-lore:
       - "<gray>Clears the override"
+    sort-name: "<yellow>Sort: <white>{sort}"
+    sort-lore:
+      - "<gray>Pinned heroes always come first"
+      - ""
+      - "<yellow>Left-click: next, right-click: previous"
+    sort-values:
+      NAME: "Name"
+      LEVEL: "Level"
+      CLOSEST_LEVEL: "Closest to level up"
+      WINS: "Wins"
+      WIN_LOSS: "W/L"
+      KILL_DEATH: "K/D"
+      KILLS: "Kills"
+    random-name: "<yellow>Random Hero"
+    random-name-on: "<green>Random Hero: <white>every game"
+    random-lore:
+      - "<gray>Only picks heroes you've unlocked"
+      - ""
+      - "<yellow>Click to get one random hero"
+      - "<yellow>Sneak + right-click: new one every game (on/off)"
 
   hero-info:
     head-stats-kd: "<white>Kills: {kills}  Deaths: {deaths}"

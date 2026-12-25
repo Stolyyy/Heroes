@@ -20,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Shared hero item builders, level/unlock lore formatting, and purchase/selection actions
@@ -70,6 +71,13 @@ public final class HeroItems {
                 .name(GuiText.component("gui.hero.selectable-name", "hero", HeroConfig.formatName(heroName)))
                 .lore(lore)
                 .build();
+    }
+
+    /** Adds the line that says how to pin a hero to the top of the menu, or how to take the pin off. */
+    public static void addPinHint(ItemStack icon, boolean pinned) {
+        List<Component> lore = new ArrayList<>(Objects.requireNonNull(icon.lore()));
+        lore.add(GuiText.component(pinned ? "gui.hero.unpin-hint" : "gui.hero.pin-hint"));
+        icon.lore(lore);
     }
 
     /**

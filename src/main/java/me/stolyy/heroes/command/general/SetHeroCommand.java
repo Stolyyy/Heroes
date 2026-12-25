@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
@@ -36,7 +37,9 @@ public class SetHeroCommand extends HeroesCommand {
         // sidebar alone.
         if (args.length == 0) {
             String selected = HeroManager.getHeroName(player);
-            player.sendMessage(selected == null
+            player.sendMessage(PlayerStatsManager.getStats(player).isRandomHero()
+                    ? GameConfigManager.getMessage("hero.current-random")
+                    : selected == null
                     ? GameConfigManager.getMessage("hero.current-none")
                     : GameConfigManager.getMessage("hero.current", Map.of("hero", HeroConfig.formatName(selected))));
             GUIManager.open(player, GameManager.isPlayerInGame(player)

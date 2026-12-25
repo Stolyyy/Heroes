@@ -28,6 +28,9 @@ public class PlayerStats {
     private String lastKnownName;
     private long lastSeen;
     private String selectedHero;
+    private boolean randomHero;
+    private HeroSort heroSort = HeroSort.NAME;
+    private final Set<String> favoriteHeroes = new HashSet<>();
 
     private final Map<GameMode, Integer> elo;
     private final Map<GameMode, ModeStats> modeStats;
@@ -416,6 +419,21 @@ public class PlayerStats {
     public void setLastSeen(long time) { this.lastSeen = time; }
     public String selectedHero() { return selectedHero; }
     public void setSelectedHero(String heroName) { this.selectedHero = heroName; }
+
+    /** Random mode: each game rolls a new {@link #selectedHero()} until the player picks one themselves. */
+    public boolean isRandomHero() { return randomHero; }
+    public void setRandomHero(boolean randomHero) { this.randomHero = randomHero; }
+
+    public HeroSort heroSort() { return heroSort; }
+    public void setHeroSort(HeroSort heroSort) { this.heroSort = heroSort; }
+
+    /** Hero ids pinned to the top of the hero menu. */
+    public Set<String> favoriteHeroes() { return favoriteHeroes; }
+
+    public void toggleFavoriteHero(String heroName) {
+        String id = heroName.toLowerCase(Locale.ROOT);
+        if (!favoriteHeroes.remove(id)) favoriteHeroes.add(id);
+    }
     public Map<GameMode, Integer> elo() { return elo; }
     public Map<GameMode, ModeStats> modeStats() { return modeStats; }
     public GameMode currentMode() { return currentMode; }

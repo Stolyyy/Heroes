@@ -29,7 +29,7 @@ A fast-paced arena PvP minigame plugin for **PaperMC**, inspired by Hypixel's *S
 - **Optional plugins:**
   - **Citizens** — required for lobby NPCs, game bots, minions, and `/practice` target dummies. Without it, the plugin runs cleanly with NPC features disabled (`NoOpNpcService`).
   - **LuckPerms** — registers the `heroes:template-world=true` context calculator so map-builder permissions can be scoped to template worlds.
-  - **PacketEvents** — enables Citizens' `RotationTrait` packet hook so bots smoothly face targets while kiting.
+  - **PacketEvents** — enables Citizens' `RotationTrait` packet hook so bots smoothly face targets while kiting, and keeps sneaking players' nametags as clear as standing ones.
 
 ---
 

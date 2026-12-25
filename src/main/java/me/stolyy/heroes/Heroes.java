@@ -83,6 +83,7 @@ import me.stolyy.heroes.vfx.ui.visual.LevelBoardSource;
 import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
 import me.stolyy.heroes.vfx.ui.visual.MemorialDisplays;
 import me.stolyy.heroes.vfx.ui.visual.SkinMuseum;
+import me.stolyy.heroes.vfx.ui.visual.SneakNametags;
 import me.stolyy.heroes.vfx.ui.visual.TabList;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -166,6 +167,9 @@ public final class Heroes extends JavaPlugin {
         if (Bukkit.getPluginManager().getPlugin("LuckPerms") != null) {
             TemplateWorldContext.register();
         }
+        if (Bukkit.getPluginManager().getPlugin("packetevents") != null) {
+            SneakNametags.initialize();
+        }
 
         TeamGlow.initialize();
         AutoSpectate.initialize();
@@ -219,6 +223,7 @@ public final class Heroes extends JavaPlugin {
             HeroNpcLevelTags.clearAll();
             NpcManager.clear();
             TeamGlow.shutdown();
+            if (Bukkit.getPluginManager().getPlugin("packetevents") != null) SneakNametags.shutdown();
         } finally {
             // Player stats are saved even when a cleanup step above throws; the error still surfaces.
             PlayerStatsManager.shutdown();

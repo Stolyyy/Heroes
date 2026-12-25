@@ -15,6 +15,7 @@ ability:
   cooldown_starts: CAST    # CAST | RESOLVE (when cooldown begins for deferred-cooldown kits)
   miss_cooldown: -1.0      # seconds applied by resolveMissCooldown() (< 0 = use full cooldown)
   charge_on_primary_hit: false
+  hurt_tilt_ticks: 5       # shortest gap between hurt animations (camera tilt and red flash) from one ability on one victim; damage is unaffected. Per ability: visuals.hurt_tilt_ticks
   ult_charge_ms:           # SMASH cooldown removed per hit, by hero type and hit kind
     melee_jab: 3000
     hybrid_jab: 1000

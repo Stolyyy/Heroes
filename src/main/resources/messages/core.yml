@@ -121,6 +121,7 @@ scoreboard:
     2v2-wins: "<green>2v2 Wins: <white>{value}"
     2v2-kills: "<green>2v2 Kills: <white>{value}"
     hero: "<aqua>Hero: <white>{value}"
+    hero-with-level: "<aqua>Hero: <white>{value} <gray>(Lv. {level})"
     hero-none: "None"
     tokens: "<aqua>Tokens: <white>{value}"
     shards: "<light_purple>Shards: <gray>{broken}<dark_gray>/<aqua>{rare}<dark_gray>/<gold>{legendary}"

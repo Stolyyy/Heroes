@@ -7,11 +7,14 @@ import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.PlayerStatsManager.Stat;
 import me.stolyy.heroes.progression.StatsFormat;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -59,7 +62,7 @@ public class LeaderboardCommand extends HeroesCommand {
                 try {
                     page = Math.max(1, Integer.parseInt(arg));
                 } catch (NumberFormatException e) {
-                    player.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.RED));
+                    sendUsage(player);
                     return;
                 }
             }
@@ -68,30 +71,55 @@ public class LeaderboardCommand extends HeroesCommand {
         boolean statBoard = !levelBoard && stat != null;
         if (!levelBoard && !statBoard && mode == null) mode = GameMode.ONE_V_ONE;
 
+        // One entry past the page tells whether there is a next one.
         List<PlayerStatsManager.LeaderboardEntry> entries = StatsFormat.queryLeaderboard(
-                levelBoard, hero, statBoard ? stat : null, mode, page * ENTRIES_PER_PAGE);
-        int totalEntries = entries.size();
-        int totalPages = Math.max(1, (int) Math.ceil((double) totalEntries / ENTRIES_PER_PAGE));
-        if (page > totalPages) page = totalPages;
-
+                levelBoard, hero, statBoard ? stat : null, mode, page * ENTRIES_PER_PAGE + 1);
+        page = Math.min(page, Math.max(1, (int) Math.ceil((double) entries.size() / ENTRIES_PER_PAGE)));
         int startIndex = (page - 1) * ENTRIES_PER_PAGE;
-        int endIndex = Math.min(startIndex + ENTRIES_PER_PAGE, totalEntries);
+        int endIndex = Math.min(startIndex + ENTRIES_PER_PAGE, entries.size());
 
-        player.sendMessage(Component.text("=== " + StatsFormat.leaderboardTitle(levelBoard, hero, statBoard ? stat : null, mode)
-                + " - Page " + page + " ===", NamedTextColor.GOLD));
-
+        player.sendMessage(ChatPanel.header(
+                StatsFormat.leaderboardTitle(levelBoard, hero, statBoard ? stat : null, mode)));
+        TextColor valueColor = levelBoard ? ChatPanel.LEVEL : statBoard ? colorOf(stat) : ChatPanel.ELO;
         for (int i = startIndex; i < endIndex; i++) {
             PlayerStatsManager.LeaderboardEntry entry = entries.get(i);
-            String value = StatsFormat.leaderboardValue(levelBoard, entry.value());
-            player.sendMessage(
-                Component.text("#" + (i + 1) + " ", NamedTextColor.YELLOW)
-                    .append(Component.text(entry.name(), NamedTextColor.WHITE))
-                    .append(Component.text(" - ", NamedTextColor.GRAY))
-                    .append(Component.text(value, NamedTextColor.GOLD))
-            );
+            boolean self = entry.name().equalsIgnoreCase(player.getName());
+            player.sendMessage(Component.text(" #" + (i + 1) + " ", rankColor(i + 1))
+                    .append(ChatPanel.link(Component.text(entry.name(), self ? NamedTextColor.GREEN : NamedTextColor.WHITE),
+                            "/stats " + entry.name()))
+                    .append(Component.text("  "))
+                    .append(ChatPanel.value(StatsFormat.leaderboardValue(levelBoard, entry.value()), valueColor)));
         }
 
-        player.sendMessage(Component.text("Page " + page + "/" + totalPages + " - " + getUsage(), NamedTextColor.GRAY));
+        String board = levelBoard ? "level" + (hero == null ? "" : " " + hero)
+                : (statBoard ? stat.token() + " " : "") + (mode == null ? "all" : mode.token());
+        List<Component> pages = new ArrayList<>();
+        if (page > 1) pages.add(ChatPanel.button("« Back", "/leaderboard " + board + " " + (page - 1)));
+        pages.add(Component.text("Page " + page, NamedTextColor.GRAY));
+        if (entries.size() > endIndex) pages.add(ChatPanel.button("Next »", "/leaderboard " + board + " " + (page + 1)));
+        player.sendMessage(ChatPanel.buttons(pages));
+        player.sendMessage(ChatPanel.buttons(
+                ChatPanel.button("1v1", "/leaderboard 1v1"), ChatPanel.button("2v2", "/leaderboard 2v2"),
+                ChatPanel.button("Level", "/leaderboard level"), ChatPanel.button("Wins", "/leaderboard wins"),
+                ChatPanel.button("Kills", "/leaderboard kills"), ChatPanel.button("Games", "/leaderboard games")));
+    }
+
+    private static TextColor rankColor(int rank) {
+        return switch (rank) {
+            case 1 -> NamedTextColor.GOLD;
+            case 2 -> NamedTextColor.WHITE;
+            case 3 -> NamedTextColor.RED;
+            default -> NamedTextColor.GRAY;
+        };
+    }
+
+    private static TextColor colorOf(Stat stat) {
+        return switch (stat) {
+            case KILLS -> ChatPanel.KILLS;
+            case DEATHS -> ChatPanel.DEATHS;
+            case WINS -> ChatPanel.WINS;
+            case GAMES -> NamedTextColor.WHITE;
+        };
     }
 
     @Override

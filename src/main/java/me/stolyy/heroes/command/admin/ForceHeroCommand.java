@@ -25,7 +25,7 @@ public class ForceHeroCommand extends HeroesCommand {
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 

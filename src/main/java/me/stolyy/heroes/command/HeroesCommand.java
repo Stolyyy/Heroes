@@ -1,5 +1,6 @@
 package me.stolyy.heroes.command;
 
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
@@ -65,6 +66,11 @@ public abstract class HeroesCommand extends Command {
         if (perm != null && !sender.hasPermission(perm)) return List.of();
         if (playerOnly && !(sender instanceof Player)) return List.of();
         return complete(sender, args);
+    }
+
+    /** Shows this command's usage line. */
+    protected final void sendUsage(CommandSender sender) {
+        sender.sendMessage(ChatPanel.usage(getUsage()));
     }
 
     protected void execute(Player player, String[] args) {

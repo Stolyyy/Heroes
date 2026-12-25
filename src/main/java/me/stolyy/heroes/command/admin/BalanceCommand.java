@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.util.GuideConfig;
 import me.stolyy.heroes.util.TemplateConfig;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
@@ -27,19 +28,13 @@ public class BalanceCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length == 0) {
-            player.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
-            player.sendMessage(Component.text("  /balance list - List all heroes", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance reload - Reload all configs", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance <hero|default|templates> - Show every key (click to edit)", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance <hero|default|templates> <path> - Get a value or show a section", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  /balance <hero|default|templates> <path> <value> - Set value", NamedTextColor.GRAY));
-            player.sendMessage(Component.text("  primary/secondary/smash/passives stand for abilities.<slot>; list entries go by type, target or action", NamedTextColor.GRAY));
+            sendUsage(player);
+            sendHeroes(player);
             return;
         }
 
         if (args[0].equalsIgnoreCase("list")) {
-            List<String> heroes = HeroConfig.getAvailableNames();
-            player.sendMessage(Component.text("Available heroes: " + String.join(", ", heroes), NamedTextColor.AQUA));
+            sendHeroes(player);
             return;
         }
 
@@ -63,6 +58,17 @@ public class BalanceCommand extends HeroesCommand {
         }
 
         HeroConfig.handleConfigCommand(player, heroName, Arrays.copyOfRange(args, 1, args.length));
+    }
+
+    /** Every hero as a link to its values, with the files that aren't heroes as buttons. */
+    private static void sendHeroes(Player player) {
+        player.sendMessage(ChatPanel.header("Balance"));
+        player.sendMessage(ChatPanel.row("Heroes", HeroConfig.getAvailableNames().stream().sorted()
+                .map(name -> ChatPanel.link(Component.text(name, NamedTextColor.WHITE), "/bal " + name)).toList()));
+        player.sendMessage(ChatPanel.buttons(
+                ChatPanel.button("Default", "/bal default"),
+                ChatPanel.button("Templates", "/bal templates"),
+                ChatPanel.button("Reload", "/bal reload")));
     }
 
     @Override

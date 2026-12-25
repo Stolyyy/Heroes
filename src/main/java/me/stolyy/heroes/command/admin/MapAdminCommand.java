@@ -6,6 +6,9 @@ import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.map.MapAdmin;
 import me.stolyy.heroes.game.map.WorldInstances;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.World;
@@ -35,7 +38,7 @@ public class MapAdminCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length == 0) {
-            player.sendMessage("Usage: " + getUsage());
+            sendUsage(player);
             return;
         }
 
@@ -47,12 +50,18 @@ public class MapAdminCommand extends HeroesCommand {
             case "get" -> handleGetCommand(player, args);
             case "set" -> handleSetCommand(player, args);
             case "reload" -> handleReloadCommand(player);
-            default -> player.sendMessage("Unknown subcommand. Usage: " + getUsage());
+            default -> sendUsage(player);
         }
     }
 
     private void handleListCommand(Player player) {
-        player.sendMessage("Available maps: " + String.join(", ", GameMapManager.getAllMapNames()));
+        List<String> maps = GameMapManager.getAllMapNames();
+        player.sendMessage(ChatPanel.header("Maps (" + maps.size() + ")"));
+        player.sendMessage(ChatPanel.row("Click to edit", maps.stream()
+                .map(name -> canEditMap(player, name)
+                        ? ChatPanel.link(Component.text(name, NamedTextColor.WHITE), "/mapadmin edit " + name)
+                        : Component.text(name, NamedTextColor.DARK_GRAY))
+                .toList()));
     }
 
     // Creates a brand-new map: starter yml (empty supported-modes — /mappool controls entry into
@@ -61,16 +70,16 @@ public class MapAdminCommand extends HeroesCommand {
     // heroes.mapadmin.map.<name> to build it.
     private void handleCreateCommand(Player player, String[] args) {
         if (!player.hasPermission("heroes.mapadmin.create")) {
-            player.sendMessage("You don't have permission to create maps.");
+            player.sendMessage(Component.text("You don't have permission to create maps.", NamedTextColor.RED));
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Usage: /mapadmin create <name>");
+            player.sendMessage(ChatPanel.usage("/mapadmin create <name>"));
             return;
         }
         String name = args[1];
         if (!name.matches("[A-Za-z0-9_]+")) {
-            player.sendMessage("Map names must be alphanumeric/underscore (it becomes the file, world folder and permission node).");
+            player.sendMessage(Component.text("Map names must be alphanumeric/underscore (it becomes the file, world folder and permission node).", NamedTextColor.RED));
             return;
         }
         WorldInstances.whenIdle(() -> createAndEnter(player, name));
@@ -79,7 +88,7 @@ public class MapAdminCommand extends HeroesCommand {
     private void createAndEnter(Player player, String name) {
         if (!player.isOnline()) return;
         if (MapAdmin.mapConfigFile(name) != null) {
-            player.sendMessage("A map with that name already exists.");
+            player.sendMessage(Component.text("A map with that name already exists.", NamedTextColor.RED));
             return;
         }
 
@@ -87,7 +96,7 @@ public class MapAdminCommand extends HeroesCommand {
         try {
             world = MapAdmin.createMap(name);
         } catch (IllegalStateException e) {
-            player.sendMessage(e.getMessage());
+            player.sendMessage(Component.text(e.getMessage(), NamedTextColor.RED));
             return;
         }
 
@@ -95,14 +104,14 @@ public class MapAdminCommand extends HeroesCommand {
         player.setGameMode(GameMode.CREATIVE);
         player.setAllowFlight(true);
         player.setFlying(true);
-        player.sendMessage("Created map '" + name + "' — build away. Configure with /ma set, then /ma save.");
-        player.sendMessage("It joins no pools until /mappool <mode> add " + name
-                + "; grant builders " + MapAdmin.mapPermissionNode(name) + ".");
+        player.sendMessage(Component.text("Created map '" + name + "' — build away. Configure with /ma set, then /ma save.", NamedTextColor.GREEN));
+        player.sendMessage(Component.text("It joins no pools until /mappool <mode> add " + name
+                + "; grant builders " + MapAdmin.mapPermissionNode(name) + ".", NamedTextColor.GRAY));
     }
 
     private void handleEditCommand(Player player, String[] args) {
         if (args.length < 2) {
-            player.sendMessage("Usage: /mapadmin edit <mapName>");
+            player.sendMessage(ChatPanel.usage("/mapadmin edit <mapName>"));
             return;
         }
         if (deniedForMap(player, args[1])) return;
@@ -112,31 +121,31 @@ public class MapAdminCommand extends HeroesCommand {
             if (worldToEdit != null) {
                 player.teleport(worldToEdit.getSpawnLocation());
                 player.setGameMode(GameMode.CREATIVE);
-                player.sendMessage("Now editing template: " + args[1]);
+                player.sendMessage(Component.text("Now editing template: " + args[1], NamedTextColor.GREEN));
             } else {
-                player.sendMessage("Map not found.");
+                player.sendMessage(Component.text("Map not found.", NamedTextColor.RED));
             }
         });
     }
 
     private void handleSaveCommand(Player player) {
         if (!player.getWorld().getName().startsWith(MapAdmin.TEMPLATES_PREFIX)) {
-            player.sendMessage("You are not in a template world.");
+            player.sendMessage(Component.text("You are not in a template world.", NamedTextColor.RED));
             return;
         }
         GameMap map = MapAdmin.templateByWorld(player.getWorld());
         if (map == null) {
-            player.sendMessage("No configured map matches template world: " + player.getWorld().getName());
+            player.sendMessage(Component.text("No configured map matches template world: " + player.getWorld().getName(), NamedTextColor.RED));
             return;
         }
         if (deniedForMap(player, map.name())) return;
         MapAdmin.saveTemplateWorld(player.getWorld());
-        player.sendMessage("World saved. Teleporting to lobby.");
+        player.sendMessage(Component.text("World saved. Teleporting to lobby.", NamedTextColor.GREEN));
     }
 
     private void handleGetCommand(Player player, String[] args) {
         if (args.length < 3) {
-            player.sendMessage("Usage: /mapadmin get <mapName> <property> [index]");
+            player.sendMessage(ChatPanel.usage("/mapadmin get <mapName> <property> [index]"));
             return;
         }
         if (deniedForMap(player, args[1])) return;
@@ -145,17 +154,17 @@ public class MapAdminCommand extends HeroesCommand {
             try {
                 getIndex = Integer.parseInt(args[3]);
             } catch (NumberFormatException e) {
-                player.sendMessage("Invalid index: '" + args[3] + "' is not a number.");
+                player.sendMessage(Component.text("Invalid index: '" + args[3] + "' is not a number.", NamedTextColor.RED));
                 return;
             }
         }
         String propertyValue = MapAdmin.getMapProperty(args[1], args[2], getIndex);
-        player.sendMessage(args[2] + ": " + propertyValue);
+        player.sendMessage(ChatPanel.row(args[2], ChatPanel.value(propertyValue, NamedTextColor.WHITE)));
     }
 
     private void handleSetCommand(Player player, String[] args) {
         if (args.length < 3) {
-            player.sendMessage("Usage: /mapadmin set <mapName> <property> [args...]");
+            player.sendMessage(ChatPanel.usage("/mapadmin set <mapName> <property> [args...]"));
             return;
         }
         if (deniedForMap(player, args[1])) return;
@@ -164,7 +173,7 @@ public class MapAdminCommand extends HeroesCommand {
 
     private void handleReloadCommand(Player player) {
         GameMapManager.loadMapsFromConfig();
-        player.sendMessage("All map configurations have been reloaded.");
+        player.sendMessage(Component.text("All map configurations have been reloaded.", NamedTextColor.GREEN));
     }
 
     // Per-map editing gate on top of heroes.mapadmin: heroes.mapadmin.map.<map>. Ops pass through
@@ -173,7 +182,7 @@ public class MapAdminCommand extends HeroesCommand {
     // maps they're building. Messages and returns true when denied.
     private boolean deniedForMap(Player player, String mapName) {
         if (canEditMap(player, mapName)) return false;
-        player.sendMessage("You don't have access to edit map: " + mapName);
+        player.sendMessage(Component.text("You don't have access to edit map: " + mapName, NamedTextColor.RED));
         return true;
     }
 

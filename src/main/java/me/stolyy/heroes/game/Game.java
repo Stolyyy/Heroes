@@ -362,7 +362,6 @@ public class Game {
                             + (lost.respawning() ? " while waiting to respawn" : "") + ", removing it from the match. "
                             + NpcServiceProvider.get().describeMissingEntity(handle));
                     removeBot(uuid);
-                    NpcServiceProvider.get().remove(handle.id());
                 }
                 continue;
             }
@@ -624,7 +623,7 @@ public class Game {
     }
 
     /**
-     * Removes a bot's roster and hero state without the end-of-match check. For
+     * Removes a bot's roster state, hero and NPC without the end-of-match check. For
      * {@link MatchHeroes#initBots()}, which runs one check after every bot has had its turn:
      * mid-loop the bots still waiting are not in {@code aliveIds} yet, so a check there sees
      * only the real players and ends the match on the spot.
@@ -638,11 +637,13 @@ public class Game {
             // A bot removed mid-countdown must not stay on the respawn timer with no entity to bring back.
             gamePlayer.setRespawning(false);
         }
-        gameBots.remove(botUUID);
+        GameBot bot = gameBots.remove(botUUID);
         GameManager.unregisterEntity(botUUID);
         HeroManager.removeHero(botUUID);
         aliveIds.remove(botUUID);
         tickedHeroIds.remove(botUUID);
+        // Last: hero cleanup above still needs the entity.
+        NpcServiceProvider.get().remove(bot.getNpcHandle().id());
     }
 
     public void changeBotTeam(UUID botUUID, TeamColor teamColor) {
@@ -719,7 +720,6 @@ public class Game {
             TeamColor teamColor = playerColor(oldUUID);
             PlayerSettings oldSettings = gamePlayers.get(oldUUID).settings();
             removeBot(oldUUID);
-            NpcServiceProvider.get().remove(bot.getNpcHandle().id());
 
             GameBotNpc npc = new GameBotNpc(name, next.settings().map().spawnLocations().get(0));
             npc.spawn();

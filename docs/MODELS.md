@@ -7,7 +7,7 @@ existing files; `src/main/resources/heroes/` holds fresh-install defaults).
 **Key convention:** `ItemBuilder.modelData(hero, texture, skin)` → string key
 `<hero>_<texture>_<skin>`, lowercased (`HeroConfig.assetKey` strips spaces from display names).
 `ItemBuilder.applyModelData(item, rawKey)` is the raw-key variant (map icons).
-The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Its `assets/minecraft/items/*.json`
+The resource pack is its own repository, [Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack). Merging to its `main` publishes a release, which the plugin sends to players after a restart or `/pack reload`. Its `assets/minecraft/items/*.json`
 files are item-model *select* definitions keyed on these strings —
 one file per **base material** (`stick.json` → `minecraft:stick`, etc.). A key only renders
 if the item's base material has a selector file containing a `when` case for it.

@@ -14,6 +14,7 @@ import me.stolyy.heroes.command.admin.ForceHeroCommand;
 import me.stolyy.heroes.command.admin.ForceReadyCommand;
 import me.stolyy.heroes.command.admin.MapAdminCommand;
 import me.stolyy.heroes.command.admin.MapPoolCommand;
+import me.stolyy.heroes.command.admin.PackCommand;
 import me.stolyy.heroes.command.admin.RestartCommand;
 import me.stolyy.heroes.command.admin.TokenCommand;
 import me.stolyy.heroes.command.admin.UnlockCommand;
@@ -70,6 +71,7 @@ import me.stolyy.heroes.progression.ProgressionConfig;
 import me.stolyy.heroes.util.BotConfig;
 import me.stolyy.heroes.util.BotNameManager;
 import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.util.ResourcePacks;
 import me.stolyy.heroes.util.GameModeConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
@@ -185,6 +187,7 @@ public final class Heroes extends JavaPlugin {
         HeroNpcSkins.initialize();
         SkinMuseum.initialize();
         PracticeManager.initialize();
+        ResourcePacks.initialize();
         DiscordStatus.start();
         DiscordHealth.start();
         DiscordBot.start();
@@ -296,6 +299,7 @@ public final class Heroes extends JavaPlugin {
                 new ForceEndCommand(),
                 new ForceHeroCommand(),
                 new ForceReadyCommand(),
+                new PackCommand(),
                 new RestartCommand(),
                 new TokenCommand(),
                 new UnlockCommand());
@@ -355,6 +359,7 @@ public final class Heroes extends JavaPlugin {
         }, 1L);
         LobbyScoreboard.apply(player);
         LobbyScoreboard.refreshAll();
+        ResourcePacks.update(player);
         player.sendMessage("You have been teleported to the lobby.");
     }
 }

@@ -223,6 +223,21 @@ public class GameConfigManager {
 
     // --- Discord webhooks ---
 
+    // --- Resource pack ---
+
+    /** Where the newest pack's {@code pack.json} is; empty when the plugin sends no pack. */
+    public static String getResourcePackManifestUrl() {
+        return gameConfig.getString("resource-pack.manifest-url", "");
+    }
+
+    public static boolean isResourcePackRequired() {
+        return Configs.requireBoolean(gameConfig, "resource-pack.required");
+    }
+
+    public static String getResourcePackPrompt() {
+        return Configs.requireString(gameConfig, "resource-pack.prompt");
+    }
+
     public static String getDiscordStatusWebhook() {
         return gameConfig.getString("discord.status.webhook", "");
     }

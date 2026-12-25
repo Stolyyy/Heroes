@@ -91,6 +91,7 @@ Every command also has one group prefix, such as `/party:party` or `/admin:token
 | `/skin reload` | `/cosmetic` | `heroes.skin.admin` | Reload hero YMLs, re-validate every skin and refresh the lobby skin displays |
 | `/addskin <hero> <rare\|legendary> <name>` |  | `heroes.addskin` | Save the worn helmet, armor and held item as a new skin in the live hero YML (`/addskin remove <hero> <skin>` undoes it) |
 | `/editskin <hero> <skin> ...` |  | `heroes.editskin` | Change a skin's items, models or settings in the live hero YML; every edit saves a backup first |
+| `/pack [reload]` |  | `heroes.pack` | Show the resource pack in use, or switch everyone to the newest release of Heroes4Pack |
 | `/heroesrestart <now\|drain>` | `/hrestart` | `heroes.restart` | Gracefully drain ranked games and restart the server |
 
 ---

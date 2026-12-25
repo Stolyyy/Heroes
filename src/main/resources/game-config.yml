@@ -132,7 +132,7 @@ defaults:
 # 7.5: REPLACES the old single `practice-region:` block (delete it; the code no longer reads it and
 # requires `practice-arenas`). First entry is the default arena for /practice with no argument
 # when no other arena spawn is nearer. Values copied from the LIVE practice-region block.
-# `name` is what /practice <arena> takes. Each arena needs world, min/max, spawn (incl. yaw);
+# `name` identifies the arena in code and errors. Each arena needs world, min/max, spawn (incl. yaw);
 # dummies may be empty.
 practice-arenas:
   - name: main

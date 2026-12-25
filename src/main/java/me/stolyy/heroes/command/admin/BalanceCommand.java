@@ -2,6 +2,7 @@ package me.stolyy.heroes.command.admin;
 
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.TabComplete;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.util.GuideConfig;
 import me.stolyy.heroes.util.TemplateConfig;
@@ -49,11 +50,13 @@ public class BalanceCommand extends HeroesCommand {
             HeroConfig.load();
             GuideConfig.load();
             player.sendMessage(Component.text("Hero, template and guide configurations reloaded.", NamedTextColor.GREEN));
+            PracticeManager.rebuildHero(player);
             return;
         }
 
         if (heroName.equals("templates")) {
-            TemplateConfig.handleConfigCommand(player, Arrays.copyOfRange(args, 1, args.length));
+            boolean changed = TemplateConfig.handleConfigCommand(player, Arrays.copyOfRange(args, 1, args.length));
+            if (changed) PracticeManager.rebuildHero(player);
             return;
         }
 
@@ -62,7 +65,10 @@ public class BalanceCommand extends HeroesCommand {
             return;
         }
 
-        HeroConfig.handleConfigCommand(player, heroName, Arrays.copyOfRange(args, 1, args.length));
+        boolean changed = HeroConfig.handleConfigCommand(player, heroName, Arrays.copyOfRange(args, 1, args.length));
+        if (changed && (heroName.equals("default") || heroName.equals(PracticeManager.practiceHeroOf(player)))) {
+            PracticeManager.rebuildHero(player);
+        }
     }
 
     @Override

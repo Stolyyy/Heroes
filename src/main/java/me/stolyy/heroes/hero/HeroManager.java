@@ -7,6 +7,7 @@ import me.stolyy.heroes.ability.kit.greenhood.GreenHoodListener;
 import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.mechanics.JabListener;
 import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.mechanics.MovementListener;
@@ -224,6 +225,9 @@ public class HeroManager {
         } else {
             player.sendMessage(Component.text("Selected hero: " + HeroConfig.formatName(heroName), NamedTextColor.GREEN));
             LobbyScoreboard.apply(player);
+            if (PracticeManager.isPracticing(player)) {
+                PracticeManager.swapHero(player, heroName.toLowerCase(Locale.ROOT));
+            }
         }
     }
 }

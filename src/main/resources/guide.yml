@@ -147,6 +147,7 @@ topics:
     summary: "Try a hero on target dummies."
     lines:
       - "<gray><yellow>/practice<gray> puts you in the nearest practice arena with target dummies. Pick a hero first."
+      - "<gray><yellow>/practice <hero><gray> lets you try any hero, even one you haven't unlocked."
       - "<gray>Your ultimate starts ready, so you can try every ability."
       - "<gray>Leave with <yellow>/practice<gray> again, or walk out of the arena."
     actions:

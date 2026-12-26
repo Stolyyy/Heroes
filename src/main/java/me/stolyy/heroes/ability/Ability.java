@@ -124,6 +124,12 @@ public interface Ability {
      */
     default String getActiveStatusText() { return null; }
 
+    /**
+     * A primary's own action bar line, drawn in place of the standard "Primary:" bar for as long as it is
+     * non-null. Status effect labels are still put in front of it.
+     */
+    default Component getActionBar(Hero hero) { return null; }
+
     /** Extra lore lines appended to this passive's hotbar reference card. */
     default List<Component> passiveCardExtras(Controller controller) { return List.of(); }
 

@@ -240,6 +240,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("defecake", Defecake::new);
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
         HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
+        HeroBuilder.registerMobility("energyflaps", (stats, config, skin) -> new EnergyFlaps(stats, config));
 
         GreenHoodListener.initialize();
         CrossboneListener.initialize();

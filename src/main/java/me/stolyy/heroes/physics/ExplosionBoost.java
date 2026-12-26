@@ -5,8 +5,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * Shared velocity-replacement explosion self-launch math used by Railgunner's {@code Satchel} and
- * Charkole's {@code Fireball}.
+ * Velocity-replacement explosion self-launch math used by Railgunner's {@code Satchel}.
  */
 public final class ExplosionBoost {
 

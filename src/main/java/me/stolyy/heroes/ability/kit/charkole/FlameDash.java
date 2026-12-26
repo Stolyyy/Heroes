@@ -17,7 +17,7 @@ import org.bukkit.util.Vector;
 
 /**
  * Charkole's passive ({@code type: flamedash}, {@code activation: SNEAK}): straight-line flame dash
- * with pitch halved and clamped to {@code ±max_pitch_deg}, early detonation on second Sneak press,
+ * with pitch divided by {@code pitch_divisor} and clamped to {@code ±max_pitch_deg}, early detonation on second Sneak press,
  * wall-stall detonation, distance-scaled end explosion, and post-grace interruption fizzle (steam
  * sound + smoke particles, no explosion) on taking damage, knockback, or movement-blocking status.
  */
@@ -70,10 +70,6 @@ public class FlameDash extends Dash {
 
         this.fizzleSound = SoundEffect.optional(this.config, "visuals.fizzle_sound");
         this.fizzleVisual = VisualEffect.optional(this.config, "visuals.fizzle_visual");
-    }
-
-    public boolean isDashing() {
-        return currentDash != null;
     }
 
     @Override

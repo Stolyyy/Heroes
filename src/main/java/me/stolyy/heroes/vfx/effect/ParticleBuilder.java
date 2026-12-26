@@ -4,11 +4,13 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Random;
 
@@ -26,13 +28,17 @@ public class ParticleBuilder {
         ParticleConfig(Particle p) { this.particle = p; }
     }
 
-    private final List<ParticleConfig> configs = new ArrayList<>();
+    private final List<ParticleConfig> configs;
+    private final @Nullable Collection<Player> viewers;
     private final Random random = new Random();
 
-    private ParticleBuilder() {}
+    private ParticleBuilder(List<ParticleConfig> configs, @Nullable Collection<Player> viewers) {
+        this.configs = configs;
+        this.viewers = viewers;
+    }
 
     public static ParticleBuilder create() {
-        return new ParticleBuilder();
+        return new ParticleBuilder(new ArrayList<>(), null);
     }
 
     public static ParticleBuilder of(Particle particle) {
@@ -45,6 +51,11 @@ public class ParticleBuilder {
             builder.add(p);
         }
         return builder;
+    }
+
+    /** The same particles, sent only to {@code viewers}. */
+    public ParticleBuilder seenBy(Collection<Player> viewers) {
+        return new ParticleBuilder(configs, viewers);
     }
 
     // --- Configuration ---
@@ -119,14 +130,15 @@ public class ParticleBuilder {
         double yOff = c.directional && directionOverride != null ? directionOverride.getY() : c.yOff;
         double zOff = c.directional && directionOverride != null ? directionOverride.getZ() : c.zOff;
 
-        // Note: no .receivers(...) — Paper defaults to players within standard view distance.
-        // Calling .receivers(N) forces an expensive getNearbyEntities cube scan per particle.
+        // Null receivers means everyone in range. Never pass .receivers(N) here: the distance form
+        // forces an expensive getNearbyEntities cube scan per particle.
         new com.destroystokyo.paper.ParticleBuilder(c.particle)
                 .location(loc)
                 .count(c.directional ? 0 : c.count)
                 .offset(xOff, yOff, zOff)
                 .extra(c.extra)
                 .data(c.data)
+                .receivers(viewers)
                 .spawn();
     }
 

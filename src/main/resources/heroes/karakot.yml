@@ -23,13 +23,13 @@ abilities:
     type: kiblast
     name: Ki Blast
     description: Fire alternating bursts of explosive ki straight ahead.
-    cooldown: 1.0
+    cooldown: 1.1
     damage: 4.0
     knockback: 1.0
-    radius: 1.0
+    radius: 0.88
     range: 60
     speed: 1.8
-    spread_deg: 8.5
+    spread_deg: 8.0
     vertical_spread_deg: 5.0
     burst_count: 2
     spread_alternate: true
@@ -112,9 +112,9 @@ abilities:
     - target: DAMAGE_TAKEN
       mult: 0.66
     - target: PRIMARY_COOLDOWN
-      mult: 0.5
+      mult: 0.66
     - target: PASSIVE_ENERGY_COST
-      mult: 0.5
+      mult: 0.66
     visuals:
       # Sparse follow-aura while the ult is active.
       aura_visual:

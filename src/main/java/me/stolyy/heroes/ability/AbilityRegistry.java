@@ -234,6 +234,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
         HeroBuilder.registerMobility("satomobility", (stats, config, skin) -> new SatoMobility(stats, config));
         HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
+        HeroBuilder.registerMobility("energyflaps", (stats, config, skin) -> new EnergyFlaps(stats, config));
 
         GreenHoodListener.initialize();
         MonsterGrab.initialize();

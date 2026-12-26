@@ -101,6 +101,7 @@ public class Interactions {
         private boolean clamp = true;
         private boolean additive = true;
         private boolean accumulate = false;
+        private boolean victimAirborne = false;
 
         // Distance falloff on knockback: full strength up to falloffStart, linearly down to
         // falloffMinMult at falloffEnd and beyond. Measured attacker-to-victim.
@@ -149,6 +150,12 @@ public class Interactions {
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
         }
+
+        /**
+         * Knocks the victim along the direction even if they read as standing on the ground. For a victim just released
+         * from being carried: a passenger's on-ground flag is left over from before they were picked up.
+         */
+        public InteractionBuilder victimAirborne() { this.victimAirborne = true; return this; }
 
         // Angle override
         public InteractionBuilder pitch(double angle) { this.pitch = angle; return this; }
@@ -299,7 +306,7 @@ public class Interactions {
 
                 double pitchAngle = Math.toDegrees(Math.asin(direction.getY()));
 
-                if ((pitchAngle >= LOW_PITCH_MIN && pitchAngle <= LOW_PITCH_MAX) || victim.isOnGround()) {
+                if ((pitchAngle >= LOW_PITCH_MIN && pitchAngle <= LOW_PITCH_MAX) || (!victimAirborne && victim.isOnGround())) {
                     Vector horizontal = direction.clone().setY(0);
                     if (horizontal.lengthSquared() > 0.0001) horizontal.normalize();
                     vel = horizontal.multiply(finalKb);

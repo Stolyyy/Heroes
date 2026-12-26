@@ -266,6 +266,7 @@ public class MonsterGrab extends BaseAbility {
                 .verticalKnockback(throwLift)
                 .healthScaling(throwHealthScaling)
                 .direction(direction)
+                .victimAirborne()
                 .execute();
 
         if (!isGone(target)) {

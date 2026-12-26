@@ -387,6 +387,7 @@ public abstract class BaseAbility implements Ability {
     }
     @Override public void onAbilityUse(Hero hero, Ability ability) {}
     @Override public void onDamageTaken(Hero hero, Entity source, double amount) {}
+    @Override public void onDamageDealt(Hero hero, LivingEntity victim, double amount) {}
     @Override public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {}
     @Override public void onLand(Hero hero) {}
 }

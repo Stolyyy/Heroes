@@ -87,7 +87,7 @@ public class CooldownManager {
                 if (slot > 0) {
                     String type = (slot == 1) ? "Secondary" : "Ultimate";
                     boolean showsReady = ready && (ammo == null || ammo.getCurrent() > 0);
-                    ItemBuilder.applyModelData(item, hero.getName(), type, showsReady ? "Ready" : "NotReady");
+                    ItemBuilder.applyModelData(item, CosmeticManager.heldModelHero(hero), type, showsReady ? "Ready" : "NotReady");
                 }
 
                 // 4. Primary Action Bar — reload state wins over the (green-looking)

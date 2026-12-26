@@ -510,6 +510,7 @@ public class Interactions {
         // after the recursion lock has released so it cannot leave the victim locked forever.
         StatusEffects.onDamageTaken(victim);
         if (victimHero != null) victimHero.triggerDamageTaken(attacker, damage);
+        if (attackerHero != null) attackerHero.triggerDamageDealt(victim, damage);
     }
 
     private static Vector getDirection(LivingEntity attacker, LivingEntity victim) {

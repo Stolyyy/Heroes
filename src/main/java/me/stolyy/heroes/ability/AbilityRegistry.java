@@ -90,7 +90,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("goodbaker", GoodBaker::new);
 
         // --- Charkole ---
-        HeroBuilder.registerAbility("fireball", Fireball::new);
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
         HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);

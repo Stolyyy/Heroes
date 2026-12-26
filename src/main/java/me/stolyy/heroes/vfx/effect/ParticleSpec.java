@@ -61,7 +61,8 @@ final class ParticleSpec implements VisualSubEffect {
     @Override
     public void play(PlayContext ctx) {
         Location target = ctx.at().clone().add(offset);
-        shape.draw(builder, target, ctx, radius, points, step);
+        ParticleBuilder audience = ctx.viewers() == null ? builder : builder.seenBy(ctx.viewers());
+        shape.draw(audience, target, ctx, radius, points, step);
     }
 
     @Override

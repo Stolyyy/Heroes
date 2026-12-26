@@ -6,6 +6,7 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.CraterEffect;
@@ -28,8 +29,12 @@ import java.util.UUID;
  * immediately, pops the slam AoE there, and gives Mr. Monster an upward bounce. Ground landings
  * pop the AoE with a crater visual and leave a {@link SeismicEcho} fracture. Victims hit by the
  * descent contact are never double-hit by the AoE, and the AoE drives victims toward the ground
- * at a fixed angle along the descent heading. Sneaking at the press performs an angular quick-pop
- * leap without descent.
+ * at a fixed angle along the descent heading.
+ *
+ * <p>The slam only happens over real ground: with none along its path within {@code slam_ground_check},
+ * or when he sneaks at any point of the rise, the leap simply ends where he is, with his momentum and
+ * double jumps. A slam that has not landed after {@code jumps_return_ticks} gives the jumps back too.
+ * Sneaking at the press performs an angular quick-pop leap that never slams and never locks his jumps.
  */
 public class MonsterLeap extends LeapSlam {
     private final double riseRadius;
@@ -37,6 +42,8 @@ public class MonsterLeap extends LeapSlam {
     private final double sneakLaunchSpeed;
     private final double sneakLaunchVerticalBoost;
     private final double contactBounceY;
+    private final double slamGroundCheck;
+    private final int jumpsReturnTicks;
 
     private final double aoeRadius;
     private final double aoeDamage;
@@ -59,6 +66,8 @@ public class MonsterLeap extends LeapSlam {
         this.sneakLaunchSpeed = Configs.requireDouble(this.config, "sneak_launch_speed");
         this.sneakLaunchVerticalBoost = Configs.requireDouble(this.config, "sneak_launch_vertical_boost");
         this.contactBounceY = Configs.requireDouble(this.config, "contact_bounce_y");
+        this.slamGroundCheck = Configs.requireDouble(this.config, "slam_ground_check");
+        this.jumpsReturnTicks = Configs.requireInt(this.config, "jumps_return_ticks");
 
         ConfigurationSection aoeSec = Configs.requireSection(this.config, "aoe");
         this.aoeRadius = Configs.requireDouble(aoeSec, "radius");
@@ -79,14 +88,24 @@ public class MonsterLeap extends LeapSlam {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !isActive() && super.canUse(hero);
+        return !isActive() && !MonsterKit.isDunking(hero) && super.canUse(hero);
+    }
+
+    @Override
+    protected boolean sweepsDescent() {
+        return true;
+    }
+
+    /** Ends the leap where he is, with no slam. */
+    void cancel(Hero hero) {
+        finishLeapEarly(hero);
     }
 
     @Override
     protected void onLeapStart(Hero hero) {
         launchOnly = hero.getController().isSneaking();
         riseHitHistory.clear();
-        hero.getMobility().blockJumps(hero, this);
+        if (!launchOnly) hero.getMobility().blockJumps(hero, this);
     }
 
     @Override
@@ -106,6 +125,10 @@ public class MonsterLeap extends LeapSlam {
 
     @Override
     protected void onRiseTick(Hero hero) {
+        if (sneakCancels(hero)) {
+            cancel(hero);
+            return;
+        }
         LivingEntity self = hero.getController().getEntity();
         Hitbox.sphere(hero.getController().getCenter(), riseRadius)
                 .exclude(self)
@@ -114,6 +137,11 @@ public class MonsterLeap extends LeapSlam {
                 .shareHitHistory(riseHitHistory)
                 .onHit((victim, loc) -> onRiseHit(hero, victim))
                 .check();
+    }
+
+    /** On a quick pop he is already sneaking, and there is no slam to cancel. */
+    private boolean sneakCancels(Hero hero) {
+        return !launchOnly && hero.getController().isSneaking();
     }
 
     private void onRiseHit(Hero hero, LivingEntity victim) {
@@ -132,14 +160,7 @@ public class MonsterLeap extends LeapSlam {
     @Override
     protected boolean onDescentHitCustom(Hero hero, LivingEntity victim, Vector descentDirection,
                                          Map<UUID, Long> descentHits) {
-        playHitFeedback(hero, victim);
-        Vector horiz = horizontalDir(descentDirection);
-        hit(hero, victim)
-                .damage(damage)
-                .knockback(knockback)
-                .direction(horiz)
-                .pitch(aoeKbAngleDeg)
-                .execute();
+        strikeOnDescent(hero, victim, descentDirection);
 
         // Pop the AoE at the contact point, skipping anyone already hit by the descent itself.
         Location popCenter = hero.getController().getCenter();
@@ -155,10 +176,37 @@ public class MonsterLeap extends LeapSlam {
     }
 
     @Override
+    protected void onLandingContact(Hero hero, LivingEntity victim, Vector descentDirection) {
+        strikeOnDescent(hero, victim, descentDirection);
+    }
+
+    private void strikeOnDescent(Hero hero, LivingEntity victim, Vector descentDirection) {
+        playHitFeedback(hero, victim);
+        hit(hero, victim)
+                .damage(damage)
+                .knockback(knockback)
+                .direction(horizontalDir(descentDirection))
+                .pitch(aoeKbAngleDeg)
+                .execute();
+    }
+
+    @Override
+    protected void onDescentTick(Hero hero, int ticksDescending) {
+        if (ticksDescending == jumpsReturnTicks) hero.getMobility().unblockJumps(hero, this);
+    }
+
+    @Override
+    public void onDoubleJump(Hero hero) {
+        super.onDoubleJump(hero);
+        // Only possible once a missed slam has given the jumps back: he is flying again, not slamming.
+        if (isDescending()) cancel(hero);
+    }
+
+    @Override
     protected void onCustomLanding(Hero hero, Location landingLoc, Vector descentDirection,
                                    Map<UUID, Long> descentHits) {
         popSlamAoe(hero, landingLoc, descentDirection, descentHits, true);
-        hero.findAbility(SeismicEcho.class).ifPresent(echo -> echo.plantFracture(hero, landingLoc));
+        MonsterKit.plantEcho(hero, landingLoc);
     }
 
     private void popSlamAoe(Hero hero, Location center, Vector descentDirection,
@@ -205,7 +253,12 @@ public class MonsterLeap extends LeapSlam {
 
     @Override
     protected boolean skipsDescent(Hero hero) {
-        return launchOnly;
+        return launchOnly || sneakCancels(hero) || !slamReachesGround(hero);
+    }
+
+    private boolean slamReachesGround(Hero hero) {
+        return WallDetection.fallReachesFloor(hero.getController().getLocation(), descentVelocity(hero),
+                hero.getAttributes().getGravity(), slamGroundCheck);
     }
 
     @Override

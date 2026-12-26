@@ -1,6 +1,8 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.hero.HeroConfig;
+import me.stolyy.heroes.hero.SharedBlocks;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.util.TemplateConfig;
@@ -52,11 +54,11 @@ public final class AbilityLoreValues {
         Map<String, List<Entry>> slots = new HashMap<>();
         for (String slot : SLOTS) {
             ConfigurationSection ability = heroConfig.getConfigurationSection("abilities." + slot);
-            if (ability != null) parseSlot(heroName, slot, ability, slots);
+            if (ability != null) parseSlot(heroName, slot, ability, heroConfig, slots);
         }
         List<Map<?, ?>> passives = heroConfig.getMapList("abilities.passives");
         for (int i = 0; i < passives.size(); i++) {
-            parseSlot(heroName, passiveSlot(i), passiveSection(passives.get(i)), slots);
+            parseSlot(heroName, passiveSlot(i), passiveSection(passives.get(i)), heroConfig, slots);
         }
         entries.put(heroName.toLowerCase(Locale.ROOT), slots);
     }
@@ -72,9 +74,12 @@ public final class AbilityLoreValues {
         if (slots == null) {
             throw new IllegalStateException("lore_values for hero '" + heroName + "' were never loaded");
         }
+        List<Entry> slotEntries = slots.getOrDefault(slot, List.of());
+        if (slotEntries.isEmpty()) return List.of();
+        ConfigurationSection values = SharedBlocks.resolvedCopy(ability, HeroConfig.getConfig(heroName));
         List<Component> lines = new ArrayList<>();
-        for (Entry entry : slots.getOrDefault(slot, List.of())) {
-            lines.add(line(ability, entry));
+        for (Entry entry : slotEntries) {
+            lines.add(line(values, entry));
         }
         return lines;
     }
@@ -85,17 +90,18 @@ public final class AbilityLoreValues {
     }
 
     private static void parseSlot(String heroName, String slot, ConfigurationSection ability,
-                                  Map<String, List<Entry>> slots) {
+                                  ConfigurationSection heroConfig, Map<String, List<Entry>> slots) {
         if (!ability.contains(KEY)) return;
         try {
             List<?> raw = ability.getList(KEY);
             if (raw == null) {
                 throw new IllegalStateException(KEY + " must be a list");
             }
+            ConfigurationSection values = SharedBlocks.resolvedCopy(ability, heroConfig);
             List<Entry> parsed = new ArrayList<>(raw.size());
             for (Object item : raw) {
                 Entry entry = parseEntry(item);
-                line(ability, entry);
+                line(values, entry);
                 parsed.add(entry);
             }
             slots.put(slot, parsed);

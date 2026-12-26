@@ -50,11 +50,11 @@ abilities:
     cooldown: 0.5
     energy_cost: 33
     damage: 6.5
-    knockback: 1.6
-    radius: 1.5
+    knockback: 1.5
+    radius: 1.25
     pierces_players: true
     range: 35.0
-    speed: 3.5
+    speed: 2.25
     visuals:
       fire_sound:
         sound: bug.fireball

@@ -54,12 +54,12 @@ abilities:
     type: voidteleboom
     name: Telebom
     description: Blink instantly along your aim, exploding at your destination.
-    cooldown: 5.0
+    cooldown: 5.5
     damage: 7.0
     knockback: 2.0
     radius: 1.0
     range: 17
-    distance_to_teleport_spot: 0.05
+    distance_to_teleport_spot: 0.08
     # Burst at the teleport destination (fires on enemy hit, wall contact, and max range)
     aoe:
       radius: 2.25 # FILL

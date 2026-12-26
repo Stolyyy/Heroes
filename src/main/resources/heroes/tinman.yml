@@ -8,7 +8,7 @@ hurt_sound:
 
 stats:
   type: RANGED
-  weight: 4.5
+  weight: 4.0
 
 combat:
   jab_damage: 2.0
@@ -24,18 +24,18 @@ abilities:
     type: projectile
     name: Pew Pew maker
     description: Rapid-fire laser bolts from your blaster clip.
-    cooldown: 0.13 # per-shot interval (cooldown now gates primaries) — FILL/tune
+    cooldown: 0.14 # per-shot interval (cooldown now gates primaries) — FILL/tune
     active_duration: 0.0
     damage: 2.0
-    knockback: 0.6
-    radius: 0.9
-    range: 75
+    knockback: 0.44
+    radius: 0.88
+    range: 60
     speed: 2.0
-    spread_deg: 1
+    spread_deg: 2
     ammo:
       mode: CLIP
       max: 13
-      regen: 2.4 # reload time (was implicitly = old cooldown) — FILL/tune
+      regen: 2.75 # reload time (was implicitly = old cooldown) — FILL/tune
     visuals:
       fire_sound:
         sound: tinman.blastershot
@@ -54,8 +54,8 @@ abilities:
     description: Charge by landing laser shots, then fire an explosive rocket straight ahead.
     charges: 5
     charge_on_primary_hit: true
-    damage: 10.0
-    knockback: 3.0
+    damage: 8.0
+    knockback: 2.66
     radius: 1.0
     range: 90
     speed: 2.0
@@ -96,22 +96,22 @@ abilities:
     type: nukeseekingmissiles
     name: Noob Seeking Missiles
     description: Launch a salvo of homing missiles from above that rain down on enemies.
-    cooldown: 100.0
+    cooldown: 120
     # Counted per enemy PLAYER only — enemy minions are still valid missile targets but do not
     # add to the salvo, or a summoner's minions would triple it.
     missiles_per_enemy: 3
     max_missiles: 9 # hard cap on missiles launched per activation, regardless of enemy count
     salvo_order: SEQUENTIAL # SEQUENTIAL (all missiles per enemy in turn) or ALTERNATING
     launch_height: 44
-    speed: 1.3
+    speed: 1.0
     radius: 0.66
     range: 240.0
     max_ticks: 200
-    burst_delay_ms: 220
+    burst_delay_ms: 300
     aoe:
       radius: 1.5
       damage: 8.0
-      knockback: 2.0
+      knockback: 1.0
       pierces_walls: true
       hit_sound:
         sound: entity.experience_orb.pickup
@@ -144,7 +144,7 @@ abilities:
     height: 2.0
     pierces_walls: true
     show_block_wave: false
-    launch_x: 1.7
+    launch_x: 1.55
     launch_y: 0.7
     visuals:
       activation_sound:
@@ -191,6 +191,94 @@ skins:
       chest: 0,60,133
       legs: 188,15,26
       boots: 0,60,133
+  stoom_tooper:
+    name: Stoom Tooper
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:tinman_stoomtooper",slot:"chest"}'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:tinman_stoomtooper",slot:"legs"}'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:tinman_stoomtooper",slot:"feet"}'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["tinman_item_stoomtooper"]}'
+        schema_version: 1
+    lore: Tinman bought this suit at a surplus sale from a galactic army that lost its
+      war. It came with a blaster that rarely hits anything, which he insists is part
+      of its charm.
+  tinselman:
+    name: Tinselman
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:dyed_color: '1731114'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '12590114'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '12590114'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["tinman_item_tinselman"]}'
+        schema_version: 1
+    lore: Every December the workshop hires Tinman for deliveries. His suit is painted
+      holly and gold. His gifts come wrapped with a bow and fly off on their own, though
+      nobody enjoys what is inside.
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

@@ -27,6 +27,7 @@ import java.util.UUID;
 public final class LobbyMobility {
     private static final double VANILLA_MOVEMENT_SPEED = 0.1;
     private static final float VANILLA_WALK_SPEED = 0.2f;
+    private static final float VANILLA_FLY_SPEED = 0.1f;
     // Brief cooldown before ground-contact checks re-arm flight so client ground-lag right after
     // taking off from a standing double-tap does not immediately grant a second mid-air jump.
     private static final int LAND_REARM_DELAY_TICKS = 4;
@@ -58,6 +59,8 @@ public final class LobbyMobility {
         // while locked would leave it in the saved player data with nothing to undo it, so the lobby resets
         // it. Before the speed write below: CraftPlayer.setWalkSpeed also overwrites the MOVEMENT_SPEED base.
         player.setWalkSpeed(VANILLA_WALK_SPEED);
+        // Saved player data keeps the fly speed too, so a crash during a flight ultimate needs the same reset.
+        player.setFlySpeed(VANILLA_FLY_SPEED);
         double speed = Configs.requireDouble(defaultConfig(), "stats.speed");
         AttributeInstance speedAttr = Objects.requireNonNull(player.getAttribute(Attribute.MOVEMENT_SPEED));
         speedAttr.setBaseValue(speed);

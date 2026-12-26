@@ -5,6 +5,10 @@
 disabled_heroes:
 - greenhood # bow flow is player-packet-driven; bots cannot draw
 - mrmonster # new hero rebuild (admin-only playtest)
+- mrmonster1 # test variants of mrmonster (#203)
+- mrmonster2
+- mrmonster3
+- mrmonster4
 - charkole # new hero (admin-only playtest)
 - sato # guided orbs and creative flight have no bot AI (admin-only playtest)
 - tinmanator # new hero (admin-only playtest)

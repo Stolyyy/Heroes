@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability.kit.mrmonster;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
@@ -53,8 +54,13 @@ public class HandSlam extends BaseAbility {
     private @Nullable ItemDisplay leftHand;
     private @Nullable ItemDisplay rightHand;
 
-    public HandSlam(ConfigurationSection config, HeroSkin skin) {
-        super(config, skin);
+    protected HandSlam(ConfigurationSection config, HeroSkin skin) {
+        this(config, skin, null);
+    }
+
+    /** For an ability that owns a hand slam as a part of itself; {@code explicitType} is the owner's type. */
+    HandSlam(ConfigurationSection config, HeroSkin skin, @Nullable AbilityType explicitType) {
+        super(config, skin, explicitType);
         this.forwardOffset = Configs.requireDouble(this.config, "forward_offset");
         this.verticalOffset = Configs.requireDouble(this.config, "vertical_offset");
         this.kbAngle = Configs.requireDouble(this.config, "kb_angle");

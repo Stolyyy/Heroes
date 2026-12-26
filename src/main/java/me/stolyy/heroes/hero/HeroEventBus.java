@@ -32,6 +32,7 @@ public class HeroEventBus {
     private final List<Consumer<Location>> onDeathListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<LivingEntity>> onKillListeners = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<Entity, Double>> onDamageTakenListeners = new CopyOnWriteArrayList<>();
+    private final List<BiConsumer<LivingEntity, Double>> onDamageDealtListeners = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<Entity, Vector>> onKnockbackTakenListeners = new CopyOnWriteArrayList<>();
 
     // --- Registration Methods ---
@@ -47,6 +48,8 @@ public class HeroEventBus {
     public void onDeath(Consumer<Location> callback) { onDeathListeners.add(callback); }
     public void onKill(Consumer<LivingEntity> callback) { onKillListeners.add(callback); }
     public void onDamageTaken(BiConsumer<Entity, Double> callback) { onDamageTakenListeners.add(callback); }
+    /** The callback receives the victim and the damage after every multiplier. */
+    public void onDamageDealt(BiConsumer<LivingEntity, Double> callback) { onDamageDealtListeners.add(callback); }
     public void onKnockbackTaken(BiConsumer<Entity, Vector> callback) { onKnockbackTakenListeners.add(callback); }
 
     // --- Trigger Methods ---
@@ -69,6 +72,10 @@ public class HeroEventBus {
 
     public void triggerDamageTaken(Entity source, double amount) {
         onDamageTakenListeners.forEach(c -> c.accept(source, amount));
+    }
+
+    public void triggerDamageDealt(LivingEntity victim, double amount) {
+        onDamageDealtListeners.forEach(c -> c.accept(victim, amount));
     }
 
     public void triggerKnockbackTaken(Entity source, Vector knockback) {
@@ -118,6 +125,7 @@ public class HeroEventBus {
         onDeathListeners.clear();
         onKillListeners.clear();
         onDamageTakenListeners.clear();
+        onDamageDealtListeners.clear();
         onKnockbackTakenListeners.clear();
     }
 }

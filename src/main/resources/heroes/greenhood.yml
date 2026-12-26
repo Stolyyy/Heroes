@@ -14,7 +14,7 @@ stats:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.5 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.55 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -23,12 +23,12 @@ abilities:
     name: Barrage
     description: Draw the bow to fire 1-3 arrows based on pull-back stage; hold past full draw to overcharge for up to 2 more arrows.
     cooldown: 0.0
-    knockback: 1.65
+    knockback: 1.44
     speed_max: 3.5
     speed_min: 1.5
-    hit_radius: 1.33
+    hit_radius: 1.42
     min_damage: 2.0
-    max_damage: 4.5
+    max_damage: 5.5
     force_multiplier: 1.0
     overcharge_damage_multiplier: 1.25
     max_overcharge_ticks: 40
@@ -36,7 +36,7 @@ abilities:
     max_draw_arrows: 3           # total arrows at full draw
     overcharge_bonus_arrows: 2   # up to +2 extra arrows when overcharged (5 total)
     burst_delay_ticks: 2
-    spread_deg: 2.0              # spread on follow-up arrows (arrow 1 fires along aim)
+    spread_deg: 5.0              # spread on follow-up arrows (arrow 1 fires along aim)
     damage_decay: 0.75           # per-hit damage multiplier on the same victim in one volley (hit 1 = 1x, hit 2 = decay, hit 3 = decay^2...)
     kb_decay: 0.75               # per-hit KB multiplier on the same victim in one volley (hit 1 = 1x, hit 2 = decay, hit 3 = decay^2...)
     followup_additive_kb: true   # hit 1 on a victim = standard KB; hit 2+ on that victim = additive KB when true
@@ -60,10 +60,10 @@ abilities:
     description: Load the ballista — your next shot fires a powerful hitscan bolt.
     cooldown: 8.0 # FILL
     range: 60 # FILL
-    radius: 0.85 # FILL — hitscan bolt thickness
+    radius: 1.0 # FILL — hitscan bolt thickness
     knockback: 2.75 # FILL
     min_damage: 4.0 # FILL
-    max_damage: 10.0 # FILL
+    max_damage: 8.0 # FILL
     overcharge_damage_multiplier: 1.25 # FILL
     max_overcharge_ticks: 40 # FILL
     visuals:
@@ -244,7 +244,7 @@ abilities:
     energy_cost: 80 # a full bar
     speed: 1.8 # FILL — single pounce-style impulse; gravity owns the arc from there
     duration: 0
-    exit_velocity_factor: 1.0
+    exit_velocity_factor: 1.2
     hitbox_grace_ticks: 10 # FILL — how long the swept hitbox rides the flight after launch
     radius: 1.5 # FILL — swept-box half-extent around the flight path
     damage: 5.0 # FILL
@@ -269,7 +269,7 @@ abilities:
     cooldown: 6.5 # FILL
     max_mines: 3 # FILL
     tripmine_timer_ticks: 240
-    tripmine_radius: 2.0 # FILL
+    tripmine_radius: 3.0 # FILL
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
     trigger_delay_ticks: 6 # FILL

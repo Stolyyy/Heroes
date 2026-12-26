@@ -1,5 +1,5 @@
 name: GravyJones
-admin-only: false
+admin-only: true
 hurt_sound:
   sound: entity.player.hurt
   scope: PLAYER

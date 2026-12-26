@@ -150,6 +150,22 @@ public enum StatTarget {
             if (primary != null) primary.removeCooldownModifier(key);
         }
     },
+    /** The primary's ammo reload (CLIP) or regen (STOCK); does nothing to a primary without ammo. */
+    PRIMARY_RELOAD {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            Ability primary = hero.getPrimaryAbility();
+            if (primary == null || primary.getAmmo() == null) return;
+            if (op == Op.MULT) primary.getAmmo().addRegenMultiplier(key, value);
+            else primary.getAmmo().addRegenFlat(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            Ability primary = hero.getPrimaryAbility();
+            if (primary != null && primary.getAmmo() != null) primary.getAmmo().removeRegenModifier(key);
+        }
+    },
     PRIMARY_DAMAGE {
         @Override
         public void apply(Hero hero, Object key, Op op, double value) {

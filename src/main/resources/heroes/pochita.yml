@@ -73,7 +73,7 @@ abilities:
       lifetime_ticks: 12
       hit_radius: 0.25
       rehit_ticks: 4             # least time between two hits on the same enemy, from all chains together
-      hit_lift: 0.12             # upward speed added to each hit, blocks per tick, so friction and gravity don't drop the victim out of the swarm
+      hit_lift: 0.12             # upward speed added to each hit, blocks per tick, so friction and gravity don't drop the victim out of the swarm; 0 = no lift
     damage_window_ms: 800        # after dealing damage with anything he takes damage_taken_mult damage for this long
     damage_taken_mult: 0.88
     loop_sound_interval: 6

@@ -392,10 +392,14 @@ public class CosmeticManager {
         if (hero.getController() == null) return;
         ItemStack held = hero.getController().getInventoryItem(SLOT_PRIMARY);
         if (held == null) return;
-        HeroSkin heroSkin = hero.getSkin();
-        ConfigurationSection handOverride = heroSkin != null ? heroSkin.getHandOverride() : null;
-        String heroKey = handOverride != null ? handOverride.getString("hero", hero.getName()) : hero.getName();
-        ItemBuilder.applyModelData(held, heroKey, texture, skin);
+        ItemBuilder.applyModelData(held, heldModelHero(hero), texture, skin);
+    }
+
+    /** The hero whose item models {@code hero} uses: its own, unless its skin's {@code hand:} borrows another's. */
+    public static String heldModelHero(Hero hero) {
+        HeroSkin skin = hero.getSkin();
+        ConfigurationSection handOverride = skin != null ? skin.getHandOverride() : null;
+        return handOverride != null ? handOverride.getString("hero", hero.getName()) : hero.getName();
     }
 
     public static String resolvedHeldSkin(Hero hero) {

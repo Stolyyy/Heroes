@@ -53,7 +53,7 @@ public abstract class LeapSlam extends CompositeAbility {
     private int launchDelayCounter = 0;
     private boolean isDescending = false;
     private boolean waitingForDescent = false;
-    private int descentDelayCounter = 0;
+    private int ticksSinceLaunch = 0;
     private Vector lastDescentDirection = new Vector(0, -1, 0);
     private int descentTicks = 0;
     private Location descentSweepFrom;
@@ -93,6 +93,21 @@ public abstract class LeapSlam extends CompositeAbility {
 
     /** Called every tick from the launch tick until the descent starts (or the leap ends at the top). */
     protected void onRiseTick(Hero hero) {}
+
+    /**
+     * False to keep rising until the kit calls {@link #startDescent} or ends the leap itself, instead of descending
+     * {@code descent_delay_ticks} after the launch.
+     */
+    protected boolean descendsAutomatically() {
+        return true;
+    }
+
+    /** Starts the descent now, from a leap that has launched and is not descending yet. */
+    protected final void startDescent(Hero hero) {
+        if (!isRising()) throw new IllegalStateException(getName() + " can only start its descent while rising");
+        waitingForDescent = false;
+        beginDescent(hero);
+    }
 
     /** True to end the leap when the descent would start, with no descent and no landing shockwave. */
     protected boolean skipsDescent(Hero hero) {
@@ -202,7 +217,7 @@ public abstract class LeapSlam extends CompositeAbility {
         launchVisual.play(loc, direction);
 
         waitingForDescent = true;
-        descentDelayCounter = descentDelayTicks;
+        ticksSinceLaunch = 0;
     }
 
     /** The velocity a descent starting now would have, along the caster's current aim. */
@@ -241,8 +256,8 @@ public abstract class LeapSlam extends CompositeAbility {
         }
 
         if (waitingForDescent) {
-            descentDelayCounter--;
-            if (descentDelayCounter <= 0) {
+            ticksSinceLaunch++;
+            if (ticksSinceLaunch >= descentDelayTicks && descendsAutomatically()) {
                 waitingForDescent = false;
                 if (skipsDescent(hero)) {
                     endLeap(hero);
@@ -334,7 +349,7 @@ public abstract class LeapSlam extends CompositeAbility {
         launchDelayCounter = 0;
         isDescending = false;
         waitingForDescent = false;
-        descentDelayCounter = 0;
+        ticksSinceLaunch = 0;
         descentHitHistory.clear();
 
         onLeapEnd(hero);
@@ -346,5 +361,18 @@ public abstract class LeapSlam extends CompositeAbility {
 
     protected final boolean isDescending() {
         return isDescending;
+    }
+
+    /** Launched, and not descending yet. */
+    protected final boolean isRising() {
+        return waitingForDescent;
+    }
+
+    protected final int ticksSinceLaunch() {
+        return ticksSinceLaunch;
+    }
+
+    protected final int descentDelayTicks() {
+        return descentDelayTicks;
     }
 }

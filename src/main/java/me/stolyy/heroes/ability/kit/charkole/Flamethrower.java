@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.charkole;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.Cone;
 import me.stolyy.heroes.game.PracticeArena;
@@ -9,28 +10,39 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.PlayContext;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.List;
+import java.util.UUID;
+
 /**
  * Charkole's secondary ({@code type: flamethrower}): committed narrow frustum stream built on
- * {@link Cone} with per-victim hit interval, optional additive knockback, movement slowdown while
- * active, and immediate cancellation when any other ability is cast (jabs do not cancel). The
- * stream is drawn from low on the body; the hitbox stays on the crosshair line.
+ * {@link Cone} with per-victim hit interval, optional additive knockback, optional knockback growth
+ * with missing health, movement slowdown while active, and immediate cancellation when any other
+ * ability is cast (jabs do not cancel). The stream is drawn from low on the body; the hitbox stays
+ * on the crosshair line. The caster sees his own, thinner stream.
  */
 public class Flamethrower extends Cone {
     private final double slowMultiplier;
     private final boolean additiveKnockback;
+    private final boolean knockbackHealthScaling;
     private final double turnSmoothness;
     private final double originDrop;
+    private final VisualEffect casterConeVisual;
+    private final double clearViewRadius;
 
     public Flamethrower(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.slowMultiplier = Configs.requireDouble(this.config, "slow_multiplier");
         this.additiveKnockback = Configs.requireBoolean(this.config, "additive_knockback");
+        this.knockbackHealthScaling = Configs.requireBoolean(this.config, "knockback_health_scaling");
         this.turnSmoothness = Configs.requireDouble(this.config, "turn_smoothness");
         if (!Double.isFinite(turnSmoothness) || turnSmoothness < 0.0 || turnSmoothness >= 1.0) {
             throw new IllegalArgumentException("Flamethrower turn_smoothness must be in [0, 1), got " + turnSmoothness);
@@ -38,6 +50,12 @@ public class Flamethrower extends Cone {
         this.originDrop = Configs.requireDouble(this.config, "visuals.origin_drop");
         if (!Double.isFinite(originDrop) || originDrop < 0) {
             throw new IllegalArgumentException("Flamethrower visuals.origin_drop must be >= 0, got " + originDrop);
+        }
+        this.casterConeVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.caster_cone_visual"));
+        this.clearViewRadius = Configs.requireDouble(this.config, "visuals.clear_view_radius");
+        if (coneVisual.hasItemDisplay() || casterConeVisual.hasItemDisplay()) {
+            throw new IllegalArgumentException("Flamethrower cone_visual and caster_cone_visual are shown per viewer, "
+                    + "so they can only use particles");
         }
     }
 
@@ -63,6 +81,15 @@ public class Flamethrower extends Cone {
         double w1 = Math.sin((1.0 - alpha) * angle) / sinTotal;
         double w2 = Math.sin(alpha * angle) / sinTotal;
         return from.multiply(w1).add(to.multiply(w2)).normalize();
+    }
+
+    /**
+     * Half a tick short of the interval. The interval is measured in milliseconds, so at the exact
+     * value a tick that runs a moment early misses its hit and the stream loses one or two hits.
+     */
+    @Override
+    protected long rehitDelayMs() {
+        return hitIntervalMs - Heroes.MS_PER_TICK / 2;
     }
 
     @Override
@@ -122,7 +149,9 @@ public class Flamethrower extends Cone {
     /**
      * Draws the stream from {@code visuals.origin_drop} blocks below the eyes to the point the
      * hitbox's centre line ends at, so the flames leave from low on the body and still arrive
-     * where the hits land. The hitbox itself stays on the crosshair line.
+     * where the hits land. The hitbox itself stays on the crosshair line. The caster gets
+     * {@code caster_cone_visual}; everyone else gets {@code cone_visual}, minus the part within
+     * {@code clear_view_radius} of their own eyes, so whoever is being hit can still see.
      */
     @Override
     protected void displayVisuals(Hero hero, Location start, Vector direction) {
@@ -136,16 +165,27 @@ public class Flamethrower extends Cone {
         Vector drawnDirection = drawn.normalize();
         double endRadius = minRadius + (hitRange / range) * (radius - minRadius);
 
+        String skinId = hero.getSkin().getId();
+        UUID casterId = hero.getController().getUniqueId();
+        List<Player> inWorld = start.getWorld().getPlayers();
+        List<Player> caster = inWorld.stream().filter(p -> p.getUniqueId().equals(casterId)).toList();
+        List<Player> others = inWorld.stream().filter(p -> !p.getUniqueId().equals(casterId)).toList();
+        double clearViewSquared = clearViewRadius * clearViewRadius;
+
         PracticeArena arena = PracticeManager.practiceArenaOf(hero);
         for (double d = spacing; d <= drawnLength; d += spacing) {
             double r = minRadius + (d / drawnLength) * (endRadius - minRadius);
             Location loc = origin.clone().add(drawnDirection.clone().multiply(d));
             if (arena == null || arena.contains(loc)) {
-                coneVisual.play(loc, drawnDirection, r, hero.getSkin().getId());
+                PlayContext point = PlayContext.sized(loc, drawnDirection, r, skinId);
+                casterConeVisual.play(point.seenBy(caster));
+                coneVisual.play(point.seenBy(others.stream()
+                        .filter(p -> p.getEyeLocation().distanceSquared(loc) > clearViewSquared)
+                        .toList()));
             }
         }
         if (arena == null || arena.contains(end)) {
-            ringVisual.play(end, drawnDirection, endRadius, hero.getSkin().getId());
+            ringVisual.play(end, drawnDirection, endRadius, skinId);
         }
     }
 
@@ -153,7 +193,14 @@ public class Flamethrower extends Cone {
     protected void applyInteraction(Hero hero, LivingEntity victim, Vector direction) {
         double dmg = calcDamage(hero, victim);
         double kb = calcKnockback(hero, victim);
-        if (hit(hero, victim).damage(dmg).knockback(kb).direction(direction).accumulate(additiveKnockback).execute()) {
+        boolean accepted = hit(hero, victim)
+                .damage(dmg)
+                .knockback(kb)
+                .direction(direction)
+                .accumulate(additiveKnockback)
+                .useHealthScaling(knockbackHealthScaling)
+                .execute();
+        if (accepted) {
             applyHitStatus(hero, victim);
         }
     }

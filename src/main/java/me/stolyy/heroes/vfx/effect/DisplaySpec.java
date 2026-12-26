@@ -66,6 +66,9 @@ final class DisplaySpec implements VisualSubEffect {
 
     @Override
     public void play(PlayContext ctx) {
+        if (ctx.viewers() != null) {
+            throw new IllegalArgumentException("An ITEM_DISPLAY visual cannot be limited to some viewers");
+        }
         Location target = ctx.at().clone().add(offset);
         Vector lineVec = ctx.end() != null ? ctx.end().toVector().subtract(target.toVector()) : null;
         spawnAll(target, lineVec, ctx.direction(), duration, ctx.skinId(), null);

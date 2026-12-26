@@ -3,7 +3,7 @@ admin-only: false   # new hero — hidden from non-op players until playtested
 
 stats:
   type: HYBRID
-  weight: 3.75
+  weight: 3.0
 
 combat:
   jab_damage: 4.0
@@ -12,30 +12,27 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.75 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.66 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
   primary:
-    type: fireball
+    type: projectile
     name: Fireball
-    description: Launch a fireball that explodes on impact and can boost you when detonated nearby.
+    description: Launch a fireball that explodes on impact.
     cooldown: 1.25          # FILL — Frostbolt reference is 1.4s
     damage: 6.5            # direct hit damage
-    knockback: 2.0         # FILL
-    radius: 1.1            # FILL — Frostbolt reference
+    knockback: 1.5         # FILL
+    radius: 0.9            # FILL — Frostbolt reference
     range: 70.0            # FILL
-    speed: 2.1             # FILL — straight flight, Frostbolt feel
+    speed: 2.0             # FILL — straight flight, Frostbolt feel
     gravity: 0.0
     pierces_players: false
     pierces_walls: false
-    boost_radius: 4.5      # FILL — slightly larger than splash damage radius for reliable rocket-jumps
-    boost_min_velocity: 1.2  # FILL — tight min/max scaling
-    boost_max_velocity: 1.6    # FILL
     aoe:
       damage: 5.5          # splash damage (direct hit takes 7.0 total, not 7 + 6)
       knockback: 1.8       # FILL
-      radius: 2.66         # FILL — slightly smaller than boost_radius
+      radius: 1.8         # FILL
       pierces_walls: false
       kb_type: HIT_LOCATION
       hit_sound:
@@ -58,7 +55,7 @@ abilities:
       projectile_visual:
         type: PARTICLE
         particle: LAVA
-        count: 6
+        count: 4
         spread: 0.16
       trail_spacing: 1
       trail_visual:
@@ -70,15 +67,16 @@ abilities:
   secondary:
     type: flamethrower
     name: Flamethrower
-    description: Commit to a steady stream of fire that pierces enemies; casting another ability cancels it.
+    description: Breathe a short stream of fire that slows anyone walking into it and holds them in place. Casting another ability cancels it.
     cooldown: 7.0          # FILL — starts when stream ends or is cancelled
-    active_duration: 2.25  # 45 ticks
-    damage: 2.0            # per hit
-    knockback: 0.45        # FILL
-    additive_knockback: true # true = every hit adds its knockback to the victim's current velocity; false = a normal hit
-    hit_interval_ticks: 4
-    ult_charge_ms: 200     # FILL — ~9-10 hits per full channel
-    range: 11             # FILL
+    active_duration: 1.25  # FILL — seconds, 25 ticks
+    damage: 2.0            # FILL — per hit
+    knockback: 0.2         # FILL — small on purpose: it slows people walking in without throwing them out of range
+    additive_knockback: true # true = always count the speed the victim already has; false = a normal hit
+    knockback_health_scaling: false # true = knockback grows with the victim's missing health, like a normal hit; false = the same at any health
+    hit_interval_ticks: 4  # FILL — about 7 hits per full stream
+    ult_charge_ms: 500     # FILL — per hit
+    range: 7.0             # FILL
     min_radius: 0.6        # FILL — narrow frustum start
     radius: 2.0            # FILL — narrow frustum end
     pierces_walls: false
@@ -88,8 +86,10 @@ abilities:
       # The stream is drawn from this many blocks below the eyes (1.62 = the soles, 0 = from the eyes)
       # to the point the hitbox ends at. The hitbox itself stays on the crosshair line.
       origin_drop: 1.5 # FILL
+      # Nobody but the caster is sent flames closer to their own eyes than this, so the victim can see out.
+      clear_view_radius: 1.2 # FILL — blocks, 0 = send everything
       spacing: 0.8
-      repeat_interval_ticks: 1   # redraw every other tick, so fewer flames are left behind a sweep
+      repeat_interval_ticks: 1   # redraw every tick
       loop_sound_interval: 4
       activation_sound:
         sound: item.firecharge.use
@@ -102,25 +102,39 @@ abilities:
         sound: entity.experience_orb.pickup
         scope: PLAYER
         volume: 0.4
+      # What the caster sees: a thin line that leaves the crosshair clear. Particles only.
+      caster_cone_visual:
+        type: PARTICLE
+        shape: POINT
+        particles:
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFD23A"
+            to_color: "#FF3B00"
+            size: 0.45
+            count: 3
+            spread: 0.12
+      # What everyone else sees. Particles only.
       cone_visual:
         type: PARTICLE
         shape: POINT
         particles:
-          # Sparse core: one flame per point, flying along the aim. Flames live about a second.
+          # Sparse core: one flame per point, flying along the aim. Flames live about a second,
+          # so a higher speed draws the stream longer than it reaches.
           - particle: FLAME
             directional: true
-            extra: 0.28           # forward speed, blocks per tick
+            extra: 0.12           # forward speed, blocks per tick
           # Body of the stream: dust lifetime scales with size, so these are gone in a few ticks.
           - particle: DUST_COLOR_TRANSITION
             color: "#FFD23A"
             to_color: "#FF3B00"
             size: 0.55
-            count: 16
-            spread: 0.5
+            count: 10
+            spread: 0.4
       hit_visual:
         type: PARTICLE
+        offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body, out of the victim's view
         particle: FLAME
-        count: 4
+        count: 3
         spread: 0.25
 
   smash:
@@ -258,7 +272,7 @@ abilities:
   passives:
   - type: flamedash
     name: Flame Dash
-    description: Sneak to surge forward in flames; sneak again to detonate early for distance-scaled damage.
+    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. Hits can knock you out of it from halfway.
     activation: SNEAK
     cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
     energy_cost: 100       # a full bar
@@ -266,9 +280,9 @@ abilities:
     duration: 15           # FILL — ~17 blocks max travel
     hitbox_grace_ticks: 0  # end explosion triggers immediately when dash ends
     exit_velocity_factor: 0.25 # FILL
-    pitch_divisor: 2.0     # look pitch halved then clamped to ±max_pitch_deg
-    max_pitch_deg: 30.0
-    interrupt_grace_ticks: 15  # FILL — equals duration so the dash is non-interruptible; lower to allow knocking him out
+    pitch_divisor: 1.0     # look pitch divided by this, then clamped to ±max_pitch_deg; 1.0 follows the aim
+    max_pitch_deg: 60.0    # FILL
+    interrupt_grace_ticks: 8  # FILL — hits stop the dash from this tick on; equal to duration = never
     wall_stall_speed: 0.15     # FILL — measured velocity threshold to end & detonate against walls
     visuals:
       activation_sound:
@@ -298,11 +312,11 @@ abilities:
         spread: 0.45
         extra: 0.05
     explosion:
-      radius: 3.5          # FILL
-      min_damage: 3      # FILL — scales linearly with straight-line distance travelled
-      max_damage: 7     # FILL
-      min_knockback: 1.8   # FILL
-      max_knockback: 3.8   # FILL
+      radius: 2.5          # FILL
+      min_damage: 2.0      # FILL — scales linearly with straight-line distance travelled
+      max_damage: 4.0      # FILL
+      min_knockback: 1.5   # FILL
+      max_knockback: 2.0   # FILL
       pierces_walls: false
       center_sound:
         sound: entity.generic.explode
@@ -350,7 +364,7 @@ strategy:
   ult_min_self_hp_percent: 0.30
   ability_ranges:
     primary: 35.0
-    secondary: 8.0
+    secondary: 6.0
     smash: 40.0
 
 unlock:

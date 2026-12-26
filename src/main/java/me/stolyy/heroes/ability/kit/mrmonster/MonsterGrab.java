@@ -93,6 +93,21 @@ public class MonsterGrab extends BaseAbility {
         return GRABBED.contains(uuid);
     }
 
+    /**
+     * Takes a dying player off Mr. Monster's shoulder. Death moves them before their hero reads as respawning or
+     * eliminated, and {@link DismountListener} would cancel the dismount that move needs.
+     */
+    public static void freeDyingVictim(LivingEntity victim) {
+        if (GRABBED.remove(victim.getUniqueId())) victim.leaveVehicle();
+    }
+
+    /** Heroes never die the vanilla way: a killed one stays valid while it waits to respawn or spectates. */
+    private static boolean isGone(LivingEntity entity) {
+        if (entity.isDead() || !entity.isValid()) return true;
+        Hero entityHero = HeroManager.getHero(entity);
+        return entityHero != null && (entityHero.isRespawning() || entityHero.isEliminated());
+    }
+
     /** Prevents grabbed victims from sneaking off Mr. Monster's shoulder mid-grab, unless the carrier is dying/respawning. */
     public static class DismountListener implements Listener {
         @EventHandler
@@ -196,7 +211,7 @@ public class MonsterGrab extends BaseAbility {
         if (!grabbing) return;
 
         if (hero.getController() == null || hero.getController().getEntity() == null
-                || victim == null || victim.isDead() || !victim.isValid()
+                || victim == null || isGone(victim)
                 || !hero.getController().hasPassenger(victim)) {
             release(hero);
             return;
@@ -241,7 +256,7 @@ public class MonsterGrab extends BaseAbility {
                 .direction(direction)
                 .execute();
 
-        if (!target.isDead() && target.isValid()) {
+        if (!isGone(target)) {
             thrown = target;
             thrownLastPos = target.getLocation();
             slamTicksLeft = slamWindowTicks;
@@ -255,7 +270,7 @@ public class MonsterGrab extends BaseAbility {
     private void tickWallSlam(Hero hero) {
         if (thrown == null) return;
         Location now = thrown.getLocation();
-        if (slamTicksLeft-- <= 0 || thrown.isDead() || !thrown.isValid()
+        if (slamTicksLeft-- <= 0 || isGone(thrown)
                 || !now.getWorld().equals(thrownLastPos.getWorld())) {
             clearThrown();
             return;

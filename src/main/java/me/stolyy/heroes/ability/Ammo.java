@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability;
 
+import me.stolyy.heroes.util.ModifierStack;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 
 public class Ammo {
@@ -13,7 +14,9 @@ public class Ammo {
     private int max;
     private int current;
     private int lastConsumed;
-    private final long regenDuration;
+    private final long baseRegenDuration;
+    private final ModifierStack regenMods = new ModifierStack();
+    private long regenDuration;
     private long lastRegenTime;
     private SoundEffect reloadSound;
 
@@ -21,6 +24,7 @@ public class Ammo {
         this.mode = mode;
         this.max = max;
         this.current = (mode == Mode.POWER) ? 0 : max;
+        this.baseRegenDuration = regenDuration;
         this.regenDuration = regenDuration;
         this.lastRegenTime = System.currentTimeMillis();
         this.reloadSound = reloadSound;
@@ -97,6 +101,29 @@ public class Ammo {
     public double getReloadProgress() {
         if (!isReloading() || regenDuration <= 0) return 1.0;
         return Math.min(1.0, (System.currentTimeMillis() - lastRegenTime) / (double) regenDuration);
+    }
+
+    /** Scales the reload (CLIP) or per-charge regen (STOCK). One already running keeps its progress. */
+    public void addRegenMultiplier(Object key, double mult) {
+        regenMods.putMult(key, mult);
+        recomputeRegen();
+    }
+
+    public void addRegenFlat(Object key, double deltaMs) {
+        regenMods.putFlat(key, deltaMs);
+        recomputeRegen();
+    }
+
+    public void removeRegenModifier(Object key) {
+        regenMods.remove(key);
+        recomputeRegen();
+    }
+
+    private void recomputeRegen() {
+        long now = System.currentTimeMillis();
+        double progress = regenDuration > 0 ? Math.min(1.0, (now - lastRegenTime) / (double) regenDuration) : 1.0;
+        regenDuration = Math.round(regenMods.evaluate(baseRegenDuration, 0.0));
+        lastRegenTime = now - Math.round(progress * regenDuration);
     }
 
     /**

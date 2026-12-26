@@ -8,6 +8,10 @@ disabled_heroes:
 - crossbone # vanilla crossbow flow is player-packet-driven; bots cannot load/fire
 - mrmonster # new hero rebuild (admin-only playtest)
 - charkole # new hero (admin-only playtest)
+- charkole1 # test variants of charkole (#201)
+- charkole2
+- charkole3
+- charkole4
 - sato # guided orbs and creative flight have no bot AI (admin-only playtest)
 - tinmanator # new hero (admin-only playtest)
 - flush # new hero (admin-only playtest)

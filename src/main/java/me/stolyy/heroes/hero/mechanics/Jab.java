@@ -33,6 +33,7 @@ public class Jab {
     // Keyed modifier stacks (charms). Kept separate from base stats so stat re-application
     // (Hero.resetStats -> apply) doesn't wipe active charm bonuses.
     private final ModifierStack rangeMods = new ModifierStack();
+    private final ModifierStack radiusMods = new ModifierStack();
     private final ModifierStack damageMods = new ModifierStack();
     private final ModifierStack cooldownMods = new ModifierStack();
     private final ModifierStack knockbackMods = new ModifierStack();
@@ -150,9 +151,10 @@ public class Jab {
         }
 
         LivingEntity self = attacker.getEntity();
+        double width = getRadius() * 2;
         Set<LivingEntity> victims = Hitbox.box(
                         attacker.getEyeLocation(), attacker.getEyeLocation().getDirection(),
-                        radius * 2, radius * 2, getRange())
+                        width, width, getRange())
                 .exclude(self)
                 .excludeTeammates(self)
                 .checkWalls(true)
@@ -267,8 +269,15 @@ public class Jab {
         syncRangeAttribute(controller);
     }
 
+    /** Effective half-width of the jab box: base radius evaluated with any active modifiers. */
+    public double getRadius() { return radiusMods.evaluate(radius, 0.0); }
+    public void addRadiusMultiplier(Object key, double mult) { radiusMods.putMult(key, mult); }
+    public void addRadiusFlat(Object key, double delta) { radiusMods.putFlat(key, delta); }
+    public void removeRadiusModifier(Object key) { radiusMods.remove(key); }
+
     public void clearModifiers() {
         rangeMods.clear();
+        radiusMods.clear();
         damageMods.clear();
         cooldownMods.clear();
         knockbackMods.clear();

@@ -82,10 +82,9 @@ public class FaultlineWave extends BaseAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (waveActive) return false;
-        if (blockDuringPrimary && hero.findAbility(MonsterLeap.class).map(MonsterLeap::isActive).orElse(false)) {
-            return false;
-        }
-        return true;
+        if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
+        // The last blocks of a dive are close enough to the ground to select this form.
+        return !MonsterKit.isDunking(hero);
     }
 
     @Override
@@ -183,8 +182,7 @@ public class FaultlineWave extends BaseAbility {
         if (stopped || waveFront >= range) {
             waveActive = false;
             if (lastFrontPoint != null) {
-                Location echoLoc = lastFrontPoint.clone();
-                hero.findAbility(SeismicEcho.class).ifPresent(echo -> echo.plantFracture(hero, echoLoc));
+                MonsterKit.plantEcho(hero, lastFrontPoint);
             }
         }
     }

@@ -23,6 +23,10 @@ public class WallDetection {
     // Trimmed off an entity hitbox before testing it against block geometry: resting on a face and
     // sub-millimetre sinking into the floor are not "inside a block".
     private static final double HITBOX_MARGIN = 0.02;
+    // Vanilla's per-tick drag on a player in the air, and a stop for a fall that never gets anywhere (no gravity).
+    private static final double AIR_DRAG_HORIZONTAL = 0.91;
+    private static final double AIR_DRAG_VERTICAL = 0.98;
+    private static final int MAX_FALL_TICKS = 200;
     // Horizontal first, then up, then down — see escapeOffset(World, BoundingBox, double, double).
     private static final Vector[] ESCAPE_DIRECTIONS = {
             new Vector(1, 0, 0), new Vector(-1, 0, 0), new Vector(0, 0, 1), new Vector(0, 0, -1),
@@ -362,8 +366,44 @@ public class WallDetection {
      * blocks down. Barriers do not count: they wall off the void, they are not a floor.
      */
     public static boolean hasFloorBelow(Location feet, double maxDistance) {
-        RayTraceResult floor = rayTraceBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0), maxDistance);
-        return floor != null && floor.getHitBlock() != null && floor.getHitBlock().getType() != Material.BARRIER;
+        return hitsRealBlock(feet.clone().add(0, 0.1, 0), new Vector(0, -1, 0), maxDistance);
+    }
+
+    /** True when the first block along {@code direction} within {@code maxDistance} exists and is not a barrier. */
+    public static boolean hitsRealBlock(Location start, Vector direction, double maxDistance) {
+        RayTraceResult hit = rayTraceBlock(start, direction, maxDistance);
+        return hit != null && hit.getHitBlock() != null && hit.getHitBlock().getType() != Material.BARRIER;
+    }
+
+    /**
+     * True when a player at {@code feet} thrown at {@code velocity} comes down on a real block within
+     * {@code maxDistance} blocks of travel. Follows the arc that gravity and air drag make of the throw,
+     * sliding down any wall it meets; coming down on a barrier counts as finding no floor.
+     */
+    public static boolean fallReachesFloor(Location feet, Vector velocity, double gravity, double maxDistance) {
+        Location at = feet.clone().add(0, 0.1, 0);
+        Vector v = velocity.clone();
+        double left = maxDistance;
+        for (int tick = 0; tick < MAX_FALL_TICKS && left > 0; tick++) {
+            double step = Math.min(v.length(), left);
+            RayTraceResult hit = step < EPSILON ? null : rayTraceBlock(at, v, step);
+            if (hit == null) {
+                at.add(v);
+                left -= step;
+            } else {
+                BlockFace face = hit.getHitBlockFace();
+                if (face == BlockFace.UP) return hit.getHitBlock().getType() != Material.BARRIER;
+                left -= hit.getHitPosition().distance(at.toVector());
+                at = hit.getHitPosition().add(face.getDirection().multiply(HITBOX_MARGIN)).toLocation(at.getWorld());
+                if (face.getModX() != 0) v.setX(0);
+                if (face.getModY() != 0) v.setY(0);
+                if (face.getModZ() != 0) v.setZ(0);
+            }
+            v.setX(v.getX() * AIR_DRAG_HORIZONTAL);
+            v.setZ(v.getZ() * AIR_DRAG_HORIZONTAL);
+            v.setY((v.getY() - gravity) * AIR_DRAG_VERTICAL);
+        }
+        return false;
     }
 
     /** {@link #hasFloorBelow(Location, double)} all the way down to the bottom of the world. */

@@ -29,7 +29,6 @@ ability:
     armed-timer: "&6Snatch armed — &e{seconds}s"
     armed-item-name: "&6{name} &e[ARMED]"
     throw-timer: "&6Throw! &e{seconds}s"
-    throw-timer-no-ground: "&cNo ground below &7{seconds}s"
   tinmanator:
     out-of-fuel: "&cBike's out of fuel"
     bike-cooldown: "&cMotorcycle on cooldown &7({seconds}s)"

@@ -212,9 +212,12 @@ public class MonsterLeap extends LeapSlam {
                                          Map<UUID, Long> descentHits) {
         strikeOnDescent(hero, victim, descentDirection);
 
-        // Pop the AoE at the contact point, skipping anyone already hit by the descent itself.
+        // Pop the AoE at the contact point, skipping anyone already hit by the descent itself. The hitbox only
+        // records this victim once its callbacks are done, so they are added here.
+        Map<UUID, Long> alreadyHit = new HashMap<>(descentHits);
+        alreadyHit.put(victim.getUniqueId(), System.currentTimeMillis());
         Location popCenter = hero.getController().getCenter();
-        popSlamAoe(hero, popCenter, descentDirection, descentHits, false);
+        popSlamAoe(hero, popCenter, descentDirection, alreadyHit, false);
 
         // Give Mr. Monster a small upward pop-up boost and stop the descent immediately.
         Vector bounce = hero.getController().getVelocity().multiply(0.35);

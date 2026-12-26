@@ -40,7 +40,6 @@ public class GameEffects {
         resetToDefault(player, Attribute.GRAVITY);
         resetToDefault(player, Attribute.STEP_HEIGHT);
         resetToDefault(player, Attribute.SCALE);
-        resetToDefault(player, Attribute.SNEAKING_SPEED);
         resetToDefault(player, Attribute.ENTITY_INTERACTION_RANGE);
     }
 

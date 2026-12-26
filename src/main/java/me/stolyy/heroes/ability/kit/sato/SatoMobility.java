@@ -21,10 +21,11 @@ import org.bukkit.util.Vector;
  * Sato's mobility ({@code mobility.type: satomobility}).
  *
  * <p><b>Blink:</b> once the normal double jumps are used, the next press spends {@code energy_cost}
- * and locks in a destination along his look, short of any wall. He hangs in place for
- * {@code stall_ms_per_block} per block of it and is then teleported there, standing still. Both are
- * fixed at the press, so nothing he does can stretch the stall or change the direction. Knockback or
- * a stun ends it without the teleport.
+ * and locks in a direction along his look and a distance, short of any wall. He hangs in place for
+ * {@code stall_ms_per_block} per block of it and is then teleported, arriving with no momentum. All of
+ * it is fixed at the press, so nothing he does can stretch the stall or change the direction. A hit
+ * with knockback moves him as usual, and he still Blinks when the stall ends, from wherever he is by
+ * then. A stun, or anything else that stops him moving, jumping or using abilities, cancels it.
  *
  * <p><b>Flight:</b> {@link FourEyes} gives him creative flight between {@link #startFlight} and
  * {@link #endFlight}, interrupted while he is stunned and for a moment after each knockback.
@@ -49,7 +50,7 @@ public class SatoMobility extends DoubleJump {
     private final VisualEffect arriveVisual;
 
     private boolean blinkUsed;
-    private Location blinkTarget;
+    private Vector blinkPath;
     private int stallTicksLeft;
 
     private FlightSpec flight;
@@ -102,8 +103,9 @@ public class SatoMobility extends DoubleJump {
 
     @Override
     public void onLand(Hero hero) {
-        // A late ground report from before the press must not hand the jumps back mid-stall.
-        if (isStalling()) return;
+        // A late ground report must not hand the jumps back while he hangs. Once a hit has knocked him
+        // out of the hang he can really land.
+        if (isStalling() && hero.status().hasFromSource(this)) return;
         resetJumps();
         syncAllowFlight(hero);
     }
@@ -134,36 +136,44 @@ public class SatoMobility extends DoubleJump {
     private boolean isStalling() { return stallTicksLeft > 0; }
 
     private boolean startBlink(Hero hero) {
+        // Anything that would cancel the stall also stops it starting, before any energy is spent.
+        if (isRestrainedByOther(hero)) return false;
         Controller controller = hero.getController();
-        LivingEntity entity = controller.getEntity();
         Location from = controller.getLocation();
-        Location to = from.clone().add(controller.getEyeLocation().getDirection().normalize().multiply(maxDistance));
-        Location blocked = WallDetection.sweepClearPath(
-                from.getWorld(), from, to, entity.getWidth(), entity.getHeight(), SWEEP_STEP);
-        Location target = blocked != null ? blocked : to;
-        double distance = target.distance(from);
+        Vector direction = controller.getEyeLocation().getDirection().normalize();
+        double distance = destination(controller, direction.clone().multiply(maxDistance)).distance(from);
         if (distance < minDistance) return false;
 
-        if (!StatusEffects.applyTo(entity, stallStatus, this, hero, null)) return false;
+        if (!StatusEffects.applyTo(controller.getEntity(), stallStatus, this, hero, null)) return false;
         hero.getEnergy().tryConsume(controller, energyCost);
         blinkUsed = true;
-        blinkTarget = target;
+        blinkPath = direction.multiply(distance);
         stallTicksLeft = Math.max(1, (int) Math.round(distance * stallTicksPerBlock));
         syncAllowFlight(hero);
         stallSound.play(from, controller);
-        landingVisual.play(blinkTarget);
+        landingVisual.play(destination(controller, blinkPath));
         hero.triggerDoubleJump();
         return true;
     }
 
+    /** Where {@code path} takes him from where he is now, stopping short of walls. */
+    private static Location destination(Controller controller, Vector path) {
+        LivingEntity entity = controller.getEntity();
+        Location from = controller.getLocation();
+        Location to = from.clone().add(path);
+        Location blocked = WallDetection.sweepClearPath(
+                from.getWorld(), from, to, entity.getWidth(), entity.getHeight(), SWEEP_STEP);
+        return blocked != null ? blocked : to;
+    }
+
     private void tickStall(Hero hero) {
-        if (!hero.status().hasFromSource(this) || isRestrainedByOther(hero)) {
+        if (isRestrainedByOther(hero)) {
             cancelBlink(hero);
             return;
         }
         if (--stallTicksLeft > 0) {
             stallVisual.play(hero.getController().getCenter());
-            landingVisual.play(blinkTarget);
+            landingVisual.play(destination(hero.getController(), blinkPath));
             return;
         }
         finishBlink(hero);
@@ -171,7 +181,7 @@ public class SatoMobility extends DoubleJump {
 
     private void finishBlink(Hero hero) {
         Controller controller = hero.getController();
-        Location target = blinkTarget;
+        Location target = destination(controller, blinkPath);
         Location look = controller.getLocation();
         target.setYaw(look.getYaw());
         target.setPitch(look.getPitch());
@@ -188,14 +198,16 @@ public class SatoMobility extends DoubleJump {
     /** Ends the stall and lets go of him where he is. */
     private void cancelBlink(Hero hero) {
         stallTicksLeft = 0;
-        blinkTarget = null;
+        blinkPath = null;
         hero.status().removeFrom(hero, this);
     }
 
     private boolean isRestrainedByOther(Hero hero) {
         for (StatusEffects.ActiveEffect effect : hero.status().active()) {
             StatusEffects.Spec spec = effect.spec();
-            if (effect.source() != this && (spec.hold() || spec.blockMove() || spec.blockJump())) return true;
+            if (effect.source() != this && (spec.hold() || spec.blockMove() || spec.blockJump() || spec.blockAbilities())) {
+                return true;
+            }
         }
         return false;
     }
@@ -273,12 +285,9 @@ public class SatoMobility extends DoubleJump {
 
     @Override
     public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
-        if (knockback.lengthSquared() < 1e-6) return;
-        if (isStalling()) cancelBlink(hero);
-        if (isFlightActive()) {
-            interruptFlight(hero);
-            flightPauseTicks = flight.knockbackPauseTicks();
-        }
+        if (!isFlightActive() || knockback.lengthSquared() < 1e-6) return;
+        interruptFlight(hero);
+        flightPauseTicks = flight.knockbackPauseTicks();
     }
 
     // --- Cleanup ---

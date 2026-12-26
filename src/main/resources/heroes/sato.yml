@@ -18,9 +18,10 @@ energy:
   energy_per_tick: 0.5 # FILL - a full bar in 10s
   can_increase_energy: true
 
-# After his normal double jumps, one more press starts a Blink: he locks in a spot along his look,
-# hangs still for a moment, and is teleported there. Once per airtime. A hit with knockback or a stun
-# during the hang stops it, and the energy is gone.
+# After his normal double jumps, one more press starts a Blink: he locks in a direction and distance,
+# hangs still for a moment, and is teleported there. Once per airtime. A hit during the hang knocks him
+# back as usual and he still Blinks, the same way and distance from his new spot. A stun or anything
+# else that stops him moving, jumping or using abilities cancels it, and the energy is gone.
 mobility:
   type: satomobility
   blink:
@@ -30,7 +31,7 @@ mobility:
     stall_ms_per_block: 40  # FILL - how long he hangs in place per block travelled (10 blocks = 0.4s)
     stall_status:           # what holds him in place during the hang
       preset: pin
-      break_on_knockback: true
+      break_on_knockback: true # a hit moves him instead of being ignored
     visuals:
       stall_sound:          # placeholder - at him when the hang starts
         sound: block.note_block.chime
@@ -321,7 +322,6 @@ abilities:
     description: Tap to keep your orbs out a little longer, or hold to keep them going.
     activation: SNEAK
     hold_gain_ms_per_second: 500 # FILL - time left each orb gains per second of holding, after the second that passes
-    sneak_walk_speed: 1.0        # FILL - walking speed while sneaking; 1.0 = not slowed, 0.3 = vanilla
 
 skins:
   default:

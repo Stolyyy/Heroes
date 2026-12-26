@@ -23,9 +23,6 @@ public class Attributes {
     // multiplier to 0.5 (a hard zoom), and a zero walk speed, which the client skips, to 1.0.
     private static final double WALK_LOCK_SCALE = 1.0e-4;
 
-    /** Vanilla's walking speed while sneaking, as a fraction of the normal walking speed. */
-    private static final double VANILLA_SNEAKING_SPEED = 0.3;
-
     private HeroType type;
     private double baseWeight;
     private double baseMaxHealth;
@@ -34,7 +31,6 @@ public class Attributes {
     private double baseGravity;
     private double baseStepHeight;
     private double baseScale;
-    private double sneakingSpeed = VANILLA_SNEAKING_SPEED;
 
     private final ModifierStack weightMods = new ModifierStack();
     private final ModifierStack movementSpeedMods = new ModifierStack();
@@ -81,7 +77,6 @@ public class Attributes {
         syncGravity(controller);
         syncStepHeight(controller);
         writeBase(controller, Attribute.SCALE, baseScale);
-        writeBase(controller, Attribute.SNEAKING_SPEED, sneakingSpeed);
     }
 
     public HeroType getType() { return type; }
@@ -207,16 +202,6 @@ public class Attributes {
         writeBase(controller, Attribute.STEP_HEIGHT, getStepHeight());
     }
 
-    /** Sets the walking speed while sneaking as a fraction (0 to 1) of the normal one, until {@link #resetSneakingSpeed}. */
-    public void setSneakingSpeed(Controller controller, double fraction) {
-        sneakingSpeed = fraction;
-        writeBase(controller, Attribute.SNEAKING_SPEED, sneakingSpeed);
-    }
-
-    public void resetSneakingSpeed(Controller controller) {
-        setSneakingSpeed(controller, VANILLA_SNEAKING_SPEED);
-    }
-
     public double getScale() { return baseScale; }
     public double getBaseScale() { return baseScale; }
 
@@ -254,7 +239,6 @@ public class Attributes {
         damageDealtMods.clear();
         knockbackTakenMods.clear();
         knockbackDealtMods.clear();
-        sneakingSpeed = VANILLA_SNEAKING_SPEED;
         // The walk speed itself is restored by the next applyAttributes (Hero.cleanup -> resetStats).
         walkLocks.clear();
     }

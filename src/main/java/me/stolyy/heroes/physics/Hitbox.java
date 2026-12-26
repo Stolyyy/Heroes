@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Fluent geometry collision query supporting sphere, cylinder, cone/frustum, and swept box shapes
+ * Fluent geometry collision query supporting sphere, swept sphere, cylinder, cone/frustum, and swept box shapes
  * with optional wall checks, hit-history deduplication, and per-check callbacks.
  */
 public class Hitbox {
@@ -108,6 +108,14 @@ public class Hitbox {
 
     public static Hitbox sphere(Location center, double radius) {
         return new Hitbox(center, new Sphere(radius));
+    }
+
+    /**
+     * Everything a sphere of {@code radius} touches while it moves from {@code from} to {@code to}, for a hitbox carried
+     * by something that covers more than its own size in a tick. The two points may be the same.
+     */
+    public static Hitbox sweptSphere(Location from, Location to, double radius) {
+        return new Hitbox(from, new SweptSphere(to.toVector().subtract(from.toVector()), radius));
     }
 
     public static Hitbox cylinder(Location center, Vector axis, double radius, double height) {
@@ -483,16 +491,19 @@ public class Hitbox {
         void setLength(double length);
     }
 
+    private static Vector closestPoint(Vector point, BoundingBox box) {
+        return new Vector(
+                Math.max(box.getMinX(), Math.min(point.getX(), box.getMaxX())),
+                Math.max(box.getMinY(), Math.min(point.getY(), box.getMaxY())),
+                Math.max(box.getMinZ(), Math.min(point.getZ(), box.getMaxZ())));
+    }
+
     static class Sphere implements Shape {
         private final double radius;
         Sphere(double radius) { this.radius = radius; }
 
         @Override public Location getIntersectionPoint(Location origin, BoundingBox box, double maxDist) {
-            Vector closest = new Vector(
-                Math.max(box.getMinX(), Math.min(origin.getX(), box.getMaxX())),
-                Math.max(box.getMinY(), Math.min(origin.getY(), box.getMaxY())),
-                Math.max(box.getMinZ(), Math.min(origin.getZ(), box.getMaxZ()))
-            );
+            Vector closest = closestPoint(origin.toVector(), box);
             // The closest point is what the radius test accepts, so it — not the AABB center — is
             // where the sphere actually touched the target. Reporting it keeps every consumer
             // (notably the line-of-sight gate) pointed at the geometry the hit was granted on.
@@ -507,6 +518,47 @@ public class Hitbox {
         }
 
         @Override public double getReach() { return radius; }
+    }
+
+    static class SweptSphere implements Shape {
+        private static final int SEARCH_STEPS = 24;
+
+        private final Vector path;
+        private final double radius;
+
+        SweptSphere(Vector path, double radius) {
+            this.path = path.clone();
+            this.radius = radius;
+        }
+
+        @Override public Location getIntersectionPoint(Location origin, BoundingBox box, double maxDist) {
+            // The distance from a point on the path to a box has a single minimum along the path, so narrowing
+            // in on it by thirds finds the sphere's closest approach.
+            double lo = 0, hi = 1;
+            for (int i = 0; i < SEARCH_STEPS; i++) {
+                double third = (hi - lo) / 3;
+                if (distanceSquared(origin, lo + third, box) <= distanceSquared(origin, hi - third, box)) hi -= third;
+                else lo += third;
+            }
+            Vector center = at(origin, (lo + hi) / 2);
+            Vector closest = closestPoint(center, box);
+            return center.distanceSquared(closest) <= radius * radius ? closest.toLocation(origin.getWorld()) : null;
+        }
+
+        private Vector at(Location origin, double fraction) {
+            return origin.toVector().add(path.clone().multiply(fraction));
+        }
+
+        private double distanceSquared(Location origin, double fraction, BoundingBox box) {
+            Vector center = at(origin, fraction);
+            return center.distanceSquared(closestPoint(center, box));
+        }
+
+        @Override public BoundingBox getSearchBox(Location origin, double maxDist) {
+            return BoundingBox.of(origin.toVector(), at(origin, 1)).expand(radius + 1.0);
+        }
+
+        @Override public double getReach() { return path.length() + radius; }
     }
 
     static class Cylinder implements Shape, Directional, Swept {

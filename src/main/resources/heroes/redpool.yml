@@ -1,5 +1,5 @@
 name: Redpool
-admin-only: false   # new hero — hidden from non-op players until playtested
+admin-only: true   # new hero — hidden from non-op players until playtested
 
 hurt_sound:
   sound: deadpool.hurt # one of five takes, picked at random

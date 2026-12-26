@@ -27,7 +27,7 @@ import java.util.Set;
  * Tick-stepped projectile template supporting gravity, Velocity-Verlet stepping, homing steering,
  * boomerangs, spinning item displays, and independent flight across owner elimination.
  */
-public class Projectile extends RangedAbility {
+public class Projectile extends RangedAbility implements ShotSource {
     protected double speed;
     protected double gravity;
     protected boolean returns;
@@ -53,6 +53,7 @@ public class Projectile extends RangedAbility {
     protected VisualEffect projVisual;
 
     protected final List<ProjectileInstance> activeProjectiles = new ArrayList<>();
+    private final ShotLandings landings = new ShotLandings();
 
     public Projectile(ConfigurationSection config, HeroSkin skin) {
         this(config, skin, null);
@@ -79,6 +80,10 @@ public class Projectile extends RangedAbility {
     protected ShotParams shotParamsFor(Hero hero) {
         return new ShotParams(null, null, speed, fireSound, trailVisual, hitVisual);
     }
+
+    /** Reports each shot that ends on a target or a wall. One that expires in the air has not landed. */
+    @Override
+    public ShotLandings landings() { return landings; }
 
     protected ProjectileInstance createInstance(Hero hero, Location start, ShotParams shot) {
         return new ProjectileInstance(hero, start, shot);
@@ -148,6 +153,7 @@ public class Projectile extends RangedAbility {
         protected ItemDisplay displayEntity;
         /** Persistent trail displays (only populated when {@code trailPersists} is true). Removed on cleanup. */
         protected final List<ItemDisplay> trailDisplays = new ArrayList<>();
+        private final List<ShotLandings.Listener> landingListeners = landings.snapshot();
 
         public ProjectileInstance(Hero hero, Location start) {
             this(hero, start, shotParamsFor(hero));
@@ -275,6 +281,12 @@ public class Projectile extends RangedAbility {
                 ItemDisplay lastFrame = displayEntity;
                 displayEntity = null; // cleanup() must not undo the frame just drawn
                 Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), lastFrame::remove, 2L);
+            }
+            // Already expired means the hit that ended the flight also ended the match.
+            if (impactLocation != null && !expired) {
+                for (ShotLandings.Listener listener : landingListeners) {
+                    listener.onLanding(hero, impactLocation.clone(), currentDirection.clone());
+                }
             }
             cleanup();
         }

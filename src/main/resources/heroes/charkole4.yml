@@ -1,0 +1,364 @@
+name: Charkole4
+admin-only: true    # test variant of charkole (#201): flame lash, mini meteors
+
+stats:
+  type: HYBRID
+  weight: 3.0
+
+combat:
+  jab_damage: 4.0
+
+# The bar is Flame Dash's recharge: it costs a full bar, and 0 to 100 takes 130 ticks (the old 6.5s cooldown).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0.66 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  can_increase_energy: true
+
+abilities:
+  primary:
+    type: flamelash
+    name: Flame Lash
+    description: Crack a whip of flame that swings out to one side and snaps back at the point you aim at, hitting everyone along the way. It switches sides every time.
+    cooldown: 1.4          # FILL — seconds
+    damage: 8.0            # FILL — each enemy is hit once per lash
+    knockback: 2.2         # FILL — along his aim, not along the curve
+    radius: 1.0            # FILL — how close to the lash an enemy has to be, in blocks
+    range: 18.0            # FILL — blocks from his eyes to where it cracks
+    bow: 4.0               # FILL — blocks the middle swings out to the side at full range; shorter lashes swing out less
+    travel_ticks: 8        # FILL — ticks to reach the end at full range (0.4s); shorter lashes take less
+    min_travel_ticks: 3    # FILL — but never less than this, so a short one can still be seen
+    tip_acceleration: 1.3  # FILL — 1.0 = even speed; higher = the tip starts slower and snaps at the end
+    # true = the lash cracks on an enemy under his crosshair instead of at full range behind them. The curve
+    # leaves the aim line right after his hand, so with false an enemy he aims at from mid range is missed.
+    aim_at_enemies: true
+    aim_radius: 1.0        # FILL — how close to the crosshair an enemy counts as aimed at, in blocks
+    hand:                  # where it starts, in blocks from his eyes
+      right: 0.35          # FILL
+      down: 0.45           # FILL
+      forward: 0.4         # FILL
+    visuals:
+      spacing: 0.35        # FILL — blocks between two points of the drawn line
+      tip_length: 2.0      # FILL — blocks at the moving end that also get tip_visual
+      ripple: 0.3          # FILL — blocks the line waves up and down; drawing only, the hits stay on the curve
+      ripple_waves: 1.5    # FILL — waves along the whole line
+      ripple_speed_deg: 60.0 # FILL — how fast they run towards the tip, degrees per tick
+      fire_sound:
+        sounds:
+          - sound: entity.fishing_bobber.throw
+            volume: 1.2
+            pitch: 0.5
+          - sound: entity.blaze.shoot
+            volume: 0.6
+            pitch: 1.6
+      crack_sound:
+        sounds:
+          - sound: entity.firework_rocket.blast
+            volume: 1.4
+            pitch: 1.7
+          - sound: item.firecharge.use
+            volume: 0.8
+            pitch: 1.4
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      lash_visual:         # every point of the line, redrawn every tick while it travels
+        type: PARTICLE
+        particle: DUST_COLOR_TRANSITION
+        color: "#FFC83A"
+        to_color: "#E02800"
+        size: 1.0
+        count: 1
+        spread: 0.03
+      tip_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 1
+        spread: 0.06
+        extra: 0.01
+      crack_visual:
+        type: PARTICLE
+        particles:
+          - particle: FLAME
+            count: 16
+            spread: 0.15
+            extra: 0.14
+          - particle: LAVA
+            count: 4
+            spread: 0.1
+      hit_visual:
+        type: PARTICLE
+        offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body
+        particle: FLAME
+        count: 6
+        spread: 0.25
+
+  secondary:
+    type: flamethrower
+    name: Flamethrower
+    description: Breathe a short stream of fire that slows anyone walking into it and holds them in place. Casting another ability cancels it.
+    cooldown: 7.0          # FILL — starts when stream ends or is cancelled
+    active_duration: 1.25  # FILL — seconds, 25 ticks
+    damage: 2.0            # FILL — per hit
+    knockback: 0.2         # FILL — small on purpose: it slows people walking in without throwing them out of range
+    additive_knockback: true # true = always count the speed the victim already has; false = a normal hit
+    knockback_health_scaling: false # true = knockback grows with the victim's missing health, like a normal hit; false = the same at any health
+    hit_interval_ticks: 4  # FILL — about 7 hits per full stream
+    ult_charge_ms: 500     # FILL — per hit
+    range: 7.0             # FILL
+    min_radius: 0.6        # FILL — narrow frustum start
+    radius: 2.0            # FILL — narrow frustum end
+    pierces_walls: false
+    slow_multiplier: 0.85  # FILL — movement speed multiplier while channeling
+    turn_smoothness: 0.65  # FILL — 0.0 = instant crosshair snap; higher (up to < 1.0) = smoother trailing sweep
+    visuals:
+      # The stream is drawn from this many blocks below the eyes (1.62 = the soles, 0 = from the eyes)
+      # to the point the hitbox ends at. The hitbox itself stays on the crosshair line.
+      origin_drop: 1.5 # FILL
+      # Nobody but the caster is sent flames closer to their own eyes than this, so the victim can see out.
+      clear_view_radius: 1.2 # FILL — blocks, 0 = send everything
+      spacing: 0.8
+      repeat_interval_ticks: 1   # redraw every tick
+      loop_sound_interval: 4
+      activation_sound:
+        sound: item.firecharge.use
+        pitch: 0.9
+      loop_sound:
+        sound: block.fire.ambient
+        volume: 1.3
+        pitch: 1.2
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+        volume: 0.4
+      # What the caster sees: a thin line that leaves the crosshair clear. Particles only.
+      caster_cone_visual:
+        type: PARTICLE
+        shape: POINT
+        particles:
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFD23A"
+            to_color: "#FF3B00"
+            size: 0.45
+            count: 3
+            spread: 0.12
+      # What everyone else sees. Particles only.
+      cone_visual:
+        type: PARTICLE
+        shape: POINT
+        particles:
+          # Sparse core: one flame per point, flying along the aim. Flames live about a second,
+          # so a higher speed draws the stream longer than it reaches.
+          - particle: FLAME
+            directional: true
+            extra: 0.12           # forward speed, blocks per tick
+          # Body of the stream: dust lifetime scales with size, so these are gone in a few ticks.
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFD23A"
+            to_color: "#FF3B00"
+            size: 0.55
+            count: 10
+            spread: 0.4
+      hit_visual:
+        type: PARTICLE
+        offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body, out of the victim's view
+        particle: FLAME
+        count: 3
+        spread: 0.25
+
+  smash:
+    type: minimeteors
+    name: Mini Meteors
+    description: For 8 seconds your primary recharges twice as fast, and every shot calls down a small meteor where it lands.
+    cooldown: 80           # FILL — seconds, starts when the ult ends
+    active_duration: 8.0   # FILL — seconds
+    modifiers:
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5            # FILL
+    - target: PRIMARY_RELOAD # only matters for a primary with ammo
+      mult: 0.5            # FILL
+    visuals:
+      activation_sound:
+        sound: entity.blaze.ambient
+        scope: GLOBAL
+        volume: 2.0
+        pitch: 0.7
+    meteor:
+      delay_ticks: 12      # FILL — ticks from the shot landing to the meteor landing (0.6s)
+      fall_ticks: 10       # FILL — ticks the falling meteor can be seen
+      fall_height: 20.0    # FILL — blocks above the spot where it appears; looks only
+      spawn_height: 40.0   # FILL — how far above the spot to look for a roof to land on
+      ground_snap: 2.0     # FILL — a spot this close above the ground moves down onto it; higher ones stay in the air
+      warning_interval_ticks: 3
+      warning_visual:      # always drawn as wide as explosion.radius, so it takes no radius of its own
+        type: PARTICLE
+        shape: RING
+        offset: {x: 0.0, y: 0.15, z: 0.0}
+        points: 26
+        particles:         # these take turns around the ring; flames would stay behind after the landing
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FF6B00"
+            to_color: "#8B0000"
+            size: 1.0
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFD23A"
+            to_color: "#FF3B00"
+            size: 1.0
+      fall_sound:
+        sound: entity.ghast.fireball
+        volume: 1.0
+        pitch: 0.8
+      meteor_visual:
+        type: PARTICLE
+        shape: SPHERE
+        radius: 0.7
+        points: 8
+        particles:
+          - particle: FLAME
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFF176"
+            to_color: "#FF3D00"
+            size: 1.4
+      trail_visual:
+        type: PARTICLE
+        particle: LARGE_SMOKE
+        count: 2
+        spread: 0.3
+        extra: 0.02
+      explosion:
+        damage: 6.0        # FILL
+        knockback: 3.0     # FILL
+        radius: 3.0        # FILL
+        pierces_walls: false # a roof shields whoever is under it
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        center_sound:
+          sound: entity.generic.explode
+          volume: 1.2
+          pitch: 0.9
+        center_visual:
+          type: PARTICLE
+          shape: SPHERE
+          radius: 1.8
+          points: 16
+          particles:
+            - particle: EXPLOSION
+            - particle: FLAME
+              count: 2
+              spread: 0.3
+              extra: 0.08
+
+  passives:
+  - type: flamedash
+    name: Flame Dash
+    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. Hits can knock you out of it from halfway.
+    activation: SNEAK
+    cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
+    energy_cost: 100       # a full bar
+    speed: 1.15            # FILL
+    duration: 15           # FILL — ~17 blocks max travel
+    hitbox_grace_ticks: 0  # end explosion triggers immediately when dash ends
+    exit_velocity_factor: 0.25 # FILL
+    pitch_divisor: 1.0     # look pitch divided by this, then clamped to ±max_pitch_deg; 1.0 follows the aim
+    max_pitch_deg: 60.0    # FILL
+    interrupt_grace_ticks: 8  # FILL — hits stop the dash from this tick on; equal to duration = never
+    wall_stall_speed: 0.15     # FILL — measured velocity threshold to end & detonate against walls
+    visuals:
+      activation_sound:
+        sound: entity.blaze.shoot
+        pitch: 0.85
+      dash_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 14
+        spread: 0.5
+        extra: 0.08
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 6
+        spread: 0.35
+        extra: 0.03
+      fizzle_sound:
+        sound: block.fire.extinguish
+        volume: 1.1
+        pitch: 1.1
+      fizzle_visual:
+        type: PARTICLE
+        particle: CAMPFIRE_COSY_SMOKE
+        count: 14
+        spread: 0.45
+        extra: 0.05
+    explosion:
+      radius: 2.5          # FILL
+      min_damage: 2.0      # FILL — scales linearly with straight-line distance travelled
+      max_damage: 4.0      # FILL
+      min_knockback: 1.5   # FILL
+      max_knockback: 2.0   # FILL
+      pierces_walls: false
+      center_sound:
+        sound: entity.generic.explode
+        volume: 1.2
+        pitch: 1.1
+      center_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+      hit_sound:
+        sound: entity.experience_orb.pickup
+        scope: PLAYER
+      hit_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 8
+        spread: 0.3
+
+skins:
+  default:
+    head: # the pack only has models under Charkole's own name
+      hero: charkole
+    hand:
+      hero: charkole
+      skin: default
+    armor:
+      chest: 50,30,25
+      legs: 35,20,18
+      boots: 210,85,20
+  masterskin:
+    head: # the pack only has models under Charkole's own name
+      hero: charkole
+    hand:
+      hero: charkole
+      skin: masterskin
+    armor:
+      chest: 25,20,25
+      legs: 20,15,20
+      boots: 80,190,255
+
+# Bot config (placeholder — disabled in bots.yml)
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+strategy:
+  preferred_distance: 14.0
+  chase_range: 35
+  can_double_jump: true
+  far_distance: 50
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 18.0
+    secondary: 6.0
+    smash: 40.0
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0

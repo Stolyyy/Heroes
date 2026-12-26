@@ -10,6 +10,10 @@ disabled_heroes:
 - mrmonster3
 - mrmonster4
 - charkole # new hero (admin-only playtest)
+- charkole1 # test variants of charkole (#201)
+- charkole2
+- charkole3
+- charkole4
 - sato # guided orbs and creative flight have no bot AI (admin-only playtest)
 - tinmanator # new hero (admin-only playtest)
 - flush # new hero (admin-only playtest)

@@ -190,8 +190,9 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("bloo", Bloo::new);
         HeroBuilder.registerAbility("radd", Radd::new);
         HeroBuilder.registerAbility("combinatorics", Combinatorics::new);
-        HeroBuilder.registerAbility("satoblink", SatoBlink::new);
         HeroBuilder.registerAbility("satorelease", SatoRelease::new);
+        HeroBuilder.registerAbility("satodownshift", SatoDownshift::new);
+        HeroBuilder.registerAbility("satosustain", SatoSustain::new);
         HeroBuilder.registerAbility("foureyes", FourEyes::new);
 
         // --- Sgt Shield ---
@@ -239,6 +240,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("botglide", (stats, config, skin) -> new Botglide(stats, config));
         HeroBuilder.registerMobility("defecake", Defecake::new);
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
+        HeroBuilder.registerMobility("satomobility", (stats, config, skin) -> new SatoMobility(stats, config));
         HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
 
         GreenHoodListener.initialize();

@@ -1,11 +1,9 @@
 package me.stolyy.heroes.ability.kit.pochita;
 
-import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
-import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -17,26 +15,19 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 /**
- * Pokita's primary: one press starts a rush that runs for {@code active_duration}, steered by his
- * aim every tick. Knockback taken during it shoves him off line and fades by {@code push_decay};
- * enemies in the saw are carried along in front of him and hit once per {@code hit_interval}.
+ * Pokita's secondary: one press starts a rush that runs for {@code active_duration}, steered by his
+ * aim every tick. Knockback taken during it shoves him off line and fades by {@code push_decay}.
+ * The rush itself hits nobody: every tick it throws out chains ({@link ChainSwarm}) that fly his way
+ * and push whoever they touch at their own speed.
  */
 public class ChainRev extends BaseAbility {
-    private final int hitIntervalTicks;
-
     private final double speed;
     private final double groundedSpeed;
+    private final double maxClimb;
     private final double airbornePitch;
     private final double knockbackTakenMult;
     private final double pushDecay;
-    private final boolean carryVictims;
-    private final double carryDistance;
-    private final double carryPull;
     private final int loopSoundInterval;
 
     private final long damageWindowMs;
@@ -47,31 +38,29 @@ public class ChainRev extends BaseAbility {
     private final SoundEffect activeSound;
     private final SoundEffect hitSound;
     private final VisualEffect trailVisual;
+    private final ChainSwarm chains;
 
     private boolean revActive = false;
-    private Hitbox saw;
     private final Vector push = new Vector();
-    private final Map<UUID, Integer> lastHitTick = new HashMap<>();
-    private int revTicks = 0;
     private int ticksSinceLoopSound = 0;
 
-    /** The rush part of his velocity this tick, and the unit direction it travels along. */
+    /** The rush part of his velocity this tick, and the unit direction he aims it along. */
     private record Rush(Vector direction, Vector velocity) {}
 
     public ChainRev(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.hitIntervalTicks = Configs.requireInt(this.config, "hit_interval");
         this.speed = Configs.requireDouble(this.config, "speed");
         this.groundedSpeed = Configs.requireDouble(this.config, "grounded_speed");
+        this.maxClimb = Configs.requireDouble(this.config, "max_climb");
+        if (maxClimb <= 0) {
+            throw new IllegalStateException("ChainRev max_climb must be > 0, got " + maxClimb);
+        }
         this.airbornePitch = Configs.requireDouble(this.config, "airborne_pitch");
         this.knockbackTakenMult = Configs.requireDouble(this.config, "knockback_taken_mult");
         this.pushDecay = Configs.requireDouble(this.config, "push_decay");
         if (pushDecay < 0 || pushDecay >= 1) {
             throw new IllegalStateException("ChainRev push_decay must be in [0, 1), got " + pushDecay);
         }
-        this.carryVictims = Configs.requireBoolean(this.config, "carry_victims");
-        this.carryDistance = this.carryVictims ? Configs.requireDouble(this.config, "carry_distance") : 0.0;
-        this.carryPull = this.carryVictims ? Configs.requireDouble(this.config, "carry_pull") : 0.0;
         this.damageWindowMs = Configs.requireLong(this.config, "damage_window_ms");
         this.damageTakenMult = Configs.requireDouble(this.config, "damage_taken_mult");
         this.loopSoundInterval = Configs.requireInt(this.config, "loop_sound_interval");
@@ -79,6 +68,12 @@ public class ChainRev extends BaseAbility {
         this.activeSound = new SoundEffect(Configs.requireSection(this.config, "visuals.active_sound"));
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.trailVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.trail_visual"));
+        this.chains = new ChainSwarm(
+                Configs.requireSection(this.config, "chains"),
+                Configs.requireSection(this.config, "visuals.chain_display"),
+                new VisualEffect(Configs.requireSection(this.config, "visuals.chain_visual")),
+                maxClimb,
+                this::strike);
     }
 
     @Override
@@ -89,18 +84,11 @@ public class ChainRev extends BaseAbility {
     @Override
     public void perform(Hero hero) {
         revActive = true;
-        revTicks = 0;
         ticksSinceLoopSound = 0;
         push.zero();
-        lastHitTick.clear();
         hero.getAttributes().addKnockbackTakenMultiplier(this, knockbackTakenMult);
         activationSound.play(hero.getController().getLocation(), hero.getController());
-
-        LivingEntity self = hero.getController().getEntity();
-        saw = Hitbox.sphere(hero.getController().getCenter(), radius)
-                .exclude(self)
-                .excludeTeammates(self)
-                .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()));
+        chains.prepare(hero);
         drive(hero);
     }
 
@@ -134,6 +122,7 @@ public class ChainRev extends BaseAbility {
 
     @Override
     protected void onTick(Hero hero) {
+        chains.tick(hero);
         if (damageWindowOpen && System.currentTimeMillis() - lastDamageDealtMs > damageWindowMs) {
             closeDamageWindow(hero);
         }
@@ -150,23 +139,15 @@ public class ChainRev extends BaseAbility {
             return;
         }
 
-        revTicks++;
         Rush rush = drive(hero);
-        Location center = hero.getController().getCenter();
-        for (LivingEntity victim : saw.moveTo(center).get()) {
-            if (carryVictims) {
-                carry(hero, victim, center, rush);
-            } else {
-                strike(hero, victim, rush);
-            }
-        }
+        chains.spawn(hero, rush.direction());
 
         ticksSinceLoopSound++;
         if (ticksSinceLoopSound >= loopSoundInterval) {
             ticksSinceLoopSound = 0;
             activeSound.play(hero.getController().getLocation(), hero.getController());
         }
-        trailVisual.play(center);
+        trailVisual.play(hero.getController().getCenter());
     }
 
     /** Writes this tick's velocity, the rush along his aim plus the fading push, then decays the push. */
@@ -185,48 +166,19 @@ public class ChainRev extends BaseAbility {
             return new Rush(flat, flat.clone().multiply(groundedSpeed));
         }
         Vector aim = loc.getDirection();
-        return new Rush(aim, aim.clone().multiply(speed));
+        return new Rush(aim, ChainSwarm.capClimb(aim.clone().multiply(speed), maxClimb));
     }
 
-    /** Non-carry rush hit: deals damage and static knockback per {@code hit_interval} ticks. */
-    private void strike(Hero hero, LivingEntity victim, Rush rush) {
-        Integer last = lastHitTick.get(victim.getUniqueId());
-        if (last != null && revTicks - last < hitIntervalTicks) return;
-        lastHitTick.put(victim.getUniqueId(), revTicks);
+    /** One chain landing: its damage, and exactly {@code velocity} whatever the victim's health or weight. */
+    private void strike(Hero hero, LivingEntity victim, Vector velocity) {
         hitSound.play(victim.getEyeLocation(), hero.getController());
+        // Magnitude KB_DIVISOR along the raw (unnormalised) direction comes out as exactly
+        // velocity. Static and non-additive, but mitigated so the victim's knockback-taken
+        // multiplier still applies: knockback-immune and held victims are not pushed.
         hit(hero, victim)
                 .damage(damage)
-                .knockback(knockback)
-                .direction(rush.direction())
-                .staticKnockback()
-                .execute();
-    }
-
-    /**
-     * Gives a victim in the saw his rush velocity plus a capped pull toward the point
-     * {@code carry_distance} ahead of him, every tick, so they ride in front of the saw; every
-     * {@code hit_interval} ticks the same interaction also deals the rush's damage.
-     */
-    private void carry(Hero hero, LivingEntity victim, Location center, Rush rush) {
-        Vector front = center.toVector().add(rush.direction().clone().multiply(carryDistance));
-        Vector pull = front.subtract(victim.getBoundingBox().getCenter());
-        if (pull.length() > carryPull) pull.normalize().multiply(carryPull);
-        Vector carryVelocity = rush.velocity().clone().add(pull);
-
-        Integer last = lastHitTick.get(victim.getUniqueId());
-        Interactions.InteractionBuilder interaction;
-        if (last == null || revTicks - last >= hitIntervalTicks) {
-            lastHitTick.put(victim.getUniqueId(), revTicks);
-            hitSound.play(victim.getEyeLocation(), hero.getController());
-            interaction = hit(hero, victim).damage(damage);
-        } else {
-            interaction = Interactions.on(hero.getController().getEntity(), victim).abilityName(getName());
-        }
-        // Magnitude KB_DIVISOR along the raw (unnormalised) direction comes out as exactly
-        // carryVelocity. Static and non-additive, but mitigated so the victim's knockback-taken
-        // multiplier still applies: knockback-immune and held victims are not carried.
-        interaction.knockback(Interactions.KB_DIVISOR)
-                .direction(carryVelocity)
+                .knockback(Interactions.KB_DIVISOR)
+                .direction(velocity)
                 .processDirection(false)
                 .staticKnockback()
                 .useMitigation(true)
@@ -238,6 +190,7 @@ public class ChainRev extends BaseAbility {
         return revActive;
     }
 
+    /** Ends the rush and starts its cooldown. Chains already out keep flying. */
     public void cancelRev(Hero hero) {
         if (!revActive) return;
         endRev(hero);
@@ -247,13 +200,13 @@ public class ChainRev extends BaseAbility {
     private void endRev(Hero hero) {
         revActive = false;
         push.zero();
-        lastHitTick.clear();
         hero.getAttributes().removeKnockbackTakenModifier(this);
     }
 
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
+        chains.clear();
         closeDamageWindow(hero);
         if (revActive) {
             endRev(hero);
@@ -266,6 +219,7 @@ public class ChainRev extends BaseAbility {
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
+        chains.clear();
         closeDamageWindow(hero);
         if (revActive) endRev(hero);
     }

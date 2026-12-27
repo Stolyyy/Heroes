@@ -53,20 +53,28 @@ abilities:
   secondary:
     type: chainrev
     name: Chain Rush
-    description: Tear forward along your aim as a steered hitbox, dealing damage and static knockback to anyone you track through.
+    description: Rush along your aim inside a swarm of chains. Each chain that hits deals damage and shoves its victim along the way it was flying.
     cooldown: 8.0
     active_duration: 1.2
-    hit_interval: 7
-    damage: 3.0
-    knockback: 2.0
-    radius: 1.75
-    speed: 0.88
-    grounded_speed: 0.92
-    airborne_pitch: 20.0
-    knockback_taken_mult: 0.66
-    push_decay: 0.75
-    carry_victims: false
-    damage_window_ms: 800
+    damage: 1.5                  # per chain
+    speed: 0.75                  # his speed in the air, blocks per tick
+    grounded_speed: 0.75         # his speed on the ground, blocks per tick
+    max_climb: 0.35              # most he and his chains can rise, blocks per tick; falling is not capped
+    airborne_pitch: 20.0         # on the ground he rushes flat unless he looks up more than this many degrees
+    knockback_taken_mult: 0.5    # during the rush
+    push_decay: 0.75             # share of a knockback push left each tick
+    chains:
+      per_tick: 4
+      box_width: 4.0             # chains start at a random spot in a box this wide and deep around him
+      box_height: 3.0
+      forward_offset: 1.0        # blocks the box is shifted along his aim
+      speed_min: 0.75            # each chain flies at a random speed in this range, blocks per tick
+      speed_max: 1.05            # a hit gives the victim the chain's own speed
+      lifetime_ticks: 12
+      hit_radius: 0.25
+      rehit_ticks: 4             # least time between two hits on the same enemy, from all chains together
+      hit_lift: 0.12             # upward speed added to each hit, blocks per tick, so friction and gravity don't drop the victim out of the swarm; 0 = no lift
+    damage_window_ms: 800        # after dealing damage with anything he takes damage_taken_mult damage for this long
     damage_taken_mult: 0.88
     loop_sound_interval: 6
     visuals:
@@ -80,11 +88,22 @@ abilities:
       hit_sound:
         sound: entity.player.attack.crit
         scope: PLAYER
+      chain_display:
+        item: IRON_CHAIN         # vanilla item; a model: {hero, texture, skin} block here replaces it with a pack model
+        scale: 0.6
+        transform: FIXED
+        spin_deg_per_tick: 40.0
+        per_tick: 2              # how many of each tick's chains get this display; the rest use chain_visual
+        camera_clear_radius: 1.5 # chains closer than this to his camera are not drawn for him
+      chain_visual:
+        type: PARTICLE
+        particle: CRIT
+        count: 1
       trail_visual:
         type: PARTICLE
         particle: CRIT
-        count: 9
-        spread: 0.5
+        count: 2
+        spread: 0.4
 
   smash:
     type: bladeshrine

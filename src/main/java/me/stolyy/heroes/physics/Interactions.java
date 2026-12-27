@@ -501,6 +501,7 @@ public class Interactions {
         // Fires LAST, exactly once, on every damage-applying path (lethal included) — after the
         // health write so a throwing cosmetic listener can no longer suppress real damage, and
         // after the recursion lock has released so it cannot leave the victim locked forever.
+        DamageWatch.onDamageTaken(victim);
         StatusEffects.onDamageTaken(victim);
         if (victimHero != null) victimHero.triggerDamageTaken(attacker, damage);
     }

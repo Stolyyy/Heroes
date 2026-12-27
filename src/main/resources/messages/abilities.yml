@@ -107,6 +107,10 @@ ability:
     tripmine-stuck: "&cTripmine stuck to &f{target}"
     tripmine-tripped: "&cTripmine tripped by &f{target}"
     tripmine-ready: "&aTripmine ready"
+    # Sticky Bomb (greenhood1) status lines. {bombs} is how many are left to load, {max} the most he can hold.
+    sticky-bomb-loaded: "&cSticky Bomb loaded &7- your next shot fires it (&f{bombs}&7 left)"
+    sticky-bomb-stuck: "&cSticky Bomb stuck to &f{target}"
+    sticky-bomb-ready: "&aSticky Bomb ready &7(&f{bombs}&7/&f{max}&7)"
     thunder-armed: "&eThunder Arrow armed &7(&f{shots}&7 shots)"
     thunder-timer: "&eThunder Arrow: &f{shots} left &7({seconds}s)"
   blade:

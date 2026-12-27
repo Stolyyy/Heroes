@@ -174,11 +174,6 @@ skins:
       chest: 60,80,50
       legs: 25,25,25
       boots: 25,25,25
-  masterskin:
-    armor:
-      chest: 60,80,50
-      legs: 25,25,25
-      boots: 25,25,25
 
 bot:
   strategy_type: MIDRANGE

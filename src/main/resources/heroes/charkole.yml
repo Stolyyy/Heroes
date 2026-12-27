@@ -340,11 +340,6 @@ skins:
       chest: 50,30,25
       legs: 35,20,18
       boots: 210,85,20
-  masterskin:
-    armor:
-      chest: 25,20,25
-      legs: 20,15,20
-      boots: 80,190,255
 
 # Bot config (placeholder — Charkole is in bots.yml disabled_heroes while in playtest)
 bot:

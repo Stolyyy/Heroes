@@ -263,11 +263,6 @@ skins:
       chest: 25,25,40
       legs: 20,20,30
       boots: 25,25,40
-  masterskin:
-    armor:
-      chest: 235,235,250
-      legs: 30,30,45
-      boots: 235,235,250
 
 # Bot config (placeholder — Sato is in bots.yml disabled_heroes)
 bot:

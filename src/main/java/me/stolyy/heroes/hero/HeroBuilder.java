@@ -297,7 +297,7 @@ public class HeroBuilder {
             Object obj = rawList.get(i);
             String label = "abilities.passives[" + i + "]";
             try {
-                passives.add(parseAbilityObject(obj, skin));
+                passives.add(parseAbilityObject(obj, config, skin));
             } catch (Exception e) {
                 recordAbilityFailure(heroName, label, e, abilityErrors);
             }
@@ -313,6 +313,7 @@ public class HeroBuilder {
             ConfigurationSection section = Configs.requireSection(config, path);
             String registryKey = Configs.requireString(section, "type");
             ConfigurationSection copy = copySection(section);
+            SharedBlocks.mergeInto(copy, config);
             if (slotType != null) {
                 if (skin != null) {
                     ConfigurationSection override = skin.getAbilityOverride(slotType.name());
@@ -342,12 +343,13 @@ public class HeroBuilder {
         return null;
     }
 
-    private static Ability parseAbilityObject(Object obj, HeroSkin skin) {
+    private static Ability parseAbilityObject(Object obj, ConfigurationSection heroConfig, HeroSkin skin) {
         if (!(obj instanceof Map<?, ?> map)) {
             throw new IllegalStateException("Passive ability entry must be a YAML map, got: " + obj);
         }
         MemoryConfiguration section = new MemoryConfiguration();
         populateSection(section, map);
+        SharedBlocks.mergeInto(section, heroConfig);
         String registryKey = Configs.requireString(section, "type");
         AbilityType passiveType;
         if (!section.contains("activation")) {

@@ -93,7 +93,10 @@ public class CooldownManager {
                 // 4. Primary Action Bar — reload state wins over the (green-looking)
                 // cooldown bar while a CLIP refills; otherwise cooldown + ammo count.
                 if (slot == 0) {
-                    if (ability.getCooldownObject().isInUse()) {
+                    Component ownBar = ability.getActionBar(hero);
+                    if (ownBar != null) {
+                        controller.sendActionBar(withStatusPrefix(hero, ownBar));
+                    } else if (ability.getCooldownObject().isInUse()) {
                         // Active window on a primary means the weapon isn't usable yet (Punishgers'
                         // draw after a swap). The ammo count is already full at this point, so
                         // without this branch the bar would read "30/30" next to a dead trigger.

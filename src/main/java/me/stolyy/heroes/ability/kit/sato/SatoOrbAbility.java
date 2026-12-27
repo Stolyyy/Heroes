@@ -8,9 +8,12 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.WallDetection;
+import me.stolyy.heroes.util.ColorParser;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
+import me.stolyy.heroes.vfx.effect.SoundEffect;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
@@ -24,220 +27,261 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Shared projectile base for Sato's guided orbs (Bloo, Radd, Blurple).
+ * Shared base for Sato's guided orbs (Bloo, Radd, Blurple). What the orbs have in common comes from
+ * {@code shared.orbs} in the hero file; an {@link OrbScale} multiplies it for Blurple.
  *
- * <p>Orbs live for a fixed {@code lifetime_ticks} instead of expiring by distance, advance along the
- * caster's look line (or along their initial launch heading with perpendicular-plane steering when
- * {@code perpendicular_guiding} is true), stall on walls (peeling off when steered away) unless
- * wall-piercing is active at spawn, and dynamically scale their {@link ItemDisplay} model to match
- * their snapshot radius.
+ * <p>An orb lives until its lifespan runs out instead of expiring by distance. While steered it
+ * advances along the caster's look line (or along its launch heading with perpendicular-plane
+ * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear};
+ * otherwise it keeps its last velocity. It stalls on walls (peeling off when steered away) unless it
+ * pierces them, and its {@link ItemDisplay} model is scaled to its radius.
  */
 public abstract class SatoOrbAbility extends Projectile {
     private static final double WALL_BACKOFF = 0.2;
+    private static final double MS_PER_TICK = Heroes.MS_PER_TICK;
+
+    /** Multipliers on the shared speed, radius and lifespan. */
+    record OrbScale(double speed, double radius, double lifespan) {
+        static final OrbScale NONE = new OrbScale(1.0, 1.0, 1.0);
+
+        OrbScale {
+            if (!(speed > 0) || !(radius > 0) || !(lifespan > 0)) {
+                throw new IllegalStateException("Sato orb speed, radius and lifespan multipliers must be > 0, got "
+                        + speed + ", " + radius + ", " + lifespan);
+            }
+        }
+    }
 
     protected final double lateralSpeed;
-    protected final int lifetimeTicks;
     protected final int maxHits;
     protected final boolean hitsPierceWalls;
     protected final double modelScalePerRadius;
     protected final boolean perpendicularGuiding;
 
+    private final Map<SatoGear, Double> gearMults = new EnumMap<>(SatoGear.class);
+    private final SatoGear startGear;
+    private final double lifespanTicks;
+    private final double lifespanCapTicks;
+    private final double inputLifespanTicks;
+    private final double flickerTicks;
+    private final int flickerIntervalTicks;
+    private final SoundEffect gearUpSound;
+    private final SoundEffect gearDownSound;
+    private final SoundEffect retakeSound;
+    private final TextColor barColor;
+
     protected SatoOrbAbility(ConfigurationSection config, HeroSkin skin) {
-        this(config, skin, null);
+        this(config, skin, null, OrbScale.NONE);
     }
 
-    protected SatoOrbAbility(ConfigurationSection config, HeroSkin skin, @Nullable AbilityType explicitType) {
+    protected SatoOrbAbility(ConfigurationSection config, HeroSkin skin, @Nullable AbilityType explicitType, OrbScale scale) {
         super(config, skin, explicitType);
-        this.lateralSpeed = Configs.requireDouble(this.config, "lateral_speed");
-        this.lifetimeTicks = Configs.requireInt(this.config, "lifetime_ticks");
+        this.speed = positive("speed") * scale.speed();
+        this.lateralSpeed = positive("lateral_speed") * scale.speed();
+        setBaseRadius(positive("radius") * scale.radius());
         this.maxHits = Configs.requireInt(this.config, "max_hits");
         this.hitsPierceWalls = Configs.requireBoolean(this.config, "hits_pierce_walls");
         this.modelScalePerRadius = Configs.requireDouble(this.config, "model_scale_per_radius");
         this.perpendicularGuiding = Configs.requireBoolean(this.config, "perpendicular_guiding");
-        if (this.lifetimeTicks <= 0) {
-            throw new IllegalStateException("SatoOrbAbility lifetime_ticks must be > 0, got " + lifetimeTicks);
+
+        for (SatoGear gear : SatoGear.values()) {
+            gearMults.put(gear, positive("gears." + gear.configKey()));
         }
-        if (this.lateralSpeed < 0) {
-            throw new IllegalStateException("SatoOrbAbility lateral_speed must be >= 0, got " + lateralSpeed);
+        this.startGear = SatoGear.valueOf(Configs.requireString(this.config, "start_gear").toUpperCase());
+
+        this.lifespanTicks = positive("lifespan_ms") / MS_PER_TICK * scale.lifespan();
+        this.lifespanCapTicks = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
+        if (lifespanCapTicks < lifespanTicks) {
+            throw new IllegalStateException(getName() + " lifespan_cap_ms must be at least lifespan_ms");
         }
+        this.inputLifespanTicks = Configs.requireDouble(this.config, "input_lifespan_ms") / MS_PER_TICK;
+        this.flickerTicks = Configs.requireDouble(this.config, "flicker_ms") / MS_PER_TICK;
+        this.flickerIntervalTicks = Configs.requireInt(this.config, "flicker_interval_ticks");
+        if (flickerIntervalTicks <= 0) {
+            throw new IllegalStateException(getName() + " flicker_interval_ticks must be > 0, got " + flickerIntervalTicks);
+        }
+
+        this.gearUpSound = SoundEffect.optional(this.config, "visuals.gear_up_sound");
+        this.gearDownSound = SoundEffect.optional(this.config, "visuals.gear_down_sound");
+        this.retakeSound = SoundEffect.optional(this.config, "visuals.retake_sound");
+        this.barColor = TextColor.color(ColorParser.parse(Configs.requireString(this.config, "visuals.bar_color")).asRGB());
     }
 
-    /** Returns all currently active orb instances owned by this ability. */
+    private double positive(String key) {
+        double value = Configs.requireDouble(this.config, key);
+        if (!Double.isFinite(value) || value <= 0) {
+            throw new IllegalStateException(getName() + " " + key + " must be > 0, got " + value);
+        }
+        return value;
+    }
+
+    /** All live orbs owned by this ability, oldest first. */
     List<OrbInstance> activeOrbs() {
         List<OrbInstance> out = new ArrayList<>();
         for (ProjectileInstance p : activeProjectiles) {
-            if (p instanceof OrbInstance orb && !orb.expired()) {
-                out.add(orb);
-            }
+            if (p instanceof OrbInstance orb && !orb.expired()) out.add(orb);
         }
         return out;
     }
 
-    /** Returns the currently active orb instance owned by this ability, or {@code null}. */
+    /** The newest live orb owned by this ability, or {@code null}. */
     @Nullable OrbInstance activeOrb() {
-        for (int i = activeProjectiles.size() - 1; i >= 0; i--) {
-            ProjectileInstance p = activeProjectiles.get(i);
-            if (p instanceof OrbInstance orb && !orb.expired()) {
-                return orb;
-            }
-        }
-        return null;
+        List<OrbInstance> orbs = activeOrbs();
+        return orbs.isEmpty() ? null : orbs.getLast();
     }
 
-    /** Returns the currently guided orb owned by this ability, or {@code null}. */
-    @Nullable OrbInstance guidedOrb() {
-        for (int i = activeProjectiles.size() - 1; i >= 0; i--) {
-            ProjectileInstance p = activeProjectiles.get(i);
-            if (p instanceof OrbInstance orb && !orb.expired() && orb.isGuided()) {
-                return orb;
-            }
-        }
-        return null;
+    TextColor barColor() { return barColor; }
+
+    static Combinatorics combinatorics(Hero hero) {
+        return hero.requireAbility(Combinatorics.class);
     }
 
-    /** Resolves this ability's deferred cooldown if one is waiting (used on natural expiry or Blurple expiry). */
-    void resolveOrbCooldown(Hero hero) {
-        resolveCooldown(hero);
+    static FourEyes fourEyes(Hero hero) {
+        return hero.requireAbility(FourEyes.class);
     }
 
-    /** Removes an active orb cleanly for a Combinatorics merge without triggering its cooldown yet. */
-    void consumeForMerge(OrbInstance orb) {
-        orb.markMerged();
-        orb.cleanup();
-        activeProjectiles.remove(orb);
-    }
-
-    @Override
-    protected boolean canUse(Hero hero) {
-        if (deferCooldown && isDeployed(hero)) return false;
-        return super.canUse(hero);
-    }
-
-    /** When using deferred cooldowns, blocks recasting while an orb of his own or Blurple is in flight. */
-    @Override
-    public boolean isDeployed(Hero hero) {
-        if (!deferCooldown) return false;
-        if (activeOrb() != null) return true;
-        return hero.findAbility(Combinatorics.class)
-                .map(Combinatorics::isBlurpleActive)
-                .orElse(false);
-    }
-
-    /** Snapshots whether an orb spawned right now is empowered by Four Eyes. */
-    protected boolean snapshotEmpowered(Hero hero) {
-        return hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);
-    }
-
-    /** Snapshots effective radius at orb spawn. */
-    protected double snapshotRadius(Hero hero, boolean empowered) {
-        if (!empowered) return radius;
-        return hero.findAbility(FourEyes.class).map(FourEyes::getOrbRadius).orElse(radius);
-    }
-
-    /** Snapshots whether the orb ignores walls completely at spawn. */
-    protected boolean snapshotPiercesWalls(Hero hero, boolean empowered) {
-        if (!empowered) return piercesWalls;
-        return hero.findAbility(FourEyes.class).map(FourEyes::orbsPierceWalls).orElse(piercesWalls);
-    }
-
-    /** Multiplier applied to both forward and lateral movement this tick (Bloo right-click speedup). */
-    protected double speedMultiplierFor(Hero hero, OrbInstance orb) {
-        return 1.0;
-    }
-
-    /** Hook fired right after an orb spawns so the kit coordinator can transfer guiding. */
-    protected void onOrbSpawned(Hero hero, OrbInstance orb) {
-        hero.findAbility(Combinatorics.class).ifPresent(c -> c.onOrbGuided(orb));
-    }
-
-    /** Hook fired when an orb terminates (natural expiry, practice bounds, merge, or owner lost). */
-    protected void onOrbEnded(Hero hero, OrbInstance orb) {
-        hero.findAbility(Combinatorics.class).ifPresent(c -> c.onOrbEnded(orb));
-    }
+    /** Called when an orb's time runs out, or it leaves the practice arena; not for a merge or a lost owner. */
+    protected abstract void onOrbExpired(Hero hero, OrbInstance orb);
 
     /** Per-tick hook on a live orb after movement and before hit resolution (used by Bloo's pull). */
     protected void onOrbPostMove(Hero hero, OrbInstance orb) {}
 
     /** Applies a single hit to {@code victim}; returns {@code true} if the target accepted the hit. */
-    protected abstract boolean applyOrbHit(Hero hero, LivingEntity victim, OrbInstance orb);
+    protected boolean applyOrbHit(Hero hero, LivingEntity victim, OrbInstance orb) {
+        boolean accepted = hit(hero, victim)
+                .damage(calcDamage(hero, victim))
+                .knockback(calcKnockback(hero, victim))
+                .direction(awayFromSato(hero, victim, orb))
+                .execute();
+        if (!accepted) return false;
+        hitSound.play(victim.getEyeLocation(), hero.getController());
+        hitVisual.play(victim.getEyeLocation());
+        applyHitStatus(hero, victim);
+        return true;
+    }
+
+    /**
+     * Points away from the orb's center toward the victim, projected onto the plane through the orb
+     * perpendicular to {@code caster -> orb} whenever the raw vector would push back toward Sato.
+     * Falls back to the orb's heading when Sato is dead or respawning.
+     */
+    private static Vector awayFromSato(Hero hero, LivingEntity victim, OrbInstance orb) {
+        Vector orbCenter = orb.getLocation().toVector();
+        Vector forward = orb.lastHeading();
+        if (!hero.isRespawning() && !hero.isEliminated()) {
+            Vector fromCaster = orbCenter.clone().subtract(hero.getController().getCenter().toVector());
+            if (fromCaster.lengthSquared() > 1e-6) forward = fromCaster.normalize();
+        }
+
+        Vector away = victim.getBoundingBox().getCenter().subtract(orbCenter);
+        if (away.lengthSquared() < 1e-6) return forward;
+        away.normalize();
+
+        double dot = away.dot(forward);
+        if (dot < 0) {
+            // Strip any component pointing back toward the caster; at worst parallel to the plane.
+            away.subtract(forward.clone().multiply(dot));
+            if (away.lengthSquared() < 1e-6) return forward;
+            away.normalize();
+        }
+        return away;
+    }
 
     @Override
     protected ProjectileInstance createInstance(Hero hero, Location start, ShotParams shot) {
-        boolean empowered = snapshotEmpowered(hero);
-        double effectiveRadius = snapshotRadius(hero, empowered);
-        boolean effectivePiercesWalls = snapshotPiercesWalls(hero, empowered);
-        OrbInstance orb = new OrbInstance(hero, start, getDirection(start), shot,
-                empowered, effectiveRadius, effectivePiercesWalls);
-        onOrbSpawned(hero, orb);
+        OrbInstance orb = new OrbInstance(hero, start, getDirection(start), shot);
+        combinatorics(hero).steer(orb);
         return orb;
     }
 
     @Override
     protected void onInstanceEnded(Hero hero, ProjectileInstance instance) {
-        if (instance instanceof OrbInstance orb) {
-            onOrbEnded(hero, orb);
-            if (!orb.isMerged() && !orb.isOwnerLost()) {
-                resolveOrbCooldown(hero);
-            }
-        }
+        OrbInstance orb = (OrbInstance) instance;
+        if (orb.ownerLost) return;
+        combinatorics(hero).onOrbEnded(orb);
+        if (!orb.merged) onOrbExpired(hero, orb);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
-        for (ProjectileInstance p : activeProjectiles) {
-            if (p instanceof OrbInstance orb) {
-                orb.markOwnerLost();
-            }
+        for (OrbInstance orb : activeOrbs()) {
+            orb.ownerLost = true;
         }
         super.onOwnerLost(hero);
     }
 
     public class OrbInstance extends ProjectileInstance {
-        private final boolean empowered;
-        private final double effectiveRadius;
-        private final boolean effectivePiercesWalls;
+        private final double effectiveRadius = radius;
         private final Vector initialHeading;
         private final Vector lastHeading;
         private final Map<UUID, Integer> victimHitCounts = new HashMap<>();
         private final Map<UUID, Long> victimLastHitMs = new HashMap<>();
 
+        private SatoGear gear = startGear;
+        private double endsAtTick = lifespanTicks;
+        private float modelViewRange;
         private boolean guided = true;
         private boolean stalled = false;
         private boolean merged = false;
         private boolean ownerLost = false;
 
-        OrbInstance(Hero hero, Location start, Vector direction, ShotParams shot,
-                    boolean empowered, double effectiveRadius, boolean effectivePiercesWalls) {
+        OrbInstance(Hero hero, Location start, Vector direction, ShotParams shot) {
             super(hero, start, direction, shot);
-            this.empowered = empowered;
-            this.effectiveRadius = effectiveRadius;
-            this.effectivePiercesWalls = effectivePiercesWalls;
             Vector norm = direction.lengthSquared() > 1e-12
                     ? direction.clone().normalize()
                     : new Vector(0, 0, 1);
             this.initialHeading = norm.clone();
             this.lastHeading = norm;
+            this.velocity.multiply(gearMult());
         }
 
-        public boolean isEmpowered() { return empowered; }
-        public double effectiveRadius() { return effectiveRadius; }
-        public boolean effectivePiercesWalls() { return effectivePiercesWalls; }
         public boolean isGuided() { return guided; }
-        public void setGuided(boolean guided) { this.guided = guided; }
-        public boolean isStalled() { return stalled; }
-        public boolean isMerged() { return merged; }
-        public boolean isOwnerLost() { return ownerLost; }
+        /** Hanging still with nobody steering it. */
+        public boolean isParked() { return stalled && !guided; }
         public int ticksAlive() { return ticksAlive; }
         public Vector lastHeading() { return lastHeading.clone(); }
+        SatoGear gear() { return gear; }
+        SatoOrbAbility ability() { return SatoOrbAbility.this; }
+
+        private double gearMult() { return gearMults.get(gear); }
+
+        double ticksLeft() { return Math.max(0, endsAtTick - ticksAlive); }
+        /** Time left as a fraction of the longest an orb can live. */
+        double lifeFraction() { return ticksLeft() / lifespanCapTicks; }
+
+        /** Adds lifespan, never past the cap counted from the moment the orb was fired. */
+        void addLifespan(double ticks) {
+            endsAtTick = Math.min(lifespanCapTicks, endsAtTick + ticks);
+        }
+
+        /** The lifespan every key press on this orb adds. */
+        void addInputLifespan() {
+            addLifespan(inputLifespanTicks);
+        }
+
+        void setGuided(boolean guided) { this.guided = guided; }
+
+        void playRetakeSound() {
+            retakeSound.play(currentLoc, hero.getController());
+        }
+
+        /** Moves {@code steps} gears up or down; at either end nothing changes. */
+        void shiftGear(int steps) {
+            SatoGear next = gear.shifted(steps);
+            if (next == gear) return;
+            gear = next;
+            (steps > 0 ? gearUpSound : gearDownSound).play(currentLoc, hero.getController());
+        }
 
         /** Stops guiding and scales remaining velocity by {@code speedMult} (0 parks the orb in place). */
-        public void releaseGuiding(double speedMult) {
+        void releaseGuiding(double speedMult) {
             this.guided = false;
             if (speedMult <= 1e-6) {
                 this.velocity.zero();
@@ -248,12 +292,11 @@ public abstract class SatoOrbAbility extends Projectile {
             }
         }
 
-        void markMerged() { this.merged = true; }
-        void markOwnerLost() { this.ownerLost = true; }
-
-        @Override
-        protected int maxLifetimeTicks() {
-            return lifetimeTicks;
+        /** Takes the orb out of the world for a merge, without its colour's cooldown starting. */
+        void consumeForMerge() {
+            merged = true;
+            cleanup();
+            activeProjectiles.remove(this);
         }
 
         private boolean isOwnerAliveForGuiding() {
@@ -265,7 +308,7 @@ public abstract class SatoOrbAbility extends Projectile {
         @Override
         public boolean tick() {
             if (expired) return true;
-            if (++ticksAlive > maxLifetimeTicks()) {
+            if (++ticksAlive > endsAtTick) {
                 finishOrb();
                 return true;
             }
@@ -301,14 +344,14 @@ public abstract class SatoOrbAbility extends Projectile {
             Vector look = eye.getDirection().normalize();
             Vector rel = currentLoc.toVector().subtract(eye.toVector());
 
-            double mult = speedMultiplierFor(hero, this);
+            double mult = gearMult();
             double fwd = shot.speed() * mult;
             double lat = lateralSpeed * mult;
 
             if (perpendicularGuiding) {
                 Vector axis = initialHeading;
                 Vector step = axis.clone().multiply(fwd);
-                Vector perp = computePerpendicularSteer(eye, look, rel, axis);
+                Vector perp = computePerpendicularSteer(eye, look, rel, axis, lat);
                 double perpLen = perp.length();
                 if (perpLen > 1e-6) {
                     step.add(perp.multiply(Math.min(perpLen, lat) / perpLen));
@@ -333,7 +376,7 @@ public abstract class SatoOrbAbility extends Projectile {
          * {@code axis}. Falls back to projecting the look direction onto that plane when looking
          * nearly perpendicular or away from {@code axis}.
          */
-        private Vector computePerpendicularSteer(Location eye, Vector look, Vector rel, Vector axis) {
+        private Vector computePerpendicularSteer(Location eye, Vector look, Vector rel, Vector axis, double lat) {
             double denom = look.dot(axis);
             double along = rel.dot(axis);
             if (denom > 0.15 && along > 0) {
@@ -345,7 +388,7 @@ public abstract class SatoOrbAbility extends Projectile {
                 return delta;
             }
             Vector lookOnPlane = look.clone().subtract(axis.clone().multiply(denom));
-            return lookOnPlane.lengthSquared() > 1e-6 ? lookOnPlane.normalize().multiply(lateralSpeed) : new Vector();
+            return lookOnPlane.lengthSquared() > 1e-6 ? lookOnPlane.normalize().multiply(lat) : new Vector();
         }
 
         private void stepMovement(Vector desiredStep) {
@@ -356,7 +399,7 @@ public abstract class SatoOrbAbility extends Projectile {
             }
 
             Vector dir = desiredStep.clone().multiply(1.0 / stepLen);
-            if (effectivePiercesWalls) {
+            if (piercesWalls) {
                 currentLoc.add(desiredStep);
                 velocity.copy(desiredStep);
                 lastHeading.copy(dir);
@@ -447,6 +490,7 @@ public abstract class SatoOrbAbility extends Projectile {
             if (displayEntity == null) {
                 displayEntity = projVisual.spawnDisplay(currentLoc, hero.getSkin().getId());
                 if (displayEntity != null) {
+                    modelViewRange = displayEntity.getViewRange();
                     float s = (float) (effectiveRadius * modelScalePerRadius);
                     AbstractDisplayBuilder.edit(displayEntity, t -> new Transformation(
                             t.getTranslation(), t.getLeftRotation(), new Vector3f(s, s, s), t.getRightRotation()));
@@ -465,8 +509,11 @@ public abstract class SatoOrbAbility extends Projectile {
                 }
             }
 
-            // Particle fallback when no ITEM_DISPLAY model is configured yet — scales with effectiveRadius.
-            if (displayEntity == null) {
+            boolean flickeredOff = ticksLeft() <= flickerTicks && (ticksAlive / flickerIntervalTicks) % 2 == 1;
+            if (displayEntity != null) {
+                displayEntity.setViewRange(flickeredOff ? 0f : modelViewRange);
+            } else if (!flickeredOff) {
+                // Particle fallback when no ITEM_DISPLAY model is configured.
                 projVisual.play(currentLoc, lastHeading, effectiveRadius, hero.getSkin().getId());
             }
 

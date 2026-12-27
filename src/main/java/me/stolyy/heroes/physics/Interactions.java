@@ -158,7 +158,7 @@ public class Interactions {
         public InteractionBuilder additive(boolean b) { this.additive = b; return this; }
         /** Always add the victim's opposing momentum to the computed knockback: it slows them before it pushes back. */
         public InteractionBuilder accumulate() { this.accumulate = true; return this; }
-        /** {@code true} always counts the victim's opposing momentum; {@code false} only when it outweighs the hit. */
+        /** {@code true} counts only the victim's opposing momentum; {@code false} leaves the normal rule. */
         public InteractionBuilder accumulate(boolean b) { this.accumulate = b; return this; }
         public InteractionBuilder knockbackFalloff(double startDistance, double endDistance, double minMult) {
             this.falloffStart = startDistance; this.falloffEnd = endDistance; this.falloffMinMult = minMult; return this;
@@ -273,22 +273,24 @@ public class Interactions {
         }
 
         /**
-         * Adds the victim's momentum to {@code knockback} when it works against the hit, so the hit slows them before
-         * it pushes them back. Momentum along the hit is never added: the two would stack into a far longer launch.
+         * Adds the victim's momentum to {@code knockback}. An {@link #accumulate()} hit only counts momentum that works
+         * against it, so it slows them before it pushes them back: momentum along the hit would stack into a far longer
+         * launch. Every other hit adds momentum whenever the victim is faster than the hit.
          */
         private Vector withMomentum(Vector knockback) {
             Vector momentum = victim.getVelocity();
-            boolean stacks = accumulate || (additive && knockback.length() < momentum.length());
-            if (!stacks || momentum.dot(knockback) > 0) return knockback.clone();
-            return knockback.clone().add(momentum);
+            boolean adds = accumulate
+                    ? momentum.dot(knockback) <= 0
+                    : additive && knockback.length() < momentum.length();
+            return adds ? knockback.clone().add(momentum) : knockback.clone();
         }
 
         /**
-         * True when an airborne victim already flies along the hit faster than it would push them. Writing the
-         * knockback would brake them, so a weak hit could rescue someone from a launch.
+         * True when an airborne victim already flies along an {@link #accumulate()} hit faster than it would push them.
+         * Writing the knockback would brake them, so a weak hit could rescue someone from a launch.
          */
         private boolean outrunsHit(@Nullable Hero hero, Vector knockback) {
-            if (!(accumulate || additive) || knockback.isZero() || WallDetection.isGrounded(victim)) return false;
+            if (!accumulate || knockback.isZero() || WallDetection.isGrounded(victim)) return false;
             // Players simulate their own movement: the server's velocity for them goes stale, the measured one doesn't.
             Vector movement = hero != null ? hero.getMeasuredVelocity() : victim.getVelocity();
             return movement.dot(knockback) / knockback.length() > knockback.length();

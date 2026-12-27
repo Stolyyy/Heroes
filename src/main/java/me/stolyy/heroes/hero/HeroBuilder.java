@@ -43,6 +43,7 @@ public class HeroBuilder {
             Map.entry("cryomancerfrostbreath", "cone"),
             Map.entry("cryomancerultimate", "buff"),
             Map.entry("deathsgrasp", "dash"),
+            Map.entry("fireball", "projectile"),
             Map.entry("kamedo", "projectile"),
             Map.entry("karakotultimate", "buff"),
             Map.entry("marauderultimate", "buff"),

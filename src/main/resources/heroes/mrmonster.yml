@@ -15,7 +15,7 @@ abilities:
   primary:
     type: monsterleap
     name: Rampage
-    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). Sneak for a quick angular pop.
+    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for a quick angular pop.
     cooldown: 5.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 7.5            # FILL — descent hit damage
@@ -30,6 +30,8 @@ abilities:
     descent_horizontal_strength: 2.4 # FILL
     descent_vertical_strength: 1.9   # FILL
     contact_bounce_y: 0.55           # FILL — upward bounce when descent contacts a player midair
+    slam_ground_check: 40.0          # FILL — blocks of the slam's path searched for ground (barriers don't count); none = no slam
+    jumps_return_ticks: 15           # FILL — a slam that has not landed after this long gives his double jumps back
     rise_hit:
       radius: 1.7          # FILL
       damage: 2.0          # FILL
@@ -94,16 +96,16 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: Grounded — send out a terrain-following shockwave. Airborne — wind up an overhead meteor dunk.
+    description: Grounded — send out a terrain-following shockwave. Airborne — dive straight down, dragging airborne enemies with you and dazing everyone near the landing. Over the void, slam your hands where you are instead.
     select: GROUNDED
-    ground_proximity: 3.0
-    cooldown_mode: SHARED
-    cooldown: 5.0          # FILL
+    ground_proximity: 1.5  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump dives
+    cooldown_mode: PER_FORM # wave and dive cool down separately, so one can follow the other
+    cooldown: 0.0          # shared by both forms on top of their own; anything above 0 delays the follow-up
     forms:
       ground:
         type: faultlinewave
         name: Faultline
-        cooldown: 0.0
+        cooldown: 5.0      # FILL
         block_during_primary: true # toggleable — prevents combining secondary inside Rampage
         range: 10.5         # FILL
         wave_speed: 1.1    # FILL
@@ -133,20 +135,33 @@ abilities:
       air:
         type: faultlinedunk
         name: Faultline
-        cooldown: 0.0
+        cooldown: 5.0     # FILL
         block_during_primary: true # toggleable — prevents combining secondary inside Rampage
         windup: 0.2       # FILL
+        damage: 7.0       # the slam over the void, and once to each enemy caught by the dive
+        # Over the void: the hand slam
         forward_offset: 0.5
         vertical_offset: -0.6
-        radius: 2.8
-        damage: 7.0
+        radius: 3.5       # FILL
         knockback: 3.2
         kb_angle: -65.0
         ground_kb_angle: 20.0
         stall_ticks: 8
         stall_min_y: -0.05
-        plunge_velocity: 1.5
-        plunge_ground_check: 40.0
+        # With ground below: the dive
+        plunge_ground_check: 40.0 # blocks below him searched for ground (barriers don't count)
+        plunge_velocity: 1.8      # FILL — blocks per tick, straight down
+        max_dive_ticks: 40        # FILL
+        catch_radius: 2.0         # FILL — blocks around his path that catch airborne enemies
+        drag_pull: 0.6            # FILL — extra blocks per tick a caught enemy moves to stay level with him
+        drag_release_distance: 8.0 # FILL — a caught enemy further away than this is let go
+        drag_status:
+          id: grabbed
+          block_jump: true
+        landing_radius: 3.0       # FILL
+        landing_daze:
+          preset: stun
+          duration: 0.5           # FILL
         visuals:
           windup_sound:
             sound: entity.iron_golem.attack
@@ -173,21 +188,27 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch for 15s until your next jab grabs an enemy — right-click to hurl them into a wall, the ground, or off the map.
+    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
-    arm_duration: 15.0     # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
+    arm_duration: 8.0      # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
+    armed_jab_radius: 1.0  # FILL — half-width of his jab while armed (combat.jab_radius otherwise)
     carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
-    throw_window_ticks: 40 # FILL — 3s carry window
-    throw_primary_lockout_ticks: 8
+    throw_window_ticks: 10 # FILL — carry time before the throw, which happens by itself
+    throw_down_ground_range: 12.0 # FILL — aiming down only throws down with ground within this many blocks along the aim
     throw_damage: 5.0      # FILL
     throw_knockback: 5.5   # FILL — punchier base throw with reduced missing-HP scaling
-    throw_health_scaling: 0.25 # 0.0 = ignores missing HP completely, 1.0 = normal full HP scaling
+    throw_health_scaling: 0.6 # 0.0 = ignores missing HP completely, 1.0 = normal full HP scaling
     throw_lift: 0          # FILL
     wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
       window_ticks: 30     # FILL
       min_speed: 0.5       # FILL
-      damage: 7.0          # FILL
+      damage: 10.0         # FILL
+      pop_up: 0.35         # FILL — blocks per tick upward off a wall or floor
+      pop_away: 0.25       # FILL — blocks per tick away from a wall or ceiling
+      daze:                # only with ground below the victim
+        preset: stun
+        duration: 0.75     # FILL
     victim_status:
       id: grabbed
       block_abilities: true

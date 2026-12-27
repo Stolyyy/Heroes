@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -206,6 +207,11 @@ public class ProteanAbility extends CompositeAbility {
     public boolean hasForm(String key) { return forms.containsKey(key); }
     public List<String> formKeys() { return List.copyOf(formKeys); }
     protected BaseAbility form(String key) { return forms.get(key); }
+
+    /** The first form of {@code type}, whichever key it sits under. */
+    public <T extends BaseAbility> Optional<T> findForm(Class<T> type) {
+        return forms.values().stream().filter(type::isInstance).map(type::cast).findFirst();
+    }
 
     public String currentFormKey(@Nullable Hero hero) {
         return switch (selectMode) {

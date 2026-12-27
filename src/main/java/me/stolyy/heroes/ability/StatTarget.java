@@ -123,6 +123,18 @@ public enum StatTarget {
             hero.getCombat().removeRangeModifier(key, hero.getController());
         }
     },
+    JAB_RADIUS {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            if (op == Op.MULT) hero.getCombat().addRadiusMultiplier(key, value);
+            else hero.getCombat().addRadiusFlat(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getCombat().removeRadiusModifier(key);
+        }
+    },
     JAB_KNOCKBACK {
         @Override
         public void apply(Hero hero, Object key, Op op, double value) {

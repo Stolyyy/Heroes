@@ -3,6 +3,7 @@
 
 # Heroes bots never roll and cannot be picked for them in the GUI.
 disabled_heroes:
+- greenhood1 # test variant of greenhood (#300)
 - greenhood # bow flow is player-packet-driven; bots cannot draw
 - mrmonster # new hero rebuild (admin-only playtest)
 - mrmonster1 # test variants of mrmonster (#203)

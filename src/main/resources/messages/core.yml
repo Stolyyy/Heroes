@@ -19,6 +19,8 @@ game:
   respawning: "&eRespawning in &c{seconds} &eseconds..."
   countdown: "&eGame starting in &c{seconds}&e..."
   started: "&aThe game has started!"
+  # Sent to everyone in the match. {bot} is the bot's name.
+  bot-load-failed: "&c{bot} couldn't load and was removed from the match."
   # Chat roster sent when the match starts. Hovering a name shows its hero ({hero}).
   # {team} is the team name in its colour.
   roster:

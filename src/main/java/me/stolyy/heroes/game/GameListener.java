@@ -135,9 +135,10 @@ public class GameListener implements Listener {
         Game game = GameManager.getPlayerGame(player);
         if (isValidGame(game)) {
             game.handleEnvironmentalDamage(player, event);
-        } else if (Interactions.isRealPlayer(player) && !KEPT_OUTSIDE_A_MATCH.contains(event.getCause())) {
+        } else if ((Interactions.isRealPlayer(player) || (game != null && game.isBotParticipant(player.getUniqueId())))
+                && !KEPT_OUTSIDE_A_MATCH.contains(event.getCause())) {
             // Lobby, practice, and a game that has not started or has ended: nothing in the world
-            // hurts a player there (drowning, fire, cactus...). Ability damage never reaches this
+            // hurts a player or a match's bot there (drowning, fire, cactus...). Ability damage never reaches this
             // line, and the void and /kill still work so nobody is stranded under the map.
             event.setCancelled(true);
         }

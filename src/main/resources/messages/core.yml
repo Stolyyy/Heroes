@@ -14,6 +14,8 @@ join:
 game:
   eliminated: "&cYou have been eliminated!"
   out-of-bounds: "&cYou went out of bounds!"
+  # Sent to everyone in the match. {bot} is the bot's name.
+  bot-load-failed: "&c{bot} couldn't load and was removed from the match."
   force-ended: "&cGame force-ended by an admin."
   random-hero-assigned: "&eNo hero selected — you're playing {hero}."
   respawning: "&eRespawning in &c{seconds} &eseconds..."

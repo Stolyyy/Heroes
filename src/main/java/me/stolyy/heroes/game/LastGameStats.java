@@ -45,7 +45,7 @@ public final class LastGameStats {
             TeamColor team = game.originalColor(entry.getKey());
             if (team == null || team == TeamColor.SPECTATOR) continue;
             rows.add(new Row(entry.getKey(), game.participantName(gamePlayer), team, gamePlayer.currentHeroName(),
-                    gamePlayer.isBot(), gamePlayer.leftGame(), gamePlayer.kills(), gamePlayer.deaths(),
+                    gamePlayer.isBot(), gamePlayer.leftEarly(), gamePlayer.kills(), gamePlayer.deaths(),
                     gamePlayer.damageDealt(), gamePlayer.damageTaken(), gamePlayer.voidDamageDealt(),
                     gamePlayer.voidDamageTaken(), Map.copyOf(gamePlayer.damageByAbility())));
             if (!gamePlayer.isBot() && !gamePlayer.leftGame()) finishers.add(entry.getKey());

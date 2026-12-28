@@ -94,11 +94,11 @@ abilities:
     type: projectile
     name: Regurgicake
     description: Spew a rapid spread of flying cakes in front of you.
-    cooldown: 5.5
+    cooldown: 6.0
     start_offset: -0.5     # FILL — the cakes start this far behind his eye
     damage: 2.0
-    knockback: 0.6
-    radius: 0.95
+    knockback: 0.3
+    radius: 0.90
     range: 18
     speed: 2.0
     gravity: 0.04
@@ -132,9 +132,9 @@ abilities:
     name: Cake Storm
     description: Unleash a relentless torrent of flying cakes wherever you aim.
     cooldown: 100.0
-    active_duration: 6.5
+    active_duration: 6.0
     damage: 2.0
-    knockback: 0.6
+    knockback: 0.3
     radius: 0.85
     range: 40
     speed: 2.0

@@ -183,10 +183,10 @@ public class PlayerStats {
         return modeStats.values().stream().mapToDouble(ModeStats::totalVoidDamage).sum();
     }
 
-    /** Smash Level = sum of every non-admin-only hero's global level. Pure computation. */
+    /** Smash Level = sum of the global levels of every hero in the game that isn't admin-only. Levels kept from removed heroes don't count. */
     public int smashLevel() {
         return heroLevels.entrySet().stream()
-                .filter(entry -> !HeroConfig.isAdminOnly(entry.getKey()))
+                .filter(entry -> HeroConfig.exists(entry.getKey()) && !HeroConfig.isAdminOnly(entry.getKey()))
                 .mapToInt(entry -> entry.getValue().level())
                 .sum();
     }

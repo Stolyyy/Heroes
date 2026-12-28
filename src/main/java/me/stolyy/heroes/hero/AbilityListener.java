@@ -86,7 +86,7 @@ public class AbilityListener implements Listener {
     /**
      * True while the use button is considered down: a use packet arrived within the last
      * {@link #HELD_WINDOW_MS}. True from the FIRST click (unlike the held-firing state,
-     * which needs two consecutive packets) — hold-sustained abilities (BludStream) key off this.
+     * which needs two consecutive packets) — hold-sustained abilities (Sato's guided orbs) key off this.
      */
     public static boolean isUseHeld(UUID uuid) {
         Long last = lastUseMs.get(uuid);
@@ -107,7 +107,7 @@ public class AbilityListener implements Listener {
     private static void onUsePacket(Player p) {
         if (p.getInventory().getHeldItemSlot() != 0) return;
         ItemStack held = p.getInventory().getItemInMainHand();
-        if (held.getType() == Material.BOW || held.getType() == Material.CROSSBOW || held.getType() == Material.SPYGLASS) return; // vanilla item use (bow / crossbow / spyglass)
+        if (held.getType() == Material.BOW || held.getType() == Material.SPYGLASS) return; // vanilla item use
         UUID uuid = p.getUniqueId();
         long now = System.currentTimeMillis();
         Long prev = lastUseMs.put(uuid, now);

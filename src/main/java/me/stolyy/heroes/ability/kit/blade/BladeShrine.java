@@ -9,9 +9,9 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * Blud's ultimate ({@code type: evilkitchen}): for its active duration, every main-hand swing
+ * Pokita's ultimate ({@code type: bladeshrine}): for its active duration, every main-hand swing
  * launches a fixed-damage slash projectile (rate-limited internally by {@code slash_cooldown},
- * independent of Blud Doping's jab bonus and Jab's whiff-free cooldown).
+ * independent of Jab's whiff-free cooldown).
  */
 public class BladeShrine extends ActiveAbility {
     private final long slashCooldownMs;

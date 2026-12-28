@@ -18,20 +18,6 @@ status:
 # Ability Feedback Messages (action bar)
 ability:
   form-swap: "&6Switched to &e{form}"
-  blud-doping:
-    gain: "&cBlud Doping: &4{stacks}&7/{max}"
-    drop: "&cBlud Doping: &e{stacks}&7/{max}"
-    max: "&cBlud Doping already at max ({stacks}/{max})"
-    empty: "&7No Blud Doping stacks to drop"
-    card-controls: "&8Shift: +1 stack | Q: -1 stack"
-    card-stacks: "&cStacks: &f{stacks}/{max}"
-    indicator: "&cBlud Doping: &f{stacks}&7/{max}"   # standing action-bar readout while Blud is alive
-  crossbone:
-    armed: "&6{ability} &earmed — load crossbow to fire"
-    no-arrows: "&cNo arrows in Quiver!"
-    quiver-card: "&7Max: &f{max} arrows &8| &7Regen: &f{regen}s"
-    thundershot-shot-left: "{shots} shot left"
-    thundershot-shots-left: "{shots} shots left"
   gravyjones:
     no-kegs: "&cNo powder kegs left"
     keg-charges: "&6Powder Kegs {pips}"

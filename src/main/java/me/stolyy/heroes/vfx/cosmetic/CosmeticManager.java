@@ -207,7 +207,7 @@ public class CosmeticManager {
 
     /**
      * An {@code /addskin} weapon ({@code hand.item}): puts the stored item's look (its item model, and its custom model
-     * data if it has any) on the hero's own weapon item, so the material - and with it bows and crossbows - stays the hero's.
+     * data if it has any) on the hero's own weapon item, so the material - and with it Green Hood's bow - stays the hero's.
      */
     private static void copyLook(ItemStack target, @Nullable ConfigurationSection hand) {
         ItemStack stored = hand != null ? hand.getItemStack("item") : null;
@@ -278,7 +278,7 @@ public class CosmeticManager {
                 .build());
 
         // Bow-wielding heroes need an arrow in the inventory for the bow to draw (never consumed).
-        // Placed before setupAbilitySlot so abilities that manage slot 9 dynamically (Crossbone) can
+        // Placed before setupAbilitySlot so abilities that manage slot 9 dynamically can
         // populate or clear it inside onCosmeticsApplied without being overwritten right after.
         ConfigurationSection handOverride = skin.getHandOverride();
         if (handOverride != null && "BOW".equalsIgnoreCase(handOverride.getString("material"))) {
@@ -502,8 +502,6 @@ public class CosmeticManager {
 
         if (material == Material.BOW) {
             builder.enchant(Enchantment.INFINITY, 1).enchantGlint(false).unbreakable(true);
-        } else if (material == Material.CROSSBOW) {
-            builder.enchantGlint(false).unbreakable(true);
         }
 
         if (ability.getDescription() != null && !ability.getDescription().isEmpty()) {

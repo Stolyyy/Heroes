@@ -1,5 +1,5 @@
 name: Pokita
-admin-only: true   # reworked Pokita kit (Saw Dash + Chain Rush + Hero of Hell + Chain Slash)
+admin-only: false   # reworked Pokita kit (Saw Dash + Chain Rush + Hero of Hell + Chain Slash)
 hurt_sound:
   sound: entity.player.hurt
   scope: PLAYER
@@ -88,7 +88,7 @@ abilities:
 
   smash:
     type: bladeshrine
-    name: Hero of Hell
+    name: MALEVOLENT KITCHEN UTENSIL
     description: Every melee swing unleashes a long-range chainsaw wave.
     cooldown: 85.0
     active_duration: 10.0

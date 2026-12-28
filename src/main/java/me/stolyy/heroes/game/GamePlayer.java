@@ -14,7 +14,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Per-participant state for a single game: an independent {@link PlayerSettings} copy,
  * remaining lives, kills, hero override, and lifecycle flags. Entries are created when a player
- * or bot enters the game and are never removed — leavers are marked via {@link #markLeft()} so
+ * or bot enters the game and are never removed — leavers are marked via {@link #markLeft(boolean)} so
  * end-of-game stats (top killers etc.) survive departure.
  */
 public class GamePlayer {
@@ -35,6 +35,8 @@ public class GamePlayer {
     // Tick-driven respawn countdown (decremented in Respawns.tick; paused while re-pick GUI is open).
     private int respawnTicksLeft;
     private boolean leftGame;
+    // Left while the match was running. Unlike leftGame, coming back to spectate does not clear it.
+    private boolean leftEarly;
 
     // Config key of the hero currently being played (set at start, updated on swap).
     private String currentHeroName;
@@ -116,7 +118,12 @@ public class GamePlayer {
     public void setRespawnTicksLeft(int respawnTicksLeft) { this.respawnTicksLeft = respawnTicksLeft; }
 
     public boolean leftGame() { return leftGame; }
-    public void markLeft() { this.leftGame = true; }
+    /** True once this participant has left a running match, even if they are back as a spectator. */
+    public boolean leftEarly() { return leftEarly; }
+    public void markLeft(boolean matchRunning) {
+        this.leftGame = true;
+        if (matchRunning) this.leftEarly = true;
+    }
     public void markRejoined() { this.leftGame = false; }
 
     public String currentHeroName() { return currentHeroName; }

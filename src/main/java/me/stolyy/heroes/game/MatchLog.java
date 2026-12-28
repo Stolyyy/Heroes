@@ -453,7 +453,7 @@ public final class MatchLog {
             p.addProperty("team", team.name());
             p.addProperty("hero", gamePlayer.currentHeroName());
             p.addProperty("isBot", gamePlayer.isBot());
-            p.addProperty("leftEarly", gamePlayer.leftGame());
+            p.addProperty("leftEarly", gamePlayer.leftEarly());
             p.addProperty("kills", gamePlayer.kills());
             p.addProperty("deaths", gamePlayer.deaths());
             p.addProperty("damageDealt", gamePlayer.damageDealt());

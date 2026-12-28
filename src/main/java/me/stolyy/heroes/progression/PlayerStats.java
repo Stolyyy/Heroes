@@ -405,16 +405,12 @@ public class PlayerStats {
         }
     }
 
-    public void recordWin() {
-        if (currentMode != null && currentHero != null) {
-            getHeroStats(currentMode, currentHero).addWin();
-        }
+    public void recordWin(GameMode mode, String heroName) {
+        getHeroStats(mode, heroName).addWin();
     }
 
-    public void recordLoss() {
-        if (currentMode != null && currentHero != null) {
-            getHeroStats(currentMode, currentHero).addLoss();
-        }
+    public void recordLoss(GameMode mode, String heroName) {
+        getHeroStats(mode, heroName).addLoss();
     }
 
     public UUID playerId() { return playerId; }

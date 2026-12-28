@@ -19,6 +19,7 @@ import me.stolyy.heroes.util.ErrorReporter;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.util.GameModeConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
+import net.kyori.adventure.text.Component;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -113,6 +114,8 @@ final class MatchHeroes {
                         + ") — removing it from the game", e);
                 game.detachBot(botUUID);
                 removedAny = true;
+                Component notice = GameConfigManager.getMessage("game.bot-load-failed", Map.of("bot", bot.getName()));
+                for (Player p : game.onlinePlayers()) p.sendMessage(notice);
             }
         }
         // One end check after the whole roster is initialised, not one per failed bot: see Game#detachBot.

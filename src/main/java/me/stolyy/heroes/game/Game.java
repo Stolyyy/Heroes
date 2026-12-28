@@ -493,7 +493,7 @@ public class Game {
         Team team = playerTeam(uuid);
         if (team == null) return;
 
-        boolean wasActiveMatch = gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING;
+        boolean wasActiveMatch = isMatchRunning();
         boolean wasAliveCombatant = team.color() != TeamColor.SPECTATOR && aliveIds.contains(uuid);
         TeamColor leavingColor = team.color();
 
@@ -529,10 +529,14 @@ public class Game {
         detachParticipant(player);
     }
 
+    private boolean isMatchRunning() {
+        return gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING;
+    }
+
     private void detachParticipant(Player player) {
         UUID uuid = player.getUniqueId();
         KillEffects.clearGround(uuid);
-        gamePlayers.get(uuid).markLeft();
+        gamePlayers.get(uuid).markLeft(isMatchRunning());
         aliveIds.remove(uuid);
         tickedHeroIds.remove(uuid);
 
@@ -621,7 +625,7 @@ public class Game {
 
     public void removeBot(UUID botUUID) {
         detachBot(botUUID);
-        if (gameState == GameState.IN_PROGRESS || gameState == GameState.STARTING) checkEnd();
+        if (isMatchRunning()) checkEnd();
     }
 
     /**
@@ -635,7 +639,7 @@ public class Game {
         for (Team team : teams.values()) team.remove(botUUID);
         GamePlayer gamePlayer = gamePlayers.get(botUUID);
         if (gamePlayer != null) {
-            gamePlayer.markLeft();
+            gamePlayer.markLeft(isMatchRunning());
             // A bot removed mid-countdown must not stay on the respawn timer with no entity to bring back.
             gamePlayer.setRespawning(false);
         }

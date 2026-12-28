@@ -84,7 +84,7 @@ final class MatchRewards {
 
         Player p = Bukkit.getPlayer(leaverId);
         PlayerStats stats = p != null ? PlayerStatsManager.getStats(p) : PlayerStatsManager.getStats(leaverId);
-        stats.recordLoss();
+        stats.recordLoss(game.gameMode(), game.getGamePlayer(leaverId).currentHeroName());
         applyElo(leaverId, lossDelta);
         PlayerStatsManager.saveStats(leaverId);
         PlayerStatsManager.invalidateRankOneCache();
@@ -102,12 +102,13 @@ final class MatchRewards {
         awardXp(killer, scaleXp(ProgressionConfig.getKillReward()));
     }
 
+    /** Pays the hero they played in this match: someone who left may already be on another one. */
     void awardXp(Player player, int amount) {
         if (amount <= 0) return;
         PlayerStats stats = PlayerStatsManager.getStats(player);
-        String heroName = stats.currentHero();
+        String heroName = game.getGamePlayer(player.getUniqueId()).currentHeroName();
         if (heroName == null) {
-            throw new IllegalStateException("Cannot award XP to " + player.getName() + ": currentHero context is not set");
+            throw new IllegalStateException("Cannot award XP to " + player.getName() + ": they have no hero in this match");
         }
         xpEarned.computeIfAbsent(player.getUniqueId(), k -> new LinkedHashMap<>())
                 .merge(heroName, amount, Integer::sum);
@@ -125,19 +126,20 @@ final class MatchRewards {
             PlayerStats stats = p != null ? PlayerStatsManager.getStats(p) : PlayerStatsManager.getStats(uuid);
             boolean won = winningTeam != null && entry.getValue() == winningTeam.color();
             if (!preAppliedElo.containsKey(uuid)) {
-                if (won) stats.recordWin();
-                else stats.recordLoss();
+                String heroName = game.getGamePlayer(uuid).currentHeroName();
+                if (won) stats.recordWin(game.gameMode(), heroName);
+                else stats.recordLoss(game.gameMode(), heroName);
             }
 
             if (p == null) continue;
             GamePlayer gamePlayer = game.getGamePlayer(uuid);
             if (game.gameMode() == GameMode.CUSTOM
-                    && gamePlayer.leftGame()
+                    && gamePlayer.leftEarly()
                     && gamePlayer.kills() == 0
                     && gamePlayer.damageDealt() <= 0.0) {
                 continue;
             }
-            boolean present = !gamePlayer.leftGame();
+            boolean present = !gamePlayer.leftEarly();
             awardXp(p, scaleXp((present ? ProgressionConfig.getGameReward() : 0)
                     + (won ? ProgressionConfig.getWinReward() : 0)));
         }
@@ -177,7 +179,7 @@ final class MatchRewards {
             UUID uuid = entry.getKey();
             if (game.isBotParticipant(uuid)) continue;
             GamePlayer gamePlayer = game.getGamePlayer(uuid);
-            if (gamePlayer == null || gamePlayer.leftGame()) continue;
+            if (gamePlayer == null || gamePlayer.leftEarly()) continue;
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || !Interactions.isRealPlayer(p)) continue;
 
@@ -201,7 +203,7 @@ final class MatchRewards {
             UUID uuid = entry.getKey();
             if (game.isBotParticipant(uuid)) continue;
             GamePlayer gamePlayer = game.getGamePlayer(uuid);
-            if (gamePlayer == null || gamePlayer.leftGame()) continue;
+            if (gamePlayer == null || gamePlayer.leftEarly()) continue;
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || !Interactions.isRealPlayer(p)) continue;
 

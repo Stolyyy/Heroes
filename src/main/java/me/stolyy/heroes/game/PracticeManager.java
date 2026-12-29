@@ -61,6 +61,7 @@ import java.util.UUID;
  * Leaving every arena on foot, /practice again, or logging out ends practice mode.
  */
 public class PracticeManager {
+    private static final String DUMMY_ID_PREFIX = "dummy_";
     private static final int DUMMY_RESPAWN_TICKS = 60;
     private static final double DUMMY_HEALTH = 100.0;
     // Dummies have no Hero and therefore no stat block; Interactions.applyKnockback uses this as
@@ -165,6 +166,11 @@ public class PracticeManager {
             return minion.getOwnerId();
         }
         return entity.getUniqueId();
+    }
+
+    /** True for the NPC id of a target dummy. They aren't registered with {@code NpcManager}, and clicking one does nothing. */
+    public static boolean isDummyId(String npcId) {
+        return npcId.startsWith(DUMMY_ID_PREFIX);
     }
 
     /** Practice combat gate: a practicing player (or their summoned minion) hitting a target dummy (no game involved). */
@@ -445,7 +451,7 @@ public class PracticeManager {
             if (!isSpawnChunkTicking()) return;
             despawn();
             handle = NpcServiceProvider.get().create(
-                    "dummy_" + UUID.randomUUID().toString().substring(0, 8), location);
+                    DUMMY_ID_PREFIX + UUID.randomUUID().toString().substring(0, 8), location);
             if (handle == null) return; // NPC backend unavailable
             NpcServiceProvider.get().setProtected(handle, false);
             NpcServiceProvider.get().setShowInTab(handle, false);

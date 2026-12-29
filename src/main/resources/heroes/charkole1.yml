@@ -247,22 +247,51 @@ abilities:
     interrupt_grace_ticks: 8  # FILL — hits stop the dash from this tick on; equal to duration = never
     wall_stall_speed: 0.15     # FILL — measured velocity threshold to end & detonate against walls
     visuals:
-      activation_sound:
-        sound: entity.blaze.shoot
-        pitch: 0.85
-      dash_visual:
+      activation_sound:        # the fwoosh
+        sounds:
+          - sound: entity.blaze.shoot
+            volume: 1.2
+            pitch: 0.7
+          - sound: item.firecharge.use
+            volume: 1.3
+            pitch: 0.6
+          - sound: entity.breeze.wind_burst
+            volume: 0.8
+            pitch: 0.7
+      dash_visual:             # burst he leaves behind where the dash starts
         type: PARTICLE
-        particle: FLAME
-        count: 14
-        spread: 0.5
-        extra: 0.08
+        particles:
+          - particle: FLAME
+            count: 45
+            spread: 0.3
+            extra: 0.2
+          - particle: LAVA
+            count: 8
+            spread: 0.3
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFE27A"
+            to_color: "#FF3B00"
+            size: 2.4
+            count: 18
+            spread: 0.6
       trail_spacing: 1
-      trail_visual:
+      trail_visual:            # drawn every tick, about one block apart
         type: PARTICLE
-        particle: FLAME
-        count: 6
-        spread: 0.35
-        extra: 0.03
+        particles:
+          - particle: FLAME
+            count: 20
+            spread: 0.35
+            extra: 0.05
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFC02E"
+            to_color: "#FF3B00"
+            size: 2.0
+            count: 10
+            spread: 0.35
+          - particle: LARGE_SMOKE
+            count: 2
+            spread: 0.3
+            extra: 0.02
       fizzle_sound:
         sound: block.fire.extinguish
         volume: 1.1
@@ -280,13 +309,33 @@ abilities:
       min_knockback: 1.5   # FILL
       max_knockback: 2.0   # FILL
       pierces_walls: false
-      center_sound:
-        sound: entity.generic.explode
-        volume: 1.2
-        pitch: 1.1
+      center_sound:            # the pop
+        sounds:
+          - sound: entity.generic.explode
+            volume: 1.2
+            pitch: 1.3
+          - sound: entity.firework_rocket.large_blast
+            volume: 1.4
+            pitch: 0.8
       center_visual:
         type: PARTICLE
-        particle: EXPLOSION
+        particles:
+          - particle: EXPLOSION
+            count: 3
+            spread: 0.7
+          - particle: FLAME
+            count: 55
+            spread: 0.25
+            extra: 0.24
+          - particle: LAVA
+            count: 10
+            spread: 0.3
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFE27A"
+            to_color: "#FF3B00"
+            size: 2.4
+            count: 20
+            spread: 0.9
       hit_sound:
         sound: entity.experience_orb.pickup
         scope: PLAYER

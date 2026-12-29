@@ -6,6 +6,7 @@ import me.stolyy.heroes.ability.template.ShotSource;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
@@ -18,15 +19,15 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Charkole primary ({@code type: flamelash}): a whip of flame that leaves his hand, bows out to one
- * side and cracks at the point he aimed at, switching sides every cast. The path is worked out and
- * cut at the first wall when he casts; the whole stretch from his hand to the tip is tested every
+ * side and cracks at the point he aimed at. Every cast is two lashes: one to his right, and
+ * {@code second_lash_ticks} later one to his left, along his aim at that moment. A lash's path is worked out and
+ * cut at the first wall when it leaves; the whole stretch from his hand to the tip is tested every
  * tick and hits each enemy once, along his aim.
  */
 public class FlameLash extends BaseAbility implements ShotSource {
@@ -40,6 +41,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
     private final int minTravelTicks;
     private final double tipAcceleration;
     private final double bow;
+    private final int secondLashTicks;
     private final boolean aimAtEnemies;
     private final double aimRadius;
     private final double handRight;
@@ -60,8 +62,9 @@ public class FlameLash extends BaseAbility implements ShotSource {
     private final VisualEffect hitVisual;
 
     private final ShotLandings landings = new ShotLandings();
-    private boolean bowsRight = true;
-    private @Nullable Lash lash;
+    private final List<Lash> lashes = new ArrayList<>();
+    /** Ticks until the second lash of this cast, or 0 with none to come. */
+    private int secondLashIn = 0;
 
     public FlameLash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -70,6 +73,10 @@ public class FlameLash extends BaseAbility implements ShotSource {
         this.minTravelTicks = Configs.requireInt(this.config, "min_travel_ticks");
         this.tipAcceleration = Configs.requireDouble(this.config, "tip_acceleration");
         this.bow = Configs.requireDouble(this.config, "bow");
+        this.secondLashTicks = Configs.requireInt(this.config, "second_lash_ticks");
+        if (secondLashTicks <= 0) {
+            throw new IllegalArgumentException("FlameLash second_lash_ticks must be > 0, got " + secondLashTicks);
+        }
         this.aimAtEnemies = Configs.requireBoolean(this.config, "aim_at_enemies");
         this.aimRadius = Configs.requireDouble(this.config, "aim_radius");
         this.handRight = Configs.requireDouble(this.config, "hand.right");
@@ -95,7 +102,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
         this.hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
     }
 
-    /** Reports one landing per cast: the first enemy hit, otherwise the point where the lash ends. */
+    /** Reports one landing per lash: the first enemy hit, otherwise the point where the lash ends. */
     @Override
     public ShotLandings landings() { return landings; }
 
@@ -103,31 +110,46 @@ public class FlameLash extends BaseAbility implements ShotSource {
     public boolean piercesWalls() { return false; }
 
     @Override
-    protected boolean canUse(Hero hero) { return lash == null; }
+    protected boolean canUse(Hero hero) { return secondLashIn == 0 && lashes.isEmpty(); }
 
     @Override
     public void perform(Hero hero) {
+        launch(hero, true);
+        secondLashIn = secondLashTicks;
+    }
+
+    private void launch(Hero hero, boolean bowsRight) {
         Location eye = hero.getController().getEyeLocation();
         fireSound.play(eye, hero.getController());
-        lash = new Lash(hero, eye);
-        bowsRight = !bowsRight;
+        lashes.add(new Lash(hero, eye, bowsRight));
     }
 
     @Override
     protected void onTick(Hero hero) {
-        if (lash != null) lash.tick();
+        if (secondLashIn > 0 && --secondLashIn == 0
+                && !hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
+            launch(hero, false);
+        }
+        for (Lash lash : List.copyOf(lashes)) {
+            if (lashes.contains(lash)) lash.tick(); // the other one may have ended the match
+        }
     }
 
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
-        lash = null;
+        dropLashes();
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
-        lash = null;
+        dropLashes();
+    }
+
+    private void dropLashes() {
+        lashes.clear();
+        secondLashIn = 0;
     }
 
     /** Horizontal and to his right, whichever way he looks: unlike a cross product it exists straight up and down too. */
@@ -177,7 +199,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
         private boolean landed = false;
         private int elapsed = 0;
 
-        Lash(Hero hero, Location eye) {
+        Lash(Hero hero, Location eye, boolean bowsRight) {
             this.hero = hero;
             this.world = eye.getWorld();
             this.aim = eye.getDirection();
@@ -229,7 +251,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
             double tip = (path.size() - 1) * (arrived ? 1.0 : Math.pow((double) elapsed / totalTicks, tipAcceleration));
 
             hitAlong(tip);
-            if (lash != this) return; // one of those hits ended the match
+            if (!lashes.contains(this)) return; // one of those hits ended the match
             draw(tip);
             if (!arrived) return;
 
@@ -237,7 +259,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
             crackSound.play(end, hero.getController());
             crackVisual.play(end, aim, hero.getSkin().getId());
             land(end);
-            lash = null;
+            lashes.remove(this);
         }
 
         private void hitAlong(double tip) {
@@ -247,7 +269,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
                 double length = step.length();
                 if (length < 1e-6) continue;
                 hitbox.moveTo(from.toLocation(world)).reorient(step).resize(length).check();
-                if (lash != this) return;
+                if (!lashes.contains(this)) return;
             }
         }
 
@@ -260,7 +282,7 @@ public class FlameLash extends BaseAbility implements ShotSource {
                     .knockback(calcKnockback(hero, victim))
                     .direction(aim.clone())
                     .execute();
-            if (lash == this) land(at);
+            if (lashes.contains(this)) land(at);
         }
 
         private void land(Location at) {

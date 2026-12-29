@@ -50,6 +50,7 @@ public class ProteanAbility extends CompositeAbility {
     // Selector-specific config
     private final @Nullable String followSlot;
     private final double groundProximity;
+    private final boolean sneakForcesAir;
     private final double upPitchMax;
     private final double downPitchMin;
     private final @Nullable String configuredDefaultForm;
@@ -90,6 +91,7 @@ public class ProteanAbility extends CompositeAbility {
 
         this.followSlot = selectMode == SelectMode.FOLLOW ? Configs.requireString(this.config, "follow") : null;
         this.groundProximity = selectMode == SelectMode.GROUNDED ? Configs.requireDouble(this.config, "ground_proximity") : 0;
+        this.sneakForcesAir = selectMode == SelectMode.GROUNDED && this.config.getBoolean("sneak_forces_air", false);
         this.upPitchMax = selectMode == SelectMode.AIM_PITCH ? Configs.requireDouble(this.config, "up_pitch_max") : 0;
         this.downPitchMin = selectMode == SelectMode.AIM_PITCH ? Configs.requireDouble(this.config, "down_pitch_min") : 0;
         this.configuredDefaultForm = this.config.contains("default_form")
@@ -234,7 +236,10 @@ public class ProteanAbility extends CompositeAbility {
                 }
                 yield mapped;
             }
-            case GROUNDED -> isNearGround(hero) ? "ground" : "air";
+            case GROUNDED -> {
+                if (sneakForcesAir && hero.getController().isSneaking()) yield "air";
+                yield isNearGround(hero) ? "ground" : "air";
+            }
             case AIM_PITCH -> {
                 float pitch = hero.getController().getLocation().getPitch();
                 if (pitch < upPitchMax) yield "up";

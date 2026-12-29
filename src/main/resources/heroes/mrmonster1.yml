@@ -99,9 +99,10 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: Grounded — send out a terrain-following shockwave. Airborne — dive straight down, dragging airborne enemies with you and dazing everyone near the landing. Over the void, slam your hands where you are instead.
+    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — dive straight down, dragging airborne enemies with you and dazing everyone near the landing. Over the void, slam your hands where you are instead.
     select: GROUNDED
-    ground_proximity: 1.5  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump dives
+    ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump dives
+    sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
     cooldown_mode: PER_FORM # wave and dive cool down separately, so one can follow the other
     cooldown: 0.0          # shared by both forms on top of their own; anything above 0 delays the follow-up
     forms:
@@ -191,21 +192,23 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
+    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them exactly along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
     arm_duration: 8.0      # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
     armed_jab_radius: 1.0  # FILL — half-width of his jab while armed (combat.jab_radius otherwise)
     carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
     throw_window_ticks: 10 # FILL — carry time before the throw, which happens by itself
-    throw_down_ground_range: 12.0 # FILL — aiming down only throws down with ground within this many blocks along the aim
+    throw_down_ground_range: 24.0 # FILL — aiming steeply down only throws down with ground within this many blocks along the aim
+    throw_void_max_down_deg: 10.0 # FILL — without that ground, the steepest a throw can go below level
     throw_damage: 5.0      # FILL
     throw_knockback: 5.5   # FILL — punchier base throw with reduced missing-HP scaling
     throw_health_scaling: 0.6 # 0.0 = ignores missing HP completely, 1.0 = normal full HP scaling
-    throw_lift: 0          # FILL
+    throw_lift: 0          # FILL — extra upward push; anything but 0 takes the throw off his crosshair
     wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
       window_ticks: 30     # FILL
       min_speed: 0.5       # FILL
+      floor_min_angle_deg: 20.0 # FILL — how steeply a victim has to hit the floor; flatter landings are not a slam
       damage: 10.0         # FILL
       pop_up: 0.35         # FILL — blocks per tick upward off a wall or floor
       pop_away: 0.25       # FILL — blocks per tick away from a wall or ceiling
@@ -236,9 +239,46 @@ abilities:
         pitch: 0.7
       slam_visual:
         type: PARTICLE
-        particle: EXPLOSION
-        count: 3
-        spread: 0.4
+        particles:
+        - particle: EXPLOSION
+          count: 3
+          spread: 0.4
+        - particle: CAMPFIRE_COSY_SMOKE
+          count: 8
+          spread: 0.5
+      slam_crater:         # drawn on whatever they hit (floor, wall or ceiling), from the blocks that are there
+        radius: 2.3        # FILL
+        rim_width: 1.0
+        rim_lift: 0.35     # blocks the rim stands out of the surface
+        rim_tilt_deg: 22.0
+        rise_ticks: 2
+        hold_ticks: 16
+        settle_ticks: 8
+        debris_count: 12
+        debris_speed: 0.28    # along the surface
+        debris_up_speed: 0.38 # away from the surface
+        debris_gravity: 0.07
+        debris_scale: 0.32
+        debris_ticks: 18
+        cracks:            # block-breaking cracks on the crater's blocks
+          ticks: 50
+        dust:              # crumbs of the block they hit
+          count: 45
+          speed: 0.2
+        ring:              # shockwave ring spreading over the surface
+          ticks: 5
+          radius: 3.5
+          visual:
+            type: PARTICLE
+            shape: ORIENTED_RING
+            points: 30
+            particles:
+            - particle: CLOUD
+              count: 1
+              spread: 0.05
+            - particle: DUST
+              color: "200,190,175"
+              size: 1.4
 
   passives:
   - type: seismicecho

@@ -1,4 +1,4 @@
-admin-only: true    # test variant of mrmonster (#203): Faultline on right-click, midair boom clap, launch on Q
+admin-only: true    # test variant of mrmonster (#203): Faultline on right-click, midair boom clap, launch on Q that ends in a hand slam
 name: MrMonster4
 hurt_sound:
   sound: mrmonster.pain # pack ships mrmonster pain1/pain2 — key must exist in the pack's sounds.json
@@ -11,24 +11,16 @@ stats:
   type: MELEE
   weight: 4.0 # FILL — heavy bruiser, normal base movement speed
 
-energy:
-  starting_energy: 50 # FILL — every life starts with this
-  max_energy: 100
-  energy_per_tick: 0  # Monster Energy does the refill, because it has to stop at one launch
-
 abilities:
   primary:
     type: protean
     name: Faultline
-    description: Grounded — send out a terrain-following shockwave. Airborne — clap a short, wide shockwave along your aim that goes through enemies. Both share two stored uses.
+    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — clap your hands together for a short, wide shockwave along your aim that goes through enemies. Both share one cooldown.
     select: GROUNDED
-    ground_proximity: 1.5  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
+    ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
+    sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
     cooldown_mode: PER_FORM
-    cooldown: 0.5          # FILL — between two uses, whichever forms they are
-    ammo:                  # stored uses, shared by both forms
-      mode: STOCK
-      max: 2               # FILL
-      regen: 4.5           # FILL — seconds for each use to come back, one at a time
+    cooldown: 4.5          # FILL — one charge, shared by both forms
     forms:
       ground:
         type: faultlinewave
@@ -65,6 +57,7 @@ abilities:
         name: Boom Clap
         cooldown: 0.0
         block_during_primary: true # no clap while a Rampage is still going
+        clap_ticks: 6      # FILL — from the press until his hands meet, which is when the shockwave leaves
         range: 7.9         # FILL — ends on the first tick past this, so 5 ticks at 1.6 = 8 blocks
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
@@ -73,7 +66,10 @@ abilities:
         knockback: 2.6     # FILL
         pierces_players: true
         pierces_walls: false
-        visuals:           # particles only until there is a model
+        visuals:           # the shockwave is particles only until there is a model
+          raise_sound:
+            sound: entity.iron_golem.attack
+            pitch: 0.9
           fire_sound:
             sound: entity.generic.explode
             volume: 0.8
@@ -94,7 +90,7 @@ abilities:
   secondary:
     type: monsterleap
     name: Rampage
-    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for a quick angular pop.
+    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for the same leap with no slam after it.
     cooldown: 7.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 7.5            # FILL — descent hit damage
@@ -103,8 +99,7 @@ abilities:
     launch_delay_ticks: 0  # FILL
     launch_horizontal_strength: 1.1  # FILL
     launch_vertical_strength: 1.1    # FILL
-    sneak_launch_speed: 1.5          # FILL — directional speed along aim on sneak-press
-    sneak_launch_vertical_boost: 0.45 # FILL — upward lift added on top of aim vector on sneak-press
+    sneak_first_dash: true           # sneak-press gives the same leap as a normal press, just without the slam
     descent_delay_ticks: 14          # FILL
     descent_horizontal_strength: 1.8 # FILL
     descent_vertical_strength: 1.9   # FILL
@@ -175,21 +170,23 @@ abilities:
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
+    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them exactly along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
     arm_duration: 8.0      # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
     armed_jab_radius: 1.0  # FILL — half-width of his jab while armed (combat.jab_radius otherwise)
     carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
     throw_window_ticks: 10 # FILL — carry time before the throw, which happens by itself
-    throw_down_ground_range: 12.0 # FILL — aiming down only throws down with ground within this many blocks along the aim
+    throw_down_ground_range: 24.0 # FILL — aiming steeply down only throws down with ground within this many blocks along the aim
+    throw_void_max_down_deg: 10.0 # FILL — without that ground, the steepest a throw can go below level
     throw_damage: 5.0      # FILL
     throw_knockback: 5.5   # FILL — punchier base throw with reduced missing-HP scaling
     throw_health_scaling: 0.6 # 0.0 = ignores missing HP completely, 1.0 = normal full HP scaling
-    throw_lift: 0          # FILL
+    throw_lift: 0          # FILL — extra upward push; anything but 0 takes the throw off his crosshair
     wall_slam:             # triggers on slamming into a wall, ceiling, OR being hurled downward into the ground
       window_ticks: 30     # FILL
       min_speed: 0.5       # FILL
+      floor_min_angle_deg: 20.0 # FILL — how steeply a victim has to hit the floor; flatter landings are not a slam
       damage: 10.0         # FILL
       pop_up: 0.35         # FILL — blocks per tick upward off a wall or floor
       pop_away: 0.25       # FILL — blocks per tick away from a wall or ceiling
@@ -220,9 +217,46 @@ abilities:
         pitch: 0.7
       slam_visual:
         type: PARTICLE
-        particle: EXPLOSION
-        count: 3
-        spread: 0.4
+        particles:
+        - particle: EXPLOSION
+          count: 3
+          spread: 0.4
+        - particle: CAMPFIRE_COSY_SMOKE
+          count: 8
+          spread: 0.5
+      slam_crater:         # drawn on whatever they hit (floor, wall or ceiling), from the blocks that are there
+        radius: 2.3        # FILL
+        rim_width: 1.0
+        rim_lift: 0.35     # blocks the rim stands out of the surface
+        rim_tilt_deg: 22.0
+        rise_ticks: 2
+        hold_ticks: 16
+        settle_ticks: 8
+        debris_count: 12
+        debris_speed: 0.28    # along the surface
+        debris_up_speed: 0.38 # away from the surface
+        debris_gravity: 0.07
+        debris_scale: 0.32
+        debris_ticks: 18
+        cracks:            # block-breaking cracks on the crater's blocks
+          ticks: 50
+        dust:              # crumbs of the block they hit
+          count: 45
+          speed: 0.2
+        ring:              # shockwave ring spreading over the surface
+          ticks: 5
+          radius: 3.5
+          visual:
+            type: PARTICLE
+            shape: ORIENTED_RING
+            points: 30
+            particles:
+            - particle: CLOUD
+              count: 1
+              spread: 0.05
+            - particle: DUST
+              color: "200,190,175"
+              size: 1.4
 
   passives:
   - type: seismicecho
@@ -278,11 +312,10 @@ abilities:
   - type: monsterlaunch
     activation: DROP
     name: Launch
-    description: Press Q to launch yourself along your aim. Landing soon after sets off Seismic Echo.
-    energy_cost: 50        # FILL
-    cooldown: 0.6          # FILL — just past the usual 0.5s before a held key starts repeating, so holding Q can't spend two
+    description: Press Q to launch yourself along your aim, then stop in the air and slam your hands. Landing soon after the launch sets off Seismic Echo.
+    cooldown: 5.0          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
     block_during_primary: true # no launch while a Rampage is still going
-    aim_strength: 1.4      # FILL — blocks per tick along his aim
+    aim_strength: 1.5      # FILL — blocks per tick along his aim
     up_boost: 0.45         # FILL — added upward
     echo_window_ticks: 30  # FILL — landing within this long of the launch sets off Seismic Echo
     once_per_airtime: false
@@ -291,8 +324,8 @@ abilities:
       radius: 1.5
       damage: 5.0
       knockback: 2.2
-    hand_slam:             # ends the launch by slamming his hands, which stops him in the air
-      enabled: false
+    hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air
+      enabled: true
       after_ticks: 10      # FILL — from the launch to raising his hands
       windup: 0.2
       forward_offset: 0.5
@@ -337,12 +370,6 @@ abilities:
         particle: CLOUD
         count: 12
         spread: 0.35
-  - type: monsterenergy
-    name: Monster Energy
-    description: Dealing damage fuels your launches. Energy slowly refills on its own, up to one launch.
-    energy_per_damage: 2.0 # FILL
-    refill_per_tick: 0.5   # FILL — 0 = energy from damage only
-    refill_cap: 50         # FILL — the refill stops here; only damage goes past it
 
 skins:
   default:

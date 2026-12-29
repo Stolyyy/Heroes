@@ -74,7 +74,7 @@ public class FaultlineDunk extends HandSlam {
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (diving || (blockDuringPrimary && MonsterKit.isLeaping(hero))) return false;
+        if (MonsterKit.isStriking(hero) || (blockDuringPrimary && MonsterKit.isLeaping(hero))) return false;
         return super.canUse(hero);
     }
 

@@ -286,8 +286,21 @@ abilities:
         sound: block.tripwire.click_on
       trigger_sound: # when the bomb sticks and its fuse starts
         sound: entity.tnt.primed
+      beep_sound: # with every blink, so it speeds up as the fuse runs down; everyone near hears it
+        sound: block.note_block.bit
+        volume: 1.2
+        pitch: 2.0
       explosion_sound:
         sound: entity.generic.explode
+      hit_sound: # the explosion hit at least one enemy; the same as the Tripmine's
+        sounds:
+        - sound: entity.arrow.hit_player
+          scope: PLAYER
+        - sound: entity.player.attack.crit
+          pitch: 0.7
+        - sound: entity.zombie.attack_iron_door
+          volume: 0.6
+          pitch: 1.3
       tripmine_display: # the blinking marker
         type: PARTICLE
         particle: DUST

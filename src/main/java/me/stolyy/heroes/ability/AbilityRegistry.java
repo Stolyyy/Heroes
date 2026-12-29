@@ -105,8 +105,6 @@ public final class AbilityRegistry {
         // A plain projectile under its own key, so the block says which of the fireballs it is.
         HeroBuilder.registerAbility("heavyfireball", Projectile::new);
         HeroBuilder.registerAbility("fireballclip", FireballClip::new);
-        HeroBuilder.registerAbility("flamelash", FlameLash::new);
-        HeroBuilder.registerAbility("minimeteors", MiniMeteors::new);
 
         // --- Crossbone ---
         HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);

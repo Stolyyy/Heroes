@@ -6,7 +6,6 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -19,7 +18,6 @@ import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.util.BoundingBox;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,15 +25,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Meteors an ability calls down from a {@code meteor:} block: a warning on the spot, a purely visual
- * fall, then the {@code explosion:}. They ignore barriers, land on roofs and never land outside the
- * map or the practice arena. The owning ability forwards {@link #tick()} every tick, dormant ones
- * included, and {@link #clear()} from {@code onOwnerLost}.
+ * Meteors an ability calls down from a {@code meteor:} block: a warning on the spot, always exactly as
+ * wide as the blast, a purely visual fall, then the {@code explosion:}. They ignore barriers, land on
+ * roofs and never land outside the map or the practice arena. The owning ability forwards
+ * {@link #tick()} every tick, dormant ones included, and {@link #clear()} from {@code onOwnerLost}.
  */
 public final class Meteors {
-    private static final double COLUMN_BACKOFF = 0.25;
-    /** Keeps a spot snapped to the ground on top of the block when the ray's hit point rounds down into it. */
-    private static final double GROUND_GAP = 0.05;
     private static final Vector DOWN = new Vector(0, -1, 0);
 
     private final Aoe explosion;
@@ -44,7 +39,6 @@ public final class Meteors {
     private final double roofScanHeight;
     private final double fallHeight;
     private final double warningRadius;
-    private final double groundSnap;
     private final SoundEffect fallSound;
     private final VisualEffect warningVisual;
     private final int warningIntervalTicks;
@@ -53,13 +47,7 @@ public final class Meteors {
 
     private final List<Falling> falling = new ArrayList<>();
 
-    /**
-     * @param fallHeight    blocks above the landing spot where the falling meteor appears
-     * @param warningRadius radius of {@code warning_visual}; negative keeps the visual's own
-     * @param groundSnap    a target this close above the ground is moved down onto it; 0 = never
-     */
-    public Meteors(ConfigurationSection section, Ability source,
-                   double fallHeight, double warningRadius, double groundSnap) {
+    public Meteors(ConfigurationSection section, Ability source) {
         this.delayTicks = Configs.requireInt(section, "delay_ticks");
         this.fallTicks = Configs.requireInt(section, "fall_ticks");
         this.roofScanHeight = Configs.requireDouble(section, "spawn_height");
@@ -70,9 +58,8 @@ public final class Meteors {
             throw new IllegalStateException(source.getName() + " meteor.fall_ticks must be in [1, delay_ticks], got "
                     + fallTicks + " (delay_ticks=" + delayTicks + ")");
         }
-        this.fallHeight = fallHeight;
-        this.warningRadius = warningRadius;
-        this.groundSnap = groundSnap;
+        this.fallHeight = Configs.requireDouble(section, "fall_height");
+        this.warningRadius = Configs.requireDouble(section, "explosion.radius");
         this.fallSound = SoundEffect.optional(section, "fall_sound");
         this.warningVisual = VisualEffect.optional(section, "warning_visual");
         this.warningIntervalTicks = section.isConfigurationSection("warning_visual")
@@ -83,41 +70,14 @@ public final class Meteors {
         this.explosion = new Aoe(Configs.requireSection(section, "explosion"), source);
     }
 
-    /** Meteors whose warning is always exactly as wide as their blast, falling from their own {@code fall_height}. */
-    public static Meteors withBlastSizedWarning(ConfigurationSection section, Ability source, double groundSnap) {
-        return new Meteors(section, source,
-                Configs.requireDouble(section, "fall_height"),
-                Configs.requireDouble(section, "explosion.radius"),
-                groundSnap);
-    }
-
     /** False in the map's outer wall and beyond, and outside the practice arena. */
-    public static boolean canLandAt(Hero hero, Location location) {
+    private static boolean canLandAt(Hero hero, Location location) {
         return !GameManager.isOutsideInnerBounds(hero, location)
                 && PracticeManager.isWithinPracticeBounds(hero, location);
     }
 
     public boolean hasStatus() {
         return explosion.hasStatus();
-    }
-
-    /**
-     * Calls a meteor to {@code target}, or onto the roof above it. Does nothing where
-     * {@link #canLandAt} is false.
-     *
-     * @param trajectory the way the shot that picked the spot was travelling. The column is taken
-     *                   slightly back along it, so a wall hit uses the open air in front of the wall.
-     */
-    public void callDown(Hero hero, Location target, @Nullable Vector trajectory) {
-        if (!canLandAt(hero, target)) return;
-        Location base = target.clone();
-        if (trajectory != null && trajectory.lengthSquared() > 1e-6) {
-            base.subtract(trajectory.clone().normalize().multiply(COLUMN_BACKOFF));
-        }
-        snapToGround(base);
-        Double roof = highestSolidTop(hero, base, base.getY() + roofScanHeight, base.getY());
-        if (roof != null) base.setY(roof);
-        dropOn(hero, base);
     }
 
     /** Starts a meteor for exactly {@code landing}. */
@@ -141,14 +101,6 @@ public final class Meteors {
         Location landing = column.clone();
         landing.setY(top);
         return canLandAt(hero, landing) ? landing : null;
-    }
-
-    private void snapToGround(Location base) {
-        if (groundSnap <= 0) return;
-        RayTraceResult floor = WallDetection.rayTraceBlock(base, DOWN, groundSnap);
-        if (floor != null && floor.getHitBlock().getType() != Material.BARRIER) {
-            base.setY(floor.getHitPosition().getY() + GROUND_GAP);
-        }
     }
 
     /**

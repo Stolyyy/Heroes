@@ -25,8 +25,8 @@ import java.util.UUID;
  * Mr. Monster's launch ({@code type: monsterlaunch}), for the test variants: throws him along his aim. Landing within
  * {@code echo_window_ticks} sets off his {@link SeismicEcho} there. It has no hit of its own unless {@code hitbox.enabled},
  * and keeps its momentum unless {@code hand_slam.enabled} ends it in a {@link HandSlam} that stops him dead,
- * {@code hand_slam.after_ticks} after the launch. Landing, being knocked away or stunned, or a Rampage or dive
- * before then means no slam. Works as a form of Faultline or as a passive on a key.
+ * {@code hand_slam.after_ticks} after the launch. Landing, being knocked away or stunned, or a dive before
+ * then means no slam. A Rampage calls it off even while his hands are already up. Works as a form of Faultline or as a passive on a key.
  */
 public class MonsterLaunch extends CompositeAbility {
     private final double aimStrength;
@@ -142,6 +142,12 @@ public class MonsterLaunch extends CompositeAbility {
         super.onKnockbackTaken(hero, source, knockback);
         // Stopping him now would take away the knockback instead of the launch.
         if (knockback.lengthSquared() > 0) slamDone = true;
+    }
+
+    /** A Rampage starts: it replaces the rest of the flight, with the hand slam and the stall that holds him still. */
+    void takeOver() {
+        takenOver = true;
+        handSlam.callOff();
     }
 
     private void land(Hero hero) {

@@ -68,7 +68,7 @@ abilities:
           knockback: 2.2
         hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air
           enabled: true
-          after_ticks: 10      # FILL — from the launch to raising his hands
+          after_ticks: 14      # FILL — from the launch to raising his hands
           windup: 0.2
           forward_offset: 0.5
           vertical_offset: -0.6

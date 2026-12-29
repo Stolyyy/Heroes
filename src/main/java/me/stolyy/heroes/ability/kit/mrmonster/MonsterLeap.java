@@ -37,8 +37,7 @@ import java.util.UUID;
  * Sneaking at the press performs an angular quick-pop leap that never slams and never locks his jumps; with
  * {@code sneak_first_dash} that leap is the normal launch instead of the quick pop.
  *
- * <p>With {@code second_click.enabled} the slam never starts by itself: a second press does it, from
- * {@code second_click.after_ticks} after the launch until he lands. His jumps then lock only during the slam.
+ * <p>Pressed during a {@link MonsterLaunch}, it takes over the flight and calls off the hand slam at the end of it.
  */
 public class MonsterLeap extends LeapSlam {
     private final double riseRadius;
@@ -49,8 +48,6 @@ public class MonsterLeap extends LeapSlam {
     private final double contactBounceY;
     private final double slamGroundCheck;
     private final int jumpsReturnTicks;
-    private final boolean slamsOnSecondClick;
-    private final int secondClickAfterTicks;
 
     private final double aoeRadius;
     private final double aoeDamage;
@@ -62,17 +59,9 @@ public class MonsterLeap extends LeapSlam {
     private final VisualEffect aoeImpactVisual;
     private final @Nullable CraterEffect aoeCrater;
 
-    /**
-     * Ticks in a row without a held primary button that count as letting go. A held button resends about every 4 ticks,
-     * so a single late packet reads as one released tick.
-     */
-    private static final int RELEASE_TICKS = 2;
-
     private final Map<UUID, Long> riseHitHistory = new HashMap<>();
     private Vector carryVelocity = new Vector();
     private boolean launchOnly = false;
-    private boolean leftGround = false;
-    private int ticksReleased = 0;
 
     public MonsterLeap(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -85,9 +74,6 @@ public class MonsterLeap extends LeapSlam {
         this.contactBounceY = Configs.requireDouble(this.config, "contact_bounce_y");
         this.slamGroundCheck = Configs.requireDouble(this.config, "slam_ground_check");
         this.jumpsReturnTicks = Configs.requireInt(this.config, "jumps_return_ticks");
-        this.slamsOnSecondClick = this.config.getBoolean("second_click.enabled", false);
-        this.secondClickAfterTicks = slamsOnSecondClick
-                ? Configs.requireInt(this.config, "second_click.after_ticks") : 0;
 
         ConfigurationSection aoeSec = Configs.requireSection(this.config, "aoe");
         this.aoeRadius = Configs.requireDouble(aoeSec, "radius");
@@ -108,7 +94,7 @@ public class MonsterLeap extends LeapSlam {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !isActive() && !MonsterKit.isStriking(hero) && super.canUse(hero);
+        return !isActive() && !MonsterKit.isDunking(hero) && !MonsterKit.isClapping(hero) && super.canUse(hero);
     }
 
     @Override
@@ -125,36 +111,8 @@ public class MonsterLeap extends LeapSlam {
     protected void onLeapStart(Hero hero) {
         launchOnly = hero.getController().isSneaking();
         riseHitHistory.clear();
-        leftGround = false;
-        ticksReleased = 0;
-        if (!launchOnly && !slamsOnSecondClick) hero.getMobility().blockJumps(hero, this);
-    }
-
-    @Override
-    protected boolean descendsAutomatically() {
-        return launchOnly || !slamsOnSecondClick;
-    }
-
-    @Override
-    protected boolean canRecast(Hero hero) {
-        return !descendsAutomatically() && isRising()
-                && ticksSinceLaunch() >= secondClickAfterTicks
-                && ticksReleased >= RELEASE_TICKS
-                && slamReachesGround(hero);
-    }
-
-    @Override
-    protected boolean tryRecast(Hero hero) {
-        hero.getMobility().blockJumps(hero, this);
-        startDescent(hero);
-        return true;
-    }
-
-    /** Between the leap and its second click: remembers that the button was let go, and ends the leap where he lands. */
-    private void awaitSecondClick(Hero hero) {
-        if (ticksReleased < RELEASE_TICKS) ticksReleased = hero.getController().isUseHeld() ? 0 : ticksReleased + 1;
-        if (!hero.getController().isOnGround()) leftGround = true;
-        else if (leftGround || ticksSinceLaunch() >= secondClickAfterTicks) cancel(hero);
+        MonsterKit.takeOverLaunch(hero);
+        if (!launchOnly) hero.getMobility().blockJumps(hero, this);
     }
 
     @Override
@@ -177,11 +135,6 @@ public class MonsterLeap extends LeapSlam {
         if (sneakCancels(hero)) {
             cancel(hero);
             return;
-        }
-        if (!descendsAutomatically()) {
-            awaitSecondClick(hero);
-            // The carry lasts as long as it does on a leap that slams by itself.
-            if (!isActive() || ticksSinceLaunch() >= descentDelayTicks()) return;
         }
         LivingEntity self = hero.getController().getEntity();
         Hitbox.sphere(hero.getController().getCenter(), riseRadius)

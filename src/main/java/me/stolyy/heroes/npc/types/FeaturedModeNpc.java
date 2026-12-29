@@ -25,7 +25,14 @@ import java.util.Random;
 
 /** Lobby NPC that recommends one custom gamemode at a time and opens a lobby in it when clicked. */
 public class FeaturedModeNpc extends Npc {
-    private static final int ROWS = 4;
+    /**
+     * The row of the title, the mode, its description and the player counts. The description wraps, because the next
+     * NPC stands two blocks away, and its extra lines go up into the free rows above it.
+     */
+    private static final int[] ROWS = {-2, -1, 2, 3};
+    private static final int DESCRIPTION = 2;
+    private static final int DESCRIPTION_WIDTH = 100;
+    private static final int TEXT_WIDTH = 200;
     /** Spreads consecutive cycle numbers apart; {@link Random} starts out alike for neighbouring seeds. */
     private static final long SEED_MIX = 0x9E3779B97F4A7C15L;
 
@@ -51,8 +58,9 @@ public class FeaturedModeNpc extends Npc {
         service.setTurnToPlayer(handle, true);
         service.spawn(handle);
 
-        for (int row = 0; row < ROWS; row++) {
-            lines.add(NpcTextLines.spawn(location, row, Component.empty(), DisplayTags.QUEUE_NPC_TEXT));
+        for (int line = 0; line < ROWS.length; line++) {
+            lines.add(NpcTextLines.spawn(location, ROWS[line], Component.empty(), DisplayTags.QUEUE_NPC_TEXT,
+                    line == DESCRIPTION ? DESCRIPTION_WIDTH : TEXT_WIDTH));
         }
         lines.getFirst().text(MiniMessage.miniMessage().deserialize(data.name()));
         updateText();
@@ -61,7 +69,7 @@ public class FeaturedModeNpc extends Npc {
     /** Shows the current mode, what it is, and how many players are in it. */
     @Override
     public void updateText() {
-        if (lines.size() < ROWS || !lines.getLast().isValid()) return;
+        if (lines.size() < ROWS.length || !lines.getLast().isValid()) return;
         GameModePreset mode = current();
         int playing = 0;
         int waiting = 0;
@@ -71,7 +79,7 @@ public class FeaturedModeNpc extends Npc {
             else if (game.gameState() != GameState.ENDED) playing += game.onlinePlayers(false).size();
         }
         lines.get(1).text(GuiText.component("visual.featured-mode.mode", "mode", mode.displayName()));
-        lines.get(2).text(GuiText.component("visual.featured-mode.descriptions." + mode.name().toLowerCase(Locale.ROOT)));
+        lines.get(DESCRIPTION).text(GuiText.component("visual.featured-mode.descriptions." + mode.name().toLowerCase(Locale.ROOT)));
         lines.get(3).text(GuiText.component("visual.featured-mode.counts", "playing", playing, "waiting", waiting));
     }
 

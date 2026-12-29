@@ -193,7 +193,7 @@ public class SkinGalleryGUI extends GUI {
         }
 
         if (pager.hasPrev()) {
-            inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.prev-page")).build());
+            inventoryItems.put(SLOT_PREV, arrowItem("prev").name(GuiText.component("gui.nav.prev-page")).build());
         }
 
         List<Component> filterLore = new ArrayList<>();
@@ -235,7 +235,7 @@ public class SkinGalleryGUI extends GUI {
                 .build());
 
         if (pager.hasNext(displayed.size())) {
-            inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.next-page")).build());
+            inventoryItems.put(SLOT_NEXT, arrowItem("next").name(GuiText.component("gui.nav.next-page")).build());
         }
     }
 

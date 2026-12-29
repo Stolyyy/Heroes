@@ -52,7 +52,7 @@ public class MeteorRain extends ActiveAbility {
             throw new IllegalArgumentException("MeteorRain needs 0 <= rain.aim_offset_min <= rain.aim_offset_max, got "
                     + aimOffsetMin + " and " + aimOffsetMax);
         }
-        this.meteors = Meteors.withBlastSizedWarning(Configs.requireSection(this.config, "meteor"), this, 0);
+        this.meteors = new Meteors(Configs.requireSection(this.config, "meteor"), this);
     }
 
     @Override

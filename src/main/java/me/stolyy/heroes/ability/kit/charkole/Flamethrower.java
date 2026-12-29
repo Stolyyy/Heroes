@@ -7,6 +7,7 @@ import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
+import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -18,25 +19,39 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Charkole's secondary ({@code type: flamethrower}): committed narrow frustum stream built on
  * {@link Cone} with per-victim hit interval, optional additive knockback, optional knockback growth
  * with missing health, movement slowdown while active, and immediate cancellation when any other
- * ability is cast (jabs do not cancel). The stream is drawn from low on the body; the hitbox stays
- * on the crosshair line. The caster sees his own, thinner stream.
+ * ability is cast (jabs do not cancel). The drawn stream fills the hitbox's shape but starts lower on
+ * the body; the hitbox stays on the crosshair line. Everyone inside the stream, the caster included,
+ * is sent fewer flames and none in front of their eyes.
  */
 public class Flamethrower extends Cone {
+    /**
+     * The client slows a flame by 4% a tick, and most burn out after about 17 ticks, so one ends up
+     * this many times its launch speed away.
+     */
+    private static final double FLIGHT_PER_SPEED = 12.5;
+    /** The longest-lived flames (44 ticks) get this much further than the usual one. */
+    private static final double LONGEST_FLIGHT = 1.7;
+
     private final double slowMultiplier;
     private final boolean additiveKnockback;
     private final boolean knockbackHealthScaling;
     private final double turnSmoothness;
     private final double originDrop;
-    private final VisualEffect casterConeVisual;
+    private final int flamesPerDraw;
+    private final double flameTravel;
+    private final double insideShare;
     private final double clearViewRadius;
+    private final double clearViewAngle;
 
     public Flamethrower(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -51,11 +66,17 @@ public class Flamethrower extends Cone {
         if (!Double.isFinite(originDrop) || originDrop < 0) {
             throw new IllegalArgumentException("Flamethrower visuals.origin_drop must be >= 0, got " + originDrop);
         }
-        this.casterConeVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.caster_cone_visual"));
+        this.flamesPerDraw = Configs.requireInt(this.config, "visuals.flames_per_draw");
+        this.flameTravel = Configs.requireDouble(this.config, "visuals.flame_travel");
+        this.insideShare = Configs.requireDouble(this.config, "visuals.inside_share");
         this.clearViewRadius = Configs.requireDouble(this.config, "visuals.clear_view_radius");
-        if (coneVisual.hasItemDisplay() || casterConeVisual.hasItemDisplay()) {
-            throw new IllegalArgumentException("Flamethrower cone_visual and caster_cone_visual are shown per viewer, "
-                    + "so they can only use particles");
+        this.clearViewAngle = Math.toRadians(Configs.requireDouble(this.config, "visuals.clear_view_angle_deg"));
+        if (flamesPerDraw <= 0 || flameTravel < 0 || insideShare < 0 || insideShare > 1) {
+            throw new IllegalArgumentException("Flamethrower needs visuals.flames_per_draw > 0, visuals.flame_travel >= 0 "
+                    + "and visuals.inside_share in [0, 1], got " + flamesPerDraw + ", " + flameTravel + ", " + insideShare);
+        }
+        if (coneVisual.hasItemDisplay()) {
+            throw new IllegalArgumentException("Flamethrower cone_visual is shown per viewer, so it can only use particles");
         }
     }
 
@@ -147,45 +168,98 @@ public class Flamethrower extends Cone {
     }
 
     /**
-     * Draws the stream from {@code visuals.origin_drop} blocks below the eyes to the point the
-     * hitbox's centre line ends at, so the flames leave from low on the body and still arrive
-     * where the hits land. The hitbox itself stays on the crosshair line. The caster gets
-     * {@code caster_cone_visual}; everyone else gets {@code cone_visual}, minus the part within
-     * {@code clear_view_radius} of their own eyes, so whoever is being hit can still see.
+     * Fills the shape of the hitbox with flames that fly outwards and burn out at its far end. The
+     * mouth sits {@code visuals.origin_drop} blocks below the eyes and the stream rises to the point
+     * the hitbox ends at. What each player is sent depends on where they stand, see {@link Watcher}.
      */
     @Override
     protected void displayVisuals(Hero hero, Location start, Vector direction) {
         double hitRange = visualRange(hero, start, direction);
         if (hitRange <= 0) return;
 
+        Location mouth = start.clone().subtract(0, originDrop, 0);
         Location end = start.clone().add(direction.clone().multiply(hitRange));
-        Location origin = start.clone().subtract(0, originDrop, 0);
-        Vector drawn = end.toVector().subtract(origin.toVector());
-        double drawnLength = drawn.length();
-        Vector drawnDirection = drawn.normalize();
-        double endRadius = minRadius + (hitRange / range) * (radius - minRadius);
-
-        String skinId = hero.getSkin().getId();
-        UUID casterId = hero.getController().getUniqueId();
-        List<Player> inWorld = start.getWorld().getPlayers();
-        List<Player> caster = inWorld.stream().filter(p -> p.getUniqueId().equals(casterId)).toList();
-        List<Player> others = inWorld.stream().filter(p -> !p.getUniqueId().equals(casterId)).toList();
-        double clearViewSquared = clearViewRadius * clearViewRadius;
-
+        Vector axis = end.toVector().subtract(mouth.toVector());
+        double endRadius = radiusAt(hitRange);
+        List<Watcher> watchers = watchers(hero, start, direction, hitRange);
         PracticeArena arena = PracticeManager.practiceArenaOf(hero);
-        for (double d = spacing; d <= drawnLength; d += spacing) {
-            double r = minRadius + (d / drawnLength) * (endRadius - minRadius);
-            Location loc = origin.clone().add(drawnDirection.clone().multiply(d));
-            if (arena == null || arena.contains(loc)) {
-                PlayContext point = PlayContext.sized(loc, drawnDirection, r, skinId);
-                casterConeVisual.play(point.seenBy(caster));
-                coneVisual.play(point.seenBy(others.stream()
-                        .filter(p -> p.getEyeLocation().distanceSquared(loc) > clearViewSquared)
-                        .toList()));
-            }
+        String skinId = hero.getSkin().getId();
+
+        // A stream cut short by a wall gets fewer flames, so it isn't denser than a full one.
+        int flames = (int) Math.ceil(flamesPerDraw * hitRange / range);
+        for (int i = 0; i < flames; i++) {
+            double from = randomFlameStart(endRadius);
+            double to = Math.min(1.0, from + flameTravel / axis.length());
+            Vector across = VectorUtil.randomInDisc(axis);
+            Location at = mouth.clone().add(pointInStream(axis, across, from, endRadius));
+            if (arena != null && !arena.contains(at)) continue;
+
+            Vector travel = pointInStream(axis, across, to, endRadius)
+                    .subtract(pointInStream(axis, across, from, endRadius));
+            Vector flownFrom = at.toVector();
+            Vector flownTo = flownFrom.clone().add(travel.clone().multiply(LONGEST_FLIGHT));
+            boolean shownInside = i < flames * insideShare;
+            List<Player> viewers = watchers.stream()
+                    .filter(w -> shownInside || !w.inside())
+                    .filter(w -> w.keepsClear(flownFrom, flownTo, clearViewRadius, clearViewAngle))
+                    .map(Watcher::player)
+                    .toList();
+            coneVisual.play(PlayContext.directional(at, travel.multiply(1.0 / FLIGHT_PER_SPEED), skinId)
+                    .seenBy(viewers));
         }
         if (arena == null || arena.contains(end)) {
-            ringVisual.play(end, drawnDirection, endRadius, skinId);
+            ringVisual.play(end, axis, endRadius, skinId);
+        }
+    }
+
+    private double radiusAt(double distance) {
+        return minRadius + (distance / range) * (radius - minRadius);
+    }
+
+    /** How far along the stream a flame appears, 0 to 1. More of them appear where the stream is wider. */
+    private double randomFlameStart(double endRadius) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double widening = (endRadius - minRadius) / (endRadius + minRadius);
+        double u = random.nextDouble();
+        return random.nextDouble() < widening ? Math.sqrt(u) : u;
+    }
+
+    private Vector pointInStream(Vector axis, Vector across, double along, double endRadius) {
+        double streamRadius = minRadius + along * (endRadius - minRadius);
+        return axis.clone().multiply(along).add(across.clone().multiply(streamRadius));
+    }
+
+    private List<Watcher> watchers(Hero hero, Location start, Vector direction, double hitRange) {
+        UUID casterId = hero.getController().getUniqueId();
+        Vector source = start.toVector();
+        return start.getWorld().getPlayers().stream().map(player -> {
+            Location eye = player.getEyeLocation();
+            if (player.getUniqueId().equals(casterId)) {
+                return new Watcher(player, eye.toVector(), eye.getDirection());
+            }
+            Vector toEye = eye.toVector().subtract(source);
+            double along = toEye.dot(direction);
+            double offAxis = toEye.distance(direction.clone().multiply(along));
+            boolean inside = along > 0 && along < hitRange + clearViewRadius
+                    && offAxis < radiusAt(along) + clearViewRadius;
+            return new Watcher(player, eye.toVector(), inside ? toEye.multiply(-1) : null);
+        }).toList();
+    }
+
+    /**
+     * One player who can see the stream. {@code clearLine} is set for those inside it, who look along
+     * its length and would otherwise see a wall of fire: the caster's aim, or for anyone else the
+     * line to the caster's eyes.
+     */
+    private record Watcher(Player player, Vector eye, @Nullable Vector clearLine) {
+        boolean inside() { return clearLine != null; }
+
+        /** Whether a flame flying between the two points stays off this player's eyes and clear line. */
+        boolean keepsClear(Vector from, Vector to, double eyeDistance, double lineAngle) {
+            if (VectorUtil.distanceToSegment(eye, from, to) <= eyeDistance) return false;
+            return clearLine == null
+                    || from.clone().subtract(eye).angle(clearLine) >= lineAngle
+                    && to.clone().subtract(eye).angle(clearLine) >= lineAngle;
         }
     }
 

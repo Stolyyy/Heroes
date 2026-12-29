@@ -50,6 +50,7 @@ ranged:
 projectile:
   speed: 1.0
   gravity: 0.0
+  launch_lift: 0.0         # upward speed added as a shot is fired, in blocks per tick; with gravity it flies in an arc
   trail_spacing: 2.0
   returns: false           # true for boomerangs / returning shields
   reset_hits_on_return: true # true = a returning projectile can hit again on its way back; false = one hit per victim per throw

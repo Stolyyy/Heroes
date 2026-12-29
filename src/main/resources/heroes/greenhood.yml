@@ -277,12 +277,41 @@ abilities:
     visuals:
       mine_display_material: TNT # textured block display on planted mines
       mine_display_scale: 0.35
+      # PLAYER sounds reach Green Hood wherever he is; the fuse and the explosion are heard near the mine.
       arm_sound:
-        sound: block.tripwire.click_on
-      trigger_sound:
-        sound: entity.tnt.primed
+        sounds:
+        - sound: block.tripwire.click_on
+        - sound: greenhood.switch # his own click from the pack
+          scope: PLAYER
+      plant_sound: # landed on a block and is waiting
+        sound: block.tripwire.attach
+        scope: PLAYER
+      stick_sound: # stuck to an enemy, about to go off
+        sound: block.honey_block.place
+        scope: PLAYER
+        pitch: 1.2
+      trigger_sound: # an enemy walked into it
+        sounds:
+        - sound: entity.tnt.primed
+        - sound: block.note_block.bit
+          scope: PLAYER
+          pitch: 1.6
       explosion_sound:
         sound: entity.generic.explode
+      hit_sound: # the explosion hit at least one enemy: his arrows' ding for him, and a harder thud for everyone near
+        sounds:
+        - sound: entity.arrow.hit_player
+          scope: PLAYER
+        - sound: entity.player.attack.crit
+          pitch: 0.7
+        - sound: entity.zombie.attack_iron_door
+          volume: 0.6
+          pitch: 1.3
+      beep_sound: # about to explode; everyone near hears it
+        sound: block.note_block.bit
+        volume: 1.2
+        pitch: 2.0
+      beep_interval_ticks: 2 # ticks between beeps from being set off to exploding
       tripmine_display:
         type: PARTICLE
         particle: DUST

@@ -12,6 +12,10 @@ import org.bukkit.entity.LivingEntity;
  * Fuels {@link MonsterLaunch} ({@code type: monsterenergy}): every point of damage he deals gives
  * {@code energy_per_damage}, and energy below {@code refill_cap} refills by itself so he can still recover when he is
  * losing. Each life starts with the hero's {@code energy.starting_energy}.
+ *
+ * <p>Archived: Mr. Monster's Launch went back to a plain cooldown. To bring this back it needs its registry entry
+ * ({@code monsterenergy}) and a hook called for every hit that deals damage ({@code onDamageDealt}), fired by
+ * {@code Interactions} on the attacker and passed on by {@code CompositeAbility}.
  */
 public class MonsterEnergy extends BaseAbility {
     private final double energyPerDamage;

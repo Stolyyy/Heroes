@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.template.CompositeAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -12,6 +13,7 @@ import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
@@ -22,8 +24,9 @@ import java.util.UUID;
 /**
  * Mr. Monster's launch ({@code type: monsterlaunch}), for the test variants: throws him along his aim. Landing within
  * {@code echo_window_ticks} sets off his {@link SeismicEcho} there. It has no hit of its own unless {@code hitbox.enabled},
- * and keeps its momentum unless {@code hand_slam.enabled} ends it in a {@link HandSlam}. Works as a form of Faultline
- * or as a passive on a key.
+ * and keeps its momentum unless {@code hand_slam.enabled} ends it in a {@link HandSlam} that stops him dead,
+ * {@code hand_slam.after_ticks} after the launch. Landing, being knocked away or stunned, or a Rampage or dive
+ * before then means no slam. Works as a form of Faultline or as a passive on a key.
  */
 public class MonsterLaunch extends CompositeAbility {
     private final double aimStrength;
@@ -49,6 +52,8 @@ public class MonsterLaunch extends CompositeAbility {
     private boolean flying;
     /** A Rampage or dive took over the flight; it lands with an echo of its own. */
     private boolean takenOver;
+    /** The hand slam has happened, or something stopped it from happening. */
+    private boolean slamDone;
     private boolean leftGround;
     private int flightTicks;
     private Vector heading;
@@ -82,7 +87,7 @@ public class MonsterLaunch extends CompositeAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
-        if (MonsterKit.isDunking(hero)) return false;
+        if (MonsterKit.isStriking(hero)) return false;
         if (oncePerAirtime && flying) return false;
         // A held Q keeps sending drops, and would spend a second launch as soon as the cooldown allowed it.
         if (getType() == AbilityType.PASSIVE_DROP && hero.isDropHeld()) return false;
@@ -92,9 +97,13 @@ public class MonsterLaunch extends CompositeAbility {
     @Override
     public void perform(Hero hero) {
         Controller controller = hero.getController();
-        heading = controller.getLocation().getDirection();
+        Location aim = controller.getLocation();
+        // From the ground, an aim at the floor would only push him into it.
+        if (controller.isOnGround()) aim.setPitch(Math.min(0, aim.getPitch()));
+        heading = aim.getDirection();
         flying = true;
         takenOver = false;
+        slamDone = !handSlamEnabled;
         leftGround = !controller.isOnGround();
         flightTicks = 0;
         hitHistory.clear();
@@ -119,13 +128,20 @@ public class MonsterLaunch extends CompositeAbility {
         }
         if (takenOver) return;
         if (hitboxEnabled && flightTicks <= echoWindowTicks) hitAlongPath(hero);
-        if (flying && handSlamEnabled && flightTicks == handSlamAfterTicks) slamHands(hero);
+        if (flying && !slamDone && flightTicks >= handSlamAfterTicks) slamHands(hero);
     }
 
     @Override
     public void onLand(Hero hero) {
         super.onLand(hero);
         if (flying && leftGround) land(hero);
+    }
+
+    @Override
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
+        super.onKnockbackTaken(hero, source, knockback);
+        // Stopping him now would take away the knockback instead of the launch.
+        if (knockback.lengthSquared() > 0) slamDone = true;
     }
 
     private void land(Hero hero) {
@@ -156,6 +172,11 @@ public class MonsterLaunch extends CompositeAbility {
     }
 
     private void slamHands(Hero hero) {
+        // A clap he started on the way finishes first.
+        if (MonsterKit.isStriking(hero)) return;
+        slamDone = true;
+        if (hero.status().blocks(StatusEffects.Restriction.ABILITIES)
+                || hero.status().blocks(StatusEffects.Restriction.MOVE)) return;
         hero.getController().setVelocity(new Vector(0, 0, 0));
         handSlam.execute(hero);
     }

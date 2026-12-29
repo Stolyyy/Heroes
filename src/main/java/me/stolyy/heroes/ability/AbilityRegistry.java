@@ -143,7 +143,6 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("monstergrab", MonsterGrab::new);
         HeroBuilder.registerAbility("monsterlaunch", MonsterLaunch::new);
         HeroBuilder.registerAbility("monsterclap", MonsterClap::new);
-        HeroBuilder.registerAbility("monsterenergy", MonsterEnergy::new);
         HeroBuilder.registerAbility("monsterrage", MonsterRage::new);
         HeroBuilder.registerAbility("seismicecho", SeismicEcho::new);
 

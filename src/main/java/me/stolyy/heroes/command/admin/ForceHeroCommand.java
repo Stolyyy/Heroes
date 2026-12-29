@@ -53,7 +53,7 @@ public class ForceHeroCommand extends HeroesCommand {
             return TabComplete.onlinePlayers(args[0]);
         }
         if (args.length == 2) {
-            return TabComplete.startsWith(HeroConfig.getAvailableNames(), args[1]);
+            return TabComplete.startsWith(HeroConfig.getAvailableNames().stream().map(HeroConfig::commandName), args[1]);
         }
         return List.of();
     }

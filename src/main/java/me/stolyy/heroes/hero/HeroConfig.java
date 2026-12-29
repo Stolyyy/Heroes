@@ -146,10 +146,20 @@ public class HeroConfig {
         return new ArrayList<>(heroConfigs.keySet());
     }
 
-    /** Resolves an optional command alias to its canonical lowercase hero id. */
+    /**
+     * The hero id for what someone typed: an id, a {@link #commandName} or an alias. Anything else comes back in
+     * lowercase, for {@link #exists} to turn down.
+     */
     public static String resolve(String input) {
         String lower = input.toLowerCase(Locale.ROOT);
-        return HERO_ALIASES.getOrDefault(lower, lower);
+        String heroId = HERO_ALIASES.getOrDefault(lower, lower);
+        if (heroConfigs.containsKey(heroId)) return heroId;
+        return heroConfigs.keySet().stream().filter(id -> commandName(id).equals(heroId)).findFirst().orElse(heroId);
+    }
+
+    /** What a hero is called in commands: the display name as one lowercase word, which can differ from the id (pokita). */
+    public static String commandName(String heroId) {
+        return assetKey(heroId);
     }
 
     /** Underscore-escaped ability display names configured on {@code heroName}, plus {@code Jab}. */
@@ -339,7 +349,7 @@ public class HeroConfig {
 
         // A section: show everything under it
         if (node != null) {
-            BalanceTree.send(player, heroName, Arrays.asList(pathArgs), node,
+            BalanceTree.send(player, commandName(heroName), Arrays.asList(pathArgs), node,
                     heroName.equalsIgnoreCase("default") ? null : "default");
             return false;
         }

@@ -45,6 +45,6 @@ public class PracticeCommand extends HeroesCommand {
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length != 1) return List.of();
         return TabComplete.startsWith(
-                HeroConfig.getAvailableNames().stream().filter(name -> isPracticeable(sender, name)), args[0]);
+                HeroConfig.getAvailableNames().stream().filter(name -> isPracticeable(sender, name)).map(HeroConfig::commandName), args[0]);
     }
 }

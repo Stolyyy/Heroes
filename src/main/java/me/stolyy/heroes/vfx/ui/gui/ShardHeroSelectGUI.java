@@ -7,10 +7,8 @@ import me.stolyy.heroes.progression.ShardKind;
 import me.stolyy.heroes.progression.SkinShards;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin.Rarity;
-import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
@@ -73,13 +71,13 @@ public class ShardHeroSelectGUI extends GUI {
         }
 
         if (pager.hasPrev()) {
-            inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(SLOT_PREV, arrowItem("prev")
                     .name(GuiText.component("gui.nav.prev-page"))
                     .build());
         }
         inventoryItems.put(SLOT_BACK, backItem());
         if (pager.hasNext(totalHeroes)) {
-            inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(SLOT_NEXT, arrowItem("next")
                     .name(GuiText.component("gui.nav.next-page"))
                     .build());
         }

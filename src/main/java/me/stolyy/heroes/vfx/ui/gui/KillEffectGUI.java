@@ -180,10 +180,10 @@ public class KillEffectGUI extends GUI {
         if (auto) highlightItem(autoItem);
         inventoryItems.put(SLOT_AUTO, autoItem);
         inventoryItems.put(SLOT_CLOSE, closeItem());
-        if (page > 0) inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW)
+        if (page > 0) inventoryItems.put(SLOT_PREV, arrowItem("prev")
                 .name(GuiText.component("gui.kill-effects.prev-page"))
                 .lore(List.of(GuiText.component("gui.kill-effects.page-lore", "page", page, "pages", pages))).build());
-        if (page < pages - 1) inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW)
+        if (page < pages - 1) inventoryItems.put(SLOT_NEXT, arrowItem("next")
                 .name(GuiText.component("gui.kill-effects.next-page"))
                 .lore(List.of(GuiText.component("gui.kill-effects.page-lore", "page", page + 2, "pages", pages))).build());
         KillEffects.KillEffect current = KillEffects.get(equipped);

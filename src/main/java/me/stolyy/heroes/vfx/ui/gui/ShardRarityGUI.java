@@ -137,7 +137,7 @@ public class ShardRarityGUI extends GUI {
                 ? GuiText.component("gui.shards.combine-click-lore")
                 : GuiText.component("gui.shards.step-need-more-lore", "need", cost, "input", fromLabel));
 
-        return ItemBuilder.from(affordable ? Material.SPECTRAL_ARROW : Material.ARROW)
+        return arrowItem("next")
                 .name(GuiText.component("gui.shards.convert-name", "output", toLabel))
                 .lore(lore)
                 .enchantGlint(affordable)

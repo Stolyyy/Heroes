@@ -26,9 +26,9 @@ mobility:
   type: satomobility
   blink:
     energy_cost: 60         # FILL - energy per Blink; with less than this the third jump does nothing
-    max_distance: 10.0      # FILL - blocks; he stops short of walls
+    max_distance: 18.0      # FILL - blocks; he stops short of walls
     min_distance: 1.0       # FILL - blocks; with less room than this nothing happens and no energy is spent
-    stall_ms_per_block: 40  # FILL - how long he hangs in place per block travelled (10 blocks = 0.4s)
+    stall_ms_per_block: 40  # FILL - how long he hangs in place per block travelled (18 blocks = 0.7s)
     stall_status:           # what holds him in place during the hang
       preset: pin
       break_on_knockback: true # a hit moves him instead of being ignored
@@ -79,8 +79,8 @@ shared:
   orbs:
     cooldown: 1.5             # FILL - seconds, per colour
     cooldown_starts: RESOLVE  # the cooldown starts when the orb ends
-    speed: 0.5                # FILL - forward speed in the normal gear (blocks/tick)
-    lateral_speed: 0.36       # FILL - top speed toward the crosshair line in the normal gear (blocks/tick)
+    speed: 0.4                # FILL - forward speed in the normal gear (blocks/tick)
+    lateral_speed: 0.29       # FILL - top speed toward the crosshair line in the normal gear (blocks/tick)
     # Recast = one gear up, F = one gear down. Each multiplies speed and lateral_speed together.
     gears:
       slowest: 0.5            # FILL
@@ -95,7 +95,7 @@ shared:
     # Lifespan. Nothing extends an orb past the cap, which counts from the moment it was fired.
     lifespan_ms: 2000         # FILL - how long an orb lives if nothing is pressed
     lifespan_cap_ms: 5000     # FILL - the longest an orb can live; a full action bar
-    input_lifespan_ms: 250    # FILL - added by each Q, F, recast and sneak tap
+    input_lifespan_ms: 250    # FILL - added by each Q, F and recast
     flicker_ms: 750           # FILL - the orb flickers when it has less than this left
     flicker_interval_ticks: 2 # ticks shown, then ticks hidden, while it flickers
     # Walls.
@@ -319,8 +319,9 @@ abilities:
     activation: SWAP
   - type: satosustain
     name: Sustain
-    description: Tap to keep your orbs out a little longer, or hold to keep them going.
+    description: Tap to keep your orbs out longer, or hold to keep them going.
     activation: SNEAK
+    tap_gain_ms: 500             # FILL - time left each orb gains from one tap
     hold_gain_ms_per_second: 500 # FILL - time left each orb gains per second of holding, after the second that passes
 
 skins:

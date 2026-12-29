@@ -90,11 +90,11 @@ public class StatsCommand extends HeroesCommand {
         for (int i = 1; i < endExclusive; i++) {
             String token = args[i];
             Optional<GameMode> parsedMode = GameMode.fromToken(token);
-            String lower = token.toLowerCase(Locale.ROOT);
+            String heroId = HeroConfig.resolve(token);
             if (mode == null && parsedMode.isPresent()) {
                 mode = parsedMode.get();
-            } else if (hero == null && HeroConfig.exists(lower) && (includeAdminOnly || !HeroConfig.isAdminOnly(lower))) {
-                hero = lower;
+            } else if (hero == null && HeroConfig.exists(heroId) && (includeAdminOnly || !HeroConfig.isAdminOnly(heroId))) {
+                hero = heroId;
             } else if (ability == null) {
                 ability = token;
             } else {
@@ -239,7 +239,7 @@ public class StatsCommand extends HeroesCommand {
     }
 
     private static String statsCommand(String name, @Nullable String hero, @Nullable GameMode mode) {
-        return "/stats " + name + (hero != null ? " " + hero : "") + (mode != null ? " " + mode.token() : "");
+        return "/stats " + name + (hero != null ? " " + HeroConfig.commandName(hero) : "") + (mode != null ? " " + mode.token() : "");
     }
 
     // -----------------------------------------------------------------------
@@ -259,7 +259,7 @@ public class StatsCommand extends HeroesCommand {
         if (args.length == 2) options.add(HERO_LIST);
         if (seen.hero() == null) {
             for (String name : HeroConfig.getAvailableNames()) {
-                if (isOp || !HeroConfig.isAdminOnly(name)) options.add(name);
+                if (isOp || !HeroConfig.isAdminOnly(name)) options.add(HeroConfig.commandName(name));
             }
         } else if (seen.ability() == null) {
             options.addAll(HeroConfig.abilityDisplayNames(seen.hero()));

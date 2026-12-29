@@ -53,6 +53,6 @@ public class SkinGalleryCommand extends HeroesCommand {
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length != 1) return Collections.emptyList();
-        return TabComplete.startsWith(SkinGalleryGUI.galleryHeroes(), args[0]);
+        return TabComplete.startsWith(SkinGalleryGUI.galleryHeroes().stream().map(HeroConfig::commandName), args[0]);
     }
 }

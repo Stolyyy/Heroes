@@ -39,7 +39,7 @@ public class BalanceCommand extends HeroesCommand {
             return;
         }
 
-        String heroName = args[0].toLowerCase(Locale.ROOT);
+        String heroName = HeroConfig.resolve(args[0]);
         if (heroName.equals("reload")) {
             TemplateConfig.reload();
             HeroConfig.load();
@@ -69,7 +69,7 @@ public class BalanceCommand extends HeroesCommand {
     /** Every hero as a link to its values, with the files that aren't heroes as buttons. */
     private static void sendHeroes(Player player) {
         player.sendMessage(ChatPanel.header("Balance"));
-        player.sendMessage(ChatPanel.row("Heroes", HeroConfig.getAvailableNames().stream().sorted()
+        player.sendMessage(ChatPanel.row("Heroes", HeroConfig.getAvailableNames().stream().map(HeroConfig::commandName).sorted()
                 .map(name -> ChatPanel.link(Component.text(name, NamedTextColor.WHITE), "/bal " + name)).toList()));
         player.sendMessage(ChatPanel.buttons(
                 ChatPanel.button("Default", "/bal default"),
@@ -80,7 +80,7 @@ public class BalanceCommand extends HeroesCommand {
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(HeroConfig.getAvailableNames());
+            List<String> options = new ArrayList<>(HeroConfig.getAvailableNames().stream().map(HeroConfig::commandName).toList());
             options.add("list");
             options.add("reload");
             options.add("default");
@@ -88,7 +88,7 @@ public class BalanceCommand extends HeroesCommand {
             return TabComplete.startsWith(options, args[0]);
         }
 
-        String heroName = args[0].toLowerCase(Locale.ROOT);
+        String heroName = HeroConfig.resolve(args[0]);
         if (heroName.equals("list") || heroName.equals("reload")) {
             return Collections.emptyList();
         }

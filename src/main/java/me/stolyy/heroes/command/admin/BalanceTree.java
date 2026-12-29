@@ -34,7 +34,7 @@ public final class BalanceTree {
     /**
      * Sends the level at {@code node}.
      *
-     * @param target          the first {@code /bal} argument (hero id or {@code templates})
+     * @param target          the first {@code /bal} argument (a hero's command name or {@code templates})
      * @param path            the path segments that reach {@code node}, reused verbatim in click commands
      * @param inheritedTarget where values missing from {@code target}'s own file live ({@code default}
      *                        for heroes), or null when nothing is inherited

@@ -16,6 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,6 +25,7 @@ public class Satchel extends Projectile {
     private final double maxVelocity;
     private final long stickyDuration;
     private final double explosionRadius;
+    private final double fullLaunchRadius;
     private final int sneakPopDelayTicks;
     private final double spawnOffset;
 
@@ -44,6 +46,11 @@ public class Satchel extends Projectile {
         this.maxVelocity = Configs.requireDouble(this.config, "satchel.max_velocity");
         this.stickyDuration = (long) (Configs.requireDouble(this.config, "satchel.duration") * 1000);
         this.explosionRadius = Configs.requireDouble(this.config, "satchel.radius");
+        this.fullLaunchRadius = Configs.requireDouble(this.config, "satchel.full_launch_radius");
+        if (!(fullLaunchRadius >= 0 && fullLaunchRadius < explosionRadius)) {
+            throw new IllegalStateException("Satchel full_launch_radius must be at least 0 and below radius, got "
+                    + fullLaunchRadius + " and " + explosionRadius);
+        }
         this.sneakPopDelayTicks = Configs.requireInt(this.config, "sneak_pop_delay_ticks");
         this.spawnOffset = Configs.requireDouble(this.config, "spawn_offset");
     }
@@ -183,12 +190,17 @@ public class Satchel extends Projectile {
         popSound.play(center);
         hitVisual.play(center);
 
+        // He launches himself apart from the hitbox: it only finds people in a match, so it misses him in practice.
+        LivingEntity self = hero.getController().getEntity();
+        if (!hero.isRespawning() && isInBlast(center, self)) launch(center, self);
+
         boolean[] dinged = {false};
         Hitbox.sphere(center, explosionRadius)
-                .caster(hero.getController().getEntity())
+                .caster(self)
+                .filter(victim -> !victim.equals(self))
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                 .onHit((victim) -> {
-                    boolean isEnemy = GameManager.canTarget(hero.getController().getEntity(), victim);
+                    boolean isEnemy = GameManager.canTarget(self, victim);
 
                     if (isEnemy) {
                         boolean landed = hit(hero, victim)
@@ -201,9 +213,22 @@ public class Satchel extends Projectile {
                             hitSound.play(hero.getController().getLocation(), hero.getController());
                         }
                     } else {
-                        ExplosionBoost.launch(center, victim, explosionRadius, minVelocity, maxVelocity);
+                        launch(center, victim);
                     }
                 })
                 .check();
+    }
+
+    private void launch(Location center, LivingEntity target) {
+        ExplosionBoost.launch(center, target, fullLaunchRadius, explosionRadius, minVelocity, maxVelocity);
+    }
+
+    private boolean isInBlast(Location center, LivingEntity target) {
+        BoundingBox box = target.getBoundingBox();
+        Vector closest = new Vector(
+                Math.clamp(center.getX(), box.getMinX(), box.getMaxX()),
+                Math.clamp(center.getY(), box.getMinY(), box.getMaxY()),
+                Math.clamp(center.getZ(), box.getMinZ(), box.getMaxZ()));
+        return closest.distanceSquared(center.toVector()) <= explosionRadius * explosionRadius;
     }
 }

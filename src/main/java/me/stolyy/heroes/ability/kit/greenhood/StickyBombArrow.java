@@ -42,7 +42,9 @@ public class StickyBombArrow extends BaseAbility implements ArmedShot {
     private final int markerIntervalTicks;
     private final SoundEffect armSound;
     private final SoundEffect stickSound;
+    private final SoundEffect beepSound;
     private final SoundEffect explosionSound;
+    private final SoundEffect hitSound;
     private final VisualEffect markerVisual;
     private final VisualEffect explosionVisual;
 
@@ -62,7 +64,9 @@ public class StickyBombArrow extends BaseAbility implements ArmedShot {
         this.markerIntervalTicks = Configs.requireInt(this.config, "visuals.marker_interval_ticks");
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
         this.stickSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
+        this.beepSound = new SoundEffect(Configs.requireSection(this.config, "visuals.beep_sound"));
         this.explosionSound = new SoundEffect(Configs.requireSection(this.config, "visuals.explosion_sound"));
+        this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.markerVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.tripmine_display"));
         this.explosionVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.explosion_visual"));
     }
@@ -227,10 +231,11 @@ public class StickyBombArrow extends BaseAbility implements ArmedShot {
             return carrier != null && (!carrier.isValid() || !Hitbox.isAlive(carrier));
         }
 
-        /** The gap between blinks shrinks in step with the fuse. */
+        /** A flash and a beep. The gap between them shrinks in step with the fuse. */
         private void blink() {
             if (ticksToMarker-- > 0) return;
             markerVisual.play(planted.location());
+            beepSound.play(planted.location(), owner.getController());
             ticksToMarker = markerIntervalTicks * fuseLeft / fuseTicks;
         }
 
@@ -247,16 +252,19 @@ public class StickyBombArrow extends BaseAbility implements ArmedShot {
             LivingEntity self = owner.getController().getEntity();
             explosionSound.play(center, owner.getController());
             explosionVisual.play(center);
+            boolean[] struck = {false};
             Hitbox.sphere(center, radius)
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(victim -> PracticeManager.isWithinPracticeBounds(owner, victim.getLocation()))
-                    .onHit(victim -> hit(owner, victim)
+                    .onHit(victim -> struck[0] |= hit(owner, victim)
                             .damage(damage)
                             .knockback(knockback)
                             .fromLocation(center)
                             .execute())
                     .check();
+            // Once per explosion however many it hit: identical sounds on one tick only add up to a louder one.
+            if (struck[0]) hitSound.play(center, owner.getController());
         }
     }
 }

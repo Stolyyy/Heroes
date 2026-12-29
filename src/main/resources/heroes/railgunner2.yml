@@ -21,8 +21,8 @@ mobility: # the kit below is the same as railgunner.yml; only the double jumps d
   flap_energy_cost: 25 # FILL
   landing_energy: 50 # FILL - gained on landing, only if he flapped since he last stood on the ground
   ground_energy_per_tick: 1.67 # FILL - while on the ground; empty to full in 3s
-  x_strength: 0.6 # FILL - push along his look
-  y_strength: 0.6 # FILL - upward speed of each flap
+  x_strength: 0.9 # FILL - push along his look
+  y_strength: 0.42 # FILL - upward speed of each flap
 
 combat:
   jab_damage: 2.0
@@ -73,9 +73,10 @@ abilities:
     kb_type: HIT_LOCATION
     satchel:
       min_velocity: 0.8
-      max_velocity: 1.75
+      max_velocity: 1.5        # FILL — launch speed anywhere within full_launch_radius
       duration: 30
-      radius: 4.0
+      full_launch_radius: 1.5  # FILL — blocks from the blast to his feet; inside it he always gets max_velocity
+      radius: 4.0              # the launch fades to min_velocity out to here, and nothing past it is hit
     visuals:
       pop_sound:
         sound: entity.generic.explode

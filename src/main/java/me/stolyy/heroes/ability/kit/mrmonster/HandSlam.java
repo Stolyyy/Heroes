@@ -126,6 +126,15 @@ public class HandSlam extends BaseAbility {
         }
     }
 
+    /** Drops a slam that has not struck yet, and lets go of him if it has. */
+    final void callOff() {
+        if (isWindingUp()) {
+            cancelWindup();
+            clearHands();
+        }
+        endStall();
+    }
+
     protected final void endStall() {
         stallTicksLeft = 0;
     }

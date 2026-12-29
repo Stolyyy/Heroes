@@ -15,7 +15,7 @@ abilities:
   primary:
     type: protean
     name: Faultline
-    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — clap your hands together for a short, wide shockwave along your aim that goes through enemies. Both share one cooldown.
+    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — clap your hands together for a wide shockwave along your aim that goes through enemies. Both share one cooldown.
     select: GROUNDED
     ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
     sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
@@ -58,7 +58,7 @@ abilities:
         cooldown: 0.0
         block_during_primary: true # no clap while a Rampage is still going
         clap_ticks: 6      # FILL — from the press until his hands meet, which is when the shockwave leaves
-        range: 7.9         # FILL — ends on the first tick past this, so 5 ticks at 1.6 = 8 blocks
+        range: 12.7        # FILL — ends on the first tick past this, so 8 ticks at 1.6 = 12.8 blocks
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
         radius: 1.5        # FILL
@@ -82,10 +82,21 @@ abilities:
             type: PARTICLE
             shape: ORIENTED_RING
             radius: 1.5
-            points: 18
-            particles:
-            - particle: CLOUD
+            points: 24
+            particles:         # these take turns around the ring
+            - particle: DUST_COLOR_TRANSITION
+              color: "#FFF3D6"
+              to_color: "#A9825A"
+              size: 1.5
               count: 1
+            - particle: BLOCK_CRUMBLE
+              material: PACKED_MUD
+              count: 2
+              spread: 0.1
+          projectile_visual:   # the pressure front, in the middle of the ring
+            type: PARTICLE
+            particle: SMALL_GUST
+            count: 1
 
   secondary:
     type: monsterleap
@@ -326,7 +337,7 @@ abilities:
       knockback: 2.2
     hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air
       enabled: true
-      after_ticks: 10      # FILL — from the launch to raising his hands
+      after_ticks: 14      # FILL — from the launch to raising his hands
       windup: 0.2
       forward_offset: 0.5
       vertical_offset: -0.6

@@ -22,12 +22,23 @@ final class MonsterKit {
 
     /**
      * True while a midair move is on its way: a midair Faultline as in {@link #isDunking}, a clap until his hands
-     * meet, or the hand slam that ends a launch until it strikes. Nothing else of his may start in that time.
+     * meet, or the hand slam that ends a launch until it strikes. Nothing else of his may start in that time,
+     * except that Rampage calls off the hand slam.
      */
     static boolean isStriking(Hero hero) {
         return isDunking(hero)
-                || find(hero, MonsterClap.class).map(BaseAbility::isWindingUp).orElse(false)
+                || isClapping(hero)
                 || find(hero, MonsterLaunch.class).map(BaseAbility::isWindingUp).orElse(false);
+    }
+
+    /** True from the press of a clap until his hands meet. */
+    static boolean isClapping(Hero hero) {
+        return find(hero, MonsterClap.class).map(BaseAbility::isWindingUp).orElse(false);
+    }
+
+    /** Rampage starts: a launch he is still flying is over, and so is the hand slam that would have ended it. */
+    static void takeOverLaunch(Hero hero) {
+        find(hero, MonsterLaunch.class).ifPresent(MonsterLaunch::takeOver);
     }
 
     /** One of his abilities, in a slot of its own or as a form of Faultline. */

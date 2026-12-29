@@ -172,6 +172,12 @@ public abstract class BaseAbility implements Ability {
 
     public boolean isWindingUp() { return windupEndsAt > 0; }
 
+    /** Drops a pending windup: the ability is not performed, and its cooldown does not start. */
+    protected final void cancelWindup() {
+        windupEndsAt = 0;
+        pendingCooldownStart = false;
+    }
+
     protected boolean canUse(Hero hero) { return true; }
 
     protected boolean canRecast(Hero hero) { return false; }

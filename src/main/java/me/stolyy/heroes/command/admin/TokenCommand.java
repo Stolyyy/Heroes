@@ -5,6 +5,7 @@ import me.stolyy.heroes.command.TabComplete;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -26,7 +27,7 @@ public class TokenCommand extends HeroesCommand {
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 
@@ -39,11 +40,10 @@ public class TokenCommand extends HeroesCommand {
         PlayerStats stats = PlayerStatsManager.getStats(target);
 
         switch (sub) {
-            case "check" -> sender.sendMessage(Component.text(
-                    target.getName() + " has " + stats.getTokenBalance() + " token(s).", NamedTextColor.AQUA));
+            case "check" -> sendBalance(sender, target, stats);
             case "give", "set" -> {
                 if (args.length < 3) {
-                    sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+                    sendUsage(sender);
                     return;
                 }
                 int amount;
@@ -56,16 +56,22 @@ public class TokenCommand extends HeroesCommand {
                 if (sub.equals("give")) stats.addTokens(amount);
                 else stats.setTokenBalance(amount);
 
-                sender.sendMessage(Component.text(target.getName() + " now has "
-                        + stats.getTokenBalance() + " token(s).", NamedTextColor.GREEN));
+                sendBalance(sender, target, stats);
                 if (target != sender) {
                     target.sendMessage(Component.text("Your token balance is now "
                             + stats.getTokenBalance() + ".", NamedTextColor.GOLD));
                 }
                 LobbyScoreboard.apply(target);
             }
-            default -> sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            default -> sendUsage(sender);
         }
+    }
+
+    private static void sendBalance(CommandSender sender, Player target, PlayerStats stats) {
+        sender.sendMessage(ChatPanel.row(target.getName() + "'s tokens",
+                ChatPanel.value(stats.getTokenBalance(), NamedTextColor.GOLD),
+                ChatPanel.suggestion(Component.text("[Give]", NamedTextColor.YELLOW), "/token give " + target.getName() + " "),
+                ChatPanel.suggestion(Component.text("[Set]", NamedTextColor.YELLOW), "/token set " + target.getName() + " ")));
     }
 
     @Override

@@ -25,7 +25,7 @@ public class UnlockCommand extends HeroesCommand {
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 

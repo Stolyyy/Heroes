@@ -6,6 +6,7 @@ import me.stolyy.heroes.game.GameMode;
 import me.stolyy.heroes.game.map.GameMap;
 import me.stolyy.heroes.game.map.GameMapManager;
 import me.stolyy.heroes.game.map.MapAdmin;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
@@ -13,11 +14,15 @@ import org.bukkit.command.CommandSender;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Per-mode map pool management: {@code /mappool <1v1|2v2|custom[,...]> <add|remove|list> [map|*]} ({@code *} is every map),
@@ -43,7 +48,7 @@ public class MapPoolCommand extends HeroesCommand {
             return;
         }
         if (args.length < 2) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 
@@ -54,8 +59,9 @@ public class MapPoolCommand extends HeroesCommand {
         if (action.equals("list")) {
             for (GameMode mode : modes) {
                 List<String> names = GameMapManager.getMapsForMode(mode).stream().map(GameMap::name).sorted().toList();
-                sender.sendMessage(Component.text(mode.displayName() + " pool (" + names.size() + "): "
-                        + String.join(", ", names), NamedTextColor.AQUA));
+                sender.sendMessage(ChatPanel.header(mode.displayName() + " pool (" + names.size() + ")"));
+                sender.sendMessage(ChatPanel.row("Maps", names.stream()
+                        .map(name -> poolLink(Component.text(name, NamedTextColor.WHITE), mode, name, true)).toList()));
             }
             return;
         }
@@ -65,7 +71,7 @@ public class MapPoolCommand extends HeroesCommand {
             return;
         }
         if (args.length < 3) {
-            sender.sendMessage(Component.text("Usage: /mappool " + args[0] + " " + action + " <map>", NamedTextColor.YELLOW));
+            sender.sendMessage(ChatPanel.usage("/mappool " + args[0] + " " + action + " <map>"));
             return;
         }
 
@@ -107,22 +113,40 @@ public class MapPoolCommand extends HeroesCommand {
 
     private void listAll(CommandSender sender) {
         List<String> names = GameMapManager.getAllMapNames();
-        sender.sendMessage(Component.text("Maps and their pools (" + names.size() + "):", NamedTextColor.AQUA));
+        sender.sendMessage(ChatPanel.header("Map pools (" + names.size() + ")"));
+        Map<List<GameMode>, List<String>> mapsByModes = new LinkedHashMap<>();
         for (String name : names) {
-            GameMap map = GameMapManager.findMapByName(name);
-            Component line = Component.text(name + "  ", NamedTextColor.WHITE);
-            for (GameMode mode : GameMode.values()) {
-                boolean present = map.supportedModes().contains(mode);
-                line = line.append(Component.text(mode.token() + " ",
-                        present ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY));
-            }
-            sender.sendMessage(line);
+            List<GameMode> modes = Stream.of(GameMode.values())
+                    .filter(GameMapManager.findMapByName(name).supportedModes()::contains).toList();
+            mapsByModes.computeIfAbsent(modes, key -> new ArrayList<>()).add(name);
         }
+        mapsByModes.entrySet().stream()
+                .sorted(Comparator.comparingInt(group -> -group.getKey().size()))
+                .forEach(group -> sender.sendMessage(ChatPanel.row(
+                        group.getKey().isEmpty() ? "No pool" : group.getKey().stream()
+                                .map(GameMode::displayName).collect(Collectors.joining(" + ")),
+                        group.getValue().stream().map(name -> mapWithModes(name, group.getKey())).toList())));
+        sender.sendMessage(ChatPanel.buttons(Stream.of(GameMode.values())
+                .map(mode -> ChatPanel.button(mode.displayName(), "/mappool " + mode.token() + " list")).toList()));
+    }
+
+    /** A map's name; hover lists which modes have it. */
+    private static Component mapWithModes(String name, List<GameMode> modes) {
+        Component[] lines = Stream.of(GameMode.values())
+                .map(mode -> Component.text((modes.contains(mode) ? "✔ " : "✘ ") + mode.displayName(),
+                        modes.contains(mode) ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY))
+                .toArray(Component[]::new);
+        return ChatPanel.hover(Component.text(name, modes.isEmpty() ? NamedTextColor.GRAY : NamedTextColor.WHITE), lines);
+    }
+
+    /** A map's name that puts the command adding it to or removing it from {@code mode}'s pool in the chat box. */
+    private static Component poolLink(Component text, GameMode mode, String name, boolean inPool) {
+        return ChatPanel.suggestion(text, "/mappool " + mode.token() + (inPool ? " remove " : " add ") + name);
     }
 
     private void diff(CommandSender sender, String[] args) {
         if (args.length < 3) {
-            sender.sendMessage(Component.text("Usage: /mappool diff <modeA> <modeB>", NamedTextColor.YELLOW));
+            sender.sendMessage(ChatPanel.usage("/mappool diff <modeA> <modeB>"));
             return;
         }
         Optional<GameMode> a = GameMode.fromToken(args[1]);
@@ -134,14 +158,17 @@ public class MapPoolCommand extends HeroesCommand {
         }
         List<String> poolA = GameMapManager.getMapsForMode(a.get()).stream().map(GameMap::name).sorted().toList();
         List<String> poolB = GameMapManager.getMapsForMode(b.get()).stream().map(GameMap::name).sorted().toList();
-        sender.sendMessage(Component.text("In " + a.get().displayName() + " not " + b.get().displayName() + ": "
-                + joinOrNone(poolA.stream().filter(n -> !poolB.contains(n)).toList()), NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("In " + b.get().displayName() + " not " + a.get().displayName() + ": "
-                + joinOrNone(poolB.stream().filter(n -> !poolA.contains(n)).toList()), NamedTextColor.AQUA));
+        sender.sendMessage(ChatPanel.header(a.get().displayName() + " and " + b.get().displayName() + " pools"));
+        sender.sendMessage(onlyIn(a.get(), b.get(), poolA, poolB));
+        sender.sendMessage(onlyIn(b.get(), a.get(), poolB, poolA));
     }
 
-    private static String joinOrNone(List<String> names) {
-        return names.isEmpty() ? "(none)" : String.join(", ", names);
+    /** The maps in {@code mode}'s pool but not in {@code other}'s; a click offers to add one to {@code other}. */
+    private static Component onlyIn(GameMode mode, GameMode other, List<String> pool, List<String> otherPool) {
+        List<Component> maps = pool.stream().filter(name -> !otherPool.contains(name))
+                .map(name -> poolLink(Component.text(name, NamedTextColor.WHITE), other, name, false)).toList();
+        return ChatPanel.row("Only in " + mode.displayName(),
+                maps.isEmpty() ? List.of(Component.text("none", NamedTextColor.DARK_GRAY)) : maps);
     }
 
     private static List<GameMode> parseModes(CommandSender sender, String token) {

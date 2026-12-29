@@ -25,7 +25,7 @@ public class ForceReadyCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length == 0) {
-            player.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(player);
             return;
         }
 

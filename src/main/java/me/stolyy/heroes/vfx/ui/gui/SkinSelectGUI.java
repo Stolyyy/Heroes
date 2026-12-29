@@ -189,13 +189,13 @@ public class SkinSelectGUI extends GUI {
         ItemStack filler = fillerItem();
         for (int i = navRow; i < size; i++) inventoryItems.put(i, filler);
         if (pager.hasPrev()) {
-            inventoryItems.put(slotPrev, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(slotPrev, arrowItem("prev")
                     .name(GuiText.component("gui.nav.prev-page"))
                     .build());
         }
         inventoryItems.put(slotBack, backItem());
         if (pager.hasNext(totalSkins)) {
-            inventoryItems.put(slotNext, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(slotNext, arrowItem("next")
                     .name(GuiText.component("gui.nav.next-page"))
                     .build());
         }

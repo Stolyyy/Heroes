@@ -93,6 +93,11 @@ public abstract class GUI implements InventoryHolder {
                 .build();
     }
 
+    /** An item drawn as the pack's arrow: {@code prev} points left, {@code next} points right. */
+    protected static ItemBuilder arrowItem(String direction) {
+        return ItemBuilder.from(Material.PAPER).modelData("gui", "navigation", direction);
+    }
+
     protected ItemStack backItem() {
         return ItemBuilder.from(Material.PAPER)
                 .name(GuiText.component("gui.nav.back"))

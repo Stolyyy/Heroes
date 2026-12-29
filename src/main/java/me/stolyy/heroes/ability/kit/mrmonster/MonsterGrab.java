@@ -3,6 +3,7 @@ package me.stolyy.heroes.ability.kit.mrmonster;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
@@ -12,6 +13,7 @@ import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.CraterEffect;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import net.kyori.adventure.text.Component;
@@ -43,11 +45,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * text. A jab on anyone riding something hits normally and leaves him armed. Carried victims get
  * third-party targeting immunity (via {@code GameManager.canTarget}), and are released before the throw's
  * damage and health-scaled knockback are applied. The throw happens by itself {@code throw_window_ticks}
- * after the grab, along his aim; aiming down is levelled out unless there is ground there to throw into.
+ * after the grab, exactly along his aim; only a steep aim down with no ground there to throw into is raised, to
+ * {@code throw_void_max_down_deg} below level.
  *
  * <p>A thrown victim who reaches a wall, ceiling or floor while still moving fast slams into it
- * ({@code wall_slam}): one extra hit that pops them off the surface, a burst where they struck, and a
- * daze if there is ground below them.
+ * ({@code wall_slam}): one extra hit that pops them off the surface, a crater where they struck, and a
+ * daze if there is ground below them. A floor only counts when they come down on it at
+ * {@code wall_slam.floor_min_angle_deg} or steeper, so a level throw is not cut short by the ground under it.
  */
 public class MonsterGrab extends BaseAbility {
     private static final Set<UUID> GRABBED = ConcurrentHashMap.newKeySet();
@@ -63,6 +67,7 @@ public class MonsterGrab extends BaseAbility {
     private final double throwLift;
     private final double throwHealthScaling;
     private final double throwDownGroundRange;
+    private final double throwVoidMaxDownDeg;
     private final SoundEffect activationSound;
     private final SoundEffect grabSound;
     private final SoundEffect throwSound;
@@ -70,12 +75,15 @@ public class MonsterGrab extends BaseAbility {
     private final StatusEffects.Spec selfStatus;
     private final int slamWindowTicks;
     private final double slamMinSpeed;
+    private final double slamFloorMinAngleDeg;
     private final double slamDamage;
     private final double slamPopUp;
     private final double slamPopAway;
     private final StatusEffects.Spec slamDaze;
     private final SoundEffect slamSound;
     private final VisualEffect slamVisual;
+    private final CraterEffect slamCrater;
+    private final double slamCraterRadius;
 
     private boolean armed;
     private int armTicksLeft;
@@ -142,6 +150,7 @@ public class MonsterGrab extends BaseAbility {
         this.throwLift = Configs.requireDouble(this.config, "throw_lift");
         this.throwHealthScaling = Configs.requireDouble(this.config, "throw_health_scaling");
         this.throwDownGroundRange = Configs.requireDouble(this.config, "throw_down_ground_range");
+        this.throwVoidMaxDownDeg = Configs.requireDouble(this.config, "throw_void_max_down_deg");
         this.activationSound = new SoundEffect(Configs.requireSection(this.config, "visuals.activation_sound"));
         this.grabSound = new SoundEffect(Configs.requireSection(this.config, "visuals.grab_sound"));
         this.throwSound = new SoundEffect(Configs.requireSection(this.config, "visuals.throw_sound"));
@@ -149,12 +158,15 @@ public class MonsterGrab extends BaseAbility {
         this.selfStatus = StatusEffects.Spec.fromConfigIndefinite(this.config, "self_status");
         this.slamWindowTicks = Configs.requireInt(this.config, "wall_slam.window_ticks");
         this.slamMinSpeed = Configs.requireDouble(this.config, "wall_slam.min_speed");
+        this.slamFloorMinAngleDeg = Configs.requireDouble(this.config, "wall_slam.floor_min_angle_deg");
         this.slamDamage = Configs.requireDouble(this.config, "wall_slam.damage");
         this.slamPopUp = Configs.requireDouble(this.config, "wall_slam.pop_up");
         this.slamPopAway = Configs.requireDouble(this.config, "wall_slam.pop_away");
         this.slamDaze = StatusEffects.Spec.fromConfig(this.config, "wall_slam.daze");
         this.slamSound = new SoundEffect(Configs.requireSection(this.config, "visuals.slam_sound"));
         this.slamVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.slam_visual"));
+        this.slamCrater = new CraterEffect(Configs.requireSection(this.config, "visuals.slam_crater"));
+        this.slamCraterRadius = Configs.requireDouble(this.config, "visuals.slam_crater.radius");
     }
 
     @Override
@@ -241,15 +253,16 @@ public class MonsterGrab extends BaseAbility {
     }
 
     /**
-     * Along his aim. Aiming below the horizon only counts with a real block in {@code throw_down_ground_range}
-     * along it; otherwise the throw is levelled, so nobody is thrown steeply down off the map.
+     * Along his aim. Aiming down more steeply than {@code throw_void_max_down_deg} only counts with a real block in
+     * {@code throw_down_ground_range} along it; otherwise it is raised to that angle, so nobody is thrown straight
+     * down off the map.
      */
     private Vector throwDirection(Hero hero) {
         Location eye = hero.getController().getEyeLocation();
-        Vector aim = eye.getDirection();
-        if (aim.getY() >= 0 || WallDetection.hitsRealBlock(eye, aim, throwDownGroundRange)) return aim;
-        // From the yaw alone: an aim straight down has no horizontal part of its own.
-        eye.setPitch(0);
+        if (eye.getPitch() > throwVoidMaxDownDeg
+                && !WallDetection.hitsRealBlock(eye, eye.getDirection(), throwDownGroundRange)) {
+            eye.setPitch((float) throwVoidMaxDownDeg);
+        }
         return eye.getDirection();
     }
 
@@ -266,7 +279,10 @@ public class MonsterGrab extends BaseAbility {
                 .verticalKnockback(throwLift)
                 .healthScaling(throwHealthScaling)
                 .direction(direction)
-                .victimAirborne()
+                // The usual processing turns every near-level hit into a 22 degree pop, and the momentum of being
+                // carried would be added on top: both take the throw off his crosshair.
+                .processDirection(false)
+                .additive(false)
                 .execute();
 
         if (!isGone(target)) {
@@ -277,8 +293,8 @@ public class MonsterGrab extends BaseAbility {
     }
 
     /**
-     * Watches the thrown victim for the slam window. Hitting a wall, ceiling, or being driven
-     * downward into the floor while still moving fast triggers the bonus slam impact.
+     * Watches the thrown victim for the slam window. Hitting a wall or ceiling, or being driven steeply
+     * into the floor, while still moving fast triggers the bonus slam impact.
      */
     private void tickWallSlam(Hero hero) {
         if (thrown == null) return;
@@ -300,8 +316,8 @@ public class MonsterGrab extends BaseAbility {
         if (wall == null || wall.getHitBlock() == null || wall.getHitBlock().getType() == Material.BARRIER) {
             return;
         }
-        // Only treat floor hits as ground-slams when the victim is actually moving downward into it.
-        if (wall.getHitBlockFace() == BlockFace.UP && travel.getY() > -0.25) {
+        if (wall.getHitBlockFace() == BlockFace.UP
+                && Math.toDegrees(Math.atan2(-dir.getY(), Math.hypot(dir.getX(), dir.getZ()))) < slamFloorMinAngleDeg) {
             return;
         }
 
@@ -310,6 +326,8 @@ public class MonsterGrab extends BaseAbility {
         clearThrown();
         slamSound.play(impact, hero.getController());
         slamVisual.play(impact);
+        slamCrater.play(impact, wall.getHitBlock(), wall.getHitBlockFace(), slamCraterRadius,
+                at -> PracticeManager.isWithinPracticeBounds(hero, at));
         // Magnitude KB_DIVISOR along the raw direction comes out as exactly the pop's velocity.
         boolean accepted = hit(hero, slammed)
                 .damage(slamDamage)

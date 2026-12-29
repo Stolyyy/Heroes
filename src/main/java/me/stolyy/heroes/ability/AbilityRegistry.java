@@ -100,7 +100,7 @@ public final class AbilityRegistry {
 
         // --- Charkole ---
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
-        HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
+        HeroBuilder.registerAbility("meteorrain", MeteorRain::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);
 
         // --- Crossbone ---

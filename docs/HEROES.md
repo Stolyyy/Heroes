@@ -35,6 +35,7 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 Composable utilities in `ability/template/` (owned by custom abilities, not registered as standalone `type:` keys):
 - `Aoe` (`aoe:`): spherical detonation with optional `status:`.
 - `Hazard` (`hazard:`): timed ground DoT/status area with per-victim hit interval, disc particle redraws, and practice-arena clamping.
+- `Meteors` (`meteor:`): telegraphed meteors that land on roofs and stay inside the map.
 - `Planted`: world- or entity-attached display tracking.
 - `Armable` (`ability/Armable.java`): shared priority-aware weapon-arming contract (`isArmed`, `disarm`, `hasPriority`, `disarmOthers`).
 

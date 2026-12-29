@@ -85,7 +85,7 @@ public class SetHeroCommand extends HeroesCommand {
             List<String> options = new ArrayList<>();
             for (String name : HeroConfig.getAvailableNames()) {
                 if (!HeroConfig.isAdminOnly(name) || isOp) {
-                    options.add(name);
+                    options.add(HeroConfig.commandName(name));
                 }
             }
             return TabComplete.startsWith(options, args[0]);

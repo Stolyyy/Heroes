@@ -88,7 +88,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "reset" -> {
                 if (args.length < 4 || !PIECES.contains(args[3].toLowerCase(Locale.ROOT))) {
-                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " reset <head|chest|legs|boots|weapon>"));
+                    player.sendMessage(ChatPanel.usage("/editskin " + HeroConfig.commandName(hero) + " " + id + " reset <head|chest|legs|boots|weapon>"));
                     return;
                 }
                 String path = piecePath(args[3].toLowerCase(Locale.ROOT));
@@ -100,7 +100,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "model" -> {
                 if (args.length < 4) {
-                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " model <texture> [reset]"));
+                    player.sendMessage(ChatPanel.usage("/editskin " + HeroConfig.commandName(hero) + " " + id + " model <texture> [reset]"));
                     return;
                 }
                 String tex = args[3].toLowerCase(Locale.ROOT);
@@ -125,7 +125,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "set" -> {
                 if (args.length < 5) {
-                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " set <path> <value>"));
+                    player.sendMessage(ChatPanel.usage("/editskin " + HeroConfig.commandName(hero) + " " + id + " set <path> <value>"));
                     return;
                 }
                 String path = args[3];
@@ -135,7 +135,7 @@ public class EditSkinCommand extends HeroesCommand {
             }
             case "unset" -> {
                 if (args.length < 4) {
-                    player.sendMessage(ChatPanel.usage("/editskin " + hero + " " + id + " unset <path>"));
+                    player.sendMessage(ChatPanel.usage("/editskin " + HeroConfig.commandName(hero) + " " + id + " unset <path>"));
                     return;
                 }
                 String path = args[3];
@@ -244,7 +244,7 @@ public class EditSkinCommand extends HeroesCommand {
         }
         HeroConfig.reload(hero);
         player.sendMessage(Component.text(done + " on " + HeroConfig.formatName(hero) + " / " + id + ".", NamedTextColor.GREEN));
-        player.sendMessage(Component.text("Players see it from their next game. Check: /skin " + hero + " " + id
+        player.sendMessage(Component.text("Players see it from their next game. Check: /skin " + HeroConfig.commandName(hero) + " " + id
                 + " (an unowned skin is worn until logout; /skin preview clear to stop)",
                 NamedTextColor.GRAY));
     }
@@ -343,7 +343,7 @@ public class EditSkinCommand extends HeroesCommand {
         String last = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         List<String> out = List.of();
         if (args.length == 1) {
-            out = HeroConfig.getAvailableNames().stream().filter(h -> !h.equals("default")).sorted().toList();
+            out = HeroConfig.getAvailableNames().stream().filter(h -> !h.equals("default")).map(HeroConfig::commandName).sorted().toList();
         } else {
             String hero = HeroConfig.resolve(args[0]);
             YamlConfiguration live = HeroConfig.exists(hero) ? HeroConfig.getConfig(hero) : null;

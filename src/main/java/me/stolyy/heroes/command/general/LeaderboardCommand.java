@@ -54,9 +54,9 @@ public class LeaderboardCommand extends HeroesCommand {
                 mode = null;
             } else if (lower.equals("level") || lower.equals("levels")) {
                 levelBoard = true;
-            } else if (HeroConfig.exists(lower)) {
+            } else if (HeroConfig.exists(HeroConfig.resolve(arg))) {
                 // A hero filter only makes sense on the level board — imply it so "/lb karakot" works.
-                hero = lower;
+                hero = HeroConfig.resolve(arg);
                 levelBoard = true;
             } else {
                 try {
@@ -91,7 +91,7 @@ public class LeaderboardCommand extends HeroesCommand {
                     .append(ChatPanel.value(StatsFormat.leaderboardValue(levelBoard, entry.value()), valueColor)));
         }
 
-        String board = levelBoard ? "level" + (hero == null ? "" : " " + hero)
+        String board = levelBoard ? "level" + (hero == null ? "" : " " + HeroConfig.commandName(hero))
                 : (statBoard ? stat.token() + " " : "") + (mode == null ? "all" : mode.token());
         List<Component> pages = new ArrayList<>();
         if (page > 1) pages.add(ChatPanel.button("« Back", "/leaderboard " + board + " " + (page - 1)));
@@ -141,6 +141,6 @@ public class LeaderboardCommand extends HeroesCommand {
     // Admin-only heroes stay off the level boards — nobody earns levels on them legitimately.
     private static Stream<String> leaderboardHeroes() {
         return HeroConfig.getAvailableNames().stream()
-                .filter(name -> !HeroConfig.isAdminOnly(name));
+                .filter(name -> !HeroConfig.isAdminOnly(name)).map(HeroConfig::commandName);
     }
 }

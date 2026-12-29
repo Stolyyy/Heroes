@@ -67,12 +67,12 @@ public class GamePlayer {
         if (heroOverride != null) return heroOverride;
         Player p = Bukkit.getPlayer(uuid);
         if (settings.randomizeHeroes()) {
-            List<String> available = MatchHeroes.eligibleRandomHeroes(p);
+            List<String> available = HeroManager.eligibleRandomHeroes(p);
             if (!available.isEmpty()) {
                 return available.get(ThreadLocalRandom.current().nextInt(available.size()));
             }
         }
-        return p != null ? HeroManager.getHeroName(p) : null;
+        return p != null ? HeroManager.heroForNewGame(p) : null;
     }
 
     public UUID uuid() { return uuid; }

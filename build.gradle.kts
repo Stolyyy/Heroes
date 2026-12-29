@@ -47,7 +47,7 @@ dependencies {
 }
 
 group = "me.stolyy"
-version = "4.0.1b"
+version = "4.0.2b"
 description = "Heroes"
 
 java {

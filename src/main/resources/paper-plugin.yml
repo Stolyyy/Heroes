@@ -20,4 +20,4 @@ dependencies:
     packetevents:
       load: BEFORE
       required: false
-      join-classpath: false
+      join-classpath: true

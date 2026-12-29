@@ -6,6 +6,7 @@ import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.MapSkipPoll;
 import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
@@ -54,7 +55,7 @@ public class SkipMapCommand extends HeroesCommand {
 
     private void vote(Player player, String[] args) {
         if (args.length < 3 || !(args[1].equalsIgnoreCase("skip") || args[1].equalsIgnoreCase("keep"))) {
-            player.sendMessage(Component.text("Usage: /skipmap vote <skip|keep> <leader>", NamedTextColor.RED));
+            player.sendMessage(ChatPanel.usage("/skipmap vote <skip|keep> <leader>"));
             return;
         }
         MapSkipPoll poll = MapSkipPoll.byLeaderName(args[2]);

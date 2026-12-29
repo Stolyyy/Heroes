@@ -2,6 +2,9 @@ package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
+import me.stolyy.heroes.progression.HeroSort;
+import me.stolyy.heroes.progression.PlayerStats;
+import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.BotConfig;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
@@ -9,6 +12,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -30,6 +34,8 @@ public class HeroSelectGUI extends GUI {
     private static final int SLOT_LEAVE_SERIES = 45;
     private static final int SLOT_RESET = 47;
     private static final int SLOT_CLOSE = 49;
+    private static final int SLOT_RANDOM = 51;
+    private static final int SLOT_SORT = 53;
 
     private final List<String> heroNames;
     private final Map<Integer, String> slotToHero = new HashMap<>();
@@ -117,6 +123,18 @@ public class HeroSelectGUI extends GUI {
             return;
         }
 
+        if (slot == SLOT_SORT) {
+            PlayerStats stats = PlayerStatsManager.getStats(player);
+            stats.setHeroSort(event.isRightClick() ? stats.heroSort().previous() : stats.heroSort().next());
+            refresh();
+            return;
+        }
+
+        if (slot == SLOT_RANDOM && onPick == null) {
+            handleRandomClick(event.getClick());
+            return;
+        }
+
         if (eliminatedSlots.contains(slot)) {
             playError();
             return;
@@ -129,6 +147,12 @@ public class HeroSelectGUI extends GUI {
             onPick.accept(heroName);
             playSuccess();
             back();
+            return;
+        }
+
+        if (event.getClick() == ClickType.SHIFT_LEFT) {
+            PlayerStatsManager.getStats(player).toggleFavoriteHero(heroName);
+            refresh();
             return;
         }
 
@@ -148,17 +172,45 @@ public class HeroSelectGUI extends GUI {
         HeroItems.select(player, heroName);
     }
 
+    /** Click rolls one hero to keep; sneak + right-click switches random mode, which rolls a new one every game. */
+    private void handleRandomClick(ClickType click) {
+        if (click == ClickType.SHIFT_RIGHT) {
+            HeroManager.setRandomMode(player, !PlayerStatsManager.getStats(player).isRandomHero());
+            refresh();
+            return;
+        }
+        HeroItems.select(player, HeroManager.randomHeroFor(player));
+    }
+
+    private void refresh() {
+        playClick();
+        populate();
+        update();
+    }
+
+    /** Pinned heroes first, then unlocked before locked in the lobby, then the player's chosen order. */
+    private List<String> orderedHeroes(PlayerStats stats, boolean lobbyMode) {
+        HeroSort sort = stats.heroSort();
+        Map<String, Double> keys = new HashMap<>();
+        for (String name : heroNames) keys.put(name, sort.keyOf(stats, name));
+        return heroNames.stream()
+                .sorted(Comparator.comparing((String name) -> !stats.favoriteHeroes().contains(name))
+                        .thenComparing(name -> lobbyMode && !HeroManager.isHeroUnlockedFor(player, name))
+                        .thenComparing(keys::get, Comparator.reverseOrder())
+                        .thenComparing(HeroConfig::formatName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     @Override
     protected void populate() {
+        inventoryItems.clear();
         slotToHero.clear();
         eliminatedSlots.clear();
         lockedSlots.clear();
 
         boolean lobbyMode = onPick == null;
-        List<String> ordered = heroNames.stream()
-                .sorted(Comparator.comparing((String name) -> lobbyMode && !HeroManager.isHeroUnlockedFor(player, name))
-                        .thenComparing(HeroConfig::formatName, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+        PlayerStats stats = PlayerStatsManager.getStats(player);
+        List<String> ordered = orderedHeroes(stats, lobbyMode);
 
         int slot = 0;
         for (String heroName : ordered) {
@@ -172,6 +224,9 @@ public class HeroSelectGUI extends GUI {
             } else {
                 inventoryItems.put(slot, HeroItems.selectableIcon(player, heroName, lobbyMode));
             }
+            boolean pinned = stats.favoriteHeroes().contains(heroName);
+            if (lobbyMode) HeroItems.addPinHint(inventoryItems.get(slot), pinned);
+            if (pinned) highlightItem(inventoryItems.get(slot));
             slotToHero.put(slot, heroName);
             slot++;
         }
@@ -190,6 +245,22 @@ public class HeroSelectGUI extends GUI {
                     .lore(GuiText.lore("gui.hero-select.leave-series-lore"))
                     .modelData("gui", "series", "leave")
                     .build());
+        }
+
+        inventoryItems.put(SLOT_SORT, ItemBuilder.from(Material.HOPPER)
+                .name(GuiText.component("gui.hero-select.sort-name",
+                        "sort", GuiText.raw("gui.hero-select.sort-values." + stats.heroSort().name())))
+                .lore(GuiText.lore("gui.hero-select.sort-lore"))
+                .build());
+
+        if (lobbyMode) {
+            ItemStack random = ItemBuilder.from(Material.ENDER_EYE)
+                    .name(GuiText.component(stats.isRandomHero()
+                            ? "gui.hero-select.random-name-on" : "gui.hero-select.random-name"))
+                    .lore(GuiText.lore("gui.hero-select.random-lore"))
+                    .build();
+            if (stats.isRandomHero()) highlightItem(random);
+            inventoryItems.put(SLOT_RANDOM, random);
         }
 
         if (onReset != null) {

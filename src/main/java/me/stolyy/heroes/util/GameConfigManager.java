@@ -165,13 +165,6 @@ public class GameConfigManager {
         return null;
     }
 
-    public static PracticeArena getPracticeArena(String name) {
-        for (PracticeArena arena : getPracticeArenas()) {
-            if (arena.name().equalsIgnoreCase(name)) return arena;
-        }
-        return null;
-    }
-
     public static double getCrystalWidth() { return Configs.requireDouble(gameConfig, "crystals.width"); }
     public static double getCrystalHeight() { return Configs.requireDouble(gameConfig, "crystals.height"); }
     public static double getCrystalYOffset() { return Configs.requireDouble(gameConfig, "crystals.y-offset"); }

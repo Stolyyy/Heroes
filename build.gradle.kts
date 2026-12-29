@@ -20,6 +20,10 @@ repositories {
         url = uri("https://repo.citizensnpcs.co")
     }
 
+    maven {
+        url = uri("https://repo.codemc.io/repository/maven-releases/")
+    }
+
     // GlowingEntities: Maven Central only carries up to 1.3.4, which predates 1.21.11 support.
     maven {
         url = uri("https://jitpack.io")
@@ -38,6 +42,11 @@ dependencies {
     // LuckPerms context calculator (mapper permissions scoped to template worlds). compileOnly:
     // the server-side LuckPerms plugin provides the classes at runtime; registration is guarded.
     compileOnly("net.luckperms:api:5.4")
+    // Clear nametags for sneaking players. compileOnly: the server's PacketEvents plugin provides the
+    // classes, and the feature stays off without it.
+    compileOnly("com.github.retrooper:packetevents-spigot:2.11.2") {
+        exclude(group = "net.kyori")
+    }
     // Discord bot slash commands. Loaded at runtime via Paper's PluginLoader (HeroesPluginLoader)
     // so JDA is not shaded into the plugin jar.
     compileOnly("net.dv8tion:JDA:6.7.0") {

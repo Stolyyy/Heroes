@@ -205,6 +205,9 @@ public class PlayerStatsManager {
         config.set("last-known-name", stats.lastKnownName());
         config.set("last-seen", stats.lastSeen());
         config.set("selected-hero", stats.selectedHero());
+        config.set("random-hero", stats.isRandomHero());
+        config.set("hero-sort", stats.heroSort().name());
+        config.set("favorite-heroes", new ArrayList<>(stats.favoriteHeroes()));
         config.set("equipped-charms", stats.equippedCharms().stream().toList());
         config.set("token-balance", stats.getTokenBalance());
         config.set("season-champion", stats.isSeasonChampion());
@@ -212,6 +215,7 @@ public class PlayerStatsManager {
         config.set("selected-kill-effect", stats.selectedKillEffect());
         config.set("all-kill-effects", stats.allKillEffects());
         config.set("chat-pings", stats.isChatPingsEnabled());
+        config.set("walk-in-practice", stats.isWalkInPracticeEnabled());
         config.set("status-display", stats.statusDisplay() == null ? null : stats.statusDisplay().name());
         config.set("unlocked-heroes", new ArrayList<>(stats.getUnlockedHeroes()));
         for (Map.Entry<String, String> skinEntry : stats.selectedSkins().entrySet()) {
@@ -274,6 +278,9 @@ public class PlayerStatsManager {
         stats.setLastKnownName(config.getString("last-known-name"));
         stats.setLastSeen(config.getLong("last-seen"));
         stats.setSelectedHero(config.getString("selected-hero"));
+        stats.setRandomHero(config.getBoolean("random-hero", false));
+        stats.setHeroSort(HeroSort.valueOf(config.getString("hero-sort", HeroSort.NAME.name())));
+        stats.favoriteHeroes().addAll(config.getStringList("favorite-heroes"));
         List<String> charmNames = config.getStringList("equipped-charms");
         stats.setEquippedCharms(new HashSet<>(charmNames));
 
@@ -287,6 +294,7 @@ public class PlayerStatsManager {
         stats.setSelectedKillEffect("freeze".equals(killEffect) ? "shatteredice" : killEffect);
         stats.setAllKillEffects(config.getBoolean("all-kill-effects", false));
         stats.setChatPingsEnabled(config.getBoolean("chat-pings", true));
+        stats.setWalkInPracticeEnabled(config.getBoolean("walk-in-practice", true));
         String statusDisplay = config.getString("status-display");
         stats.setStatusDisplay(statusDisplay == null ? null : StatusDisplay.valueOf(statusDisplay));
         List<String> unlocked = config.getStringList("unlocked-heroes");

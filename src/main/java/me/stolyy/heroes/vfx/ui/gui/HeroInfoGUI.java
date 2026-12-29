@@ -1,6 +1,7 @@
 package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.game.GameMode;
+import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.progression.HeroProgress;
@@ -36,6 +37,7 @@ public class HeroInfoGUI extends GUI {
     private static final int PASSIVE_ROW_START = 28;
     private static final int PASSIVE_ROW_END = 34;
     private static final int SLOT_BACK = 45;
+    private static final int SLOT_PRACTICE = 49;
     private static final int SLOT_COSMETICS = 53;
 
     private final String heroName;
@@ -123,6 +125,10 @@ public class HeroInfoGUI extends GUI {
         }
 
         inventoryItems.put(SLOT_BACK, backItem());
+        inventoryItems.put(SLOT_PRACTICE, ItemBuilder.from(Material.TARGET)
+                .name(GuiText.component("gui.hero-info.practice-name"))
+                .lore(GuiText.lore("gui.hero-info.practice-lore"))
+                .build());
         inventoryItems.put(SLOT_COSMETICS, ItemBuilder.from(Material.PAINTING)
                 .name(GuiText.component("gui.hero-info.cosmetics-name"))
                 .lore(GuiText.lore("gui.hero-info.cosmetics-lore"))
@@ -162,6 +168,10 @@ public class HeroInfoGUI extends GUI {
                 }
             }
             case SLOT_COSMETICS -> GUIManager.open(player, new SkinSelectGUI(player, heroName, this));
+            case SLOT_PRACTICE -> {
+                GUIManager.close(player);
+                PracticeManager.practiceAs(player, heroName);
+            }
             case SLOT_BACK -> back();
         }
     }

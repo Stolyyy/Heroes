@@ -11,7 +11,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -54,10 +53,6 @@ public class SkinGalleryCommand extends HeroesCommand {
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length != 1) return Collections.emptyList();
-        List<String> options = new ArrayList<>(SkinGalleryGUI.galleryHeroes());
-        for (Map.Entry<String, String> alias : HeroConfig.aliases().entrySet()) {
-            if (options.contains(alias.getValue())) options.add(alias.getKey());
-        }
-        return TabComplete.startsWith(options, args[0]);
+        return TabComplete.startsWith(SkinGalleryGUI.galleryHeroes(), args[0]);
     }
 }

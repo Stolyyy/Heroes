@@ -42,6 +42,8 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final SoundEffect plantSound;
     private final SoundEffect stickSound;
     private final SoundEffect triggerSound;
+    private final SoundEffect beepSound;
+    private final int beepIntervalTicks;
     private final SoundEffect explosionSound;
     private final SoundEffect hitSound;
     private final VisualEffect markerVisual;
@@ -66,6 +68,11 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.plantSound = new SoundEffect(Configs.requireSection(this.config, "visuals.plant_sound"));
         this.stickSound = new SoundEffect(Configs.requireSection(this.config, "visuals.stick_sound"));
         this.triggerSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
+        this.beepSound = new SoundEffect(Configs.requireSection(this.config, "visuals.beep_sound"));
+        this.beepIntervalTicks = Configs.requireInt(this.config, "visuals.beep_interval_ticks");
+        if (beepIntervalTicks < 1) {
+            throw new IllegalStateException("TripmineArrow beep_interval_ticks must be at least 1, got " + beepIntervalTicks);
+        }
         this.explosionSound = new SoundEffect(Configs.requireSection(this.config, "visuals.explosion_sound"));
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.markerVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.tripmine_display"));
@@ -198,6 +205,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
 
             if (fuseTicksLeft >= 0) {
                 markerVisual.play(loc);
+                if ((triggerDelayTicks - fuseTicksLeft) % beepIntervalTicks == 0) beepSound.play(loc, owner.getController());
                 if (--fuseTicksLeft < 0) {
                     detonate(self, loc);
                     return true;

@@ -52,6 +52,7 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
+    private final int hurtTiltTicks;
     private final SoundEffect windupSound;
     private final VisualEffect windupVisual;
 
@@ -108,6 +109,8 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
+        this.hurtTiltTicks = Configs.orTemplateInt(
+                this.config, "visuals.hurt_tilt_ticks", "ability.hurt_tilt_ticks");
         this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
         this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
@@ -321,8 +324,13 @@ public abstract class BaseAbility implements Ability {
      */
     protected Interactions.InteractionBuilder hit(Hero attacker, LivingEntity victim) {
         attacker.triggerAbilityHit(this, victim);
-        return Interactions.on(attacker.getController().getEntity(), victim).abilityName(getName());
+        return Interactions.on(attacker.getController().getEntity(), victim)
+                .abilityName(getName())
+                .hurtTiltTicks(hurtTiltTicks);
     }
+
+    /** Shortest gap in ticks between hurt animations this ability plays on one victim ({@code visuals.hurt_tilt_ticks}). */
+    public int hurtTiltTicks() { return hurtTiltTicks; }
 
     protected double calcDamage(Hero hero, LivingEntity victim) { return damage; }
     protected double calcKnockback(Hero hero, LivingEntity victim) { return knockback; }

@@ -99,6 +99,7 @@ public class CaveSpooderman extends ActiveAbility {
                 ticksUntilPulse = dotIntervalTicks;
                 Interactions.on(hero.getController().getEntity(), victim)
                         .abilityName(CaveSpooderman.this.getName())
+                        .hurtTiltTicks(hurtTiltTicks())
                         .damage(dotDamage)
                         .execute();
             }

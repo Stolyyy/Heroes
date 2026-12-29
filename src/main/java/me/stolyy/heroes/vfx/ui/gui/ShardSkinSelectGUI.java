@@ -73,13 +73,13 @@ public class ShardSkinSelectGUI extends GUI {
         }
 
         if (pager.hasPrev()) {
-            inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(SLOT_PREV, arrowItem("prev")
                     .name(GuiText.component("gui.nav.prev-page"))
                     .build());
         }
         inventoryItems.put(SLOT_BACK, backItem());
         if (pager.hasNext(totalSkins)) {
-            inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(SLOT_NEXT, arrowItem("next")
                     .name(GuiText.component("gui.nav.next-page"))
                     .build());
         }

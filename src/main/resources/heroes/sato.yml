@@ -79,8 +79,8 @@ shared:
   orbs:
     cooldown: 1.5             # FILL - seconds, per colour
     cooldown_starts: RESOLVE  # the cooldown starts when the orb ends
-    speed: 0.4                # FILL - forward speed in the normal gear (blocks/tick)
-    lateral_speed: 0.29       # FILL - top speed toward the crosshair line in the normal gear (blocks/tick)
+    speed: 0.3                # FILL - forward speed in the normal gear (blocks/tick)
+    lateral_speed: 0.22       # FILL - top speed toward the crosshair line in the normal gear (blocks/tick)
     # Recast = one gear up, F = one gear down. Each multiplies speed and lateral_speed together.
     gears:
       slowest: 0.5            # FILL

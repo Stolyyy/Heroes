@@ -1,15 +1,16 @@
 # Flame Lash (FlameLash.java, type: flamelash), the primary of the test heroes Charkole3 and Charkole4 (#201).
-# Will likes the whip, but it does not fit Charkole.
+# Will likes the whip, but it does not fit Charkole. Since 2026-12-29 one cast is two lashes, one to each side (untested).
 # To bring it back: it also needs code that was removed with it, see commit b443726 (PR #297):
 # ShotSource and ShotLandings, which told Mini Meteors where the lash cracked. Without Mini Meteors, drop those lines.
 abilities:
   primary:
     type: flamelash
     name: Flame Lash
-    description: Crack a whip of flame that swings out to one side and snaps back at the point you aim at, hitting everyone along the way. It switches sides every time.
+    description: Crack a whip of flame out to one side and then out to the other, each snapping back at the point you aim at and hitting everyone along the way.
     cooldown: 1.4          # FILL — seconds
-    damage: 8.0            # FILL — each enemy is hit once per lash
-    knockback: 2.2         # FILL — along his aim, not along the curve
+    second_lash_ticks: 6   # FILL — from the first lash (to his right) to the second (to his left)
+    damage: 4.5            # FILL — each enemy is hit once per lash, so up to twice per cast
+    knockback: 1.4         # FILL — per lash, along his aim, not along the curve
     radius: 1.0            # FILL — how close to the lash an enemy has to be, in blocks
     range: 18.0            # FILL — blocks from his eyes to where it cracks
     bow: 4.0               # FILL — blocks the middle swings out to the side at full range; shorter lashes swing out less

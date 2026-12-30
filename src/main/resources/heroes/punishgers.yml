@@ -128,7 +128,7 @@ abilities:
     pull_accel: 0.35
     pull_max_speed: 1.5
     arrival_threshold: 1.5
-    max_pull_ticks: 40
+    max_pull_ticks: 20     # the pull lets go after this long; the longest one takes about 15
     exit_y_boost: 0.45
     exit_momentum_keep: 0.55
     visuals:

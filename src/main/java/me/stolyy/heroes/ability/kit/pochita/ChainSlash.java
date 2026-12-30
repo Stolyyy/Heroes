@@ -28,9 +28,7 @@ public class ChainSlash extends BaseAbility {
     public void perform(Hero hero) {
         hero.getController().setVelocity(new Vector(0, 0, 0));
 
-        hero.findAbility(ChainRev.class)
-                .filter(ChainRev::isActive)
-                .ifPresent(rev -> rev.cancelRev(hero));
+        ChainRev.running(hero).ifPresent(rush -> rush.cancelRev(hero));
 
         activationSound.play(hero.getController().getLocation(), hero.getController());
         waveVisual.play(hero.getController().getCenter());

@@ -150,6 +150,22 @@ public enum StatTarget {
             if (primary != null) primary.removeCooldownModifier(key);
         }
     },
+    /** Reload or recharge time of the primary's {@code ammo:}. */
+    PRIMARY_RELOAD {
+        @Override
+        public void apply(Hero hero, Object key, Op op, double value) {
+            Ammo ammo = hero.getPrimaryAbility().getAmmo();
+            if (ammo == null) {
+                throw new IllegalStateException("PRIMARY_RELOAD needs a primary with ammo, and " + hero.getName() + "'s has none");
+            }
+            ammo.addRegenMultiplier(key, value);
+        }
+
+        @Override
+        public void remove(Hero hero, Object key) {
+            hero.getPrimaryAbility().getAmmo().removeRegenModifier(key);
+        }
+    },
     PRIMARY_DAMAGE {
         @Override
         public void apply(Hero hero, Object key, Op op, double value) {
@@ -382,7 +398,8 @@ public enum StatTarget {
                         + "]' operator value must be numeric");
             }
             Op op = hasMult ? Op.MULT : Op.ADD;
-            if ((target == DAMAGE_TAKEN || target == DAMAGE_DEALT || target == KNOCKBACK_TAKEN) && op != Op.MULT) {
+            if ((target == DAMAGE_TAKEN || target == DAMAGE_DEALT || target == KNOCKBACK_TAKEN
+                    || target == PRIMARY_RELOAD) && op != Op.MULT) {
                 throw new IllegalStateException(context + " '" + path + "[" + i + "]': "
                         + target + " only supports 'mult'");
             }

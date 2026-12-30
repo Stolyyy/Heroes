@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.charkole;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.Ability;
+import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.template.Cone;
 import me.stolyy.heroes.game.PracticeArena;
 import me.stolyy.heroes.game.PracticeManager;
@@ -29,7 +30,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * Charkole's secondary ({@code type: flamethrower}): committed narrow frustum stream built on
  * {@link Cone} with per-victim hit interval, optional additive knockback, optional knockback growth
  * with missing health, movement slowdown while active, and immediate cancellation when any other
- * ability is cast (jabs do not cancel). The drawn stream fills the hitbox's shape but starts lower on
+ * ability but his primary is cast (jabs do not cancel). The drawn stream fills the hitbox's shape but starts lower on
  * the body; the hitbox stays on the crosshair line. Everyone inside the stream, the caster included,
  * is sent fewer flames and none in front of their eyes.
  */
@@ -143,7 +144,7 @@ public class Flamethrower extends Cone {
 
     @Override
     public void onAbilityUse(Hero hero, Ability source) {
-        if (isLingering() && source != this) {
+        if (isLingering() && source != this && source.getType() != AbilityType.PRIMARY) {
             cancelStream(hero);
         }
     }

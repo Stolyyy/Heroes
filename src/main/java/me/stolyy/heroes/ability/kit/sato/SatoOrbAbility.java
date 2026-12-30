@@ -39,9 +39,10 @@ import java.util.UUID;
  *
  * <p>An orb lives until its lifespan runs out instead of expiring by distance. While steered it
  * advances along the caster's look line (or along its launch heading with perpendicular-plane
- * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear};
- * otherwise it keeps its last velocity. It stalls on walls (peeling off when steered away) unless it
- * pierces them, and its {@link ItemDisplay} model is scaled to its radius.
+ * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear},
+ * slowed while {@link SatoBrake} is held; otherwise it keeps its last velocity. It stalls on walls
+ * (peeling off when steered away) unless it pierces them, and its {@link ItemDisplay} model is scaled
+ * to its radius.
  */
 public abstract class SatoOrbAbility extends Projectile {
     private static final double WALL_BACKOFF = 0.2;
@@ -67,13 +68,11 @@ public abstract class SatoOrbAbility extends Projectile {
 
     private final Map<SatoGear, Double> gearMults = new EnumMap<>(SatoGear.class);
     private final SatoGear startGear;
+    private final double sneakSpeedMult;
     private final double lifespanTicks;
     private final double lifespanCapTicks;
     private final double inputLifespanTicks;
-    private final double flickerTicks;
-    private final int flickerIntervalTicks;
     private final SoundEffect gearUpSound;
-    private final SoundEffect gearDownSound;
     private final SoundEffect retakeSound;
     private final TextColor barColor;
 
@@ -95,6 +94,7 @@ public abstract class SatoOrbAbility extends Projectile {
             gearMults.put(gear, positive("gears." + gear.configKey()));
         }
         this.startGear = SatoGear.valueOf(Configs.requireString(this.config, "start_gear").toUpperCase());
+        this.sneakSpeedMult = positive("sneak_speed_mult");
 
         this.lifespanTicks = positive("lifespan_ms") / MS_PER_TICK * scale.lifespan();
         this.lifespanCapTicks = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
@@ -102,14 +102,8 @@ public abstract class SatoOrbAbility extends Projectile {
             throw new IllegalStateException(getName() + " lifespan_cap_ms must be at least lifespan_ms");
         }
         this.inputLifespanTicks = Configs.requireDouble(this.config, "input_lifespan_ms") / MS_PER_TICK;
-        this.flickerTicks = Configs.requireDouble(this.config, "flicker_ms") / MS_PER_TICK;
-        this.flickerIntervalTicks = Configs.requireInt(this.config, "flicker_interval_ticks");
-        if (flickerIntervalTicks <= 0) {
-            throw new IllegalStateException(getName() + " flicker_interval_ticks must be > 0, got " + flickerIntervalTicks);
-        }
 
         this.gearUpSound = SoundEffect.optional(this.config, "visuals.gear_up_sound");
-        this.gearDownSound = SoundEffect.optional(this.config, "visuals.gear_down_sound");
         this.retakeSound = SoundEffect.optional(this.config, "visuals.retake_sound");
         this.barColor = TextColor.color(ColorParser.parse(Configs.requireString(this.config, "visuals.bar_color")).asRGB());
     }
@@ -226,8 +220,8 @@ public abstract class SatoOrbAbility extends Projectile {
 
         private SatoGear gear = startGear;
         private double endsAtTick = lifespanTicks;
-        private float modelViewRange;
         private boolean guided = true;
+        private boolean slowed = false;
         private boolean stalled = false;
         private boolean merged = false;
         private boolean ownerLost = false;
@@ -239,7 +233,7 @@ public abstract class SatoOrbAbility extends Projectile {
                     : new Vector(0, 0, 1);
             this.initialHeading = norm.clone();
             this.lastHeading = norm;
-            this.velocity.multiply(gearMult());
+            this.velocity.multiply(speedMult());
         }
 
         public boolean isGuided() { return guided; }
@@ -250,7 +244,7 @@ public abstract class SatoOrbAbility extends Projectile {
         SatoGear gear() { return gear; }
         SatoOrbAbility ability() { return SatoOrbAbility.this; }
 
-        private double gearMult() { return gearMults.get(gear); }
+        private double speedMult() { return gearMults.get(gear) * (slowed ? sneakSpeedMult : 1.0); }
 
         double ticksLeft() { return Math.max(0, endsAtTick - ticksAlive); }
         /** Time left as a fraction of the longest an orb can live. */
@@ -261,7 +255,7 @@ public abstract class SatoOrbAbility extends Projectile {
             endsAtTick = Math.min(lifespanCapTicks, endsAtTick + ticks);
         }
 
-        /** The lifespan every key press on this orb adds. */
+        /** The lifespan one press of any of its controls adds. */
         void addInputLifespan() {
             addLifespan(inputLifespanTicks);
         }
@@ -272,12 +266,19 @@ public abstract class SatoOrbAbility extends Projectile {
             retakeSound.play(currentLoc, hero.getController());
         }
 
-        /** Moves {@code steps} gears up or down; at either end nothing changes. */
-        void shiftGear(int steps) {
-            SatoGear next = gear.shifted(steps);
+        /** One gear up; in the top gear nothing changes. */
+        void gearUp() {
+            SatoGear next = gear.next();
             if (next == gear) return;
             gear = next;
-            (steps > 0 ? gearUpSound : gearDownSound).play(currentLoc, hero.getController());
+            gearUpSound.play(currentLoc, hero.getController());
+        }
+
+        /** Slows the orb or puts it back to full speed, including the velocity it keeps when nobody steers it. */
+        void setSlowed(boolean slowed) {
+            if (this.slowed == slowed) return;
+            this.slowed = slowed;
+            velocity.multiply(slowed ? sneakSpeedMult : 1.0 / sneakSpeedMult);
         }
 
         /** Stops guiding and scales remaining velocity by {@code speedMult} (0 parks the orb in place). */
@@ -344,7 +345,7 @@ public abstract class SatoOrbAbility extends Projectile {
             Vector look = eye.getDirection().normalize();
             Vector rel = currentLoc.toVector().subtract(eye.toVector());
 
-            double mult = gearMult();
+            double mult = speedMult();
             double fwd = shot.speed() * mult;
             double lat = lateralSpeed * mult;
 
@@ -490,7 +491,6 @@ public abstract class SatoOrbAbility extends Projectile {
             if (displayEntity == null) {
                 displayEntity = projVisual.spawnDisplay(currentLoc, hero.getSkin().getId());
                 if (displayEntity != null) {
-                    modelViewRange = displayEntity.getViewRange();
                     float s = (float) (effectiveRadius * modelScalePerRadius);
                     AbstractDisplayBuilder.edit(displayEntity, t -> new Transformation(
                             t.getTranslation(), t.getLeftRotation(), new Vector3f(s, s, s), t.getRightRotation()));
@@ -509,10 +509,7 @@ public abstract class SatoOrbAbility extends Projectile {
                 }
             }
 
-            boolean flickeredOff = ticksLeft() <= flickerTicks && (ticksAlive / flickerIntervalTicks) % 2 == 1;
-            if (displayEntity != null) {
-                displayEntity.setViewRange(flickeredOff ? 0f : modelViewRange);
-            } else if (!flickeredOff) {
+            if (displayEntity == null) {
                 // Particle fallback when no ITEM_DISPLAY model is configured.
                 projVisual.play(currentLoc, lastHeading, effectiveRadius, hero.getSkin().getId());
             }

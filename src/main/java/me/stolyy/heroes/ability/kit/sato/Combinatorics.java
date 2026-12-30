@@ -17,13 +17,12 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Sato's passive ({@code type: combinatorics}): tracks the single orb he steers across Bloo, Radd and
- * Blurple, carries out the controls that act on it (recast, {@link SatoDownshift}, {@link SatoRelease},
- * {@link SatoSustain}), and owns Blurple, which comes from merging his Bloo and Radd or from
+ * Blurple, carries out the controls that act on it (recast, {@link SatoRelease}, {@link SatoBrake}),
+ * and owns Blurple, which comes from merging his Bloo and Radd or from
  * {@link FourEyes}.
  */
 public class Combinatorics extends BaseAbility {
@@ -92,18 +91,12 @@ public class Combinatorics extends BaseAbility {
     /** One gear up for the orb he steers; any other orb he takes control of, in the gear it was last in. */
     void recast(SatoOrbAbility.OrbInstance orb) {
         if (orb == steeredOrb) {
-            orb.shiftGear(1);
+            orb.gearUp();
         } else {
             steer(orb);
             orb.playRetakeSound();
         }
         orb.addInputLifespan();
-    }
-
-    /** One gear down for the orb he steers. */
-    void slowSteeredOrb() {
-        steeredOrb.shiftGear(-1);
-        steeredOrb.addInputLifespan();
     }
 
     /** Lets go of the orb he steers, scaling its velocity by {@code speedMult} (0 parks it). */
@@ -117,14 +110,6 @@ public class Combinatorics extends BaseAbility {
         if (steeredOrb == orb) {
             steeredOrb = null;
         }
-    }
-
-    /** Every orb he has out, of all three kinds. */
-    List<SatoOrbAbility.OrbInstance> liveOrbs(Hero hero) {
-        List<SatoOrbAbility.OrbInstance> orbs = new ArrayList<>(hero.requireAbility(Bloo.class).activeOrbs());
-        orbs.addAll(hero.requireAbility(Radd.class).activeOrbs());
-        orbs.addAll(blurple.activeOrbs());
-        return orbs;
     }
 
     /** True while a Blurple made by a merge is out, which locks both colours. */

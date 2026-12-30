@@ -64,7 +64,7 @@ abilities:
         - sound: block.respawn_anchor.charge
           volume: 0.4
           pitch: 1.6
-      trail_visual:
+      trail_visual: # only behind fully drawn (or overcharged) shots
         type: PARTICLE
         particle: CRIT
         count: 1

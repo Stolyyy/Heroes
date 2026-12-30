@@ -57,8 +57,8 @@ abilities:
     cooldown: 8.0
     active_duration: 1.2
     damage: 1.5                  # per chain
-    speed: 0.75                  # his speed in the air, blocks per tick
-    grounded_speed: 0.75         # his speed on the ground, blocks per tick
+    speed: 0.8                   # his speed in the air, blocks per tick
+    grounded_speed: 0.8          # his speed on the ground, blocks per tick
     max_climb: 0.35              # most he and his chains can rise, blocks per tick; falling is not capped
     airborne_pitch: 20.0         # on the ground he rushes flat unless he looks up more than this many degrees
     knockback_taken_mult: 0.5    # during the rush
@@ -68,8 +68,8 @@ abilities:
       box_width: 4.0             # chains start at a random spot in a box this wide and deep around him
       box_height: 3.0
       forward_offset: 1.0        # blocks the box is shifted along his aim
-      speed_min: 0.75            # each chain flies at a random speed in this range, blocks per tick
-      speed_max: 1.05            # a hit gives the victim the chain's own speed
+      speed_min: 0.8             # each chain flies at a random speed in this range, blocks per tick
+      speed_max: 1.1             # a hit gives the victim the chain's own speed
       lifetime_ticks: 12
       hit_radius: 0.25
       rehit_ticks: 4             # least time between two hits on the same enemy, from all chains together

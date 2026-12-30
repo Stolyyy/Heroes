@@ -93,6 +93,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
         HeroBuilder.registerAbility("meteorrain", MeteorRain::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);
+        HeroBuilder.registerAbility("fireballclip", FireballClip::new);
 
         // --- Cryomancer ---
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);

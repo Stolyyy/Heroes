@@ -1,0 +1,47 @@
+# Fire Whip, tested as Charkole5 primary: a thin line of fire on an arc, like Iron Hook. Needs the launch_lift key on projectiles.
+type: projectile
+name: Fire Whip
+description: Flick a thin line of fire that flies in a low arc and passes through everyone it hits. Weak on its own, but quick to repeat.
+cooldown: 0.5          # FILL — seconds
+damage: 3.0            # FILL — each enemy is hit once per flick
+knockback: 0.9         # FILL
+radius: 0.8            # FILL — how close it has to pass to hit someone
+range: 18.0            # FILL — blocks of flight, measured along the arc
+speed: 1.8             # FILL — blocks per tick; Iron Hook's in SSM
+gravity: 0.04          # FILL — drop per tick; Iron Hook's
+launch_lift: 0.2       # FILL — upward speed added as it is fired, Iron Hook's; aimed level it peaks half a block up and is back at eye height 18 blocks out
+pierces_players: true
+pierces_walls: false
+visuals:
+  fire_sound:
+    sounds:
+      - sound: entity.fishing_bobber.throw
+        volume: 1.0
+        pitch: 0.7
+      - sound: entity.blaze.shoot
+        volume: 0.4
+        pitch: 1.8
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  projectile_visual:   # the tip
+    type: PARTICLE
+    particle: FLAME
+    count: 2
+    spread: 0.03
+    extra: 0.0
+  trail_spacing_distance: 0.2 # blocks between two points of the line, close enough to read as one line
+  trail_visual:
+    type: PARTICLE
+    particle: DUST_COLOR_TRANSITION
+    color: "#FFC83A"
+    to_color: "#E02800"
+    size: 0.7
+    count: 1
+    spread: 0.0
+  hit_visual:
+    type: PARTICLE
+    offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body
+    particle: FLAME
+    count: 4
+    spread: 0.25

@@ -1,0 +1,62 @@
+# Heavy Fireball, tested as Charkole1 primary: slow and heavy, for a hero who plays around spacing. It is a plain projectile.
+type: projectile
+name: Heavy Fireball
+description: Lob a slow, heavy fireball that explodes on impact.
+cooldown: 2.2          # FILL — seconds
+damage: 10.0           # FILL — direct hit damage
+knockback: 2.5         # FILL — direct hit knockback
+radius: 0.9            # FILL — how close it has to pass to hit someone
+range: 70.0            # FILL
+speed: 1.4             # FILL — blocks per tick; the base fireball flies at 2.0
+gravity: 0.0
+pierces_players: false
+pierces_walls: false
+aoe:
+  damage: 7.0          # FILL — splash damage; a direct hit takes only the direct damage
+  knockback: 2.5       # FILL
+  radius: 3.0          # FILL
+  pierces_walls: false
+  kb_type: HIT_LOCATION
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  center_visual:
+    type: PARTICLE
+    shape: SPHERE
+    radius: 1.6
+    points: 14
+    particles:
+      - particle: EXPLOSION
+      - particle: FLAME
+        count: 2
+        spread: 0.4
+        extra: 0.08
+  center_sound:
+    sound: entity.generic.explode
+    volume: 1.3
+    pitch: 0.8
+visuals:
+  fire_sound:
+    sound: entity.blaze.shoot
+    volume: 1.2
+    pitch: 0.7
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  projectile_visual:   # the bigger ball
+    type: PARTICLE
+    shape: SPHERE
+    radius: 0.55       # FILL — blocks
+    points: 12
+    particles:
+      - particle: DUST_COLOR_TRANSITION
+        color: "#FFD23A"
+        to_color: "#FF3B00"
+        size: 1.6
+      - particle: LAVA
+  trail_spacing: 1
+  trail_visual:
+    type: PARTICLE
+    particle: LARGE_SMOKE
+    count: 2
+    spread: 0.25

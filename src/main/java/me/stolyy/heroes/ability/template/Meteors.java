@@ -8,6 +8,7 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
+import me.stolyy.heroes.vfx.effect.PlayContext;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Bukkit;
@@ -17,16 +18,20 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Meteors an ability calls down from a {@code meteor:} block: a warning on the spot, always exactly as
- * wide as the blast, a purely visual fall, then the {@code explosion:}. They ignore barriers, land on
+ * wide as the blast, a purely visual fall, then the {@code explosion:}. With {@code own_warning_visual:} the
+ * caster and their teammates see that warning instead of the one enemies see. They ignore barriers, land on
  * roofs and never land outside the map or the practice arena. The owning ability forwards
  * {@link #tick()} every tick, dormant ones included, and {@link #clear()} from {@code onOwnerLost}.
  */
@@ -41,6 +46,7 @@ public final class Meteors {
     private final double warningRadius;
     private final SoundEffect fallSound;
     private final VisualEffect warningVisual;
+    private final VisualEffect ownWarningVisual;
     private final int warningIntervalTicks;
     private final VisualEffect meteorVisual;
     private final VisualEffect trailVisual;
@@ -62,6 +68,13 @@ public final class Meteors {
         this.warningRadius = Configs.requireDouble(section, "explosion.radius");
         this.fallSound = SoundEffect.optional(section, "fall_sound");
         this.warningVisual = VisualEffect.optional(section, "warning_visual");
+        this.ownWarningVisual = section.isConfigurationSection("own_warning_visual")
+                ? VisualEffect.optional(section, "own_warning_visual")
+                : warningVisual;
+        if (ownWarningVisual != warningVisual && (ownWarningVisual.hasItemDisplay() || warningVisual.hasItemDisplay())) {
+            throw new IllegalArgumentException(source.getName()
+                    + " meteor warnings are shown per viewer, so they can only use particles");
+        }
         this.warningIntervalTicks = section.isConfigurationSection("warning_visual")
                 ? Configs.requireInt(section, "warning_interval_ticks")
                 : 0;
@@ -156,7 +169,7 @@ public final class Meteors {
         boolean tick() {
             ticksRemaining--;
             if (warningIntervalTicks > 0 && warningTick++ % warningIntervalTicks == 0) {
-                warningVisual.play(landing, DOWN, warningRadius, hero.getSkin().getId());
+                showWarning();
             }
             if (ticksRemaining <= fallTicks) {
                 if (!fallStarted) {
@@ -171,6 +184,18 @@ public final class Meteors {
             showLastFrame();
             explosion.detonate(landing, DOWN, hero, null, 0.0, 0.0);
             return true;
+        }
+
+        private void showWarning() {
+            PlayContext ring = PlayContext.sized(landing, DOWN, warningRadius, hero.getSkin().getId());
+            if (ownWarningVisual == warningVisual) {
+                warningVisual.play(ring);
+                return;
+            }
+            Map<Boolean, List<Player>> bySide = landing.getWorld().getPlayers().stream()
+                    .collect(Collectors.partitioningBy(player -> GameManager.isOnSideOf(hero, player)));
+            ownWarningVisual.play(ring.seenBy(bySide.get(true)));
+            warningVisual.play(ring.seenBy(bySide.get(false)));
         }
 
         private void drawAt(Location at) {

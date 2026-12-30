@@ -119,7 +119,7 @@ abilities:
   secondary:
     type: flamethrower
     name: Flamethrower
-    description: Breathe a short stream of fire that slows anyone walking into it and holds them in place. Casting another ability cancels it.
+    description: Breathe a short stream of fire that slows anyone walking into it and holds them in place. Casting anything except your primary cancels it.
     cooldown: 7.0          # FILL — starts when stream ends or is cancelled
     active_duration: 1.25  # FILL — seconds, 25 ticks
     damage: 2.0            # FILL — per hit
@@ -185,9 +185,12 @@ abilities:
   smash:
     type: meteorrain
     name: Meteor Rain
-    description: For 8 seconds meteors rain down around you while you fight, and some of them are aimed at the nearest enemy. A ring shows where each one lands.
+    description: For 8 seconds meteors rain down around you while you fight, and some of them are aimed at the nearest enemy. Your fireballs reload twice as fast. A ring shows where each one lands, blue for your own team's and orange for an enemy's.
     cooldown: 80           # FILL — seconds, starts when the ult ends
     active_duration: 8.0   # FILL — seconds
+    modifiers:             # on him while the ult is active
+      - target: PRIMARY_RELOAD
+        mult: 0.5          # FILL — his fireballs reload in half the time (3.0s -> 1.5s)
     rain:
       radius: 14.0         # FILL — blocks around him, following him as he moves
       interval_ticks: 8    # FILL — one meteor every this many ticks, about 20 in total
@@ -208,7 +211,7 @@ abilities:
       fall_height: 24.0    # FILL — blocks above the spot where it appears; lower = slower fall
       spawn_height: 40.0   # FILL — how far above him, or the aimed enemy, to start looking for ground or a roof
       warning_interval_ticks: 3
-      warning_visual:      # always drawn as wide as explosion.radius, so it takes no radius of its own
+      warning_visual:      # what enemies and spectators see; always drawn as wide as explosion.radius, so it takes no radius of its own. Particles only
         type: PARTICLE
         shape: RING
         offset: {x: 0.0, y: 0.15, z: 0.0}
@@ -221,6 +224,20 @@ abilities:
           - particle: DUST_COLOR_TRANSITION
             color: "#FFD23A"
             to_color: "#FF3B00"
+            size: 1.0
+      own_warning_visual:  # the same ring as he and his teammates see it. Particles only
+        type: PARTICLE
+        shape: RING
+        offset: {x: 0.0, y: 0.15, z: 0.0}
+        points: 26
+        particles:
+          - particle: DUST_COLOR_TRANSITION
+            color: "#7FE9FF"
+            to_color: "#1E6BFF"
+            size: 1.0
+          - particle: DUST_COLOR_TRANSITION
+            color: "#C9F6FF"
+            to_color: "#38A8FF"
             size: 1.0
       fall_sound:
         sound: entity.ghast.fireball
@@ -271,7 +288,7 @@ abilities:
   passives:
   - type: flamedash
     name: Flame Dash
-    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. Hits can knock you out of it from halfway.
+    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. From halfway, a hit that knocks you back stops it.
     activation: SNEAK
     cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
     energy_cost: 100       # a full bar
@@ -281,8 +298,8 @@ abilities:
     exit_velocity_factor: 0.25 # FILL
     pitch_divisor: 1.0     # look pitch divided by this, then clamped to ±max_pitch_deg; 1.0 follows the aim
     max_pitch_deg: 60.0    # FILL
-    interrupt_grace_ticks: 8  # FILL — hits stop the dash from this tick on; equal to duration = never
-    wall_stall_speed: 0.15     # FILL — measured velocity threshold to end & detonate against walls
+    interrupt_grace_ticks: 8  # FILL — hits with knockback stop the dash from this tick on; equal to duration = never
+    wall_stall_speed: 0.15     # FILL — blocks per tick; slower than this against a wall, the dash ends and explodes
     visuals:
       activation_sound:        # the fwoosh
         sounds:
@@ -329,16 +346,26 @@ abilities:
             count: 2
             spread: 0.3
             extra: 0.02
-      fizzle_sound:
-        sound: block.fire.extinguish
-        volume: 1.1
-        pitch: 1.1
+      fizzle_sound:            # knocked out of the dash
+        sounds:
+          - sound: block.fire.extinguish
+            volume: 1.4
+            pitch: 0.8
+          - sound: item.shield.break
+            volume: 0.9
+            pitch: 0.8
       fizzle_visual:
         type: PARTICLE
-        particle: CAMPFIRE_COSY_SMOKE
-        count: 14
-        spread: 0.45
-        extra: 0.05
+        particles:
+          - particle: CAMPFIRE_COSY_SMOKE
+            count: 24
+            spread: 0.5
+            extra: 0.06
+          - particle: DUST
+            color: "#4A4A4A"
+            size: 2.4
+            count: 18
+            spread: 0.6
     explosion:
       radius: 2.5          # FILL
       min_damage: 2.0      # FILL — scales linearly with straight-line distance travelled

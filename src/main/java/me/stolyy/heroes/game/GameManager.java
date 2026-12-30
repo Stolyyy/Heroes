@@ -270,6 +270,16 @@ public class GameManager {
         return player == null ? null : entityGames.get(player.getUniqueId());
     }
 
+    /** Whether {@code player} controls {@code hero} or is on their team. Outside a match only the first can be true. */
+    public static boolean isOnSideOf(Hero hero, Player player) {
+        UUID owner = hero.getController().getUniqueId();
+        if (player.getUniqueId().equals(owner)) return true;
+        Game game = getPlayerGame(player);
+        if (game == null || game != entityGames.get(owner)) return false;
+        TeamColor color = game.combatColor(player.getUniqueId());
+        return color != null && color == game.combatColor(owner);
+    }
+
     public static boolean isRespawning(Player player) {
         Game game = getPlayerGame(player);
         return game != null && game.isRespawning(player.getUniqueId());

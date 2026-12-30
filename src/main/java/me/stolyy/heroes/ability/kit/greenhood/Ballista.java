@@ -65,6 +65,11 @@ public class Ballista extends Hitscan implements ArmedShot {
     }
 
     @Override
+    public int maxOverchargeTicks() {
+        return maxOverchargeTicks;
+    }
+
+    @Override
     public void perform(Hero hero) {
         armed = true;
         armedTicks = 0;
@@ -86,8 +91,10 @@ public class Ballista extends Hitscan implements ArmedShot {
 
     @Override
     protected ShotParams shotParamsFor(Hero hero) {
-        double dmg = GreenHoodBow.overchargeDamage(
-                minDamage, maxDamage, shotCharge, shotOverchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
+        double overchargeFraction = maxOverchargeTicks > 0
+                ? Math.min(1.0, shotOverchargeTicks / (double) maxOverchargeTicks) : 0;
+        double dmg = (minDamage + (maxDamage - minDamage) * shotCharge)
+                * (1.0 + overchargeFraction * (overchargeDamageMultiplier - 1.0));
         boolean overcharged = shotOverchargeTicks > 0;
         return new ShotParams(
                 dmg,

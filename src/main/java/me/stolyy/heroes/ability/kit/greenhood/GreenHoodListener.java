@@ -39,6 +39,16 @@ public class GreenHoodListener implements Listener {
         return start == null ? 0 : System.currentTimeMillis() - start;
     }
 
+    /** 0 to 1 over the vanilla draw. */
+    static double charge(long heldMs) {
+        return Math.min(1.0, heldMs / (double) FULL_DRAW_MS);
+    }
+
+    /** Ticks held past full draw. */
+    static int overchargeTicks(long heldMs) {
+        return (int) Math.max(0, (heldMs - FULL_DRAW_MS) / 50);
+    }
+
     @EventHandler
     public void onDrawStart(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
@@ -65,15 +75,13 @@ public class GreenHoodListener implements Listener {
             return;
         }
 
-        double charge = Math.min(1.0, heldMs / (double) FULL_DRAW_MS);
-        int overchargeTicks = (int) Math.max(0, (heldMs - FULL_DRAW_MS) / 50);
         double force = event.getForce();
 
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
         // The arrow leaves along the aim at the bow's own speed: none of the shooter's movement is added.
         Vector aim = p.getEyeLocation().getDirection();
 
-        bow.handleShoot(hero, event, aim, charge, overchargeTicks, force);
+        bow.handleShoot(hero, event, aim, charge(heldMs), overchargeTicks(heldMs), force);
     }
 
     @EventHandler

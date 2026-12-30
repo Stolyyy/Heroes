@@ -2,14 +2,14 @@ package me.stolyy.heroes.ability.kit.sato;
 
 import java.util.Locale;
 
-/** The five speeds of an orb, slowest first. Their multipliers are {@code gears.<name>} in the shared orb block. */
+/** The three speeds of an orb, slowest first. Their multipliers are {@code gears.<name>} in the shared orb block. */
 enum SatoGear {
-    SLOWEST, SLOW, NORMAL, FAST, FASTEST;
+    NORMAL, FAST, FASTEST;
 
-    /** The gear {@code steps} away, stopping at either end. */
-    SatoGear shifted(int steps) {
+    /** The next gear up, or this one at the top. */
+    SatoGear next() {
         SatoGear[] all = values();
-        return all[Math.max(0, Math.min(all.length - 1, ordinal() + steps))];
+        return all[Math.min(all.length - 1, ordinal() + 1)];
     }
 
     String configKey() {

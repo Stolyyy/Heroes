@@ -81,23 +81,20 @@ shared:
     cooldown_starts: RESOLVE  # the cooldown starts when the orb ends
     speed: 0.3                # FILL - forward speed in the normal gear (blocks/tick)
     lateral_speed: 0.22       # FILL - top speed toward the crosshair line in the normal gear (blocks/tick)
-    # Recast = one gear up, F = one gear down. Each multiplies speed and lateral_speed together.
+    # Recast = one gear up. Each multiplies speed and lateral_speed together.
     gears:
-      slowest: 0.5            # FILL
-      slow: 0.75              # FILL
       normal: 1.0             # FILL
       fast: 1.3               # FILL
       fastest: 1.6            # FILL
     start_gear: normal        # gear a new orb starts in (one of the names above)
+    sneak_speed_mult: 0.5     # FILL - on top of the gear, on speed and lateral_speed, while sneak is held
     radius: 3.0               # FILL - hit radius (blocks)
     model_scale_per_radius: 0.72 # model size = radius * this
     perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     # Lifespan. Nothing extends an orb past the cap, which counts from the moment it was fired.
-    lifespan_ms: 2000         # FILL - how long an orb lives if nothing is pressed
+    lifespan_ms: 2500         # FILL - how long an orb lives if nothing is pressed
     lifespan_cap_ms: 5000     # FILL - the longest an orb can live; a full action bar
-    input_lifespan_ms: 250    # FILL - added by each Q, F and recast
-    flicker_ms: 750           # FILL - the orb flickers when it has less than this left
-    flicker_interval_ticks: 2 # ticks shown, then ticks hidden, while it flickers
+    input_lifespan_ms: 1000   # FILL - added by each recast and Q, and by letting go of sneak
     # Walls.
     pierces_walls: false      # false = the orb stops at walls and slides along them
     hits_pierce_walls: true   # true = it hits enemies on the other side of a wall
@@ -107,10 +104,6 @@ shared:
         sound: entity.illusioner.cast_spell
         volume: 0.8
         pitch: 1.8
-      gear_down_sound:        # placeholder
-        sound: entity.illusioner.cast_spell
-        volume: 0.8
-        pitch: 0.9
       retake_sound:           # placeholder - a recast took control of the orb
         sound: block.amethyst_block.resonate
         volume: 0.8
@@ -304,7 +297,7 @@ abilities:
           spread: 0.4
   - type: satorelease
     name: Unlink
-    description: Stall the orb you are steering in place. Press its key again to take it back.
+    description: Stop the orb you are steering in place. Press its key again to take it back.
     activation: DROP
     release_speed_mult: 0.0 # FILL — 0.0 parks the orb in place; 1.0 coasts at full speed
     visuals:
@@ -313,16 +306,10 @@ abilities:
         scope: PLAYER
         volume: 0.7
         pitch: 1.4
-  - type: satodownshift
-    name: Downshift
-    description: Slow down the orb you are steering by one gear.
-    activation: SWAP
-  - type: satosustain
-    name: Sustain
-    description: Tap to keep your orbs out longer, or hold to keep them going.
+  - type: satobrake
+    name: Brake
+    description: Hold to slow the orb you are steering and keep it going. A tap keeps it out a little longer.
     activation: SNEAK
-    tap_gain_ms: 500             # FILL - time left each orb gains from one tap
-    hold_gain_ms_per_second: 500 # FILL - time left each orb gains per second of holding, after the second that passes
 
 skins:
   default:

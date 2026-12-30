@@ -176,8 +176,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("radd", Radd::new);
         HeroBuilder.registerAbility("combinatorics", Combinatorics::new);
         HeroBuilder.registerAbility("satorelease", SatoRelease::new);
-        HeroBuilder.registerAbility("satodownshift", SatoDownshift::new);
-        HeroBuilder.registerAbility("satosustain", SatoSustain::new);
+        HeroBuilder.registerAbility("satobrake", SatoBrake::new);
         HeroBuilder.registerAbility("foureyes", FourEyes::new);
 
         // --- Sgt Shield ---

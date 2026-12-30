@@ -2,17 +2,21 @@ package me.stolyy.heroes.ability.kit.mrmonster;
 
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.util.Vector;
 
 /**
  * Boom clap ({@code type: monsterclap}): a {@link Projectile} fired by a pair of {@link MonsterHands} that spread
  * wide and then clap together. {@code clap_ticks} after the press the hands meet, and that same tick fires the shot
  * along his aim at that moment. One counter moves the hands and fires the shot, so the two cannot drift apart.
+ * Pressed in midair it stops him dead and holds him there until the shot leaves, or until he is knocked away or
+ * double jumps. Pressed during a {@link MonsterLaunch}, it takes over from the hand slam at the end of it.
  */
 public class MonsterClap extends Projectile {
     /** Each pose is shown a tick after it is set, so the counter sets the pose of the tick after it. */
@@ -29,6 +33,7 @@ public class MonsterClap extends Projectile {
     private final MonsterHands hands = new MonsterHands(HAND_SMOOTH_TICKS);
     /** Ticks since the press, or -1 with no clap going on. */
     private int elapsed = -1;
+    private boolean stalling;
 
     public MonsterClap(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -56,6 +61,9 @@ public class MonsterClap extends Projectile {
     @Override
     public void perform(Hero hero) {
         elapsed = 0;
+        MonsterKit.takeOverLaunch(hero);
+        stalling = !hero.getController().isOnGround();
+        stall(hero);
         raiseSound.play(hero.getController().getLocation(), hero.getController());
         Pose pose = Pose.at(0);
         hands.spawn(hero, middle(hero, pose), offset(hero, pose));
@@ -71,7 +79,29 @@ public class MonsterClap extends Projectile {
         }
         Pose pose = Pose.at(Math.min(1.0, (elapsed + HAND_SMOOTH_TICKS) / (double) clapTicks));
         hands.place(middle(hero, pose), offset(hero, pose), hero.getController().getEyeLocation().getDirection());
-        if (elapsed == clapTicks) super.perform(hero);
+        if (elapsed == clapTicks) {
+            stalling = false;
+            super.perform(hero);
+        }
+        stall(hero);
+    }
+
+    /** Written every tick: the server does not see a player's own momentum, so one write would not hold him. */
+    private void stall(Hero hero) {
+        if (!stalling || hero.status().blocks(StatusEffects.Restriction.MOVE)) return;
+        hero.getController().setVelocity(new Vector(0, 0, 0));
+    }
+
+    @Override
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
+        super.onKnockbackTaken(hero, source, knockback);
+        if (knockback.lengthSquared() > 0) stalling = false;
+    }
+
+    @Override
+    public void onDoubleJump(Hero hero) {
+        super.onDoubleJump(hero);
+        stalling = false;
     }
 
     private static Location middle(Hero hero, Pose pose) {
@@ -85,6 +115,7 @@ public class MonsterClap extends Projectile {
 
     private void endClap() {
         elapsed = -1;
+        stalling = false;
         hands.clear();
     }
 

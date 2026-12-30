@@ -15,19 +15,12 @@ final class MonsterKit {
         return hero.findAbility(MonsterLeap.class).map(MonsterLeap::isActive).orElse(false);
     }
 
-    /** True from the press of a midair Faultline until its strike, or until the dive it became has ended. */
-    static boolean isDunking(Hero hero) {
-        return find(hero, FaultlineDunk.class).map(FaultlineDunk::isBusy).orElse(false);
-    }
-
     /**
-     * True while a midair move is on its way: a midair Faultline as in {@link #isDunking}, a clap until his hands
-     * meet, or the hand slam that ends a launch until it strikes. Nothing else of his may start in that time,
-     * except that Rampage calls off the hand slam.
+     * True from the press of a clap until his hands meet, and from raising his hands at the end of a launch until they
+     * strike. Nothing else of his may start in that time, except that Rampage calls off the hand slam.
      */
     static boolean isStriking(Hero hero) {
-        return isDunking(hero)
-                || isClapping(hero)
+        return isClapping(hero)
                 || find(hero, MonsterLaunch.class).map(BaseAbility::isWindingUp).orElse(false);
     }
 
@@ -36,9 +29,9 @@ final class MonsterKit {
         return find(hero, MonsterClap.class).map(BaseAbility::isWindingUp).orElse(false);
     }
 
-    /** Rampage starts: a launch he is still flying is over, and so is the hand slam that would have ended it. */
+    /** A Rampage or clap starts: a launch he is still flying is over, and so is the hand slam that would have ended it. */
     static void takeOverLaunch(Hero hero) {
-        find(hero, MonsterLaunch.class).ifPresent(MonsterLaunch::takeOver);
+        find(hero, MonsterLaunch.class).ifPresent(launch -> launch.takeOver(hero));
     }
 
     /** One of his abilities, in a slot of its own or as a form of Faultline. */

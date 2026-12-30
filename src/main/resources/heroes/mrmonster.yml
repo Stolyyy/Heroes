@@ -15,19 +15,17 @@ abilities:
   primary:
     type: monsterleap
     name: Rampage
-    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for a quick angular pop.
-    cooldown: 5.0          # FILL — seconds, starts at cast
+    description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for the same leap with no slam after it.
+    cooldown: 7.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 7.5            # FILL — descent hit damage
     knockback: 2.5         # FILL — descent hit knockback
     radius: 1.5            # FILL — blocks, sphere around him that hits on the way down
     launch_delay_ticks: 0  # FILL
-    launch_horizontal_strength: 1.4  # FILL
-    launch_vertical_strength: 1.2    # FILL
-    sneak_launch_speed: 1.5          # FILL — directional speed along aim on sneak-press
-    sneak_launch_vertical_boost: 0.45 # FILL — upward lift added on top of aim vector on sneak-press
+    launch_horizontal_strength: 1.1  # FILL
+    launch_vertical_strength: 1.1    # FILL
     descent_delay_ticks: 14          # FILL
-    descent_horizontal_strength: 2.4 # FILL
+    descent_horizontal_strength: 1.8 # FILL
     descent_vertical_strength: 1.9   # FILL
     contact_bounce_y: 0.55           # FILL — upward bounce when descent contacts a player midair
     slam_ground_check: 40.0          # FILL — blocks of the slam's path searched for ground (barriers don't count); none = no slam
@@ -96,25 +94,25 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — dive straight down, dragging airborne enemies with you and dazing everyone near the landing. Over the void, slam your hands where you are instead.
+    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — clap your hands together for a wide shockwave along your aim that goes through enemies. In midair the clap stops you in place. Both share one cooldown.
     select: GROUNDED
-    ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump dives
+    ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
     sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
-    cooldown_mode: PER_FORM # wave and dive cool down separately, so one can follow the other
-    cooldown: 0.0          # shared by both forms on top of their own; anything above 0 delays the follow-up
+    cooldown_mode: PER_FORM
+    cooldown: 4.5          # FILL — one charge, shared by both forms
     forms:
       ground:
         type: faultlinewave
         name: Faultline
-        cooldown: 5.0      # FILL
-        block_during_primary: true # toggleable — prevents combining secondary inside Rampage
+        cooldown: 0.0
+        block_during_primary: true # toggleable — no Faultline while a Rampage is still going
         range: 10.5         # FILL
         wave_speed: 1.1    # FILL
         min_width: 1.8     # FILL — slimmer ground wave
         max_width: 4.5     # FILL — slimmer max width
         height: 5.0        # FILL
-        damage: 7.0        # FILL
-        knockback: 3.0     # FILL
+        damage: 6.0        # FILL
+        knockback: 2.6     # FILL
         kb_angle_deg: 32.0 # FILL — set upward angle so victims stay at combo height
         max_step_up: 4
         max_step_down: 4
@@ -134,68 +132,61 @@ abilities:
             count: 10
             spread: 0.6
       air:
-        type: faultlinedunk
-        name: Faultline
-        cooldown: 5.0     # FILL
-        block_during_primary: true # toggleable — prevents combining secondary inside Rampage
-        windup: 0.2       # FILL
-        damage: 7.0       # the slam over the void, and once to each enemy caught by the dive
-        # Over the void: the hand slam
-        forward_offset: 0.5
-        vertical_offset: -0.6
-        radius: 3.5       # FILL
-        knockback: 3.2
-        kb_angle: -65.0
-        ground_kb_angle: 20.0
-        stall_ticks: 8
-        stall_min_y: -0.05
-        # With ground below: the dive
-        plunge_ground_check: 40.0 # blocks below him searched for ground (barriers don't count)
-        plunge_velocity: 1.8      # FILL — blocks per tick, straight down
-        max_dive_ticks: 40        # FILL
-        catch_radius: 2.0         # FILL — blocks around his path that catch airborne enemies
-        drag_pull: 0.6            # FILL — extra blocks per tick a caught enemy moves to stay level with him
-        drag_release_distance: 8.0 # FILL — a caught enemy further away than this is let go
-        drag_status:
-          id: grabbed
-          block_jump: true
-        landing_radius: 3.0       # FILL
-        landing_daze:
-          preset: stun
-          duration: 0.5           # FILL
-        visuals:
-          windup_sound:
+        type: monsterclap
+        name: Boom Clap
+        cooldown: 0.0
+        block_during_primary: true # no clap while a Rampage is still going
+        clap_ticks: 4      # FILL — from the press until his hands meet, which is when the shockwave leaves; he hangs still in midair until then
+        range: 12.7        # FILL — ends on the first tick past this, so 8 ticks at 1.6 = 12.8 blocks
+        speed: 1.6         # FILL — blocks per tick
+        gravity: 0.0
+        radius: 1.5        # FILL
+        damage: 6.0        # FILL
+        knockback: 2.6     # FILL
+        pierces_players: true
+        pierces_walls: false
+        visuals:           # the shockwave is particles only until there is a model
+          raise_sound:
             sound: entity.iron_golem.attack
-            pitch: 0.7
-          dunk_sound:
-            sound: entity.player.attack.crit
-            pitch: 0.55
+            pitch: 0.9
+          fire_sound:
+            sound: entity.generic.explode
+            volume: 0.8
+            pitch: 1.7
           hit_sound:
             sound: entity.experience_orb.pickup
             scope: PLAYER
-          dunk_visual:
+          trail_spacing_distance: 1.0
+          trail_visual:
             type: PARTICLE
-            particle: SONIC_BOOM
+            shape: ORIENTED_RING
+            radius: 1.5
+            points: 24
+            particles:         # these take turns around the ring
+            - particle: DUST_COLOR_TRANSITION
+              color: "#FFF3D6"
+              to_color: "#A9825A"
+              size: 1.5
+              count: 1
+            - particle: BLOCK_CRUMBLE
+              material: PACKED_MUD
+              count: 2
+              spread: 0.1
+          projectile_visual:   # the pressure front, in the middle of the ring
+            type: PARTICLE
+            particle: SMALL_GUST
             count: 1
-          telegraph_visual:
-            type: PARTICLE
-            shape: SPHERE
-            points: 28
-            particles:
-            - particle: DUST
-              color: RED
-              size: 1.0
 
   smash:
     type: monstergrab
     name: Snatch
-    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them exactly along your aim half a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
+    description: Arm Snatch for 8s. Your next jab reaches wider and grabs an enemy, then hurls them exactly along your aim a second later — a wall, ceiling or floor in the way slams and dazes them. Enemies riding something can't be grabbed.
     cooldown: 80.0         # FILL
     cooldown_starts: RESOLVE
     arm_duration: 8.0      # FILL — seconds before armed Snatch expires (spends cooldown on expiry)
     armed_jab_radius: 1.0  # FILL — half-width of his jab while armed (combat.jab_radius otherwise)
     carry_damage_taken_mult: 0.5 # FILL — 50% damage mitigation while carrying someone
-    throw_window_ticks: 10 # FILL — carry time before the throw, which happens by itself
+    throw_window_ticks: 20 # FILL — carry time before the throw, which happens by itself
     throw_down_ground_range: 24.0 # FILL — aiming steeply down only throws down with ground within this many blocks along the aim
     throw_void_max_down_deg: 10.0 # FILL — without that ground, the steepest a throw can go below level
     throw_damage: 5.0      # FILL
@@ -328,6 +319,61 @@ abilities:
         particle: CRIT
         count: 6
         spread: 0.25
+  - type: monsterlaunch
+    activation: DROP
+    name: Launch
+    description: Press Q to launch yourself along your aim, then stop, slam your hands and drop a short way. You take no knockback until the slam is over. Landing soon after the launch sets off Seismic Echo.
+    cooldown: 5.0          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
+    block_during_primary: true # no launch while a Rampage is still going
+    aim_strength: 1.5      # FILL — blocks per tick along his aim
+    up_boost: 0.45         # FILL — added upward
+    echo_window_ticks: 30  # FILL — landing within this long of the launch sets off Seismic Echo
+    knockback_taken_mult: 0.0 # FILL — share of knockback he takes from the press until the hand slam is over; 0 = none, 1 = all of it
+    hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air
+      after_ticks: 14      # FILL — from the launch to raising his hands
+      windup: 0.2
+      forward_offset: 0.5
+      vertical_offset: -0.6
+      radius: 3.5
+      damage: 7.0
+      knockback: 3.2
+      kb_angle: -65.0
+      ground_kb_angle: 20.0
+      stall_ticks: 8       # on the ground, how long the slam holds him, from raising his hands
+      stall_min_y: -0.05
+      dive_ticks: 5        # FILL — slammed in midair, he drops for this long and keeps hitting on the way
+      dive_speed: 1.0      # FILL — blocks per tick
+      visuals:
+        windup_sound:
+          sound: entity.iron_golem.attack
+          pitch: 0.7
+        dunk_sound:
+          sound: entity.player.attack.crit
+          pitch: 0.55
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        dunk_visual:
+          type: PARTICLE
+          particle: SONIC_BOOM
+          count: 1
+        telegraph_visual:
+          type: PARTICLE
+          shape: SPHERE
+          points: 28
+          particles:
+          - particle: DUST
+            color: RED
+            size: 1.0
+    visuals:
+      launch_sound:
+        sound: entity.breeze.wind_burst
+        pitch: 0.8
+      launch_visual:
+        type: PARTICLE
+        particle: CLOUD
+        count: 12
+        spread: 0.35
 
 skins:
   default:

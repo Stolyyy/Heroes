@@ -83,8 +83,7 @@ public class FaultlineWave extends BaseAbility {
     protected boolean canUse(Hero hero) {
         if (waveActive) return false;
         if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
-        // The last blocks of a dive are close enough to the ground to select this form.
-        return !MonsterKit.isDunking(hero);
+        return !MonsterKit.isStriking(hero);
     }
 
     @Override

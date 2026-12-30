@@ -34,13 +34,13 @@ import java.util.UUID;
  * <p>The slam only happens over real ground: with none along its path within {@code slam_ground_check},
  * or when he sneaks at any point of the rise, the leap simply ends where he is, with his momentum and
  * double jumps. A slam that has not landed after {@code jumps_return_ticks} gives the jumps back too.
- * Sneaking at the press performs an angular quick-pop leap that never slams and never locks his jumps.
+ * Sneaking at the press gives the same leap with no slam after it, and never locks his jumps.
+ *
+ * <p>Pressed during a {@link MonsterLaunch}, it takes over the flight and calls off the hand slam at the end of it.
  */
 public class MonsterLeap extends LeapSlam {
     private final double riseRadius;
     private final double riseDamage;
-    private final double sneakLaunchSpeed;
-    private final double sneakLaunchVerticalBoost;
     private final double contactBounceY;
     private final double slamGroundCheck;
     private final int jumpsReturnTicks;
@@ -63,8 +63,6 @@ public class MonsterLeap extends LeapSlam {
         super(config, skin);
         this.riseRadius = Configs.requireDouble(this.config, "rise_hit.radius");
         this.riseDamage = Configs.requireDouble(this.config, "rise_hit.damage");
-        this.sneakLaunchSpeed = Configs.requireDouble(this.config, "sneak_launch_speed");
-        this.sneakLaunchVerticalBoost = Configs.requireDouble(this.config, "sneak_launch_vertical_boost");
         this.contactBounceY = Configs.requireDouble(this.config, "contact_bounce_y");
         this.slamGroundCheck = Configs.requireDouble(this.config, "slam_ground_check");
         this.jumpsReturnTicks = Configs.requireInt(this.config, "jumps_return_ticks");
@@ -88,7 +86,7 @@ public class MonsterLeap extends LeapSlam {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !isActive() && !MonsterKit.isDunking(hero) && super.canUse(hero);
+        return !isActive() && !MonsterKit.isClapping(hero) && super.canUse(hero);
     }
 
     @Override
@@ -97,7 +95,7 @@ public class MonsterLeap extends LeapSlam {
     }
 
     /** Ends the leap where he is, with no slam. */
-    void cancel(Hero hero) {
+    private void cancel(Hero hero) {
         finishLeapEarly(hero);
     }
 
@@ -105,17 +103,8 @@ public class MonsterLeap extends LeapSlam {
     protected void onLeapStart(Hero hero) {
         launchOnly = hero.getController().isSneaking();
         riseHitHistory.clear();
+        MonsterKit.takeOverLaunch(hero);
         if (!launchOnly) hero.getMobility().blockJumps(hero, this);
-    }
-
-    @Override
-    protected Vector resolveLaunchVelocity(Hero hero, Vector aimDirection) {
-        if (launchOnly) {
-            return aimDirection.clone().normalize()
-                    .multiply(sneakLaunchSpeed)
-                    .add(new Vector(0, sneakLaunchVerticalBoost, 0));
-        }
-        return super.resolveLaunchVelocity(hero, aimDirection);
     }
 
     @Override
@@ -139,7 +128,7 @@ public class MonsterLeap extends LeapSlam {
                 .check();
     }
 
-    /** On a quick pop he is already sneaking, and there is no slam to cancel. */
+    /** On a sneak leap he is already sneaking, and there is no slam to cancel. */
     private boolean sneakCancels(Hero hero) {
         return !launchOnly && hero.getController().isSneaking();
     }

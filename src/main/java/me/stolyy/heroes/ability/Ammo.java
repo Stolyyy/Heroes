@@ -82,6 +82,12 @@ public class Ammo {
         return Math.min(1.0, (System.currentTimeMillis() - lastRegenTime) / (double) regenDuration);
     }
 
+    /** Ms until the next STOCK charge; 0 when full (or not STOCK). */
+    public long getChargeRemainingMs() {
+        if (mode != Mode.STOCK || current >= max) return 0;
+        return Math.max(0, regenDuration - (System.currentTimeMillis() - lastRegenTime));
+    }
+
     /** True while a CLIP is empty and its auto-reload countdown is running. */
     public boolean isReloading() {
         return mode == Mode.CLIP && current == 0;

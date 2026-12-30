@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.pochita;
 
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.Ability;
+import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Interactions;
@@ -15,11 +16,16 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
+import java.util.Optional;
+
 /**
- * Pokita's secondary: one press starts a rush that runs for {@code active_duration}, steered by his
+ * Pokita's secondary, and the ult of his test variant Pokita1: one press starts a rush that runs for {@code active_duration}, steered by his
  * aim every tick. Knockback taken during it shoves him off line and fades by {@code push_decay}.
  * The rush itself hits nobody: every tick it throws out chains ({@link ChainSwarm}) that fly his way
  * and push whoever they touch at their own speed.
+ *
+ * <p>Only one rush runs at a time: a rush in the ult slot ends one from the secondary, and the secondary
+ * can't start during it.
  */
 public class ChainRev extends BaseAbility {
     private final double speed;
@@ -78,11 +84,21 @@ public class ChainRev extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !revActive;
+        return getType() == AbilityType.SMASH ? !revActive : running(hero).isEmpty();
+    }
+
+    /** The hero's rush that is running, whichever slot it is in. */
+    static Optional<ChainRev> running(Hero hero) {
+        return hero.getAbilities().stream()
+                .filter(ChainRev.class::isInstance)
+                .map(ChainRev.class::cast)
+                .filter(rush -> rush.revActive)
+                .findFirst();
     }
 
     @Override
     public void perform(Hero hero) {
+        running(hero).ifPresent(rush -> rush.cancelRev(hero));
         revActive = true;
         ticksSinceLoopSound = 0;
         push.zero();
@@ -184,10 +200,6 @@ public class ChainRev extends BaseAbility {
                 .useMitigation(true)
                 .useDealtMultiplier(false)
                 .execute();
-    }
-
-    public boolean isActive() {
-        return revActive;
     }
 
     /** Ends the rush and starts its cooldown. Chains already out keep flying. */

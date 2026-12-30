@@ -8,4 +8,9 @@ import org.bukkit.util.Vector;
 interface ArmedShot extends Armable {
     boolean fireFromBow(Hero hero, GreenHoodBow bow, AbstractArrow arrow, Vector aim,
                         double charge, int overchargeTicks, double force);
+
+    /** Ticks past full draw that still strengthen this shot; 0 when overcharging does nothing for it. */
+    default int maxOverchargeTicks() {
+        return 0;
+    }
 }

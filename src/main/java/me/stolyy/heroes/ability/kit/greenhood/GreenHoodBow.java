@@ -4,6 +4,7 @@ import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
@@ -44,17 +45,15 @@ public class GreenHoodBow extends BaseAbility {
 
     private static final class PendingBarrage {
         final Hero hero;
-        final double baseDamage;
         final double speed;
         final boolean critical;
         final Map<UUID, Integer> volleyHits;
         int remaining;
         int delayTicks;
 
-        PendingBarrage(Hero hero, double baseDamage, double speed, boolean critical,
+        PendingBarrage(Hero hero, double speed, boolean critical,
                        Map<UUID, Integer> volleyHits, int remaining, int delayTicks) {
             this.hero = hero;
-            this.baseDamage = baseDamage;
             this.speed = speed;
             this.critical = critical;
             this.volleyHits = volleyHits;
@@ -67,10 +66,7 @@ public class GreenHoodBow extends BaseAbility {
     private final double speedMin;
     private final double hitRadius;
     private final int maxOverchargeTicks;
-    private final double minDamage;
-    private final double maxDamage;
     private final double forceMultiplier;
-    private final double overchargeDamageMultiplier;
     private final int minArrows;
     private final int maxDrawArrows;
     private final int overchargeBonusArrows;
@@ -82,21 +78,25 @@ public class GreenHoodBow extends BaseAbility {
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
+    private final SoundEffect arrowGainSound;
+    private final double arrowGainPitchAdd;
+    private final SoundEffect fullDrawSound;
+    private final SoundEffect maxOverchargeSound;
     private final VisualEffect trailVisual;
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
     private final List<PendingBarrage> pendingBarrages = new ArrayList<>();
+    /** How far into the current draw the charging sounds have been played. */
+    private long soundedMs;
 
     public GreenHoodBow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        Configs.requireDouble(this.config, "damage");
         Configs.requireDouble(this.config, "knockback");
         this.speedMax = Configs.requireDouble(this.config, "speed_max");
         this.speedMin = Configs.requireDouble(this.config, "speed_min");
         this.hitRadius = Configs.requireDouble(this.config, "hit_radius");
         this.maxOverchargeTicks = Configs.requireInt(this.config, "max_overcharge_ticks");
-        this.minDamage = Configs.requireDouble(this.config, "min_damage");
-        this.maxDamage = Configs.requireDouble(this.config, "max_damage");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
-        this.overchargeDamageMultiplier = Configs.requireDouble(this.config, "overcharge_damage_multiplier");
         this.minArrows = Configs.requireInt(this.config, "min_arrows");
         this.maxDrawArrows = Configs.requireInt(this.config, "max_draw_arrows");
         this.overchargeBonusArrows = Configs.requireInt(this.config, "overcharge_bonus_arrows");
@@ -108,15 +108,11 @@ public class GreenHoodBow extends BaseAbility {
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
+        this.arrowGainSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arrow_gain_sound"));
+        this.arrowGainPitchAdd = Configs.requireDouble(this.config, "visuals.arrow_gain_pitch_add");
+        this.fullDrawSound = new SoundEffect(Configs.requireSection(this.config, "visuals.full_draw_sound"));
+        this.maxOverchargeSound = new SoundEffect(Configs.requireSection(this.config, "visuals.max_overcharge_sound"));
         this.trailVisual = VisualEffect.optional(this.config, "visuals.trail_visual");
-    }
-
-    public static double overchargeDamage(double minDamage, double maxDamage, double charge,
-                                          int overchargeTicks, int maxOverchargeTicks, double overchargeMult) {
-        double overchargeFraction = maxOverchargeTicks > 0
-                ? Math.min(1.0, overchargeTicks / (double) maxOverchargeTicks) : 0;
-        double factor = 1.0 + overchargeFraction * (overchargeMult - 1.0);
-        return (minDamage + (maxDamage - minDamage) * charge) * factor;
     }
 
     /** Draw force times {@code speed_max}, never below {@code speed_min}, scaled by the arrow type's own multiplier. */
@@ -146,16 +142,7 @@ public class GreenHoodBow extends BaseAbility {
     public void handleShoot(Hero hero, EntityShootBowEvent event, Vector aim,
                             double charge, int overchargeTicks, double force) {
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
-        ArmedShot chosen = null;
-        for (Ability ability : hero.getAbilities()) {
-            if (ability instanceof ArmedShot armed && armed.isArmed()) {
-                if (armed.hasPriority()) {
-                    chosen = armed;
-                    break;
-                }
-                if (chosen == null) chosen = armed;
-            }
-        }
+        ArmedShot chosen = armedShot(hero);
         if (chosen != null) {
             if (!chosen.fireFromBow(hero, this, arrow, aim, charge, overchargeTicks, force)) {
                 event.setCancelled(true);
@@ -163,35 +150,49 @@ public class GreenHoodBow extends BaseAbility {
             return;
         }
 
-        double baseDamage = overchargeDamage(
-                minDamage, maxDamage, charge, overchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
         double speed = launchSpeed(force, forceMultiplier);
         boolean critical = arrow.isCritical() || charge >= 0.99 || overchargeTicks > 0;
         arrow.setCritical(critical);
 
         // Shared across every arrow in this volley so decay counts hits landed per victim, not arrow index.
         Map<UUID, Integer> volleyHits = new HashMap<>();
-        launchVolleyArrow(arrow, aim, speed, baseDamage, volleyHits);
+        launchVolleyArrow(arrow, aim, speed, volleyHits);
 
+        int totalArrows = arrowCount(charge, overchargeTicks);
+        if (totalArrows > 1) {
+            pendingBarrages.add(new PendingBarrage(
+                    hero, speed, critical, volleyHits, totalArrows - 1, Math.max(1, burstDelayTicks)));
+        }
+    }
+
+    /** The armed shot the next arrow becomes, or null when it is a plain Barrage. */
+    private ArmedShot armedShot(Hero hero) {
+        ArmedShot chosen = null;
+        for (Ability ability : hero.getAbilities()) {
+            if (ability instanceof ArmedShot armed && armed.isArmed()) {
+                if (armed.hasPriority()) return armed;
+                if (chosen == null) chosen = armed;
+            }
+        }
+        return chosen;
+    }
+
+    private int arrowCount(double charge, int overchargeTicks) {
         int drawArrows = minArrows + (int) Math.floor(Math.clamp(charge, 0.0, 1.0) * Math.max(0, maxDrawArrows - minArrows) + 1e-9);
         double overchargeFrac = maxOverchargeTicks > 0
                 ? Math.min(1.0, overchargeTicks / (double) maxOverchargeTicks) : 0.0;
         int bonusArrows = overchargeBonusArrows > 0
                 ? (int) Math.floor(overchargeFrac * overchargeBonusArrows + 1e-9) : 0;
-        int totalArrows = Math.max(1, drawArrows + bonusArrows);
-        if (totalArrows > 1) {
-            pendingBarrages.add(new PendingBarrage(
-                    hero, baseDamage, speed, critical, volleyHits, totalArrows - 1, Math.max(1, burstDelayTicks)));
-        }
+        return Math.max(1, drawArrows + bonusArrows);
     }
 
-    private void launchVolleyArrow(AbstractArrow arrow, Vector dir, double speed, double baseDamage,
+    private void launchVolleyArrow(AbstractArrow arrow, Vector dir, double speed,
                                    Map<UUID, Integer> volleyHits) {
         launch(arrow, dir, speed, new ArrowShot() {
             @Override
             public void onEntityHit(Hero h, LivingEntity victim, AbstractArrow a) {
                 int hitIndex = volleyHits.merge(victim.getUniqueId(), 1, Integer::sum) - 1;
-                double dmg = baseDamage * Math.pow(damageDecay, hitIndex);
+                double dmg = damage * Math.pow(damageDecay, hitIndex);
                 double kb = knockback * Math.pow(kbDecay, hitIndex);
                 boolean additive = hitIndex > 0 && followupAdditiveKb;
 
@@ -279,13 +280,45 @@ public class GreenHoodBow extends BaseAbility {
             }
         }
 
-        if (!hero.isEliminated() && hero.getController().isDrawingBow()) {
-            long heldMs = GreenHoodListener.drawHeldMs(hero.getController().getUniqueId());
-            if (heldMs > GreenHoodListener.FULL_DRAW_MS) {
-                double fraction = maxOverchargeTicks > 0
-                        ? Math.min(1.0, (heldMs - GreenHoodListener.FULL_DRAW_MS) / (maxOverchargeTicks * 50.0)) : 0;
-                hero.getController().sendActionBar(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
+        tickDraw(hero);
+    }
+
+    private void tickDraw(Hero hero) {
+        if (hero.isEliminated() || hero.isRespawning() || !hero.getController().isDrawingBow()) {
+            soundedMs = 0;
+            return;
+        }
+        long heldMs = GreenHoodListener.drawHeldMs(hero.getController().getUniqueId());
+        ArmedShot armed = armedShot(hero);
+        int overchargeCapTicks = armed == null ? maxOverchargeTicks : armed.maxOverchargeTicks();
+        if (overchargeCapTicks > 0 && heldMs > GreenHoodListener.FULL_DRAW_MS) {
+            double fraction = Math.min(1.0, (heldMs - GreenHoodListener.FULL_DRAW_MS) / (overchargeCapTicks * 50.0));
+            hero.getController().sendActionBar(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
+        }
+
+        // A shorter hold than last tick means he released and drew again in between.
+        if (heldMs < soundedMs) soundedMs = 0;
+        // Silent while stunned or grabbed; if he is still drawing afterwards, only the latest step sounds.
+        if (hero.status().blocks(StatusEffects.Restriction.ABILITIES)) return;
+        playDrawSounds(hero, armed, overchargeCapTicks, soundedMs, heldMs);
+        soundedMs = heldMs;
+    }
+
+    /** Plays what the draw reached between {@code fromMs} and {@code toMs}: a gained arrow, full draw or full overcharge. */
+    private void playDrawSounds(Hero hero, ArmedShot armed, int overchargeCapTicks, long fromMs, long toMs) {
+        Location eye = hero.getController().getEyeLocation();
+        if (armed == null) {
+            int arrows = arrowCount(GreenHoodListener.charge(toMs), GreenHoodListener.overchargeTicks(toMs));
+            if (arrows > arrowCount(GreenHoodListener.charge(fromMs), GreenHoodListener.overchargeTicks(fromMs))) {
+                arrowGainSound.withPitchAdded((arrows - minArrows - 1) * arrowGainPitchAdd)
+                        .play(eye, hero.getController());
             }
+        }
+        long maxOverchargeMs = GreenHoodListener.FULL_DRAW_MS + overchargeCapTicks * 50L;
+        if (overchargeCapTicks > 0 && fromMs < maxOverchargeMs && toMs >= maxOverchargeMs) {
+            maxOverchargeSound.play(eye, hero.getController());
+        } else if (fromMs < GreenHoodListener.FULL_DRAW_MS && toMs >= GreenHoodListener.FULL_DRAW_MS) {
+            fullDrawSound.play(eye, hero.getController());
         }
     }
 
@@ -308,7 +341,7 @@ public class GreenHoodBow extends BaseAbility {
             extra.setCritical(b.critical);
             fireSound.play(eye, hero.getController());
 
-            launchVolleyArrow(extra, dir, b.speed, b.baseDamage, b.volleyHits);
+            launchVolleyArrow(extra, dir, b.speed, b.volleyHits);
 
             if (--b.remaining <= 0) {
                 pendingBarrages.remove(b);

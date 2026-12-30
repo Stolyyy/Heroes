@@ -51,6 +51,17 @@ public class SoundEffect {
         this.subs = SpecList.parse(config, "sounds", SubSound::parse);
     }
 
+    private SoundEffect(List<SubSound> subs) {
+        this.subs = subs;
+    }
+
+    /** A copy with every sub-sound's pitch raised by {@code add}, for cues that climb step by step. */
+    public SoundEffect withPitchAdded(double add) {
+        return new SoundEffect(subs.stream()
+                .map(s -> new SubSound(s.soundKey, s.volume, s.pitch + (float) add, s.pitchVariation, s.scope))
+                .toList());
+    }
+
     public boolean isEmpty() {
         return subs.isEmpty();
     }

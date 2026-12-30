@@ -1,0 +1,422 @@
+name: GravyJones1
+admin-only: true    # test variant of gravyjones (#200): no kegs, rocket boosts, deck cannon
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: RANGED
+  weight: 3.5 # FILL
+  speed: 0.19 # FILL - a slow, heavy captain
+
+combat:
+  jab_damage: 4.0
+
+abilities:
+  primary:
+    type: cannonshot
+    name: Cannon
+    description: Lob a heavy cannonball that explodes where it lands. The blast launches you too if you're close, and never hurts you.
+    cooldown: 1.7          # FILL - seconds
+    damage: 8.5            # FILL - direct hit damage
+    knockback: 2.6         # FILL - direct hit knockback
+    radius: 0.8            # FILL - how close it has to pass to hit someone
+    range: 70.0            # FILL - blocks of flight, measured along the arc
+    speed: 1.35            # FILL - blocks per tick
+    gravity: 0.08          # FILL - drop per tick
+    launch_lift: 0.34      # FILL - upward speed added as it is fired; aimed level it peaks about 0.7 blocks up and lands about 16 blocks out
+    start_offset: 0.9      # blocks in front of his eyes where the ball appears
+    pierces_players: false
+    pierces_walls: false
+    self_boost:            # his own launch when it explodes close to him (his velocity is replaced)
+      radius: 4.5          # FILL - blocks from his feet
+      min_velocity: 1.2    # FILL - blocks per tick at the edge of the radius
+      max_velocity: 1.6    # FILL - right on top of it
+    aoe:
+      damage: 7.0          # FILL - splash damage; a direct hit takes only the direct damage
+      knockback: 2.4       # FILL
+      radius: 2.2          # FILL
+      pierces_walls: false
+      kb_type: HIT_LOCATION
+      hit_sound:
+        sound: entity.player.attack.strong
+      center_visual:
+        type: PARTICLE
+        particles:
+        - particle: EXPLOSION
+          count: 2
+          spread: 0.4
+        - particle: LARGE_SMOKE
+          count: 14
+          spread: 0.4
+          extra: 0.04
+      center_sound:
+        sounds:
+        - sound: entity.generic.explode
+          volume: 1.1
+          pitch: 1.0
+        - sound: block.anvil.land
+          volume: 0.6
+          pitch: 0.6
+    visuals:
+      trail_spacing: 1
+      projectile_visual:
+        type: ITEM_DISPLAY
+        scale: 0.9
+        transform: FIXED
+        model:
+          hero: gravyjones
+          texture: cannonball
+      trail_visual:
+        type: PARTICLE
+        particle: SMOKE
+        count: 3
+        spread: 0.08
+        extra: 0.01
+      muzzle_distance: 1.2 # blocks in front of his eyes
+      muzzle_visual:
+        type: PARTICLE
+        particle: LARGE_SMOKE
+        count: 6
+        spread: 0.15
+        extra: 0.03
+      fire_sound:
+        sound: entity.generic.explode
+        volume: 0.6
+        pitch: 1.6
+      hit_sound:
+        sound: entity.player.attack.strong
+
+  secondary:
+    type: whirlpool
+    name: Whirlpool
+    description: Open a whirlpool that drags enemies into it, then erupts as a geyser that launches everyone inside - you included.
+    cooldown: 9.0 # FILL
+    range: 22.0 # FILL
+    pool_radius: 5.0 # FILL
+    pull_duration: 1.5 # FILL - seconds of dragging before the geyser
+    pull_strength: 0.28 # FILL - how hard enemies are dragged in
+    geyser_height: 9.0
+    damage: 5.0 # FILL - geyser damage
+    knockback: 0.6 # FILL
+    geyser_vertical_knockback: 1.6 # FILL - the launch
+    self_launch: 1.6 # FILL - Gravy's own launch when he stands in it
+    visuals:
+      open_sound:
+        sound: block.bubble_column.whirlpool_inside
+        volume: 2.0
+      swirl_sound:
+        sound: block.bubble_column.whirlpool_ambient
+        volume: 2.0
+      geyser_sound:
+        sounds:
+        - sound: entity.player.splash.high_speed
+          volume: 2.0
+        - sound: block.bubble_column.upwards_inside
+          volume: 2.0
+
+  smash:
+    type: kraken
+    name: Let Loose the Kraken
+    description: A giant tentacle bursts out of the ground where you're looking - press the ult key again to raise another wherever you look, up to 3. Each one grabs the first enemy who comes near it, lifts them high and slams them into the ground. With nobody in reach it stays up and waits.
+    cooldown: 90.0 # FILL
+    active_duration: 10 # FILL - seconds the Kraken stays up - tentacles you haven't raised by then are lost
+    range: 25.0 # FILL - how far away you can raise one (where your aim hits the ground)
+    tentacles: 3 # FILL - per ult - the first comes up when you cast it, the rest on each ult key press
+    place_interval: 0.25 # seconds between raising tentacles
+    length: 8.0 # FILL - tentacle length (also how far each one reaches to grab)
+    rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
+    reach_time: 1.2 # FILL - seconds a tentacle chases someone before giving up
+    grab_radius: 1.4 # FILL - how close the tip has to get to grab
+    lift_time: 0.7 # FILL - seconds it holds them up before the slam
+    recover_time: 0.8 # FILL - seconds before it hunts again after a slam or a missed grab
+    grab_damage: 2.0 # FILL
+    slam_damage: 9.0 # FILL
+    slam_knockback: 2.0 # FILL
+    slam_vertical_knockback: 0.8 # FILL
+    slam_splash_radius: 2.5 # FILL - others near the slam take part of it
+    body_width: 1.1 # FILL - how close you have to be to a tentacle's body to get swiped
+    swipe_damage: 2.0 # FILL
+    swipe_knockback: 1.4 # FILL
+    swipe_grace: 0.8 # seconds before the same tentacle can swipe the same enemy again
+    status:
+      id: grabbed
+      block_move: true
+      block_jump: true
+      block_abilities: true
+      block_jab: true
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.elder_guardian.curse
+          pitch: 0.5
+          volume: 3.0
+        - sound: entity.ravager.roar
+          pitch: 0.4
+          volume: 3.0
+        scope: GLOBAL
+      emerge_sound:
+        sounds:
+        - sound: entity.warden.emerge
+          pitch: 1.0
+          volume: 2.0
+        - sound: entity.player.splash.high_speed
+          pitch: 0.6
+          volume: 2.0
+      grab_sound:
+        sounds:
+        - sound: entity.squid.squirt
+          pitch: 0.6
+        - sound: entity.fishing_bobber.retrieve
+          pitch: 0.5
+      slam_sound:
+        sounds:
+        - sound: entity.generic.explode
+          pitch: 0.8
+          volume: 1.5
+        - sound: entity.player.splash.high_speed
+          pitch: 0.7
+          volume: 1.5
+      sink_sound:
+        sound: entity.warden.dig
+        pitch: 1.0
+        volume: 2.0
+
+  passives:
+  - type: deckcannon
+    name: Deck Cannon
+    description: Sneak on the ground to build a cannon and man it for a few seconds. Right-click fires one powerful shot, or press 2 to launch yourself out of it. Sneak again to get off. A hard hit knocks you off.
+    activation: SNEAK
+    cooldown: 14.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
+    cooldown_starts: RESOLVE # required
+    miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, time ran out, knocked off, stunned)
+    assemble_ticks: 10     # FILL - 0.5s
+    mounted_duration: 4.0  # FILL - seconds on the cannon before it falls apart
+    post_shot_lockout_ticks: 10 # FILL - his normal Cannon can't fire for this long after the shot, so one click never fires both
+    assemble_status:       # while he builds: any knockback interrupts it
+      preset: pin
+      block_abilities: true
+      block_jab: true
+      break_on_knockback: true
+    mounted_status:        # on the cannon: held in place, weak hits don't move him
+      preset: pin
+      break_on_knockback: true
+      break_knockback_min: 0.8 # FILL - knocked off by a hit that would launch him at least this fast (blocks per tick); at full health about 2.6 knockback, less the more damage he has taken
+    launch:
+      speed: 2.4           # FILL - blocks per tick along his aim
+      min_y: 0.35          # FILL - upward speed he always gets, so aiming level or down still lifts him off
+    shot:
+      damage: 14.0         # FILL - direct hit damage
+      knockback: 4.5       # FILL
+      radius: 0.9          # FILL
+      range: 100.0         # FILL
+      speed: 3.4           # FILL - blocks per tick
+      gravity: 0.02        # FILL - drop per tick; about 1.4 blocks over 40
+      start_offset: 0.9
+      pierces_players: false
+      pierces_walls: false
+      self_boost:
+        radius: 5.0        # FILL
+        min_velocity: 1.2  # FILL
+        max_velocity: 1.8  # FILL
+      aoe:
+        damage: 11.0       # FILL - splash damage; a direct hit takes only the direct damage
+        knockback: 3.5     # FILL
+        radius: 3.5        # FILL
+        pierces_walls: false
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.player.attack.strong
+        center_visual:
+          type: PARTICLE
+          particles:
+          - particle: EXPLOSION
+            count: 6
+            spread: 1.0
+          - particle: LARGE_SMOKE
+            count: 30
+            spread: 0.8
+            extra: 0.06
+          - particle: LAVA
+            count: 10
+            spread: 0.4
+        center_sound:
+          sounds:
+          - sound: entity.generic.explode
+            volume: 2.0
+            pitch: 0.7
+          - sound: block.anvil.land
+            volume: 0.8
+            pitch: 0.5
+      visuals:
+        trail_spacing_distance: 0.8
+        projectile_visual:
+          type: ITEM_DISPLAY
+          scale: 1.4
+          transform: FIXED
+          model:
+            hero: gravyjones
+            texture: cannonball
+        trail_visual:
+          type: PARTICLE
+          particles:
+          - particle: LARGE_SMOKE
+            count: 2
+            spread: 0.12
+            extra: 0.01
+          - particle: FLAME
+            count: 1
+            spread: 0.1
+        muzzle_distance: 3.0 # the end of the barrel
+        muzzle_visual:
+          type: PARTICLE
+          particles:
+          - particle: EXPLOSION
+            count: 2
+            spread: 0.3
+          - particle: FLAME
+            count: 20
+            spread: 0.2
+            extra: 0.12
+          - particle: LARGE_SMOKE
+            count: 20
+            spread: 0.35
+            extra: 0.06
+        fire_sound:
+          sounds:
+          - sound: entity.generic.explode
+            volume: 2.0
+            pitch: 1.1
+          - sound: entity.firework_rocket.large_blast
+            volume: 1.6
+            pitch: 0.6
+        hit_sound:
+          sound: entity.player.attack.strong
+    visuals:
+      model:               # his hand cannon, enlarged, on a wooden carriage
+        scale: 1.0
+        carriage_block: SPRUCE_PLANKS
+        wheel_block: DARK_OAK_PLANKS
+      hammer_interval_ticks: 3
+      hammer_sound:
+        sounds:
+        - sound: block.wood.place
+          volume: 1.2
+          pitch: 0.8
+        - sound: block.anvil.place
+          volume: 0.4
+          pitch: 1.5
+      assemble_visual:
+        type: PARTICLE
+        particle: CLOUD
+        count: 5
+        spread: 0.4
+        extra: 0.03
+      ready_sound:
+        sounds:
+        - sound: block.iron_trapdoor.close
+          volume: 1.2
+          pitch: 0.6
+        - sound: entity.tnt.primed
+          volume: 0.8
+          pitch: 1.2
+      aim_interval_ticks: 2
+      aim_visual:          # ring where a shot fired now would land, seen by everyone
+        type: PARTICLE
+        shape: RING
+        offset: {x: 0.0, y: 0.1, z: 0.0}
+        radius: 1.0
+        points: 12
+        particle: DUST
+        color: "#FF7A1A"
+        size: 1.0
+      launch_sound:
+        sounds:
+        - sound: entity.generic.explode
+          volume: 1.6
+          pitch: 1.3
+        - sound: entity.firework_rocket.launch
+          volume: 1.6
+          pitch: 0.6
+      launch_visual:
+        type: PARTICLE
+        particles:
+        - particle: EXPLOSION
+          count: 2
+          spread: 0.4
+        - particle: LARGE_SMOKE
+          count: 25
+          spread: 0.5
+          extra: 0.06
+      launch_trail_ticks: 14
+      launch_trail_visual: # behind him as he flies
+        type: PARTICLE
+        particle: LARGE_SMOKE
+        count: 4
+        spread: 0.2
+        extra: 0.01
+      break_sound:         # the cannon coming apart, however it ended
+        sound: entity.zombie.break_wooden_door
+        volume: 0.6
+        pitch: 1.3
+      break_visual:
+        type: PARTICLE
+        particle: POOF
+        count: 14
+        spread: 0.5
+        extra: 0.04
+
+skins:
+  default: # Captain's coat
+    head: # the pack only has models under Gravy Jones' own name
+      hero: gravyjones
+    hand:
+      hero: gravyjones
+      skin: default
+    armor:
+      chest: 40,50,65
+      legs: 70,55,40
+      boots: 25,20,20
+  masterskin: # Drowned
+    head: # the pack only has models under Gravy Jones' own name
+      hero: gravyjones
+    hand:
+      hero: gravyjones
+      skin: masterskin
+    armor:
+      chest: 60,120,110
+      legs: 40,80,75
+      boots: 25,45,45
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+# Bot config (placeholder - disabled in bots.yml)
+bot:
+  strategy_type: MIDRANGE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 12.0 # FILL
+  can_double_jump: true
+  far_distance: 25 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 20.0 # FILL
+    secondary: 18.0 # FILL
+    smash: 20.0 # FILL

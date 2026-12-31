@@ -296,7 +296,7 @@ public class GreenHoodBow extends BaseAbility {
         int overchargeCapTicks = armed == null ? maxOverchargeTicks : armed.maxOverchargeTicks();
         if (overchargeCapTicks > 0 && heldMs > GreenHoodListener.FULL_DRAW_MS) {
             double fraction = Math.min(1.0, (heldMs - GreenHoodListener.FULL_DRAW_MS) / (overchargeCapTicks * 50.0));
-            hero.getController().sendActionBar(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
+            hero.getController().showActionBarPrompt(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
         }
 
         // A shorter hold than last tick means he released and drew again in between.

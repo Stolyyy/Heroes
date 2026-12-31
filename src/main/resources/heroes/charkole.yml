@@ -33,8 +33,8 @@ abilities:
     radius: 0.9            # FILL — how close it has to pass to hit someone
     range: 70.0            # FILL — blocks of flight, measured along the arc
     speed: 2.0             # FILL — blocks per tick
-    gravity: 0.025         # FILL — drop per tick
-    launch_lift: 0.12      # FILL — upward speed added as it is fired; aimed level it is back at eye height about 19 blocks out
+    gravity: 0.05          # FILL — drop per tick
+    launch_lift: 0.18      # FILL — upward speed added as it is fired; aimed level it is back at eye height about 14 blocks out
     pierces_players: false
     pierces_walls: false
     aoe:
@@ -199,15 +199,9 @@ abilities:
         shape: RING
         offset: {x: 0.0, y: 0.15, z: 0.0}
         points: 26
-        particles:
-          - particle: DUST_COLOR_TRANSITION
-            color: "#8CFF7A"
-            to_color: "#12C93A"
-            size: 1.0
-          - particle: DUST_COLOR_TRANSITION
-            color: "#D6FFCF"
-            to_color: "#3FE05A"
-            size: 1.0
+        particle: DUST
+        color: "#55FF55"   # the lime of chat's <green>
+        size: 1.2
       fall_sound:
         sound: entity.ghast.fireball
         volume: 0.9
@@ -257,12 +251,12 @@ abilities:
   passives:
   - type: flamedash
     name: Flame Dash
-    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. From halfway, a hit that knocks you back stops it.
+    description: Sneak to surge along your aim in flames, up to 60 degrees up or down, ending in a small blast. Sneak again to end it early. In its last third, a hit that knocks you back stops it.
     activation: SNEAK
     cooldown: 0.0          # recharge is the energy bar (energy.energy_per_tick)
     energy_cost: 100       # a full bar
     speed: 1.15            # FILL
-    duration: 15           # FILL — ~17 blocks max travel
+    duration: 12           # FILL — ~14 blocks max travel
     hitbox_grace_ticks: 0  # end explosion triggers immediately when dash ends
     exit_velocity_factor: 0.25 # FILL
     pitch_divisor: 1.0     # look pitch divided by this, then clamped to ±max_pitch_deg; 1.0 follows the aim

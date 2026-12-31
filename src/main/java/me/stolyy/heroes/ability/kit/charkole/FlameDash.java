@@ -5,7 +5,6 @@ import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
-import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
@@ -19,16 +18,13 @@ import org.bukkit.util.Vector;
 /**
  * Charkole's passive ({@code type: flamedash}, {@code activation: SNEAK}): straight-line flame dash
  * with pitch divided by {@code pitch_divisor} and clamped to {@code ±max_pitch_deg}, early detonation on second Sneak press,
- * detonation against walls, and a distance-scaled end explosion. A movement-blocking status, or knockback
+ * and a distance-scaled end explosion. Walls don't end it, so he can climb them. A movement-blocking status, or knockback
  * from {@code interrupt_grace_ticks} on, makes it fizzle: smoke and a sound instead of the explosion.
  */
 public class FlameDash extends Dash {
-    private static final int ACCELERATION_TICKS = 2;
-
     private final double pitchDivisor;
     private final double maxPitchDeg;
     private final int interruptGraceTicks;
-    private final double wallStallSpeed;
 
     private final double explosionRadius;
     private final double minDamage;
@@ -54,7 +50,6 @@ public class FlameDash extends Dash {
         this.pitchDivisor = Configs.requireDouble(this.config, "pitch_divisor");
         this.maxPitchDeg = Configs.requireDouble(this.config, "max_pitch_deg");
         this.interruptGraceTicks = Configs.requireInt(this.config, "interrupt_grace_ticks");
-        this.wallStallSpeed = Configs.requireDouble(this.config, "wall_stall_speed");
         if (this.pitchDivisor <= 0) {
             throw new IllegalStateException("FlameDash pitch_divisor must be > 0, got " + pitchDivisor);
         }
@@ -130,21 +125,8 @@ public class FlameDash extends Dash {
         if (hero.isRespawning() || hero.isEliminated()
                 || hero.status().blocks(StatusEffects.Restriction.MOVE)) {
             fizzled = true;
-            return true;
         }
-
-        return stalledAtWall(hero);
-    }
-
-    /**
-     * Standing still is not enough: a laggy client moves a few ticks late, and a hit stops him for one. The dash only
-     * ends when a wall leaves him nowhere to go.
-     */
-    private boolean stalledAtWall(Hero hero) {
-        if (dashTicks <= ACCELERATION_TICKS || hero.getMeasuredVelocity().length() >= wallStallSpeed) return false;
-        Vector room = WallDetection.clampToWalls(hero.getController().getLocation().getWorld(),
-                hero.getController().getBoundingBox(), activeVelocity);
-        return room.length() < wallStallSpeed;
+        return fizzled;
     }
 
     @Override

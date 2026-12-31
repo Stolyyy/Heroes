@@ -22,7 +22,7 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 
 | `type:` key | Template class | Use for |
 |---|---|---|
-| `projectile` | `Projectile` | Standard projectiles, bursts, boomerangs, homing, AoE explosions (`aoe:`), optional `visuals.activation_sound`, optional on-hit `status:` |
+| `projectile` | `Projectile` | Standard projectiles, bursts, boomerangs, homing, arcs (`gravity:` plus `launch_lift:`, the upward speed added as a shot is fired), AoE explosions (`aoe:`), optional `visuals.activation_sound`, optional on-hit `status:` |
 | `hitscan` | `Hitscan` | Instant ray shots/beams, optional `aoe:`, optional `visuals.activation_sound`, optional on-hit `status:` |
 | `dash` | `Dash` | Linear dashes with swept hitboxes and exit velocity, optional on-hit `status:` |
 | `cone` | `Cone` | Frustum cone blasts with optional linger, optional on-hit `status:` |

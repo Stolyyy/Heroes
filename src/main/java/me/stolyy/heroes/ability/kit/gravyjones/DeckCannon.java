@@ -149,7 +149,7 @@ public class DeckCannon extends CompositeAbility {
         Controller controller = hero.getController();
         Location feet = controller.getLocation();
         model.pose(feet, controller.getEyeLocation(), Math.min(1.0, stageTicks / (double) assembleTicks));
-        controller.sendActionBar(GameConfigManager.getMessage("ability.gravyjones.cannon-assembling"));
+        controller.showActionBarPrompt(GameConfigManager.getMessage("ability.gravyjones.cannon-assembling"));
         if (stageTicks % hammerIntervalTicks == 0) {
             hammerSound.play(feet, controller);
             assembleVisual.play(inFront(feet));
@@ -192,7 +192,7 @@ public class DeckCannon extends CompositeAbility {
             if (landing != null) aimVisual.play(landing);
         }
         String seconds = String.format(Locale.ROOT, "%.1f", (mountedTicks - stageTicks) / (double) Heroes.TICKS_PER_SECOND);
-        controller.sendActionBar(GameConfigManager.getMessage("ability.gravyjones.cannon-mounted", Map.of("seconds", seconds)));
+        controller.showActionBarPrompt(GameConfigManager.getMessage("ability.gravyjones.cannon-mounted", Map.of("seconds", seconds)));
     }
 
     private void fire(Hero hero) {

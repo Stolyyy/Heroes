@@ -93,9 +93,7 @@ public class TermShotgun extends BaseAbility {
 
     private void stopSpin(Hero hero) {
         spinTick = -1;
-        if (!Kebabercycle.isHeadless(hero)) {
-            CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
-        }
+        CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
     }
 
     @Override

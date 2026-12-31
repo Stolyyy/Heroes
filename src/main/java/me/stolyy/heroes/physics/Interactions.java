@@ -250,7 +250,7 @@ public class Interactions {
             }
 
             // End break_on_knockback effects first; if still held (e.g. pin), skip knockback (damage still applies).
-            StatusEffects.onKnockbackTaken(victim);
+            StatusEffects.onKnockbackTaken(victim, Math.hypot(finalKb, finalYKb));
             if (StatusEffects.isHeld(victim)) {
                 return false;
             }

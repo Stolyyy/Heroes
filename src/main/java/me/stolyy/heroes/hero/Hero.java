@@ -70,6 +70,7 @@ public class Hero {
     private boolean eliminated;
 
     private Runnable primaryOverride;
+    private Runnable secondaryOverride;
     // Post-override input absorption: consuming a primary override (the grab's throw) clears
     // the grab's disable status, but the SAME physical click keeps generating use inputs for a few ticks (the
     // held-fire sampler, the paired interact events) — which fired the real primary right on
@@ -414,6 +415,10 @@ public class Hero {
     public void setPrimaryOverride(Runnable action) { this.primaryOverride = action; }
     public void clearPrimaryOverride() { this.primaryOverride = null; }
 
+    /** Arms a one-shot replacement for the next secondary input; consumed on use. */
+    public void setSecondaryOverride(Runnable action) { this.secondaryOverride = action; }
+    public void clearSecondaryOverride() { this.secondaryOverride = null; }
+
     public void suppressPrimary(int ticks) {
         primarySuppressedUntilTick = Bukkit.getCurrentTick() + ticks;
     }
@@ -437,7 +442,18 @@ public class Hero {
         if (isPrimarySuppressed()) return;
         if (primaryAbility != null && primaryAbility.execute(this)) triggerAbilityUse(primaryAbility);
     }
-    public void useSecondary() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES) && secondaryAbility != null && secondaryAbility.execute(this)) triggerAbilityUse(secondaryAbility); }
+    public void useSecondary() {
+        if (isRespawning()) return;
+        // Same seam as the primary's: the armed action replaces the secondary for exactly one press.
+        if (secondaryOverride != null) {
+            Runnable action = secondaryOverride;
+            secondaryOverride = null;
+            action.run();
+            return;
+        }
+        if (status.blocks(StatusEffects.Restriction.ABILITIES)) return;
+        if (secondaryAbility != null && secondaryAbility.execute(this)) triggerAbilityUse(secondaryAbility);
+    }
     public void useSmash() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES) && smashAbility != null && smashAbility.execute(this)) triggerAbilityUse(smashAbility); }
 
     public void onSneak() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES)) triggerPassives(AbilityType.PASSIVE_SNEAK); }

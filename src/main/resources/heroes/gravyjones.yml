@@ -103,6 +103,7 @@ abilities:
     range: 25.0 # how far away you can raise one (where your aim hits the ground)
     tentacles: 3 # per ult - the first comes up when you cast it, the rest on each ult key press
     place_interval: 0.25 # seconds between raising tentacles
+    primary_raises: false # true = the ult key only arms it, and each right-click raises a tentacle
     length: 8.0 # tentacle length (also how far each one reaches to grab)
     rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
     reach_time: 1.2 # seconds a tentacle chases someone before giving up

@@ -27,6 +27,8 @@ import java.util.UUID;
 /** Routes Bukkit bow draw/shoot/arrow-hit events to the shooter's {@link GreenHoodBow}. */
 public class GreenHoodListener implements Listener {
     public static final long FULL_DRAW_MS = 1000;
+    /** Vanilla fires nothing on a shorter draw. */
+    static final long MIN_DRAW_MS = 150;
 
     private static final Map<UUID, Long> drawStart = new HashMap<>();
 

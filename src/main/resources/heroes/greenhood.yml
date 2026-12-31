@@ -47,11 +47,15 @@ abilities:
         sound: entity.arrow.hit_player
         scope: PLAYER
       # Charging sounds, heard by everyone near him.
-      arrow_gain_sound: # each arrow gained while drawing Barrage; pitch is the second arrow's
+      draw_ready_sound: # the bow can fire; the first note of the row below
+        sound: block.note_block.pling
+        volume: 0.35
+        pitch: 0.75
+      arrow_gain_sound: # half draw and full draw with any shot, then each arrow Barrage gains by overcharging; pitch is the one at half draw
         sound: block.note_block.pling
         volume: 0.5
         pitch: 1.0
-      arrow_gain_pitch_add: 0.25 # added for each arrow after the second
+      arrow_gain_pitch_add: 0.25 # added for each note after that
       full_draw_sound: # any shot at full draw
         sound: block.note_block.chime
         volume: 0.7

@@ -78,6 +78,7 @@ public class GreenHoodBow extends BaseAbility {
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
+    private final SoundEffect drawReadySound;
     private final SoundEffect arrowGainSound;
     private final double arrowGainPitchAdd;
     private final SoundEffect fullDrawSound;
@@ -108,6 +109,7 @@ public class GreenHoodBow extends BaseAbility {
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
+        this.drawReadySound = new SoundEffect(Configs.requireSection(this.config, "visuals.draw_ready_sound"));
         this.arrowGainSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arrow_gain_sound"));
         this.arrowGainPitchAdd = Configs.requireDouble(this.config, "visuals.arrow_gain_pitch_add");
         this.fullDrawSound = new SoundEffect(Configs.requireSection(this.config, "visuals.full_draw_sound"));
@@ -305,15 +307,18 @@ public class GreenHoodBow extends BaseAbility {
         soundedMs = heldMs;
     }
 
-    /** Plays what the draw reached between {@code fromMs} and {@code toMs}: a gained arrow, full draw or full overcharge. */
+    /**
+     * Plays what the draw reached between {@code fromMs} and {@code toMs}: the bow being ready to fire, a gained arrow,
+     * full draw or full overcharge. An armed shot is a single one, but gets the same sounds up to full draw.
+     */
     private void playDrawSounds(Hero hero, ArmedShot armed, int overchargeCapTicks, long fromMs, long toMs) {
         Location eye = hero.getController().getEyeLocation();
-        if (armed == null) {
-            int arrows = arrowCount(GreenHoodListener.charge(toMs), GreenHoodListener.overchargeTicks(toMs));
-            if (arrows > arrowCount(GreenHoodListener.charge(fromMs), GreenHoodListener.overchargeTicks(fromMs))) {
-                arrowGainSound.withPitchAdded((arrows - minArrows - 1) * arrowGainPitchAdd)
-                        .play(eye, hero.getController());
-            }
+        int arrows = arrowsGained(armed, toMs);
+        if (arrows > arrowsGained(armed, fromMs)) {
+            arrowGainSound.withPitchAdded((arrows - minArrows - 1) * arrowGainPitchAdd)
+                    .play(eye, hero.getController());
+        } else if (fromMs < GreenHoodListener.MIN_DRAW_MS && toMs >= GreenHoodListener.MIN_DRAW_MS) {
+            drawReadySound.play(eye, hero.getController());
         }
         long maxOverchargeMs = GreenHoodListener.FULL_DRAW_MS + overchargeCapTicks * 50L;
         if (overchargeCapTicks > 0 && fromMs < maxOverchargeMs && toMs >= maxOverchargeMs) {
@@ -321,6 +326,11 @@ public class GreenHoodBow extends BaseAbility {
         } else if (fromMs < GreenHoodListener.FULL_DRAW_MS && toMs >= GreenHoodListener.FULL_DRAW_MS) {
             fullDrawSound.play(eye, hero.getController());
         }
+    }
+
+    /** The arrows a draw of {@code heldMs} is worth, leaving out those from overcharging when something else is armed. */
+    private int arrowsGained(ArmedShot armed, long heldMs) {
+        return arrowCount(GreenHoodListener.charge(heldMs), armed == null ? GreenHoodListener.overchargeTicks(heldMs) : 0);
     }
 
     private void tickPendingBarrages(Hero hero) {

@@ -45,6 +45,7 @@ public class Flurry extends ActiveAbility {
     private final double coneRadius;
     private final double selfSpeedMultiplier;
     private final double stepImpulse;
+    private final double knockbackTakenMult;
     private final float punchScale;
     private final int punchDisplayTicks;
     private final ModelRef punchModel;
@@ -75,6 +76,7 @@ public class Flurry extends ActiveAbility {
         this.coneRadius = Configs.requireDouble(this.config, "cone_radius");
         this.selfSpeedMultiplier = Configs.requireDouble(this.config, "self_speed_multiplier");
         this.stepImpulse = Configs.requireDouble(this.config, "step_impulse");
+        this.knockbackTakenMult = Configs.requireDouble(this.config, "knockback_taken_mult");
         this.punchScale = (float) Configs.requireDouble(this.config, "punch_scale");
         this.punchDisplayTicks = Configs.requireInt(this.config, "punch_display_ticks");
         this.punchModel = ModelRef.parse(Configs.requireSection(this.config, "visuals.punch_model"));
@@ -106,6 +108,7 @@ public class Flurry extends ActiveAbility {
         timer = 0;
         tickCount = 0;
         hero.getAttributes().addSpeedMultiplier(controller, this, selfSpeedMultiplier);
+        hero.getAttributes().addKnockbackTakenMultiplier(this, knockbackTakenMult);
         if (stepImpulse > 0) {
             Vector forward = controller.getEyeLocation().getDirection().setY(0);
             if (forward.lengthSquared() > 1e-6) {
@@ -248,6 +251,7 @@ public class Flurry extends ActiveAbility {
     @Override
     protected void onDeactivate(Hero hero) {
         hero.getAttributes().removeSpeedModifier(hero.getController(), this);
+        hero.getAttributes().removeKnockbackTakenModifier(this);
         punchesLeft = 0;
     }
 

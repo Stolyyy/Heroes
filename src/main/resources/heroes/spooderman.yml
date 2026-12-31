@@ -27,7 +27,7 @@ abilities:
     cooldown: 2.0
     damage: 6.0
     knockback: 2.5
-    radius: 1.5
+    radius: 1.4
     speed: 3.0
     duration: 3
     kb_pitch_deg: -15
@@ -46,16 +46,16 @@ abilities:
     type: spooderweb
     name: Shooting Ropes
     description: Fire a web line that yanks enemies toward you; missing adds a cooldown penalty.
-    cooldown: 2.5
+    cooldown: 3.0
     damage: 7
-    knockback: 2.1
-    radius: 1.25
-    range: 40
+    knockback: 1.66
+    radius: 0.8
+    range: 36
     kb_type: PULL
-    movement_multiplier: 2.0
+    movement_multiplier: 1.8
     min_damage: 3
     dropoff_distance: 8
-    miss_penalty_ms: 2000 # cooldown penalty when the web hits nothing — FILL/tune
+    miss_penalty_ms: 1500 # cooldown penalty when the web hits nothing — FILL/tune
     visuals:
       fire_sound:
         sound: entity.spider.ambient
@@ -81,9 +81,9 @@ abilities:
     cooldown: 90.0 # FILL/tune
     active_duration: 10.0 # ult duration — FILL/tune
     speed_multiplier: 1.25 # movement buff while active — FILL/tune
-    dot_damage: 1.0 # per DOT pulse — FILL/tune
+    dot_damage: 0.75 # per DOT pulse — FILL/tune
     dot_interval_ticks: 20 # FILL/tune
-    dot_duration_ticks: 60 # FILL/tune
+    dot_duration_ticks: 40 # FILL/tune
     slow_duration_ticks: 40 # secondary-hit slowness — FILL/tune
     slow_amplifier: 0 # Slowness I
     visuals:

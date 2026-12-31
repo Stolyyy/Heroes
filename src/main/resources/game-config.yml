@@ -183,6 +183,8 @@ teammate-glow:
 
 # Cosmetic kill effects (/killeffect).
 kill-effects:
+  # The effect of the kill that ends a match waits this long, so it isn't lost in the victory screen. 20 = 1 second.
+  match-end-delay-ticks: 20
   # Block debris for effects that burst out of or slam into the ground, when there is no solid block under
   # the effect (mid-air, over a slab gap). true = stone debris there; false = no debris there.
   stone-debris-fallback: false

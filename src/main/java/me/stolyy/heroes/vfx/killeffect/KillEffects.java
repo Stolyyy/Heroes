@@ -8,12 +8,14 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.ErrorReporter;
+import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.ui.GuiText;
 import org.bukkit.GameMode;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -52,6 +54,7 @@ import java.util.function.ToDoubleFunction;
 public final class KillEffects {
     /** Every hero kill effect unlocks at this hero level; general effects are open unless gated by Smash level or a rule. */
     public static final int HERO_UNLOCK_LEVEL = 10;
+    private static int matchEndDelayTicks;
 
     private static final long PREVIEW_COOLDOWN_MS = 5_000L;
 
@@ -176,6 +179,7 @@ public final class KillEffects {
     private KillEffects() {}
 
     public static void init(Heroes plugin) {
+        matchEndDelayTicks = Configs.requireInt(GameConfigManager.getGameConfig(), "kill-effects.match-end-delay-ticks");
         EFFECTS.clear();
         // Kill-effect arrows (Pincushion) fly for real: they pass through bodies and players instead of hitting them.
         plugin.getServer().getPluginManager().registerEvents(new Listener() {
@@ -432,15 +436,39 @@ public final class KillEffects {
         previewCooldowns.remove(playerId);
     }
 
+    /** A kill whose effect has not been played yet, with where and how fast the victim was going when they died. */
+    public record PendingKill(@Nullable Entity killer, LivingEntity victim, @Nullable Location at, Vector velocity) {}
+
     /**
-     * Plays the killer's equipped kill effect on {@code victim} if unlocked and valid. Runs inside death handling
-     * before elimination, so any failure is reported through {@link ErrorReporter} and never propagates: a broken
-     * cosmetic must not leave the victim un-eliminated.
+     * Takes note of {@code victim}'s death before it moves them, for {@link #play}: at their position, or at their last
+     * solid ground spot when they died in the void ({@code isVoidKill}, the authoritative out-of-bounds flag) or were
+     * finished mid-fall over nothing.
      */
-    public static void onKill(@Nullable Entity killer, LivingEntity victim, boolean isVoidKill) {
+    public static PendingKill recordKill(@Nullable Entity killer, LivingEntity victim, boolean isVoidKill) {
+        Location at = victim.getLocation().clone();
+        if (!isVoidKill && !fellIntoVoid(victim.getUniqueId(), at)) {
+            return new PendingKill(killer, victim, at, victim.getVelocity().clone());
+        }
+        Location ground = lastGround.get(victim.getUniqueId());
+        boolean usable = ground != null && ground.isWorldLoaded() && ground.getWorld().equals(at.getWorld());
+        return new PendingKill(killer, victim, usable ? ground.clone() : null, new Vector());
+    }
+
+    /** Plays the effect of the kill that ended a match, {@code kill-effects.match-end-delay-ticks} later. */
+    public static void playAfterMatchEnd(PendingKill kill) {
+        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> play(kill), matchEndDelayTicks);
+    }
+
+    /**
+     * Plays the killer's equipped kill effect if unlocked and valid. Runs inside death handling, so any failure is
+     * reported through {@link ErrorReporter} and never propagates: a broken cosmetic must not break the death.
+     */
+    public static void play(PendingKill kill) {
+        Location at = kill.at();
+        if (at == null || !at.isWorldLoaded()) return;
         String effectId = null;
         try {
-            if (!(killer instanceof Player p) || !Interactions.isRealPlayer(p)) return;
+            if (!(kill.killer() instanceof Player p) || !Interactions.isRealPlayer(p)) return;
             effectId = selectedId(p);
             KillEffect effect = AUTO.equals(effectId) ? autoPick(p) : get(effectId);
             if (effect == null || !isUnlocked(p, effect)) return;
@@ -448,31 +476,14 @@ public final class KillEffects {
             KillFx.owner = p;
             KillFx.spawned = new ArrayList<>();
             try {
-                play(effect, victim, isVoidKill);
+                effect.play(kill.victim(), at, kill.velocity());
             } finally {
                 KillFx.owner = null;
                 KillFx.spawned = null;
             }
         } catch (RuntimeException e) {
-            ErrorReporter.report("Kill effect '" + effectId + "' failed on " + victim.getName(), e);
+            ErrorReporter.report("Kill effect '" + effectId + "' failed on " + kill.victim().getName(), e);
         }
-    }
-
-    /**
-     * Plays {@code effect} on {@code victim} at their position, or at their last solid ground spot when they died in
-     * the void ({@code isVoidKill}, the authoritative out-of-bounds flag) or were finished mid-fall over nothing.
-     */
-    private static void play(KillEffect effect, LivingEntity victim, boolean isVoidKill) {
-        Location at = victim.getLocation().clone();
-        if (!at.isWorldLoaded()) return;
-        Vector velocity = victim.getVelocity().clone();
-        if (isVoidKill || fellIntoVoid(victim.getUniqueId(), at)) {
-            Location ground = lastGround.get(victim.getUniqueId());
-            if (ground == null || !ground.isWorldLoaded() || !ground.getWorld().equals(at.getWorld())) return;
-            at = ground.clone();
-            velocity = new Vector();
-        }
-        effect.play(victim, at, velocity);
     }
 
     /**

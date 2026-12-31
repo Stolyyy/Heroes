@@ -26,9 +26,9 @@ mobility:
   type: satomobility
   blink:
     energy_cost: 60         # FILL - energy per Blink; with less than this the third jump does nothing
-    max_distance: 18.0      # FILL - blocks; he stops short of walls
+    max_distance: 24.0      # FILL - blocks; he stops short of walls
     min_distance: 1.0       # FILL - blocks; with less room than this nothing happens and no energy is spent
-    stall_ms_per_block: 40  # FILL - how long he hangs in place per block travelled (18 blocks = 0.7s)
+    stall_ms: 750           # FILL - how long he hangs in place, whatever the distance
     stall_status:           # what holds him in place during the hang
       preset: pin
       break_on_knockback: true # a hit moves him instead of being ignored

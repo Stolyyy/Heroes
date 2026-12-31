@@ -129,6 +129,7 @@ public class Hero {
         eventBus.onAbilityHit((source, victim) -> ability.onAbilityHit(this, source, victim));
         eventBus.onAbilityUse(source -> ability.onAbilityUse(this, source));
         eventBus.onDamageTaken((source, amount) -> ability.onDamageTaken(this, source, amount));
+        eventBus.onDamageDealt((victim, amount) -> ability.onDamageDealt(this, victim, amount));
         eventBus.onKnockbackTaken((source, kb) -> ability.onKnockbackTaken(this, source, kb));
         eventBus.onLand(h -> ability.onLand(this));
         eventBus.onDoubleJump(h -> ability.onDoubleJump(this));
@@ -267,6 +268,7 @@ public class Hero {
     public boolean wasDropThisTick() { return Bukkit.getCurrentTick() == lastDropTick; }
     public void triggerAbilityHit(Ability ability, LivingEntity victim) { eventBus.triggerAbilityHit(ability, victim); }
     public void triggerDamageTaken(Entity source, double amount) { eventBus.triggerDamageTaken(source, amount); }
+    public void triggerDamageDealt(LivingEntity victim, double amount) { eventBus.triggerDamageDealt(victim, amount); }
 
     public void configureHurtSound(SoundEffect sound, long cooldownMs, double minDamage, double chance) {
         this.hurtSound = sound;

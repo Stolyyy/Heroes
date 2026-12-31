@@ -140,6 +140,12 @@ public abstract class CompositeAbility extends BaseAbility {
     }
 
     @Override
+    public void onDamageDealt(Hero hero, LivingEntity victim, double amount) {
+        super.onDamageDealt(hero, victim, amount);
+        for (BaseAbility child : children) child.onDamageDealt(hero, victim, amount);
+    }
+
+    @Override
     public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
         super.onKnockbackTaken(hero, source, knockback);
         for (BaseAbility child : children) child.onKnockbackTaken(hero, source, knockback);

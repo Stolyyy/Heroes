@@ -15,6 +15,13 @@ stats:
 combat:
   jab_damage: 5.0
 
+# Fuel for Chain Slash. It only comes from dealing damage (energy_per_damage there).
+energy:
+  starting_energy: 0
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: true
+
 abilities:
   primary:
     type: bladedash
@@ -151,12 +158,17 @@ abilities:
   passives:
   - type: chainslash
     name: Chain Slash
-    description: Sneak to stop dead and cleave all around you, cancelling an active Chain Rush.
+    description: Sneak to stop dead and cleave all around you, ending a Chain Rush early. It uses all your energy; the more you have, the further it reaches and the harder it hits. Dealing damage gives you energy.
     activation: SNEAK
-    cooldown: 10.0
-    damage: 6.5
-    knockback: 2.8
-    radius: 3.5
+    cooldown: 3.0                # FILL - seconds
+    energy_per_damage: 1.5       # FILL - about 67 damage fills the bar; Chain Slash itself gives none
+    damage: 5.0                  # FILL - these three are with no energy
+    knockback: 2.2               # FILL
+    radius: 2.5                  # FILL
+    full_energy:                 # with a full bar; anything in between scales evenly
+      damage: 9.0                # FILL
+      knockback: 3.4             # FILL
+      radius: 4.5                # FILL
     visuals:
       activation_sound:
         sound: entity.player.attack.sweep
@@ -170,7 +182,7 @@ abilities:
         shape: RING
         particle: SWEEP_ATTACK
         points: 16
-        radius: 3.0
+        radius: 3.0                # replaced by how far the slash reaches
 
 skins:
   default:

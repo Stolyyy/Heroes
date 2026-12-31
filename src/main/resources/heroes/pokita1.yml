@@ -1,5 +1,5 @@
 name: Pokita1
-admin-only: true    # test variant of pochita (#295): dash charges, a thrown chainsaw, a long rush as the ult
+admin-only: true    # test variant of pochita (#295): dash charges, energy for a bigger Chain Slash, a long rush as the ult
 hurt_sound:
   sound: entity.player.hurt
   scope: PLAYER
@@ -14,6 +14,13 @@ stats:
 
 combat:
   jab_damage: 5.0
+
+# Fuel for Chain Slash. It only comes from dealing damage (energy_per_damage there).
+energy:
+  starting_energy: 0
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: true
 
 abilities:
   primary:
@@ -166,14 +173,19 @@ abilities:
         spread: 0.4
 
   passives:
-  - type: chainslash
+  - type: energychainslash
     name: Chain Slash
-    description: Sneak to stop dead and cleave all around you, ending a Chain Rush or Hell Rush early.
+    description: Sneak to stop dead and cleave all around you, ending a Chain Rush or Hell Rush early. It uses all your energy; the more you have, the further it reaches and the harder it hits. Dealing damage gives you energy.
     activation: SNEAK
-    cooldown: 10.0
-    damage: 6.5
-    knockback: 2.8
-    radius: 3.5
+    cooldown: 3.0                # FILL - seconds
+    energy_per_damage: 2.5       # FILL - 40 damage fills the bar; Chain Slash itself gives none
+    damage: 5.0                  # FILL - these three are with no energy
+    knockback: 2.2               # FILL
+    radius: 2.5                  # FILL
+    full_energy:                 # with a full bar; anything in between scales evenly
+      damage: 9.0                # FILL
+      knockback: 3.4             # FILL
+      radius: 5.5                # FILL
     visuals:
       activation_sound:
         sound: entity.player.attack.sweep
@@ -187,61 +199,7 @@ abilities:
         shape: RING
         particle: SWEEP_ATTACK
         points: 16
-        radius: 3.0
-
-  - type: chainsawthrow
-    name: Chainsaw Throw
-    description: Throw your chainsaw. It pins an enemy who has a wall close behind them, and knocks anyone else back. Walk over it to get it back sooner.
-    activation: DROP
-    cooldown: 8.0                # FILL - starts when the saw is back, so about 10s from throw to throw
-    cooldown_starts: RESOLVE
-    damage: 4.5                  # FILL
-    knockback: 1.3               # FILL - not applied on a pin
-    radius: 0.85                 # FILL
-    range: 28.0                  # FILL
-    speed: 2.6                   # FILL
-    gravity: 0.01
-    pierces_players: false
-    pierces_walls: false
-    spin_deg_per_tick: 28.0
-    pin_wall_distance: 2.5       # FILL - an enemy with a wall this close behind them is moved to it and pinned
-    return_seconds: 4.0          # FILL - from the throw; it comes back on its own after this
-    pickup_radius: 2.2           # FILL - blocks from him to the saw to pick it up
-    thrown_held_skin: transparent # pack skin of his held chainsaw while it is out
-    pin_status:
-      preset: pin
-      duration: 1.5              # FILL
-    visuals:
-      fire_sound:
-        sound: item.trident.throw
-        pitch: 1.35
-      hit_sound:
-        sound: entity.player.attack.strong
-        pitch: 1.25
-      pin_sound:
-        sound: block.anvil.place
-        pitch: 1.5
-      return_sound:
-        sound: item.armor.equip_iron
-        scope: PLAYER
-        pitch: 1.5
-      projectile_visual:
-        type: ITEM_DISPLAY
-        scale: 1.1
-        model:
-          hero: pokita
-          texture: item
-      trail_spacing: 1
-      trail_visual:
-        type: PARTICLE
-        particle: CRIT
-        count: 2
-        spread: 0.1
-      pin_visual:
-        type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 12
-        spread: 0.3
+        radius: 3.0                # replaced by how far the slash reaches
 
 skins:
   default:

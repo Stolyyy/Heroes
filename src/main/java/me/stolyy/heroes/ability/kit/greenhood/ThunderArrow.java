@@ -192,7 +192,7 @@ public class ThunderArrow extends BaseAbility implements ArmedShot {
             resolveCooldown(hero);
         } else if (hero.getController() != null) {
             double secs = armedTicksLeft / (double) Heroes.TICKS_PER_SECOND;
-            hero.getController().sendActionBar(GameConfigManager.getMessage("ability.greenhood.thunder-timer",
+            hero.getController().showActionBarPrompt(GameConfigManager.getMessage("ability.greenhood.thunder-timer",
                     Map.of("shots", String.valueOf(shotsRemaining), "seconds", String.format("%.1f", secs))));
         }
     }

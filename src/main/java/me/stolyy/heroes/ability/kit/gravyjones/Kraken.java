@@ -166,7 +166,7 @@ public class Kraken extends ActiveAbility {
     private void armPrimary(Hero hero) {
         if (DeckCannon.isManning(hero)) return; // the cannon's own trigger
         Controller c = hero.getController();
-        c.sendActionBar(GameConfigManager.getMessage("ability.gravyjones.tentacles-armed",
+        c.showActionBarPrompt(GameConfigManager.getMessage("ability.gravyjones.tentacles-armed",
                 Map.of("count", String.valueOf(tentacleCount - placed))));
         if (sincePlace < placeIntervalTicks || c.isUseHeld()) {
             hero.suppressPrimary(2);

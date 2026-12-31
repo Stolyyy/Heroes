@@ -8,6 +8,7 @@ status:
     net: "&a&l# NETTED &f{seconds}s"
     slow: "&e&l⚡ SLOWED &f{seconds}s"
     grabbed: "&c&l✊ GRABBED"
+    hooked: "&c&l⛓ HOOKED"
   # Chat line to the victim when an effect lands. {effect} is the indicator text above with the
   # effect's full duration; {attacker} is the enemy's name and {ability} the ability it came from.
   announce:

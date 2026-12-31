@@ -20,7 +20,7 @@ abilities:
   primary:
     type: lightningblitz
     name: Lightning Blitz
-    description: Fire a lightning bolt, then dash to where it stopped. Sneak while casting to throw an extended bolt without dashing.
+    description: Fire a lightning bolt, then dash just past where it stopped. Sneak while casting to throw an extended bolt without dashing.
     cooldown: 2.6
     bolt_speed: 2.5
     bolt_range: 14.0
@@ -30,7 +30,8 @@ abilities:
     bolt_radius: 0.6
     bolt_scale: 1.0
     dash_delay: 0.1
-    max_dash_distance: 15.0
+    max_dash_distance: 17.0
+    dash_past_bolt: 1.5 # FILL - blocks past where the bolt stopped; a bolt stopped by a wall gets none
     damage: 5.0
     knockback: 2.0
     radius: 1.0
@@ -59,16 +60,17 @@ abilities:
   secondary:
     type: flurry
     name: Speed Flurry
-    description: Unleash a rapid flurry of afterimage punches with a burst of move speed, ending in a launching finisher punch.
+    description: Unleash a rapid flurry of afterimage punches with a burst of move speed, ending in a launching finisher punch. You take half knockback until it lands.
     cooldown: 6.5 # FILL
     punches: 8 # FILL
     barrage_duration: 1.3 # FILL
     damage: 1.8
-    knockback: 0.25
-    range: 6.5
-    cone_radius: 2.0
+    knockback: 0.1 # FILL - per punch, low so they stay in reach until the finisher
+    range: 8.0 # FILL
+    cone_radius: 2.5 # FILL
     self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
     step_impulse: 0.55 # FILL — small forward lunge on cast
+    knockback_taken_mult: 0.5 # FILL - knockback he takes from the first punch until the finisher
     punch_scale: 0.85
     punch_display_ticks: 3
     finisher_damage: 5.5

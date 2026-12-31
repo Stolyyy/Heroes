@@ -222,6 +222,7 @@ public final class AbilityRegistry {
 
         // --- Tinmanator ---
         HeroBuilder.registerAbility("termshotgun", TermShotgun::new);
+        HeroBuilder.registerAbility("chainreel", ChainReel::new);
         HeroBuilder.registerAbility("kebabercycle", Kebabercycle::new);
         HeroBuilder.registerAbility("motorcycle", Motorcycle::new);
         HeroBuilder.registerAbility("kamikazebike", KamikazeBike::new);

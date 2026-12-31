@@ -1,0 +1,29 @@
+# Kebabercycle's head form: after the blast he was a bouncing head for 4s, then reformed with a small blast. Will dropped it
+# (2026-12-31) and may give it back to Redpool. KebabercycleHead.java is the whole ult as it was; these are the keys only the head used.
+# It also needs the messages ability.tinmanator.kebabercycle-head and kebabercycle-regrow.
+abilities:
+  smash:
+    # --- Head regrow phase ---
+    head_duration: 4.0 # FILL - seconds as a bouncing head (with nametag) before reforming
+    head_launch: 0.85
+    head_scale: 0.45
+    head_display_scale: 0.75
+    head_knockback_taken: 1.4
+    head_speed_multiplier: 0.55
+    bounce_velocity: 0.42
+    hop_speed: 0.24
+    regrow_radius: 3.0
+    regrow_damage: 3.0
+    regrow_knockback: 1.4
+    visuals:
+      bounce_sound:
+        sound: block.anvil.land
+        pitch: 1.8
+        volume: 0.5
+      regrow_sound:
+        sounds:
+        - sound: block.piston.extend
+          pitch: 1.2
+        - sound: block.anvil.use
+          pitch: 1.5
+          volume: 0.7

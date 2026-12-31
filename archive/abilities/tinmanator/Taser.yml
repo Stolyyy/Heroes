@@ -1,0 +1,52 @@
+# Taser, Tinmanator's secondary until Chain Hook replaced it (2026-12-31). It is a plain projectile.
+abilities:
+  secondary:
+    type: projectile
+    name: Taser
+    description: Fire a quick short-range taser bolt that locks an enemy's movement and jumping until hit or it wears off (abilities remain usable).
+    cooldown: 7.0 # FILL
+    damage: 3.0 # FILL
+    knockback: 0.0 # zero KB so the taser does not break its own stun
+    radius: 0.75 # FILL
+    range: 14.0 # FILL — short range
+    speed: 2.8 # FILL — fast bolt
+    gravity: 0.0
+    pierces_players: false
+    pierces_walls: false
+    status:
+      preset: stun
+      duration: 1.5 # FILL — blocks walking & jumping (abilities still work), breaks on hit/knockback
+      loop_interval_ticks: 4
+      loop_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 6
+        spread: 0.35
+    visuals:
+      fire_sound:
+        sound: entity.guardian.attack
+        volume: 1.1
+        pitch: 1.8
+      hit_sound:
+        sound: entity.lightning_bolt.impact
+        volume: 0.6
+        pitch: 1.8
+      projectile_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 5
+        spread: 0.12
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: DUST
+        color: "100,220,255"
+        size: 1.0
+        count: 2
+        spread: 0.08
+      hit_visual:
+        type: PARTICLE
+        particle: ELECTRIC_SPARK
+        count: 14
+        spread: 0.35
+

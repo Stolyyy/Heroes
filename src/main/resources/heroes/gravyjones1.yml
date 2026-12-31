@@ -121,12 +121,13 @@ abilities:
   smash:
     type: kraken
     name: Let Loose the Kraken
-    description: A giant tentacle bursts out of the ground where you're looking - press the ult key again to raise another wherever you look, up to 3. Each one grabs the first enemy who comes near it, lifts them high and slams them into the ground. With nobody in reach it stays up and waits.
+    description: Arms the Kraken - each right-click then raises a giant tentacle where you're looking, up to 3. Each one grabs the first enemy who comes near it, lifts them high and slams them into the ground. With nobody in reach it throws TNT, which explodes when it hits someone or after 2 seconds.
     cooldown: 90.0 # FILL
-    active_duration: 10 # FILL - seconds the Kraken stays up - tentacles you haven't raised by then are lost
+    active_duration: 10 # FILL - seconds to raise the first tentacle, then seconds from there until the Kraken is gone - tentacles you haven't raised by then are lost
     range: 25.0 # FILL - how far away you can raise one (where your aim hits the ground)
-    tentacles: 3 # FILL - per ult - the first comes up when you cast it, the rest on each ult key press
+    tentacles: 3 # FILL - per ult, one per right-click
     place_interval: 0.25 # seconds between raising tentacles
+    primary_raises: true # the ult key only arms it, and each right-click raises a tentacle; false = the ult key raises them
     length: 8.0 # FILL - tentacle length (also how far each one reaches to grab)
     rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
     reach_time: 1.2 # FILL - seconds a tentacle chases someone before giving up
@@ -148,6 +149,59 @@ abilities:
       block_jump: true
       block_abilities: true
       block_jab: true
+    tnt:                     # thrown at the nearest enemy too far away to grab
+      name: Tentacle TNT
+      throw_range: 22.0      # FILL - blocks from the tentacle
+      throw_interval: 3.0    # FILL - seconds between throws, per tentacle
+      throw_windup: 0.5      # FILL - seconds it rears back with the TNT first
+      fuse_ticks: 40         # FILL - from the throw; it explodes sooner if it hits an enemy in flight
+      damage: 7.0            # FILL - direct hit damage
+      knockback: 2.4         # FILL - direct hit knockback
+      radius: 0.7            # FILL - how close it has to pass to hit someone
+      range: 200.0           # the fuse ends it long before this
+      speed: 0.9             # FILL - blocks per tick over the ground; further throws take longer
+      gravity: 0.06          # FILL - drop per tick; higher = a taller arc
+      launch_lift: 0.0
+      pierces_players: false
+      pierces_walls: false
+      aoe:
+        damage: 7.0          # FILL - splash damage; a direct hit takes only the direct damage
+        knockback: 2.4       # FILL
+        radius: 3.0          # FILL
+        pierces_walls: false
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.player.attack.strong
+        center_visual:
+          type: PARTICLE
+          particles:
+          - particle: EXPLOSION
+            count: 3
+            spread: 0.6
+          - particle: LARGE_SMOKE
+            count: 12
+            spread: 0.6
+            extra: 0.04
+        center_sound:
+          sound: entity.generic.explode
+          volume: 1.4
+          pitch: 1.0
+      visuals:
+        scale: 0.6           # size of the TNT block
+        fire_sound:
+          sounds:
+          - sound: entity.squid.squirt
+            volume: 1.4
+            pitch: 0.7
+          - sound: entity.tnt.primed
+            volume: 1.4
+        trail_spacing: 2
+        trail_visual:        # the burning fuse, also while it lies there
+          type: PARTICLE
+          particle: SMOKE
+          count: 2
+          spread: 0.05
+          extra: 0.01
     visuals:
       activation_sound:
         sounds:
@@ -188,13 +242,14 @@ abilities:
   passives:
   - type: deckcannon
     name: Deck Cannon
-    description: Sneak on the ground to build a cannon and man it for a few seconds. Right-click fires one powerful shot, or press 2 to launch yourself out of it. Sneak again to get off. A hard hit knocks you off.
+    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. Sneak again to get off. A hard hit knocks you off.
     activation: SNEAK
     cooldown: 14.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required
     miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, time ran out, knocked off, stunned)
     assemble_ticks: 10     # FILL - 0.5s
     mounted_duration: 4.0  # FILL - seconds on the cannon before it falls apart
+    air_mounted_duration: 2.0 # FILL - the same when he built it in the air, so he can't hang there for long
     post_shot_lockout_ticks: 10 # FILL - his normal Cannon can't fire for this long after the shot, so one click never fires both
     assemble_status:       # while he builds: any knockback interrupts it
       preset: pin
@@ -213,8 +268,8 @@ abilities:
       knockback: 4.5       # FILL
       radius: 0.9          # FILL
       range: 100.0         # FILL
-      speed: 3.4           # FILL - blocks per tick
-      gravity: 0.02        # FILL - drop per tick; about 1.4 blocks over 40
+      speed: 1.6           # FILL - blocks per tick
+      gravity: 0.0
       start_offset: 0.9
       pierces_players: false
       pierces_walls: false
@@ -246,8 +301,8 @@ abilities:
         center_sound:
           sounds:
           - sound: entity.generic.explode
-            volume: 2.0
-            pitch: 0.7
+            volume: 2.2
+            pitch: 0.55
           - sound: block.anvil.land
             volume: 0.8
             pitch: 0.5
@@ -255,7 +310,7 @@ abilities:
         trail_spacing_distance: 0.8
         projectile_visual:
           type: ITEM_DISPLAY
-          scale: 1.4
+          scale: 2.0
           transform: FIXED
           model:
             hero: gravyjones
@@ -264,12 +319,12 @@ abilities:
           type: PARTICLE
           particles:
           - particle: LARGE_SMOKE
-            count: 2
-            spread: 0.12
+            count: 4
+            spread: 0.28
             extra: 0.01
           - particle: FLAME
-            count: 1
-            spread: 0.1
+            count: 2
+            spread: 0.25
         muzzle_distance: 3.0 # the end of the barrel
         muzzle_visual:
           type: PARTICLE
@@ -289,10 +344,10 @@ abilities:
           sounds:
           - sound: entity.generic.explode
             volume: 2.0
-            pitch: 1.1
+            pitch: 0.6
           - sound: entity.firework_rocket.large_blast
             volume: 1.6
-            pitch: 0.6
+            pitch: 0.5
         hit_sound:
           sound: entity.player.attack.strong
     visuals:

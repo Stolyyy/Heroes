@@ -11,7 +11,6 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Entity;
@@ -22,9 +21,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Deck Cannon ({@code activation: SNEAK}, {@code cooldown_starts: RESOLVE}). Standing on the ground, Jones builds a
- * cannon in front of him ({@code assemble_ticks}) and mans it for up to {@code mounted_duration} seconds, held in
- * place but free to aim. His next primary press fires {@code shot:}, his next secondary press shoots him out along his
+ * Deck Cannon ({@code activation: SNEAK}, {@code cooldown_starts: RESOLVE}). Jones builds a cannon in
+ * front of him ({@code assemble_ticks}) and mans it for up to {@code mounted_duration} seconds, or
+ * {@code air_mounted_duration} when he started it in the air, held in place but free to aim. His next primary press fires {@code shot:}, his next secondary press shoots him out along his
  * aim ({@code launch:}); either uses the cannon up. Sneaking again, running out of time, a hard hit, or any other
  * status that stops him moving or using abilities ends it unused, at the shorter {@code miss_cooldown}.
  *
@@ -32,15 +31,13 @@ import java.util.Map;
  * only record of it: whatever ends them ends the cannon.
  */
 public class DeckCannon extends CompositeAbility {
-    private static final int NOTICE_STAY_TICKS = 15;
-    private static final int NOTICE_FADE_TICKS = 5;
-
     private enum Stage { NONE, ASSEMBLING, MOUNTED }
 
     private final CannonShot shot;
     private final int assembleTicks;
     private final int hammerIntervalTicks;
-    private final int mountedTicks;
+    private final int groundMountedTicks;
+    private final int airMountedTicks;
     private final int aimIntervalTicks;
     private final int postShotLockoutTicks;
     private final double launchSpeed;
@@ -54,6 +51,7 @@ public class DeckCannon extends CompositeAbility {
 
     private Stage stage = Stage.NONE;
     private int stageTicks;
+    private int mountedTicks;
     private boolean triggerArmed;
     private @Nullable DeckCannonModel model;
     private int trailTicksLeft;
@@ -66,7 +64,8 @@ public class DeckCannon extends CompositeAbility {
         this.shot = addChild(new CannonShot(Configs.requireSection(this.config, "shot"), skin, type));
         this.assembleTicks = requirePositiveInt("assemble_ticks");
         this.hammerIntervalTicks = requirePositiveInt("visuals.hammer_interval_ticks");
-        this.mountedTicks = (int) Math.round(Configs.requireDouble(this.config, "mounted_duration") * Heroes.TICKS_PER_SECOND);
+        this.groundMountedTicks = (int) Math.round(Configs.requireDouble(this.config, "mounted_duration") * Heroes.TICKS_PER_SECOND);
+        this.airMountedTicks = (int) Math.round(Configs.requireDouble(this.config, "air_mounted_duration") * Heroes.TICKS_PER_SECOND);
         this.aimIntervalTicks = requirePositiveInt("visuals.aim_interval_ticks");
         this.postShotLockoutTicks = Configs.requireInt(this.config, "post_shot_lockout_ticks");
         this.launchSpeed = Configs.requireDouble(this.config, "launch.speed");
@@ -104,14 +103,7 @@ public class DeckCannon extends CompositeAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        if (stage != Stage.NONE || hero.status().blocks(StatusEffects.Restriction.MOVE)) return false;
-        Controller controller = hero.getController();
-        if (WallDetection.isGrounded(controller.getEntity())) return true;
-        if (cooldown.isReady((int) hero.getEnergy().getCurrentEnergy())) {
-            controller.sendTitle(Component.empty(), GameConfigManager.getMessage("ability.gravyjones.cannon-needs-ground"),
-                    0, NOTICE_STAY_TICKS, NOTICE_FADE_TICKS);
-        }
-        return false;
+        return stage == Stage.NONE && !hero.status().blocks(StatusEffects.Restriction.MOVE);
     }
 
     @Override
@@ -120,6 +112,7 @@ public class DeckCannon extends CompositeAbility {
         stage = Stage.ASSEMBLING;
         stageTicks = 0;
         trailTicksLeft = 0;
+        mountedTicks = WallDetection.isGrounded(controller.getEntity()) ? groundMountedTicks : airMountedTicks;
         model = new DeckCannonModel(modelConfig, hero, controller.getLocation());
         StatusEffects.applyTo(controller.getEntity(), assembleStatus, this, hero, null);
     }

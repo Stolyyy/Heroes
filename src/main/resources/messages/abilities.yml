@@ -37,11 +37,11 @@ ability:
     keg-charges: "&6Powder Kegs {pips}"
     tentacle-left: "&#5EE6C8{count} tentacle left - ult key to raise one where you look"
     tentacles-left: "&#5EE6C8{count} tentacles left - ult key to raise one where you look"
+    tentacles-armed: "&#5EE6C8Tentacles left: &f{count} &8| &fRight-click&7: raise one where you look" # when his primary raises them
     tentacles-all-up: "&#5EE6C8All tentacles up"
-    # Deck Cannon: the first two are shown every tick while he builds and mans it, the last as a subtitle.
+    # Deck Cannon: shown every tick while he builds and mans it.
     cannon-assembling: "&6Building the cannon..."
     cannon-mounted: "&6Cannon &e{seconds}s &8| &fRight-click&7: fire &8| &f2&7: launch yourself &8| &fSneak&7: get off"
-    cannon-needs-ground: "&cStand on the ground to build the cannon"
   monster-grab:
     armed: "&6Snatch armed — next jab grabs"
     armed-timer: "&6Snatch armed — &e{seconds}s"

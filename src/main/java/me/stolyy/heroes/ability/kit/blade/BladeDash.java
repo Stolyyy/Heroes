@@ -150,7 +150,7 @@ public class BladeDash extends Dash {
             Controller c = hero.getController();
             if (Bukkit.getCurrentTick() % 4 == 0) {
                 double left = Math.max(0, windowEndsAt - Bukkit.getCurrentTick()) / 20.0;
-                c.sendActionBar(GameConfigManager.getMessage("ability.blade.dash-again",
+                c.showActionBarPrompt(GameConfigManager.getMessage("ability.blade.dash-again",
                         Map.of("seconds", String.format("%.1f", left))));
             }
         }

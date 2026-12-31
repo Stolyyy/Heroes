@@ -48,7 +48,7 @@ public class MonsterClap extends Projectile {
     @Override
     protected boolean canUse(Hero hero) {
         if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
-        return !MonsterKit.isStriking(hero) && super.canUse(hero);
+        return !MonsterKit.isClapping(hero) && super.canUse(hero);
     }
 
     /** From the press until the hands meet. */

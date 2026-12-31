@@ -112,6 +112,8 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("kraken", Kraken::new);
         HeroBuilder.registerAbility("flintlock", Flintlock::new);
         HeroBuilder.registerAbility("powderkegs", PowderKegs::new);
+        HeroBuilder.registerAbility("cannonshot", CannonShot::new);
+        HeroBuilder.registerAbility("deckcannon", DeckCannon::new);
 
         // --- Green Hood ---
         HeroBuilder.registerAbility("arrow", GreenHoodBow::new);

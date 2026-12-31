@@ -108,10 +108,11 @@ Every toggle and feedback key resolves in three layers — highest wins:
 
 - `block_move` — prevents walking and ground-jumping; victim still falls and takes knockback. Walking is stopped with a walk lock in `Attributes` that leaves the victim's field of view unchanged.
 - `block_jump` — blocks double jumps (including hero-specific mobility variants).
-- `block_abilities` — blocks primary, secondary, smash, and passive inputs (an active primary override still fires).
+- `block_abilities` — blocks primary, secondary, smash, and passive inputs (an active primary or secondary override still fires).
 - `block_jab` — blocks left-click jabs.
 - `hold` — pins the victim in place (zero gravity, ignores knockback, small drift pulled back by velocity, never by a teleport, so the victim's view is never moved); implies `block_move` and `block_jump`. A victim found more than `hold_break_distance` blocks (default `status.defaults.hold_break_distance`) from the hold's spot, which only a teleport does in one tick, loses every `hold` effect on them. The spot follows the victim for the first few ticks so a client still carrying its pre-hold momentum is not pulled back or freed.
 - `break_on_knockback` — ends the effect early when the victim takes knockback.
+- `break_knockback_min` (blocks per tick, default `0.0`) — with `break_on_knockback`, a hit that would launch the victim slower than this does not end the effect. Combined with `hold`, weak hits deal damage without moving the victim and only a hard one knocks them loose.
 
 ### Modifiers & Hit Reduction
 

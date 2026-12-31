@@ -95,7 +95,7 @@ public class CooldownManager {
                 if (slot == 0) {
                     Component ownBar = ability.getActionBar(hero);
                     if (ownBar != null) {
-                        controller.sendActionBar(withStatusPrefix(hero, ownBar));
+                        controller.showPrimaryBar(withStatusPrefix(hero, ownBar));
                     } else if (ability.getCooldownObject().isInUse()) {
                         // Active window on a primary means the weapon isn't usable yet (Punishgers'
                         // draw after a swap). The ammo count is already full at this point, so

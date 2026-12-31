@@ -232,7 +232,8 @@ public class Combinatorics extends BaseAbility {
             super(config, skin, slotType, new OrbScale(
                     Configs.requireDouble(config, "speed_mult"),
                     Configs.requireDouble(config, "radius_mult"),
-                    Configs.requireDouble(config, "lifespan_mult")));
+                    Configs.requireDouble(config, "lifespan_mult"),
+                    Configs.requireBoolean(config, "extendable")));
             this.damageMult = Configs.requireDouble(this.config, "damage_mult");
             this.knockbackMult = Configs.requireDouble(this.config, "knockback_mult");
             this.cooldownMult = Configs.requireDouble(this.config, "cooldown_mult");

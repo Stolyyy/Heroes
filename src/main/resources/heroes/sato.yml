@@ -230,10 +230,10 @@ abilities:
   passives:
   - type: combinatorics
     name: Combinatorics
-    description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb.
+    description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb. You can steer, speed up, slow and stop it, but nothing makes it last longer.
     merge_radius: 5.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are
     merge_delay_ticks: 6 # FILL — ticks after spawn before an orb can fuse (prevents instant point-blank merge)
-    bar_blocks: 10      # blocks in each action bar; a full bar is lifespan_cap_ms, so one block is half a second
+    bar_blocks: 10      # blocks in each action bar; a full bar is lifespan_cap_ms, so one block is half a second (a quarter for a Blurple, whose full bar is its fixed life)
     visuals:
       merge_sound:
         sound: entity.warden.sonic_boom
@@ -260,7 +260,8 @@ abilities:
       shared_block: orbs
       speed_mult: 1.0      # FILL - on the shared speed and lateral_speed
       radius_mult: 1.0     # FILL - on the shared radius
-      lifespan_mult: 1.0   # FILL - on the shared lifespan_ms and lifespan_cap_ms, counted from the merge
+      lifespan_mult: 1.0   # FILL - on the shared lifespan_ms, counted from the merge (2.5s)
+      extendable: false    # true = recasts, Q and sneak make it last longer, up to lifespan_cap_ms * lifespan_mult
       damage_mult: 1.0     # FILL - on Bloo's plus Radd's damage (3 + 6 = 9)
       knockback_mult: 0.5  # FILL - on Radd's knockback (3.0 * 0.5 = 1.5)
       cooldown_mult: 0.5   # FILL - share of the shared cooldown both colours are on when it ends (0.75s)
@@ -308,7 +309,7 @@ abilities:
         pitch: 1.4
   - type: satobrake
     name: Brake
-    description: Hold to slow the orb you are steering and keep it going. A tap keeps it out a little longer.
+    description: Hold to slow the orb you are steering and keep it going. A tap keeps it out a little longer. A Blurple is only slowed.
     activation: SNEAK
 
 skins:

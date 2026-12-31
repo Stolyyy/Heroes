@@ -48,9 +48,9 @@ public abstract class SatoOrbAbility extends Projectile {
     private static final double WALL_BACKOFF = 0.2;
     private static final double MS_PER_TICK = Heroes.MS_PER_TICK;
 
-    /** Multipliers on the shared speed, radius and lifespan. */
-    record OrbScale(double speed, double radius, double lifespan) {
-        static final OrbScale NONE = new OrbScale(1.0, 1.0, 1.0);
+    /** Multipliers on the shared speed, radius and lifespan, and whether pressing its controls makes the orb last longer. */
+    record OrbScale(double speed, double radius, double lifespan, boolean extendable) {
+        static final OrbScale NONE = new OrbScale(1.0, 1.0, 1.0, true);
 
         OrbScale {
             if (!(speed > 0) || !(radius > 0) || !(lifespan > 0)) {
@@ -97,10 +97,11 @@ public abstract class SatoOrbAbility extends Projectile {
         this.sneakSpeedMult = positive("sneak_speed_mult");
 
         this.lifespanTicks = positive("lifespan_ms") / MS_PER_TICK * scale.lifespan();
-        this.lifespanCapTicks = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
-        if (lifespanCapTicks < lifespanTicks) {
+        double cap = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
+        if (cap < lifespanTicks) {
             throw new IllegalStateException(getName() + " lifespan_cap_ms must be at least lifespan_ms");
         }
+        this.lifespanCapTicks = scale.extendable() ? cap : lifespanTicks;
         this.inputLifespanTicks = Configs.requireDouble(this.config, "input_lifespan_ms") / MS_PER_TICK;
 
         this.gearUpSound = SoundEffect.optional(this.config, "visuals.gear_up_sound");
@@ -250,7 +251,7 @@ public abstract class SatoOrbAbility extends Projectile {
         /** Time left as a fraction of the longest an orb can live. */
         double lifeFraction() { return ticksLeft() / lifespanCapTicks; }
 
-        /** Adds lifespan, never past the cap counted from the moment the orb was fired. */
+        /** Adds lifespan, never past the cap counted from the moment the orb was fired. Does nothing to an orb that can't be extended. */
         void addLifespan(double ticks) {
             endsAtTick = Math.min(lifespanCapTicks, endsAtTick + ticks);
         }

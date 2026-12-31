@@ -10,8 +10,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Sato's sneak passive ({@code type: satobrake}, {@code activation: SNEAK}): while sneak is held, the
  * orb he steers is slowed and its time left stands still until it reaches the lifespan cap. Letting go
- * adds the lifespan of one press. The hold follows him to whichever orb he steers, including one fired
- * or merged while sneak is down, and pauses while he cannot use abilities.
+ * adds the lifespan of one press. A Blurple is only slowed: its time keeps running. The hold follows
+ * him to whichever orb he steers, including one fired or merged while sneak is down, and pauses while
+ * he cannot use abilities.
  */
 public class SatoBrake extends BaseAbility {
     private boolean held;

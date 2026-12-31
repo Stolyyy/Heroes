@@ -518,6 +518,15 @@ gui:
       WIN_LOSS: "W/L"
       KILL_DEATH: "K/D"
       KILLS: "Kills"
+    sort-stats: # top line of a hero's tooltip while the menu is sorted by it
+      LEVEL: "<white>Level: {level}"
+      CLOSEST_LEVEL: "<white>XP to next level: {xp}"
+      WINS: "<white>Wins: {wins}"
+      WIN_LOSS: "<white>W/L: {ratio} <gray>({wins} wins, {losses} losses)"
+      KILL_DEATH: "<white>K/D: {ratio} <gray>({kills} kills, {deaths} deaths)"
+      KILLS: "<white>Kills: {kills}"
+      max-level: "<white>Max level"
+      no-games: "<gray>No games yet"
     random-name: "<yellow>Random Hero"
     random-name-on: "<green>Random Hero: <white>every game"
     random-lore:

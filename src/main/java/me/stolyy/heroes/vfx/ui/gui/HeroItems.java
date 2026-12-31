@@ -4,6 +4,7 @@ import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.progression.HeroLevel;
+import me.stolyy.heroes.progression.HeroSort;
 import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.progression.ProgressionConfig;
@@ -19,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -71,6 +73,37 @@ public final class HeroItems {
                 .name(GuiText.component("gui.hero.selectable-name", "hero", HeroConfig.formatName(heroName)))
                 .lore(lore)
                 .build();
+    }
+
+    /** Puts what the menu is sorted by, for this hero, at the top of the icon's tooltip. {@link HeroSort#NAME} adds nothing. */
+    public static void addSortStat(ItemStack icon, PlayerStats stats, String heroName) {
+        HeroSort sort = stats.heroSort();
+        if (sort == HeroSort.NAME) return;
+        List<Component> lore = new ArrayList<>(Objects.requireNonNull(icon.lore()));
+        lore.add(1, sortStatLine(sort, stats, heroName)); // every icon's lore starts with an empty line
+        icon.lore(lore);
+    }
+
+    private static Component sortStatLine(HeroSort sort, PlayerStats stats, String heroName) {
+        String key = "gui.hero-select.sort-stats." + sort.name();
+        if (sort == HeroSort.LEVEL) return GuiText.component(key, "level", stats.getHeroLevel(heroName).level());
+        if (sort == HeroSort.CLOSEST_LEVEL) {
+            HeroLevel level = stats.getHeroLevel(heroName);
+            int required = ProgressionConfig.getXpForLevel(level.level());
+            return required == Integer.MAX_VALUE
+                    ? GuiText.component("gui.hero-select.sort-stats.max-level")
+                    : GuiText.component(key, "xp", required - level.xp());
+        }
+        PlayerStats.HeroSummary summary = stats.summarizeHero(heroName, null);
+        if (summary.wins() + summary.losses() + summary.kills() + summary.deaths() == 0) {
+            return GuiText.component("gui.hero-select.sort-stats.no-games");
+        }
+        return GuiText.component(key, Map.of(
+                "ratio", String.format(Locale.ROOT, "%.2f", sort.keyOf(stats, heroName)),
+                "wins", String.valueOf(summary.wins()),
+                "losses", String.valueOf(summary.losses()),
+                "kills", String.valueOf(summary.kills()),
+                "deaths", String.valueOf(summary.deaths())));
     }
 
     /** Adds the line that says how to pin a hero to the top of the menu, or how to take the pin off. */

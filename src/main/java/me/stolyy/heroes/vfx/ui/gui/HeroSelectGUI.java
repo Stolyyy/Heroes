@@ -224,6 +224,7 @@ public class HeroSelectGUI extends GUI {
             } else {
                 inventoryItems.put(slot, HeroItems.selectableIcon(player, heroName, lobbyMode));
             }
+            HeroItems.addSortStat(inventoryItems.get(slot), stats, heroName);
             boolean pinned = stats.favoriteHeroes().contains(heroName);
             if (lobbyMode) HeroItems.addPinHint(inventoryItems.get(slot), pinned);
             if (pinned) highlightItem(inventoryItems.get(slot));
@@ -235,6 +236,7 @@ public class HeroSelectGUI extends GUI {
             if (slot >= MAX_CONTENT_SLOTS) break;
             if (!eliminated.contains(heroName)) continue;
             inventoryItems.put(slot, HeroItems.eliminatedIcon(heroName));
+            HeroItems.addSortStat(inventoryItems.get(slot), stats, heroName);
             eliminatedSlots.add(slot);
             slot++;
         }

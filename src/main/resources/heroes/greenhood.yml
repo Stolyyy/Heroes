@@ -27,7 +27,7 @@ abilities:
     speed_max: 3.5
     speed_min: 1.5
     hit_radius: 1.42
-    damage: 5.5                  # per arrow, however long he draws
+    damage: 4.5                  # FILL - per arrow, however long he draws
     force_multiplier: 1.0
     max_overcharge_ticks: 40
     min_arrows: 1                # total arrows at minimum draw
@@ -292,7 +292,7 @@ abilities:
     tripmine_radius: 3.0 # FILL
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
-    trigger_delay_ticks: 6 # FILL
+    trigger_delay_ticks: 10 # FILL - 0.5s from being set off to exploding
     force_multiplier: 0.66 # FILL
     visuals:
       mine_display_material: TNT # textured block display on planted mines

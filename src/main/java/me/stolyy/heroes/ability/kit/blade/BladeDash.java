@@ -1,8 +1,6 @@
 package me.stolyy.heroes.ability.kit.blade;
 
-import me.stolyy.heroes.ability.template.Dash;
 import me.stolyy.heroes.control.Controller;
-import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.util.Configs;
@@ -10,17 +8,12 @@ import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
-import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
-import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.Vector;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -31,35 +24,25 @@ import java.util.UUID;
  * Pokita's Primary ({@code type: bladedash}): Double Dash copied from KatanaDash with optional
  * offhand blade visual.
  */
-public class BladeDash extends Dash {
-    private static final Particle.DustOptions CRIMSON = new Particle.DustOptions(Color.fromRGB(205, 25, 35), 1.1f);
-    private static final Particle.DustOptions GOLD = new Particle.DustOptions(Color.fromRGB(255, 210, 50), 1.15f);
-
+public class BladeDash extends DoubleSlashDash {
     private final int windowTicks;
     private final int recastGapTicks;
-    private final double doubleBonus;
-    private final double doubleKbBonus;
     private final String offhandHero;
     private final String offhandTexture;
-    private final SoundEffect doubleSound;
     private final Set<UUID> firstHits = new HashSet<>();
 
     private int dashesUsed;
     private int windowEndsAt;
     private int recastFrom;
-    private boolean doubleNow;
     private int offhandSyncTick;
 
     public BladeDash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_window") * 20);
         this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
-        this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
-        this.doubleKbBonus = Configs.requireDouble(this.config, "double_slash_knockback_bonus");
         ConfigurationSection offhandSec = this.config.getConfigurationSection("offhand_model");
         this.offhandHero = offhandSec != null ? Configs.requireString(offhandSec, "hero") : null;
         this.offhandTexture = offhandSec != null ? Configs.requireString(offhandSec, "texture") : null;
-        this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
     }
 
     /** Refreshes the hero's optional offhand blade visual. */
@@ -163,32 +146,10 @@ public class BladeDash extends Dash {
     }
 
     @Override
-    protected void onHit(Hero hero, LivingEntity victim, Vector dashDir) {
-        if (!PracticeManager.isWithinPracticeBounds(hero, victim.getLocation())) return;
-        doubleNow = dashesUsed == 2 && firstHits.remove(victim.getUniqueId());
-        if (dashesUsed == 1) firstHits.add(victim.getUniqueId());
-        Location chest = victim.getLocation().add(0, victim.getHeight() * 0.6, 0);
-        chest.getWorld().spawnParticle(Particle.SWEEP_ATTACK, chest, 1, 0, 0, 0, 0);
-        chest.getWorld().spawnParticle(Particle.DUST, chest, 10, 0.2, 0.3, 0.2, 0, CRIMSON);
-        if (doubleNow) {
-            doubleSound.play(chest, hero.getController());
-            chest.getWorld().spawnParticle(Particle.DUST, chest, 14, 0.3, 0.3, 0.3, 0, GOLD);
-            chest.getWorld().spawnParticle(Particle.CRIT, chest, 14, 0.25, 0.3, 0.25, 0.35);
-        } else {
-            hitSound.play(victim.getEyeLocation(), hero.getController());
-        }
-        applyInteraction(hero, victim, dashDir);
-        doubleNow = false;
-    }
-
-    @Override
-    protected double calcDamage(Hero hero, LivingEntity victim) {
-        return super.calcDamage(hero, victim) + (doubleNow ? doubleBonus : 0);
-    }
-
-    @Override
-    protected double calcKnockback(Hero hero, LivingEntity victim) {
-        return super.calcKnockback(hero, victim) + (doubleNow ? doubleKbBonus : 0);
+    protected boolean isDoubleSlash(LivingEntity victim) {
+        if (dashesUsed == 2) return firstHits.remove(victim.getUniqueId());
+        firstHits.add(victim.getUniqueId());
+        return false;
     }
 
     @Override

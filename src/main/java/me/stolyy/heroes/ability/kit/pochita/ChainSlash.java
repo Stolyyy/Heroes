@@ -26,14 +26,17 @@ public class ChainSlash extends BaseAbility {
 
     @Override
     public void perform(Hero hero) {
+        slash(hero, radius, damage, knockback, -1);
+    }
+
+    /** {@code visualRadius} is the ring's radius; negative keeps the one from {@code visuals.wave_visual}. */
+    protected final void slash(Hero hero, double radius, double damage, double knockback, double visualRadius) {
         hero.getController().setVelocity(new Vector(0, 0, 0));
 
-        hero.findAbility(ChainRev.class)
-                .filter(ChainRev::isActive)
-                .ifPresent(rev -> rev.cancelRev(hero));
+        ChainRev.running(hero).ifPresent(rush -> rush.cancelRev(hero));
 
         activationSound.play(hero.getController().getLocation(), hero.getController());
-        waveVisual.play(hero.getController().getCenter());
+        waveVisual.play(hero.getController().getCenter(), null, visualRadius);
 
         LivingEntity self = hero.getController().getEntity();
         Hitbox.sphere(hero.getController().getCenter(), radius)

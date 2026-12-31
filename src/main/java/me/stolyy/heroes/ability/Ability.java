@@ -98,6 +98,8 @@ public interface Ability {
     default void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {}
     default void onAbilityUse(Hero hero, Ability ability) {}
     default void onDamageTaken(Hero hero, Entity source, double amount) {}
+    /** Fired for every hit of this hero's that did damage, jabs included; {@code amount} is after every multiplier. */
+    default void onDamageDealt(Hero hero, LivingEntity victim, double amount) {}
     /**
      * {@code knockback} is the velocity the hit adds, before Interactions merges it with the
      * hero's current velocity; a zero vector means the hit's knockback was fully mitigated.

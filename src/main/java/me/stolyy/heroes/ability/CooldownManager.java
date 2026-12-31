@@ -87,7 +87,7 @@ public class CooldownManager {
                 if (slot > 0) {
                     String type = (slot == 1) ? "Secondary" : "Ultimate";
                     boolean showsReady = ready && (ammo == null || ammo.getCurrent() > 0);
-                    ItemBuilder.applyModelData(item, hero.getName(), type, showsReady ? "Ready" : "NotReady");
+                    ItemBuilder.applyModelData(item, CosmeticManager.heldModelHero(hero), type, showsReady ? "Ready" : "NotReady");
                 }
 
                 // 4. Primary Action Bar — reload state wins over the (green-looking)
@@ -104,8 +104,11 @@ public class CooldownManager {
                     } else if (ammo != null && ammo.isReloading()) {
                         sendReloadActionBar(hero, controller, ammo);
                     } else {
-                        long timeRemainingMs = display.getTimeRemaining();
-                        sendPrimaryActionBar(hero, controller, progress, timeRemainingMs, ammo);
+                        // An empty STOCK has no cooldown running: the bar counts down its next charge.
+                        boolean outOfStock = ammo != null && ammo.getMode() == Ammo.Mode.STOCK && !ammo.isReady();
+                        float barProgress = outOfStock ? (float) (1.0 - ammo.getChargeProgress()) : progress;
+                        long timeRemainingMs = outOfStock ? ammo.getChargeRemainingMs() : display.getTimeRemaining();
+                        sendPrimaryActionBar(hero, controller, barProgress, timeRemainingMs, ammo);
                     }
                 }
 

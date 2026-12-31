@@ -2,6 +2,7 @@ package me.stolyy.heroes.vfx.ui.gui;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.PracticeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -25,9 +26,14 @@ public class GUIListener implements Listener {
             // items to take. Shut it instead of letting the click through.
             event.setCancelled(true);
             Bukkit.getScheduler().runTask(Heroes.getInstance(), () -> player.closeInventory());
-        } else if (GameManager.isPlayerInGame(player)) {
+        } else if (holdsKitItems(player)) {
             event.setCancelled(true);
         }
+    }
+
+    /** In a match or practicing: the inventory is the hero's kit and armor, not the player's own items. */
+    private static boolean holdsKitItems(Player player) {
+        return GameManager.isPlayerInGame(player) || PracticeManager.isPracticing(player);
     }
 
     private static boolean isOrphanedMenu(InventoryView view) {
@@ -37,7 +43,7 @@ public class GUIListener implements Listener {
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (GUIManager.hasOpenGui(player) || isOrphanedMenu(event.getView()) || GameManager.isPlayerInGame(player)) {
+        if (GUIManager.hasOpenGui(player) || isOrphanedMenu(event.getView()) || holdsKitItems(player)) {
             event.setCancelled(true);
         }
     }

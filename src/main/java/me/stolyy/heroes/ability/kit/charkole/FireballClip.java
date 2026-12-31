@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Charkole primary ({@code type: fireballclip}): fireballs from an {@code ammo:} clip, with one flame
- * circling him per shot left. The flames are drawn from the ammo count every tick, so they cannot
+ * circling him per shot left. The flames are drawn from the ammo count, so they cannot
  * drift from it. He sees his own lower than everyone else does, out of his view.
  */
 public class FireballClip extends Projectile {
@@ -23,9 +23,11 @@ public class FireballClip extends Projectile {
     private final double flameHeight;
     private final double flameOwnHeight;
     private final double turnDegPerTick;
+    private final int flameIntervalTicks;
     private final VisualEffect flameVisual;
 
     private double turnedDeg = 0;
+    private int flameTick = 0;
 
     public FireballClip(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -37,6 +39,10 @@ public class FireballClip extends Projectile {
         this.flameHeight = Configs.requireDouble(flames, "height");
         this.flameOwnHeight = Configs.requireDouble(flames, "own_height");
         this.turnDegPerTick = Configs.requireDouble(flames, "turn_deg_per_tick");
+        this.flameIntervalTicks = Configs.requireInt(flames, "interval_ticks");
+        if (flameIntervalTicks <= 0) {
+            throw new IllegalArgumentException("FireballClip flames.interval_ticks must be > 0, got " + flameIntervalTicks);
+        }
         this.flameVisual = new VisualEffect(Configs.requireSection(flames, "visual"));
         if (flameVisual.hasItemDisplay()) {
             throw new IllegalArgumentException("FireballClip flames.visual is shown per viewer, so it can only use particles");
@@ -48,6 +54,7 @@ public class FireballClip extends Projectile {
         // This also runs while he is dead or out, to let his fireballs finish flying.
         if (hero.isEliminated() || hero.isRespawning()) return;
         turnedDeg = (turnedDeg + turnDegPerTick) % 360;
+        if (flameTick++ % flameIntervalTicks != 0) return;
         int shots = ammo.getCurrent();
         if (shots == 0) return;
 

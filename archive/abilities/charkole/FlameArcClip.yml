@@ -1,0 +1,99 @@
+# Flame Arc Clip, tested as Charkole4 primary: Fireball Clip with a real arc and a flame trail. Charkole got a slight arc of his own instead.
+type: fireballclip
+name: Flame Arc Clip
+description: Lob up to three quick arcs of fire, then reload. A flame circles you for each one left. Press Q to reload early.
+cooldown: 0.3          # FILL — seconds between shots
+ammo:
+  mode: CLIP
+  max: 3               # FILL — shots per clip; one flame circles him per shot left
+  regen: 3.0           # FILL — reload, in seconds
+  reload_sound:
+    sound: item.firecharge.use
+    pitch: 0.6
+damage: 6.2            # FILL — direct hit damage; Charkole3's 8.0 cut the way Charkole2's shots are cut from the base fireball
+knockback: 1.8         # FILL — direct hit knockback
+radius: 0.9            # FILL — how close it has to pass to hit someone
+range: 70.0            # FILL — blocks of flight, measured along the arc
+speed: 1.4             # FILL — blocks per tick
+gravity: 0.07          # FILL — drop per tick
+launch_lift: 0.3       # FILL — upward speed added as it is fired; aimed level it peaks about 0.6 blocks up and is back at eye height 12 blocks out
+pierces_players: false
+pierces_walls: false
+aoe:
+  damage: 4.9          # FILL — splash damage; a direct hit takes only the direct damage
+  knockback: 1.5       # FILL
+  radius: 1.8          # FILL
+  pierces_walls: false
+  kb_type: HIT_LOCATION
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  center_visual:
+    type: PARTICLE
+    particles:
+      - particle: EXPLOSION
+      - particle: FLAME
+        count: 10
+        spread: 0.3
+        extra: 0.08
+  center_sound:
+    sound: entity.generic.explode
+    volume: 0.8
+    pitch: 1.4
+flames:                # the flames circling him
+  radius: 0.8          # FILL — blocks out from his middle
+  height: 1.2          # FILL — blocks above his feet, as everyone else sees them
+  own_height: 0.7      # FILL — the same as he sees them: lower, so they stay out of his view
+  turn_deg_per_tick: 6.0 # FILL — 6 = once around in 3 seconds
+  # Drawn every tick, so a particle that lives long leaves a trail and the flames can't be counted.
+  # Dust this small is mostly gone within half a second; FLAME and SMALL_FLAME live for one to two. Particles only.
+  visual:
+    type: PARTICLE
+    particle: DUST_COLOR_TRANSITION
+    color: "#FFE27A"
+    to_color: "#FF4A00"
+    size: 0.55
+    count: 2
+    spread: 0.03
+visuals:
+  fire_sound:
+    sound: entity.blaze.shoot
+    volume: 0.8
+    pitch: 1.4
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  projectile_visual:
+    type: PARTICLE
+    particles:
+      - particle: LAVA
+        count: 1
+        spread: 0.1
+      - particle: DUST_COLOR_TRANSITION
+        color: "#FFE27A"
+        to_color: "#FF6B00"
+        size: 1.6
+        count: 3
+        spread: 0.12
+  # The flames hang in the air for about a second, so the whole arc stays visible behind the shot.
+  # Drawn once a tick, not by distance, so the first ones are a block and a half from his eyes.
+  trail_spacing: 1
+  trail_visual:
+    type: PARTICLE
+    particles:
+      - particle: FLAME
+        count: 5
+        spread: 0.22
+        extra: 0.01
+      - particle: DUST_COLOR_TRANSITION
+        color: "#FFC02E"
+        to_color: "#FF3B00"
+        size: 1.3
+        count: 3
+        spread: 0.22
+  hit_visual:
+    type: PARTICLE
+    offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body
+    particle: FLAME
+    count: 6
+    spread: 0.25

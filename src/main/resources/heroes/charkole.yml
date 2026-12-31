@@ -20,7 +20,7 @@ abilities:
     type: fireballclip
     name: Fireball Clip
     description: Throw up to three quick fireballs, then reload. A flame circles you for each one left. Press Q to reload early.
-    cooldown: 0.3          # FILL — seconds between shots
+    cooldown: 0.6          # FILL — seconds between shots
     ammo:
       mode: CLIP
       max: 3               # FILL — shots per clip; one flame circles him per shot left
@@ -31,9 +31,10 @@ abilities:
     damage: 5.0            # FILL — direct hit damage
     knockback: 1.2         # FILL — direct hit knockback
     radius: 0.9            # FILL — how close it has to pass to hit someone
-    range: 70.0            # FILL
+    range: 70.0            # FILL — blocks of flight, measured along the arc
     speed: 2.0             # FILL — blocks per tick
-    gravity: 0.0
+    gravity: 0.025         # FILL — drop per tick
+    launch_lift: 0.12      # FILL — upward speed added as it is fired; aimed level it is back at eye height about 19 blocks out
     pierces_players: false
     pierces_walls: false
     aoe:
@@ -56,17 +57,15 @@ abilities:
       radius: 0.8          # FILL — blocks out from his middle
       height: 1.2          # FILL — blocks above his feet, as everyone else sees them
       own_height: 0.7      # FILL — the same as he sees them: lower, so they stay out of his view
-      turn_deg_per_tick: 6.0 # FILL — 6 = once around in 3 seconds
-      # Drawn every tick, so a particle that lives long leaves a trail and the flames can't be counted.
-      # Dust this small is mostly gone within half a second; FLAME and SMALL_FLAME live for one to two. Particles only.
-      visual:
+      # Small flames burn for about a second where they appear, so each one trails behind. Turning faster or
+      # drawing more often makes the trails run into each other, and then the shots can't be counted.
+      turn_deg_per_tick: 3.0 # FILL — 3 = once around in 6 seconds
+      interval_ticks: 3    # FILL — ticks between drawing them
+      visual:              # particles only
         type: PARTICLE
-        particle: DUST_COLOR_TRANSITION
-        color: "#FFE27A"
-        to_color: "#FF4A00"
-        size: 0.55
-        count: 2
-        spread: 0.03
+        particle: SMALL_FLAME
+        count: 1
+        spread: 0.0
     visuals:
       fire_sound:
         sound: entity.blaze.shoot
@@ -155,7 +154,7 @@ abilities:
   smash:
     type: meteorrain
     name: Meteor Rain
-    description: For 8 seconds meteors rain down around you while you fight, and some of them are aimed at the nearest enemy. Your fireballs reload twice as fast. A ring shows where each one lands, blue for your own team's and orange for an enemy's.
+    description: For 8 seconds meteors rain down around you while you fight, and some of them are aimed at the nearest enemy. Your fireballs reload twice as fast. A ring shows where each one lands, green for your own team's and orange for an enemy's.
     cooldown: 80           # FILL — seconds, starts when the ult ends
     active_duration: 8.0   # FILL — seconds
     modifiers:             # on him while the ult is active
@@ -202,12 +201,12 @@ abilities:
         points: 26
         particles:
           - particle: DUST_COLOR_TRANSITION
-            color: "#7FE9FF"
-            to_color: "#1E6BFF"
+            color: "#8CFF7A"
+            to_color: "#12C93A"
             size: 1.0
           - particle: DUST_COLOR_TRANSITION
-            color: "#C9F6FF"
-            to_color: "#38A8FF"
+            color: "#D6FFCF"
+            to_color: "#3FE05A"
             size: 1.0
       fall_sound:
         sound: entity.ghast.fireball
@@ -269,7 +268,6 @@ abilities:
     pitch_divisor: 1.0     # look pitch divided by this, then clamped to ±max_pitch_deg; 1.0 follows the aim
     max_pitch_deg: 60.0    # FILL
     interrupt_grace_ticks: 8  # FILL — hits with knockback stop the dash from this tick on; equal to duration = never
-    wall_stall_speed: 0.15     # FILL — blocks per tick; slower than this against a wall, the dash ends and explodes
     visuals:
       activation_sound:        # the fwoosh
         sounds:

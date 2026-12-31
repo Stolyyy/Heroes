@@ -36,7 +36,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * {@code bolt_range} blocks (or until a wall), piercing and damaging enemies. After
  * {@code dash_delay}:
  * <ul>
- *   <li><b>Normal cast</b>: Flush dashes to where the bolt stopped (up to {@code max_dash_distance}).</li>
+ *   <li><b>Normal cast</b>: Flush dashes {@code dash_past_bolt} blocks past where the bolt stopped (up to
+ *       {@code max_dash_distance}), or right to it when a wall stopped the bolt.</li>
  *   <li><b>Sneak + cast</b>: no dash; the bolt flies {@code sneak_extra_range} further.</li>
  * </ul>
  * While {@link AfterimageUlt} is active, each cast records an echo that repeats 0.5s later.
@@ -55,6 +56,7 @@ public class LightningBlitz extends Dash {
     private final double boltRadius;
     private final int dashDelayTicks;
     private final double maxDashDistance;
+    private final double dashPastBolt;
     private final float boltScale;
     private final ModelRef boltModel;
     private final SoundEffect fireSound;
@@ -81,6 +83,7 @@ public class LightningBlitz extends Dash {
         this.boltRadius = Configs.requireDouble(this.config, "bolt_radius");
         this.dashDelayTicks = (int) Math.round(Configs.requireDouble(this.config, "dash_delay") * 20);
         this.maxDashDistance = Configs.requireDouble(this.config, "max_dash_distance");
+        this.dashPastBolt = Configs.requireDouble(this.config, "dash_past_bolt");
         this.boltScale = (float) Configs.requireDouble(this.config, "bolt_scale");
         this.boltModel = ModelRef.parse(Configs.requireSection(this.config, "visuals.bolt_model"));
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
@@ -154,7 +157,7 @@ public class LightningBlitz extends Dash {
         if (bolt != null) {
             Bolt active = bolt;
             if (active.tick(hero)) {
-                Location stop = active.stopLocation();
+                Location stop = active.dashTarget();
                 active.remove();
                 if (bolt == active) {
                     bolt = null;
@@ -238,7 +241,7 @@ public class LightningBlitz extends Dash {
         boolean tick(Hero hero) {
             if (echoBolt != null) {
                 if (echoBolt.tick(hero)) {
-                    stopAt = echoBolt.stopLocation();
+                    stopAt = echoBolt.dashTarget();
                     echoBolt.remove();
                     echoBolt = null;
                     if (!dashAfter) return true;
@@ -354,6 +357,7 @@ public class LightningBlitz extends Dash {
         private Vector lastCorner;
         private double sinceCorner;
         private int zig = 1;
+        private boolean blocked;
 
         Bolt(Hero hero, Location start, Vector dir, double range, double damageMult) {
             this.world = start.getWorld();
@@ -407,8 +411,8 @@ public class LightningBlitz extends Dash {
             pos.add(dir.clone().multiply(move));
             travelled += move;
             if (display.isValid()) AbstractDisplayBuilder.follow(display, loc(), dir, 0);
-            return wall != null || travelled >= range - 1.0E-6
-                    || !PracticeManager.isWithinPracticeBounds(hero, loc());
+            blocked = wall != null || !PracticeManager.isWithinPracticeBounds(hero, loc());
+            return blocked || travelled >= range - 1.0E-6;
         }
 
         private void drawZigzag(double move) {
@@ -446,7 +450,10 @@ public class LightningBlitz extends Dash {
             }
         }
 
-        Location stopLocation() { return loc(); }
+        /** Where the dash after this bolt should end: a bit past where the bolt stopped, unless something stopped it. */
+        Location dashTarget() {
+            return blocked ? loc() : loc().add(dir.clone().multiply(dashPastBolt));
+        }
 
         void remove() {
             if (display.isValid()) display.remove();

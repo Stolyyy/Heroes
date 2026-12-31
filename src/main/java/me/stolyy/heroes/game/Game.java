@@ -772,6 +772,7 @@ public class Game {
         Hero hero = HeroManager.getHero(player);
         if (killer == null) killer = credit.resolveFallbackKiller(player.getUniqueId());
         boolean voidDeath = credit.consumeVoidDeath(player.getUniqueId());
+        KillEffects.PendingKill finishingKill = null;
 
         if (killer != null) {
             GamePlayer killerGp = credit.recordKill(killer.getUniqueId(), player, killer.getName(), false, voidDeath);
@@ -783,10 +784,9 @@ public class Game {
                 modeConfig.onKill().apply(killerGp, this);
                 matchEnded = checkEnd();
             }
-            if (finalStock || matchEnded) {
-                KillEffects.onKill(creditPlayer, player, voidDeath);
-            }
+            if (finalStock || matchEnded) finishingKill = KillEffects.recordKill(creditPlayer, player, voidDeath);
             if (matchEnded) {
+                KillEffects.playAfterMatchEnd(finishingKill);
                 rescueVictimOnMatchEnd(player);
                 return;
             }
@@ -803,7 +803,10 @@ public class Game {
             }
         }
         visuals.update();
-        checkEnd();
+        boolean ended = checkEnd();
+        if (finishingKill == null) return;
+        if (ended) KillEffects.playAfterMatchEnd(finishingKill);
+        else KillEffects.play(finishingKill);
     }
 
     private void rescueVictimOnMatchEnd(Player player) {

@@ -17,7 +17,7 @@ final class MonsterKit {
 
     /**
      * True from the press of a clap until his hands meet, and from raising his hands at the end of a launch until they
-     * strike. Nothing else of his may start in that time, except that Rampage calls off the hand slam.
+     * strike. Nothing else of his may start in that time, except that a Rampage or clap calls off the hand slam.
      */
     static boolean isStriking(Hero hero) {
         return isClapping(hero)

@@ -322,15 +322,15 @@ abilities:
   - type: monsterlaunch
     activation: DROP
     name: Launch
-    description: Press Q to launch yourself along your aim, then stop, slam your hands and drop a short way. You take no knockback until the slam is over. Landing soon after the launch sets off Seismic Echo.
+    description: Press Q to launch yourself along your aim, then stop, slam your hands and drop a short way. Landing or sneaking slams early. You take no knockback until the slam is over. Landing soon after the launch sets off Seismic Echo.
     cooldown: 5.0          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
     block_during_primary: true # no launch while a Rampage is still going
-    aim_strength: 1.5      # FILL — blocks per tick along his aim
-    up_boost: 0.45         # FILL — added upward
+    aim_strength: 1.75     # FILL — blocks per tick along his aim
+    up_boost: 0.2          # FILL — added upward
     echo_window_ticks: 30  # FILL — landing within this long of the launch sets off Seismic Echo
     knockback_taken_mult: 0.0 # FILL — share of knockback he takes from the press until the hand slam is over; 0 = none, 1 = all of it
     hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air
-      after_ticks: 14      # FILL — from the launch to raising his hands
+      after_ticks: 10      # FILL — from the launch to raising his hands, if he hasn't landed or pressed sneak by then
       windup: 0.2
       forward_offset: 0.5
       vertical_offset: -0.6

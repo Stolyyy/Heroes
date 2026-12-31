@@ -6,7 +6,7 @@ stats:
   weight: 2.5
 
 combat:
-  jab_damage: 2.0
+  jab_damage: 3.0
 
 # Energy is the fuel for Blink (the sneak passive): holding sneak drains it, the bar refills on its own.
 energy:
@@ -23,29 +23,29 @@ abilities:
     cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
     cooldown_starts: CAST
     perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
-    damage: 2.5            # FILL — per-hit damage (up to 5 hits per victim)
+    damage: 3.0            # FILL — per-hit damage (up to 5 hits per victim)
     knockback: 0.0         # pull field acts as displacement
     radius: 3.0
-    speed: 0.45            # FILL — constant forward travel speed (blocks/tick)
-    lateral_speed: 0.35    # FILL — max lateral tracking speed toward crosshair line (blocks/tick)
+    speed: 0.5            # FILL — constant forward travel speed (blocks/tick)
+    lateral_speed: 0.36    # FILL — max lateral tracking speed toward crosshair line (blocks/tick)
     # A fresh right click while the orb is out and still guided speeds it up for the rest of its
     # flight. Holding the button from the launch does not count as a second click.
     boost_multiplier: 1.5  # FILL — multiplier on forward & lateral speed per boost
     max_boosts: 1          # boosts allowed per orb (0 = no boost)
-    lifetime_ticks: 60     # 3.0s
+    lifetime_ticks: 70     # 3.5s
     hit_interval_ticks: 20
     max_hits: 5
     hits_pierce_walls: true
     pierces_players: true
     pierces_walls: false
-    model_scale_per_radius: 1.2  # Kame-style orb scaled to hitbox radius (radius * 1.2)
+    model_scale_per_radius: 0.72  # Kame-style orb scaled to hitbox radius (radius * this)
     pull_radius: 5.5       # FILL — scales proportionally with orb radius during Four Eyes
-    pull_strength_centre: 0.3    # FILL — per-tick additive pull at centre (before weight)
-    pull_strength_edge: 0.1     # FILL — per-tick additive pull at outer edge (before weight)
+    pull_strength_centre: 0.22    # FILL — per-tick additive pull at centre (before weight)
+    pull_strength_edge: 0.03     # FILL — per-tick additive pull at outer edge (before weight)
     max_pull_speed: 0.77   # FILL — inward speed cap so targets aren't slung out the far side
     pull_interval_ticks: 1
     pull_weight_scale: 0.125     # matches Interactions weight scaling (0.125 * weight + 0.875)
-    ult_charge_ms: 150     # FILL — per hit (multi-hit orb)
+    ult_charge_ms: 2000     # FILL — per hit (multi-hit orb)
     visuals:
       fire_sound:
         sound: entity.illusioner.cast_spell
@@ -82,19 +82,19 @@ abilities:
     cooldown: 3.5          # FILL — > 3.0s lifetime outside ult (1 max); 1.75s during Four Eyes (multi-orb)
     cooldown_starts: CAST
     perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
-    damage: 7.0            # FILL
+    damage: 6.0            # FILL
     knockback: 3.0         # FILL
     radius: 3.0
-    speed: 0.45            # FILL — matches Bloo
-    lateral_speed: 0.35    # FILL — matches Bloo
-    lifetime_ticks: 60     # 3.0s
-    hit_interval_ticks: 20 # FILL
+    speed: 0.5            # FILL — matches Bloo
+    lateral_speed: 0.36    # FILL — matches Bloo
+    lifetime_ticks: 70     # 3.5s
+    hit_interval_ticks: 15 # FILL
     max_hits: 5            # FILL — safety cap on stalled wall chains
     hits_pierce_walls: true
     pierces_players: true
     pierces_walls: false
-    model_scale_per_radius: 1.2
-    ult_charge_ms: 300     # FILL — per hit
+    model_scale_per_radius: 0.72
+    ult_charge_ms: 2000     # FILL — per hit
     visuals:
       fire_sound:
         sound: entity.blaze.shoot
@@ -212,19 +212,19 @@ abilities:
     blurple:
       name: Blurple
       perpendicular_guiding: false
-      damage: 14.0         # FILL — heavy damage, zero knockback
-      knockback: 0.0
+      damage: 9.0         # FILL
+      knockback: 1.5
       radius: 3.0
-      speed: 0.60          # FILL — 1.33x Bloo/Radd forward speed
-      lateral_speed: 0.47  # FILL — 1.33x Bloo/Radd lateral speed
+      speed: 0.5          # FILL
+      lateral_speed: 0.42  # FILL
       lifetime_ticks: 60   # 3.0s
-      hit_interval_ticks: 20 # FILL
+      hit_interval_ticks: 15 # FILL
       max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
       hits_pierce_walls: true
       pierces_players: true
       pierces_walls: true
-      model_scale_per_radius: 1.2
-      ult_charge_ms: 200   # FILL
+      model_scale_per_radius: 0.72
+      ult_charge_ms: 2000   # FILL
       visuals:
         fire_sound:
           sound: entity.wither.shoot

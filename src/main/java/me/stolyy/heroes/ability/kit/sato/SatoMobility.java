@@ -22,7 +22,7 @@ import org.bukkit.util.Vector;
  *
  * <p><b>Blink:</b> once the normal double jumps are used, the next press spends {@code energy_cost}
  * and locks in a direction along his look and a distance, short of any wall. He hangs in place for
- * {@code stall_ms_per_block} per block of it and is then teleported, arriving with no momentum. All of
+ * {@code stall_ms} and is then teleported, arriving with no momentum. All of
  * it is fixed at the press, so nothing he does can stretch the stall or change the direction. A hit
  * with knockback moves him as usual, and he still Blinks when the stall ends, from wherever he is by
  * then. A stun, or anything else that stops him moving, jumping or using abilities, cancels it.
@@ -40,7 +40,7 @@ public class SatoMobility extends DoubleJump {
     private final int energyCost;
     private final double maxDistance;
     private final double minDistance;
-    private final double stallTicksPerBlock;
+    private final int stallTicks;
     private final StatusEffects.Spec stallStatus;
     private final SoundEffect stallSound;
     private final SoundEffect blinkSound;
@@ -67,7 +67,10 @@ public class SatoMobility extends DoubleJump {
             throw new IllegalStateException("Sato's Blink needs 0 < min_distance <= max_distance, got "
                     + minDistance + " and " + maxDistance);
         }
-        this.stallTicksPerBlock = Configs.requireDouble(blink, "stall_ms_per_block") / Heroes.MS_PER_TICK;
+        this.stallTicks = (int) Math.round(Configs.requireDouble(blink, "stall_ms") / Heroes.MS_PER_TICK);
+        if (stallTicks <= 0) {
+            throw new IllegalStateException("Sato's Blink stall_ms must be at least one tick (50), got " + stallTicks + " ticks");
+        }
         this.stallStatus = StatusEffects.Spec.fromConfigIndefinite(blink, "stall_status");
         this.stallSound = SoundEffect.optional(blink, "visuals.stall_sound");
         this.blinkSound = SoundEffect.optional(blink, "visuals.blink_sound");
@@ -148,7 +151,7 @@ public class SatoMobility extends DoubleJump {
         hero.getEnergy().tryConsume(controller, energyCost);
         blinkUsed = true;
         blinkPath = direction.multiply(distance);
-        stallTicksLeft = Math.max(1, (int) Math.round(distance * stallTicksPerBlock));
+        stallTicksLeft = stallTicks;
         syncAllowFlight(hero);
         stallSound.play(from, controller);
         landingVisual.play(destination(controller, blinkPath));

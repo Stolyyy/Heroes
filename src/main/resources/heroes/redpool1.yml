@@ -46,13 +46,14 @@ abilities:
   primary:
     type: katanadash
     name: Quick Draw
-    description: Crouch for a moment, then dash extremely fast, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
+    description: Crouch for a moment, hanging still if you are in the air, then dash extremely fast, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
     cooldown: 3.5 # FILL
     dashes: 1 # 2 = a second one within recast_window before the cooldown starts
     cooldown_starts: RESOLVE # after the second dash, or once the window runs out
     recast_window: 1.5 # FILL - seconds to dash again
     recast_delay: 0.15 # FILL - seconds before the second crouch can start
     windup: 0.25 # FILL - seconds crouching before each dash; the aim locks as it starts
+    windup_air_stall: true # crouching in midair he hangs still until the dash; knockback ends it
     speed: 5.0 # FILL - blocks per tick
     duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
     exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end

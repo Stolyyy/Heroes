@@ -295,6 +295,7 @@ abilities:
         name: Not Dead Yet
         description: Pull the pin and stick a grenade to your chest - 3 seconds later you blow up, blasting everyone nearby and leaving a crater. Then you're just a head. Bounce around (steer with WASD, Shift to bounce on the spot, one double jump) and bounce into your limbs to pull yourself together - arms give your guns back, legs make you bouncier, all four and you regrow on the spot. Careful, a head is light.
         windup: 3.0 # the grenade's fuse - he can still move; knocked out before it ends, it never goes off
+        windup_air_stall: true # crouching in midair he hangs still until the dash; knockback ends it
         status:
           preset: disable
           block_abilities: false

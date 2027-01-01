@@ -50,6 +50,7 @@ abilities:
     cooldown: 4.0
     dashes: 2
     windup: 0.0 # no crouch
+    windup_air_stall: true # crouching in midair he hangs still until the dash; knockback ends it
     cooldown_starts: RESOLVE # after the second dash, or once the window runs out
     recast_window: 1.5 # seconds to dash again
     recast_delay: 0.15 # the second dash can't come out instantly (holding right-click doesn't chain them)

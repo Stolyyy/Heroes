@@ -140,7 +140,7 @@ abilities:
         momentum_kept: 0.5 # FILL — share of his midair momentum he gets back once the clap is done; 0 = drops straight down
         clap_ticks: 4      # FILL — from the press until his hands meet, which is when the shockwave leaves; he hangs still in midair until then
         range: 15.9        # FILL — ends on the first tick past this, so 10 ticks at 1.6 = 16 blocks
-        speed: 1.6         # FILL — blocks per tick
+        speed: 3.0         # FILL — blocks per tick
         gravity: 0.0
         radius: 2.0        # FILL
         damage: 6.0        # FILL — lighter than Faultline, it works from anywhere

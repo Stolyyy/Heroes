@@ -35,6 +35,7 @@ import java.util.UUID;
  * {@code chain_range} blocks or to the first wall, hitting everyone it passes. {@code pull_delay} later it
  * goes taut and rips Pokita along it to where it stopped, hitting everyone on the way again. The pull follows a
  * {@link BodyPath}, so it slides past corners and over low ledges. Reaching a wall hops him up by {@code wall_hop}.
+ * Sneaking as he throws it, he only throws the chain and stays where he is.
  * Chain Slash, a stun or a hold lets go early. It and Chain Rush both drive his movement, so the later one ends
  * the other.
  */
@@ -92,7 +93,8 @@ public class ChainBlitz extends Dash {
         hero.findAbility(ChainRev.class).ifPresent(rush -> rush.cancelRev(hero));
         Location eye = hero.getController().getEyeLocation();
         Vector dir = eye.getDirection().normalize();
-        chain = new Chain(eye, dir, PracticeManager.clampPracticeRange(hero, eye, dir, chainRange));
+        chain = new Chain(eye, dir, PracticeManager.clampPracticeRange(hero, eye, dir, chainRange),
+                !hero.getController().isSneaking());
         fireSound.play(eye, hero.getController());
     }
 
@@ -128,7 +130,10 @@ public class ChainBlitz extends Dash {
     protected void onDashTick(Hero hero) {
         if (chain == null) return;
         Chain active = chain;
-        if (currentDash == null && active.fly(hero)) startPull(hero, active);
+        if (currentDash == null && active.fly(hero)) {
+            if (active.pulls) startPull(hero, active);
+            else dropChain();
+        }
         // A hit that ended the game has already cleared the chain.
         if (chain == active) active.draw(hero);
     }
@@ -207,6 +212,8 @@ public class ChainBlitz extends Dash {
         final World world;
         final Vector dir;
         final double range;
+        /** False when he was sneaking as he threw it: the chain only hits, and he stays where he is. */
+        final boolean pulls;
         final Vector end;
         final List<ChainLink> links = new ArrayList<>();
         final Set<UUID> hit = new HashSet<>();
@@ -215,10 +222,11 @@ public class ChainBlitz extends Dash {
         @Nullable BlockFace hitFace;
         int delayLeft = pullDelayTicks;
 
-        Chain(Location from, Vector dir, double range) {
+        Chain(Location from, Vector dir, double range, boolean pulls) {
             this.world = from.getWorld();
             this.dir = dir;
             this.range = range;
+            this.pulls = pulls;
             this.end = from.toVector();
         }
 

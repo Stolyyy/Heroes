@@ -24,25 +24,18 @@ final class SatoOrbBar {
 
     static Component render(Hero hero) {
         Combinatorics combinatorics = SatoOrbAbility.combinatorics(hero);
-        FourEyes ultimate = SatoOrbAbility.fourEyes(hero);
         int blocks = combinatorics.barBlocks();
-        SatoOrbAbility.OrbInstance blurple = combinatorics.recastableBlurple();
-
-        if (ultimate.isActive()) {
-            Component bar = blurple != null
-                    ? orb(blurple, blocks)
-                    : cooldown(combinatorics.blurple().getName(), ultimate.blurpleCooldown(), blocks);
-            double seconds = ultimate.getCooldownObject().getActiveTimeRemaining() / 1000.0;
-            return Component.textOfChildren(bar, Component.text(GAP), Component.text(
-                    String.format(Locale.ROOT, "%s %.1fs", ultimate.getName(), seconds), NamedTextColor.LIGHT_PURPLE));
-        }
-        if (blurple != null && (combinatorics.isMergedBlurpleActive() || combinatorics.isSteeringBlurple())) {
-            return orb(blurple, blocks);
-        }
-        return Component.textOfChildren(
+        SatoOrbAbility.OrbInstance blurple = combinatorics.activeBlurple();
+        Component orbs = blurple != null ? orb(blurple, blocks) : Component.textOfChildren(
                 colour(hero.requireAbility(Bloo.class), blocks),
                 Component.text(GAP),
                 colour(hero.requireAbility(Radd.class), blocks));
+
+        FourEyes ultimate = SatoOrbAbility.fourEyes(hero);
+        if (!ultimate.isActive()) return orbs;
+        double seconds = ultimate.getCooldownObject().getActiveTimeRemaining() / 1000.0;
+        return Component.textOfChildren(orbs, Component.text(GAP), Component.text(
+                String.format(Locale.ROOT, "%s %.1fs", ultimate.getName(), seconds), NamedTextColor.LIGHT_PURPLE));
     }
 
     private static Component colour(SatoColourOrb ability, int blocks) {

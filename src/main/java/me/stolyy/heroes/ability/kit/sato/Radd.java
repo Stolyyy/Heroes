@@ -14,9 +14,6 @@ public class Radd extends SatoColourOrb {
         super(config, skin);
     }
 
-    @Override
-    protected boolean firesDuringUltimate() { return false; }
-
     /** The hotbar key only reports real presses. */
     @Override
     protected boolean isFreshPress(Hero hero) { return true; }

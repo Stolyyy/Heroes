@@ -12,9 +12,7 @@ import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.Vector;
 
 /**
@@ -26,16 +24,9 @@ import org.bukkit.util.Vector;
  * it is fixed at the press, so nothing he does can stretch the stall or change the direction. A hit
  * with knockback moves him as usual, and he still Blinks when the stall ends, from wherever he is by
  * then. A stun, or anything else that stops him moving, jumping or using abilities, cancels it.
- *
- * <p><b>Flight:</b> {@link FourEyes} gives him creative flight between {@link #startFlight} and
- * {@link #endFlight}, interrupted while he is stunned and for a moment after each knockback.
  */
 public class SatoMobility extends DoubleJump {
-    private static final float VANILLA_FLY_SPEED = 0.1f;
     private static final double SWEEP_STEP = 0.25;
-
-    /** {@code takeoffSpeed} lifts him off the ground, because the client ends flight while standing. */
-    record FlightSpec(float flySpeed, double takeoffSpeed, int knockbackPauseTicks) {}
 
     private final int energyCost;
     private final double maxDistance;
@@ -52,10 +43,6 @@ public class SatoMobility extends DoubleJump {
     private boolean blinkUsed;
     private Vector blinkPath;
     private int stallTicksLeft;
-
-    private FlightSpec flight;
-    private boolean takeoffPending;
-    private int flightPauseTicks;
 
     public SatoMobility(HeroStats.JumpStats stats, ConfigurationSection config) {
         super(stats);
@@ -80,17 +67,10 @@ public class SatoMobility extends DoubleJump {
         this.arriveVisual = VisualEffect.optional(blink, "visuals.arrive_visual");
     }
 
-    static SatoMobility of(Hero hero) {
-        if (hero.getMobility() instanceof SatoMobility mobility) return mobility;
-        throw new IllegalStateException("Four Eyes needs mobility.type: satomobility on hero '" + hero.getName() + "'");
-    }
-
     // --- Jump gating ---
 
     @Override
     public boolean canJump(Hero hero) {
-        // Stays true in flight: MovementListener takes flight away from a hero who cannot jump.
-        if (isFlightActive()) return true;
         if (isStalling() || areJumpsBlocked()) return false;
         return jumpsUsed < maxJumps || canBlink(hero);
     }
@@ -130,7 +110,6 @@ public class SatoMobility extends DoubleJump {
     public void tick(Hero hero) {
         if (hero.isRespawning()) return;
         if (isStalling()) tickStall(hero);
-        if (isFlightActive()) tickFlight(hero);
         syncAllowFlight(hero);
     }
 
@@ -215,84 +194,6 @@ public class SatoMobility extends DoubleJump {
         return false;
     }
 
-    // --- Flight ---
-
-    private boolean isFlightActive() { return flight != null; }
-
-    /** Starts creative flight; a Blink in progress is dropped. */
-    void startFlight(Hero hero, FlightSpec spec) {
-        if (isStalling()) cancelBlink(hero);
-        flight = spec;
-        flightPauseTicks = 0;
-        takeoffPending = true;
-
-        Controller controller = hero.getController();
-        controller.setFlySpeed(spec.flySpeed());
-        syncAllowFlight(hero);
-        if (controller.isOnGround() && !isFlightSuspended(hero)) {
-            controller.setVelocity(controller.getVelocity().setY(spec.takeoffSpeed()));
-        }
-    }
-
-    /** Ends flight and gives him his double jumps and Blink back, so he is not dropped with no recovery. */
-    void endFlight(Hero hero) {
-        if (!isFlightActive()) return;
-        flight = null;
-        takeoffPending = false;
-        flightPauseTicks = 0;
-        resetJumps();
-
-        Controller controller = hero.getController();
-        controller.setFlySpeed(VANILLA_FLY_SPEED);
-        // Already a spectator by now, and spectators fly.
-        if (hero.isEliminated()) return;
-        controller.setFlying(false);
-        if (!hero.isRespawning()) syncAllowFlight(hero);
-    }
-
-    private boolean isFlightSuspended(Hero hero) {
-        return flightPauseTicks > 0
-                || hero.status().blocks(StatusEffects.Restriction.MOVE)
-                || hero.status().blocks(StatusEffects.Restriction.JUMP);
-    }
-
-    private void tickFlight(Hero hero) {
-        if (isFlightSuspended(hero)) {
-            interruptFlight(hero);
-            if (flightPauseTicks > 0) flightPauseTicks--;
-            return;
-        }
-        if (takeoffPending && !hero.getController().isOnGround()) {
-            takeoffPending = false;
-            // The server refuses to start flight for a player who is not allowed to fly.
-            syncAllowFlight(hero);
-            hero.getController().setFlying(true);
-        }
-    }
-
-    /** Drops him out of flight; if he was flying, it comes back by itself once nothing suspends it. */
-    private void interruptFlight(Hero hero) {
-        if (!hero.getController().isFlying()) return;
-        hero.getController().setFlying(false);
-        takeoffPending = true;
-    }
-
-    @Override
-    public void onToggleFlight(Hero hero, PlayerToggleFlightEvent event) {
-        if (!isFlightActive()) {
-            super.onToggleFlight(hero, event);
-            return;
-        }
-        if (event.isFlying() && isFlightSuspended(hero)) event.setCancelled(true);
-    }
-
-    @Override
-    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
-        if (!isFlightActive() || knockback.lengthSquared() < 1e-6) return;
-        interruptFlight(hero);
-        flightPauseTicks = flight.knockbackPauseTicks();
-    }
-
     // --- Cleanup ---
 
     @Override
@@ -309,7 +210,6 @@ public class SatoMobility extends DoubleJump {
 
     private void teardown(Hero hero) {
         if (isStalling()) cancelBlink(hero);
-        endFlight(hero);
         resetJumps();
     }
 }

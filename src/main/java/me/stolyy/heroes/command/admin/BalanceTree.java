@@ -31,6 +31,14 @@ public final class BalanceTree {
 
     private BalanceTree() {}
 
+    /** What {@code /bal} answers after an edit: the path with its old and its new value. */
+    public static Component changed(String path, String previous, String value) {
+        return Component.text("Set " + path + ": ", NamedTextColor.GREEN)
+                .append(Component.text(previous, NamedTextColor.GRAY))
+                .append(Component.text(" -> ", NamedTextColor.DARK_GRAY))
+                .append(Component.text(value, NamedTextColor.WHITE));
+    }
+
     /**
      * Sends the level at {@code node}.
      *

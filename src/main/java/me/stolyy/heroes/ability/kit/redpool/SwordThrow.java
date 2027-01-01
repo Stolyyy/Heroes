@@ -72,6 +72,7 @@ public class SwordThrow extends Projectile {
     private @Nullable ItemDisplay stuckDisplay;
     private @Nullable Flight flight;
     private Vector lastStep = new Vector();
+    private double victimY;
     private boolean primaryArmed;
     private boolean wasSneaking;
     private int offhandSyncTick;
@@ -177,6 +178,7 @@ public class SwordThrow extends Projectile {
             target = distance <= stopBefore ? from.clone() : from.clone().add(gap.multiply((distance - stopBefore) / distance));
         }
         lastStep = new Vector();
+        if (stuckIn != null) victimY = stuckIn.getLocation().getY();
         flight = new Flight(BodyPath.toward(stuckAt.getWorld(), from, target, maxFlight), flySpeed,
                 easeInTicks, easeOutTicks);
         flySound.play(controller.getLocation(), controller);
@@ -314,6 +316,18 @@ public class SwordThrow extends Projectile {
         hero.clearPrimaryOverride();
     }
 
+    /**
+     * How far the enemy he flies to fell since the last tick (0 or less). He sinks along with them, or anyone knocked off
+     * the map would drop out of reach before he gets there. Moving sideways or up still gets them away.
+     */
+    private double victimFall() {
+        if (stuckIn == null) return 0;
+        double y = stuckIn.getLocation().getY();
+        double fall = Math.min(0, y - victimY);
+        victimY = y;
+        return fall;
+    }
+
     private void tickFlight(Hero hero, Flight active) {
         Controller controller = hero.getController();
         if (hero.status().blocks(StatusEffects.Restriction.MOVE)) {
@@ -322,7 +336,7 @@ public class SwordThrow extends Projectile {
         }
         if (!active.arrived()) {
             lastStep = active.nextStep();
-            controller.setVelocity(lastStep);
+            controller.setVelocity(lastStep.clone().add(new Vector(0, victimFall(), 0)));
             return;
         }
         LivingEntity victim = stuckIn;

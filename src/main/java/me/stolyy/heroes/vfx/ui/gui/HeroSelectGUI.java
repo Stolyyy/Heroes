@@ -264,11 +264,12 @@ public class HeroSelectGUI extends GUI {
                 .build());
 
         if (lobbyMode) {
-            ItemStack random = ItemBuilder.from(Material.ENDER_EYE)
+            ItemStack random = ItemBuilder.from(Material.PAPER)
                     .name(GuiText.component(stats.isRandomHero()
                             ? "gui.hero-select.random-name-on" : "gui.hero-select.random-name"))
                     .lore(GuiText.lore("gui.hero-select.random-lore",
                             "count", HeroManager.randomHeroPool(player).size()))
+                    .modelData("gui", "settings", stats.isRandomHero() ? "random-on" : "random-off")
                     .build();
             if (stats.isRandomHero()) highlightItem(random);
             inventoryItems.put(SLOT_RANDOM, random);

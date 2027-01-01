@@ -142,6 +142,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("chainblitz", ChainBlitz::new);
         HeroBuilder.registerAbility("chainrev", ChainRev::new);
         HeroBuilder.registerAbility("chainslash", ChainSlash::new);
+        HeroBuilder.registerAbility("chaintornado", ChainTornado::new);
         HeroBuilder.registerAbility("chainhook", ChainHook::new);
 
         // --- Pug ---

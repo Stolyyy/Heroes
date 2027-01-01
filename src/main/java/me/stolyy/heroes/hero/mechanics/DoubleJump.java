@@ -5,6 +5,7 @@ import me.stolyy.heroes.hero.HeroStats;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.Vector;
@@ -28,6 +29,8 @@ public class DoubleJump {
     protected SoundEffect sound;
     protected VisualEffect effect;
 
+    private int lastJumpTick = Integer.MIN_VALUE;
+
     public DoubleJump(HeroStats.JumpStats stats) {
         if (stats != null) {
             apply(stats);
@@ -49,8 +52,14 @@ public class DoubleJump {
         if (hero.isRespawning()) return false;
         if (!jumpBlockers.isEmpty()) return false;
         if (hero.status().blocks(StatusEffects.Restriction.JUMP)) return false;
-        if (!canJump(hero)) return false;
-        return executeJump(hero);
+        if (!canJump(hero) || !executeJump(hero)) return false;
+        lastJumpTick = Bukkit.getCurrentTick();
+        return true;
+    }
+
+    /** Whether a double jump, or the move that replaces it, was used within the last {@code ticks} ticks. */
+    public final boolean jumpedWithin(int ticks) {
+        return (long) Bukkit.getCurrentTick() - lastJumpTick < ticks;
     }
 
     /** Blocks double-jumping for {@code key} until {@link #unblockJumps} is called. */

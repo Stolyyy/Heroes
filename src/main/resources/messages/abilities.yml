@@ -37,6 +37,7 @@ ability:
     kebabercycle-head: "&e&lHEAD MODE &7— bounce to survive until you reform!"
     kebabercycle-regrow: "&aReformed!"
   flush:
+    burnt-out: "&7Burnt out! {seconds}s"
     blitz-not-ready: "&cLightning Blitz isn't ready"
     speed-force-1: "&#FFE680&lSpeed Force I"
     speed-force-2: "&#FFD728&lSPEED FORCE II"

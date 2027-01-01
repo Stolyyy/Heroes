@@ -77,6 +77,15 @@ public abstract class AbstractDisplayBuilder<T extends Display, B extends Abstra
         return (B) this;
     }
 
+    /**
+     * For a model authored standing up, such as a held sword: tips it over so that its top points along the aim of
+     * {@link #oriented} and {@link #follow}. It uses the right rotation, so it can't be combined with a spin.
+     */
+    public B uprightModel() {
+        this.rightRotation = new Quaternionf().rotateX((float) Math.PI / 2);
+        return (B) this;
+    }
+
     public static void orient(Display display, Vector direction) {
         orient(display, direction, 0);
     }

@@ -16,14 +16,19 @@ stats:
 combat:
   jab_damage: 5.0
 
+# The bar is his Speed Force (see the speedforce passive, which does all of the refilling).
+energy:
+  starting_energy: 100
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: true
+
 abilities:
   primary:
     type: lightningdash
     name: Lightning Dash
-    description: Dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance. You can store three.
-    cooldown: 1.5 # FILL - seconds to get one stack back
-    stacks: 3 # FILL
-    stack_gap: 0.5 # FILL - shortest time between two dashes, from crouch to crouch
+    description: Dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance.
+    cooldown: 1.5 # FILL
     windup: 0.0 # FILL - seconds crouching; the aim locks as it starts; 0 = no crouch
     speed: 4.5 # FILL - blocks per tick
     duration: 2 # FILL - ticks (speed x duration = about 9 blocks)
@@ -138,6 +143,35 @@ abilities:
           spread: 0.3
 
   passives:
+  - type: speedforce
+    name: Speed Force
+    description: Dashing and Speed Flurry use up your Speed Force, and it comes back while you use neither. Run out and you burn out - for 4 seconds both take twice as long to recharge and you lose your speed. Your ultimate uses none.
+    primary_cost: 22.0 # FILL - out of 100
+    secondary_cost: 30.0 # FILL
+    recover_delay: 1.0 # FILL - seconds without either before it comes back
+    recover_per_second: 22.0 # FILL
+    burnout:
+      seconds: 4.0 # FILL - the bar refills over this time
+      cooldown_mult: 2.0 # FILL
+      speed_mult: 0.8 # FILL - on top of Speedster
+    visuals:
+      burnout_sound: # everyone near hears it: this is the time to hit him
+        sounds:
+        - sound: block.fire.extinguish
+          volume: 1.2
+          pitch: 0.8
+        - sound: block.beacon.deactivate
+          pitch: 1.5
+      recovered_sound:
+        sound: block.beacon.activate
+        scope: PLAYER
+        pitch: 2.0
+      burnout_visual: # every tick
+        type: PARTICLE
+        particle: SMOKE
+        count: 3
+        spread: 0.35
+        extra: 0.01
   - type: speedster
     name: Speedster
     description: Permanently move faster and land quicker jabs than standard heroes.

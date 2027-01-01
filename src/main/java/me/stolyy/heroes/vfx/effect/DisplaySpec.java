@@ -2,6 +2,7 @@ package me.stolyy.heroes.vfx.effect;
 
 import me.stolyy.heroes.util.Configs;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.util.Vector;
@@ -22,10 +23,12 @@ final class DisplaySpec implements VisualSubEffect {
     private final long duration;
     private final double step;
     private final double modelBackOffset;
+    private final Material base;
+    private final boolean upright;
 
     private DisplaySpec(ModelRef model, VisualShape shape, Vector offset, float scale,
                         ItemDisplay.ItemDisplayTransform transform, long duration,
-                        double step, double modelBackOffset) {
+                        double step, double modelBackOffset, Material base, boolean upright) {
         this.model = model;
         this.shape = shape;
         this.offset = offset;
@@ -34,6 +37,8 @@ final class DisplaySpec implements VisualSubEffect {
         this.duration = duration;
         this.step = step;
         this.modelBackOffset = modelBackOffset;
+        this.base = base;
+        this.upright = upright;
     }
 
     static DisplaySpec parse(ConfigurationSection config, VisualShape shape, Vector offset) {
@@ -54,14 +59,19 @@ final class DisplaySpec implements VisualSubEffect {
         String transformStr = Configs.orTemplateString(config, "transform", "visual.display.transform").toUpperCase();
         ItemDisplay.ItemDisplayTransform transform = ItemDisplay.ItemDisplayTransform.valueOf(transformStr);
 
-        return new DisplaySpec(model, shape, offset, scale, transform, duration, step, modelBackOffset);
+        // Opt-in: the item the pack keeps this model on, and whether it is authored standing up instead of along its aim.
+        Material base = config.contains("item")
+                ? Material.valueOf(Configs.requireString(config, "item").toUpperCase()) : Material.STONE;
+        boolean upright = config.getBoolean("upright_model", false);
+        return new DisplaySpec(model, shape, offset, scale, transform, duration, step, modelBackOffset, base, upright);
     }
 
     private ItemDisplayBuilder baseBuilder(Location at, @Nullable String liveSkin) {
-        return ItemDisplayBuilder.create(at)
-                .modelData(model, liveSkin)
+        ItemDisplayBuilder builder = ItemDisplayBuilder.create(at)
+                .modelData(base, model, liveSkin)
                 .scale(scale)
                 .transformType(transform);
+        return upright ? builder.uprightModel() : builder;
     }
 
     @Override

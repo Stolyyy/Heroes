@@ -1,16 +1,12 @@
 package me.stolyy.heroes.ability.kit.flush;
 
-import me.stolyy.heroes.ability.Ammo;
-import me.stolyy.heroes.ability.Cooldown;
 import me.stolyy.heroes.ability.template.CrouchDash;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.physics.BodyPath;
 import me.stolyy.heroes.physics.Hitbox;
-import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
@@ -18,8 +14,7 @@ import org.bukkit.util.Vector;
 
 /**
  * Lightning Dash (PRIMARY, {@code type: lightningdash}): a {@link CrouchDash}, Flush's test alternative to
- * {@link LightningBlitz}. He holds {@code stacks} of them: {@code cooldown} is how long one takes to come back, and
- * {@code stack_gap} the shortest time between two. While {@link AfterimageUlt} is active, an afterimage repeats each dash.
+ * {@link LightningBlitz}. While {@link AfterimageUlt} is active, an afterimage repeats each dash.
  */
 public class LightningDash extends CrouchDash {
     private static final double MIN_ECHO_LENGTH = 0.5;
@@ -29,9 +24,6 @@ public class LightningDash extends CrouchDash {
 
     public LightningDash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.ammo = new Ammo(Ammo.Mode.STOCK, Configs.requireInt(this.config, "stacks"),
-                cooldown.getBaseCooldownDuration(), SoundEffect.NONE);
-        this.cooldown = new Cooldown(Math.round(Configs.requireDouble(this.config, "stack_gap") * 1000), 0, 0);
     }
 
     @Override

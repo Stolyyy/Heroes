@@ -1,0 +1,355 @@
+name: Redpool2
+admin-only: true   # test variant of redpool (#299): Quick Draw, Sword Throw on 2 and Skewer on Q
+
+hurt_sound:
+  sound: deadpool.hurt # one of five takes, picked at random
+  scope: PLAYER
+  cooldown: 0.5 # seconds between hurt sounds
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: MELEE
+  weight: 2.0
+
+combat:
+  jab_damage: 5
+
+energy:
+  starting_energy: 0
+  max_energy: 0
+  energy_per_tick: 0
+  can_increase_energy: false
+
+# Parkour: normal double jumps, plus wall grab and wall jumps.
+mobility:
+  type: deadpoolparkour
+  grab_time: 1.5 # longest he can hang on one wall
+  slide_speed: 0.08 # blocks per tick he slides down while grabbing
+  wall_jumps: 3 # per trip through the air (the map's border walls would be endless otherwise)
+  wall_jump_push: 0.85 # kick away from the wall
+  wall_jump_lift: 0.75 # and up
+  wall_jump_steer: 0.5 # how much your aim bends the kick (0 = always straight away from the wall)
+  regrab_delay: 0.3 # seconds after a wall jump before he can grab again
+  grab_sound:
+    sound: item.armor.equip_leather
+    pitch: 1.4
+  wall_jump_sound:
+    sounds:
+    - sound: entity.player.attack.sweep
+      pitch: 1.7
+      volume: 0.6
+    - sound: block.wool.step
+      pitch: 0.8
+
+abilities:
+  primary:
+    type: katanadash
+    name: Quick Draw
+    description: Crouch for a moment, then dash extremely fast, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
+    cooldown: 3.5 # FILL
+    dashes: 1 # 2 = a second one within recast_window before the cooldown starts
+    cooldown_starts: RESOLVE # after the second dash, or once the window runs out
+    recast_window: 1.5 # FILL - seconds to dash again
+    recast_delay: 0.15 # FILL - seconds before the second crouch can start
+    windup: 0.25 # FILL - seconds crouching before each dash; the aim locks as it starts
+    speed: 5.0 # FILL - blocks per tick
+    duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
+    exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
+    hitbox_grace_ticks: 1
+    damage: 7.0 # FILL - each dash
+    knockback: 1.0 # FILL - light, along the dash
+    vertical_knockback: 0.2 # FILL
+    double_slash_bonus: 3.0 # FILL - extra damage when the second dash cuts someone the first one did
+    double_slash_knockback_bonus: 1.0 # FILL
+    radius: 1.2 # FILL - how far either side of the dash line it cuts
+    visuals:
+      windup_sound:
+        sounds:
+        - sound: item.armor.equip_iron
+          pitch: 1.6
+        - sound: item.trident.return
+          pitch: 1.6
+          volume: 0.6
+      activation_sound:
+        sounds:
+        - sound: entity.player.attack.sweep
+          pitch: 0.7
+          volume: 1.4
+        - sound: item.trident.riptide_1
+          pitch: 1.7
+          volume: 0.7
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+      double_slash_sound:
+        sounds:
+        - sound: block.note_block.bell
+          pitch: 1.8
+          volume: 1.2
+        - sound: item.trident.hit
+          pitch: 1.4
+        - sound: entity.player.attack.crit
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SWEEP_ATTACK
+
+  secondary:
+    type: swordthrow
+    name: Sword Throw
+    description: Press 2 to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Press 2 again to fly to it. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
+    cooldown: 7.0 # FILL - from the throw
+    damage: 3.0 # FILL - the throw
+    knockback: 0.4 # FILL - low, so they are still in reach when he flies in
+    radius: 1.3 # FILL - how close it has to pass to hit
+    range: 20.0 # FILL - blocks; hitting nothing it hangs in the air here
+    speed: 3.4 # FILL - blocks per tick
+    gravity: 0.0
+    pierces_players: false
+    pierces_walls: false
+    spin_deg_per_tick: 0.0 # an upright_model can't spin
+    recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
+    hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
+    fly_speed: 3.0 # FILL - blocks per tick
+    max_flight: 32.0 # FILL - blocks
+    stop_before: 1.5 # FILL - blocks short of an enemy he stops
+    arrival_hop: 0.35 # FILL - upward speed when he gets there
+    strike: # ripping it out of an enemy, along his aim
+      reach: 4.0 # FILL - blocks; they can get out of it while he flies
+      damage: 5.0 # FILL
+      knockback: 2.6 # FILL
+      vertical_knockback: 0.2 # FILL
+    visuals:
+      fire_sound:
+        sound: item.trident.throw
+        pitch: 1.35
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.strong
+          pitch: 1.25
+        - sound: item.trident.hit
+      wall_sound:
+        sound: item.trident.hit_ground
+        pitch: 1.2
+      ready_sound: # the dash is ready again
+        sound: item.armor.equip_netherite
+        scope: PLAYER
+        volume: 1.4
+        pitch: 1.7
+      fly_sound:
+        sounds:
+        - sound: item.trident.riptide_1
+          pitch: 1.5
+        - sound: block.chain.break
+          pitch: 1.4
+      strike_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          pitch: 0.8
+        - sound: item.trident.hit
+          pitch: 1.2
+      return_sound:
+        sound: item.armor.equip_iron
+        scope: PLAYER
+        pitch: 1.5
+      projectile_visual:
+        type: ITEM_DISPLAY
+        scale: 1.8
+        item: STICK # the pack keeps the katana on a stick, not on stone like other thrown models
+        upright_model: true
+        transform: NONE
+        model:
+          hero: redpool
+          texture: katana
+          skin: default # the only look it has
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: CRIT
+        count: 3
+        spread: 0.15
+
+  smash:
+    type: bladeshrine
+    name: MALEVOLENT KITCHEN
+    description: Every melee swing unleashes a long-range slash.
+    cooldown: 85.0
+    active_duration: 10.0
+    slash_cooldown: 0.4
+    visuals:
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.5
+        pitch: 1.2
+    slash:
+      cooldown: 0.0
+      damage: 4.0
+      knockback: 1.0
+      range: 18.0
+      speed: 2.0
+      gravity: 0.0
+      radius: 1.0
+      pierces_players: true
+      pierces_walls: false
+      visuals:
+        fire_sound:
+          sound: entity.player.attack.sweep
+          volume: 0.9
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        projectile_visual:
+          type: PARTICLE
+          particle: SWEEP_ATTACK
+          count: 2
+          spread: 0.2
+        trail_spacing: 1
+        trail_visual:
+          type: PARTICLE
+          particle: SMALL_GUST
+          count: 4
+          spread: 0.25
+
+  passives:
+  - type: skewer
+    name: Skewer
+    description: Thrust a katana straight ahead, further than you can jab. Sneak as you press it to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
+    activation: DROP # Q
+    cooldown: 4.5 # FILL - shared
+    front:
+      range: 8.0 # FILL - blocks
+      radius: 1.2 # FILL - how far off its line it reaches
+      damage: 7.5 # FILL
+      knockback: 2.6 # FILL
+      vertical_knockback: 0.3 # FILL
+      stab_sound:
+        sounds:
+        - sound: item.trident.throw
+          pitch: 1.5
+        - sound: entity.player.attack.sweep
+          pitch: 1.6
+          volume: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+      hit_visual:
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: CRIT
+          count: 14
+          spread: 0.3
+          extra: 0.4
+        - particle: DUST
+          color: "#5F0408"
+          size: 1.6
+          count: 14
+          spread: 0.3
+    behind: # while sneaking
+      range: 6.5 # FILL
+      radius: 1.9 # FILL
+      damage: 9.0 # FILL
+      knockback: 3.2 # FILL
+      vertical_knockback: 0.6 # FILL
+      self_damage: 2.0 # never takes him below 1 HP
+      stab_sound:
+        sounds:
+        - sound: item.trident.hit
+          pitch: 0.8
+        - sound: entity.slime.squish
+          pitch: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          volume: 1.4
+        - sound: item.trident.hit
+          pitch: 1.3
+        - sound: entity.warden.attack_impact
+          pitch: 1.2
+        - sound: entity.slime.squish
+          volume: 1.4
+          pitch: 0.5
+      hit_visual: # on top of the blood that sprays out behind them
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 4
+          spread: 0.5
+        - particle: DAMAGE_INDICATOR
+          count: 8
+          spread: 0.3
+          extra: 0.3
+        - particle: BLOCK
+          material: REDSTONE_BLOCK
+          count: 35
+          spread: 0.3
+          extra: 0.2
+        - particle: DUST
+          color: "#96080C"
+          size: 2.0
+          count: 25
+          spread: 0.4
+
+skins:
+  default:
+    head: # the pack only has models under Redpool's own name
+      hero: redpool
+    hand:
+      hero: redpool
+      texture: katana
+      skin: default
+    armor:
+      chest: 150,12,22 # red
+      legs: 150,12,22
+      boots: 28,28,28 # black
+  masterskin:
+    head: # the pack only has models under Redpool's own name
+      hero: redpool
+    hand:
+      hero: redpool
+      texture: katana
+      skin: masterskin
+    name: "X-Force"
+    armor:
+      chest: 211,211,211 # D3D3D3
+      legs: 211,211,211
+      boots: 211,211,211
+
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40 # FILL
+  switch_threshold: 3.0 # FILL
+  search_radius: 100 # FILL
+  speed_modifier: 1.3 # FILL
+  input_delay: 2 # FILL
+movement:
+  actions:
+  - action: jump
+    priority: 1
+    delay_after_ticks: 8 # FILL
+strategy:
+  preferred_distance: 14.0 # FILL
+  chase_range: 35 # FILL
+  can_double_jump: true
+  panic_distance: 4.0 # FILL
+  far_distance: 60 # FILL
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 40.0 # FILL
+    secondary: 10.0 # FILL
+    smash: 5.0 # FILL

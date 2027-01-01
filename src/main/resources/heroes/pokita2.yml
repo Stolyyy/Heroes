@@ -27,18 +27,18 @@ abilities:
     type: chainblitz
     name: Chain Blitz
     description: Shoot out a chain, then get ripped along it to where it stopped. Both the chain and you hit everyone on the way. A stun lets go early.
-    cooldown: 4.5                # FILL - seconds
+    cooldown: 3.0                # FILL - seconds
     chain_speed: 2.5             # FILL - blocks per tick
     chain_range: 14.0            # FILL - blocks
-    chain_damage: 5.0            # FILL
-    chain_knockback: 1.0         # FILL
-    chain_radius: 0.6            # FILL
+    chain_damage: 3.0            # FILL
+    chain_knockback: 0.75        # FILL
+    chain_radius: 0.8            # FILL
     pull_delay: 0.1              # FILL - seconds between the chain stopping and the pull
     max_pull_distance: 15.0      # FILL - blocks
     wall_hop: 0.5                # FILL - upward speed when the pull ends at a wall, to get over its edge or jump on; 0 = none
-    damage: 4.0                  # FILL - the pull
+    damage: 6.0                  # FILL - the pull
     knockback: 1.5               # FILL
-    radius: 1.0                  # FILL
+    radius: 1.33                 # FILL
     speed: 4.0                   # FILL - blocks per tick while pulled
     visuals:
       fire_sound:
@@ -80,7 +80,7 @@ abilities:
     type: chainrev
     name: Chain Rush
     description: Rush along your aim inside a swarm of chains. Each chain that hits deals damage and shoves its victim along the way it was flying.
-    cooldown: 8.0
+    cooldown: 6.5
     active_duration: 1.6         # seconds; also decides how far he can push someone
     damage: 1.0                  # per chain
     speed: 0.8                   # his speed in the air, blocks per tick
@@ -146,7 +146,7 @@ abilities:
     - target: KNOCKBACK_TAKEN
       mult: 0.6                  # FILL - on top of Chain Rush's own knockback_taken_mult
     contact:                     # his body, except during Chain Rush
-      radius: 4.0                # FILL - blocks from his middle
+      radius: 5.5                # FILL - blocks from his middle
       interval: 0.5              # FILL - seconds between cuts on the same enemy
       damage: 2.0                # FILL
       knockback: 0.0             # FILL - any knockback here replaces the launch from his own jabs

@@ -34,7 +34,7 @@ queue-npcs:
       world: world
       x: -13.5            # FILL - placed near the announcer; move to taste
       y: 1
-      z: 499.5
+      z: 500.5
       yaw: 180
       pitch: 0
   2v2:
@@ -44,7 +44,7 @@ queue-npcs:
       world: world
       x: -13.5            # FILL
       y: 1
-      z: 497.5
+      z: 498.5
       yaw: 180
       pitch: 0
   custom:
@@ -54,7 +54,7 @@ queue-npcs:
       world: world
       x: -13.5            # FILL
       y: 1
-      z: 495.5
+      z: 496.5
       yaw: 180
       pitch: 0
 
@@ -67,9 +67,9 @@ featured-mode:
   modes: [tdm, evolution, series, nuzlocke, ironman, boss]
   location:
     world: world
-    x: -13.5            # FILL - next to Customs
+    x: -14.5            # FILL - next to Customs
     y: 1
-    z: 493.5
+    z: 494.5
     yaw: 180
     pitch: 0
 

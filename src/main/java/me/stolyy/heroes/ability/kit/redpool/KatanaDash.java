@@ -23,7 +23,8 @@ import java.util.UUID;
 /**
  * Double Dash (PRIMARY katanas form). Right-click dashes along aim, cutting enemies along the path;
  * a second dash is available within {@code recast_window} before cooldown begins. Hitting the same
- * target with both dashes triggers a Double Slash for bonus damage and knockback.
+ * target with both dashes triggers a Double Slash for bonus damage and knockback. Each dash takes one
+ * katana, so there is no second dash while {@link SwordThrow} has the other one out.
  */
 public class KatanaDash extends Dash {
     private final int windowTicks;
@@ -56,7 +57,8 @@ public class KatanaDash extends Dash {
     protected boolean canRecast(Hero hero) {
         if (NotDeadYet.isHeadless(hero)) return false;
         int now = Bukkit.getCurrentTick();
-        return dashesUsed == 1 && currentDash == null && now >= recastFrom && now <= windowEndsAt;
+        return dashesUsed == 1 && currentDash == null && !SwordThrow.isOut(hero)
+                && now >= recastFrom && now <= windowEndsAt;
     }
 
     @Override
@@ -83,7 +85,9 @@ public class KatanaDash extends Dash {
     @Override
     protected void onDashEnd(Hero hero) {
         int now = Bukkit.getCurrentTick();
-        if (dashesUsed == 1) {
+        if (dashesUsed == 1 && SwordThrow.isOut(hero)) {
+            finish(hero);
+        } else if (dashesUsed == 1) {
             recastFrom = now + recastGapTicks;
             windowEndsAt = now + windowTicks;
         } else if (dashesUsed == 2) {
@@ -93,7 +97,8 @@ public class KatanaDash extends Dash {
 
     @Override
     protected void onDashTick(Hero hero) {
-        if (dashesUsed == 1 && currentDash == null && Bukkit.getCurrentTick() > windowEndsAt) {
+        if (dashesUsed == 1 && currentDash == null
+                && (Bukkit.getCurrentTick() > windowEndsAt || SwordThrow.isOut(hero))) {
             finish(hero);
             return;
         }

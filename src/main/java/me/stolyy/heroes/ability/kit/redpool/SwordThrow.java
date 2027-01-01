@@ -1,8 +1,9 @@
-package me.stolyy.heroes.ability.kit.blade;
+package me.stolyy.heroes.ability.kit.redpool;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.Projectile;
+import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
@@ -17,6 +18,7 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -24,17 +26,18 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Blade Hero's Q passive ({@code type: swordthrow}, {@code activation: DROP}): throws his offhand
- * sword. While the sword is out (flying or stuck), his offhand visually disappears and
- * {@link BladeDash} drops to 1 dash. Hitting an enemy near a wall pins them to the wall using the
- * YAML {@code pin_status:} block; otherwise deals light damage and knockback. The sword returns
- * automatically after {@code return_ticks}, or early when Blade moves within {@code pickup_radius}
- * of the stuck sword or lands a hit on the pinned victim.
+ * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in
+ * Redpool's off hand, which this ability keeps there on kits whose primary doesn't. While it is out
+ * (flying or stuck) {@link KatanaDash} has one dash. Hitting an enemy near a wall pins them to it with the
+ * {@code pin_status:} block; otherwise it deals light damage and knockback. It comes back after
+ * {@code return_seconds}, or early when he passes within {@code pickup_radius} of it or hits the pinned
+ * victim. Getting it back early during a {@link QuickDraw} readies the next one ({@code pickup_readies_dash}).
  */
 public class SwordThrow extends Projectile {
     private final double pinWallDistance;
     private final int returnTicks;
     private final double pickupRadius;
+    private final boolean pickupReadiesDash;
     private final StatusEffects.Spec pinStatus;
     private final SoundEffect pinSound;
     private final SoundEffect returnSound;
@@ -45,25 +48,28 @@ public class SwordThrow extends Projectile {
     private @Nullable Location stuckLoc;
     private @Nullable ItemDisplay stuckDisplay;
     private @Nullable UUID pinnedVictimId;
+    private @Nullable Location lastCenter;
+    private int offhandSyncTick;
 
     public SwordThrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.pinWallDistance = Configs.requireDouble(this.config, "pin_wall_distance");
         this.returnTicks = (int) Math.round(Configs.requireDouble(this.config, "return_seconds") * Heroes.TICKS_PER_SECOND);
         this.pickupRadius = Configs.requireDouble(this.config, "pickup_radius");
+        this.pickupReadiesDash = Configs.requireBoolean(this.config, "pickup_readies_dash");
         this.pinStatus = StatusEffects.Spec.fromConfig(this.config, "pin_status");
         this.pinSound = SoundEffect.optional(this.config, "visuals.pin_sound");
         this.returnSound = SoundEffect.optional(this.config, "visuals.return_sound");
         this.pinVisual = VisualEffect.optional(this.config, "visuals.pin_visual");
     }
 
-    public boolean isSwordOut() {
-        return swordOut;
+    static boolean isOut(Hero hero) {
+        return hero.findAbility(SwordThrow.class).map(sword -> sword.swordOut).orElse(false);
     }
 
     @Override
     protected boolean canUse(Hero hero) {
-        return !swordOut && super.canUse(hero);
+        return !swordOut && NotDeadYet.arms(hero) >= 2 && super.canUse(hero);
     }
 
     @Override
@@ -72,7 +78,7 @@ public class SwordThrow extends Projectile {
         returnTicksLeft = returnTicks;
         pinnedVictimId = null;
         clearStuck();
-        hero.findAbility(BladeDash.class).ifPresent(d -> d.syncOffhand(hero));
+        syncOffhand(hero);
         hero.getController().getEntity().swingOffHand();
         super.perform(hero);
     }
@@ -151,7 +157,31 @@ public class SwordThrow extends Projectile {
         if (hero.getController() != null) {
             returnSound.play(hero.getController().getLocation(), hero.getController());
         }
-        hero.findAbility(BladeDash.class).ifPresent(d -> d.syncOffhand(hero));
+        syncOffhand(hero);
+    }
+
+    /** He got it back himself instead of waiting for it. */
+    private void pickUp(Hero hero) {
+        if (pickupReadiesDash && QuickDraw.isDashing(hero)) {
+            hero.requireAbility(QuickDraw.class).getCooldownObject().forceReady();
+        }
+        returnSword(hero);
+    }
+
+    /** Shows the katana in his off hand, or empties the hand while the katana or the arm is gone. */
+    private void syncOffhand(Hero hero) {
+        Controller c = hero.getController();
+        EntityEquipment eq = c != null && c.getEntity() != null ? c.getEntity().getEquipment() : null;
+        if (eq == null || hero.isRespawning()) return;
+        boolean held = eq.getItemInOffHand().getType() == Material.STICK;
+        boolean wanted = !swordOut && NotDeadYet.arms(hero) >= 2;
+        if (held != wanted) eq.setItemInOffHand(wanted ? RedpoolVfx.katanaItem(hero) : null);
+    }
+
+    private static void clearOffhand(Hero hero) {
+        Controller c = hero.getController();
+        EntityEquipment eq = c != null && c.getEntity() != null ? c.getEntity().getEquipment() : null;
+        if (eq != null && eq.getItemInOffHand().getType() == Material.STICK) eq.setItemInOffHand(null);
     }
 
     private void clearStuck() {
@@ -165,41 +195,63 @@ public class SwordThrow extends Projectile {
     @Override
     public void onJabHit(Hero hero, LivingEntity victim) {
         if (swordOut && pinnedVictimId != null && pinnedVictimId.equals(victim.getUniqueId())) {
-            returnSword(hero);
+            pickUp(hero);
         }
     }
 
     @Override
     public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
         if (swordOut && ability != this && pinnedVictimId != null && pinnedVictimId.equals(victim.getUniqueId())) {
-            returnSword(hero);
+            pickUp(hero);
         }
     }
 
     @Override
     protected void onProjectileTick(Hero hero) {
-        if (!swordOut) return;
         if (hero.isRespawning() || hero.isEliminated()) {
             returnSword(hero);
             return;
         }
-        if (stuckLoc != null && hero.getController() != null && pickupRadius > 0) {
-            Location myLoc = hero.getController().getCenter();
-            if (myLoc.getWorld() != null && myLoc.getWorld().equals(stuckLoc.getWorld())
-                    && myLoc.distanceSquared(stuckLoc) <= pickupRadius * pickupRadius) {
-                returnSword(hero);
-                return;
-            }
+        if (++offhandSyncTick >= 10) {
+            offhandSyncTick = 0;
+            syncOffhand(hero);
+        }
+        Location from = lastCenter;
+        lastCenter = hero.getController().getCenter();
+        if (!swordOut) return;
+        if (stuckLoc != null && passed(from, lastCenter, stuckLoc)) {
+            pickUp(hero);
+            return;
         }
         if (--returnTicksLeft <= 0) {
             returnSword(hero);
         }
     }
 
+    /** Whether his last step came within pickup range. Checked along the whole step: a dash covers several blocks a tick. */
+    private boolean passed(@Nullable Location from, Location to, Location sword) {
+        if (!to.getWorld().equals(sword.getWorld())) return false;
+        Vector end = to.toVector();
+        Vector target = sword.toVector();
+        Vector nearest = end;
+        if (from != null && from.getWorld().equals(to.getWorld())) {
+            Vector start = from.toVector();
+            Vector step = end.clone().subtract(start);
+            double lengthSq = step.lengthSquared();
+            if (lengthSq > 1.0E-9) {
+                double t = Math.clamp(target.clone().subtract(start).dot(step) / lengthSq, 0.0, 1.0);
+                nearest = start.add(step.multiply(t));
+            }
+        }
+        return nearest.distanceSquared(target) <= pickupRadius * pickupRadius;
+    }
+
     @Override
     public void onDeath(Hero hero) {
         StatusEffects.removeAllFrom(this);
         returnSword(hero);
+        clearOffhand(hero);
+        lastCenter = null;
         super.onDeath(hero);
     }
 
@@ -209,6 +261,7 @@ public class SwordThrow extends Projectile {
         clearStuck();
         swordOut = false;
         pinnedVictimId = null;
+        clearOffhand(hero);
         super.onOwnerLost(hero);
     }
 }

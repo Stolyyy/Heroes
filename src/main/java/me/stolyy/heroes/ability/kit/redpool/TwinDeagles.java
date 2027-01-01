@@ -113,7 +113,7 @@ public class TwinDeagles extends Hitscan {
     }
 
     private static int guns(Hero hero) {
-        return NotDeadYet.of(hero).map(NotDeadYet::armsBack).orElse(2);
+        return NotDeadYet.arms(hero);
     }
 
     @Override

@@ -102,6 +102,7 @@ abilities:
     name: Skewer
     description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
     cooldown: 4.5 # FILL - shared
+    sneak_stabs_behind: true # sneaking as he presses it gives the stab behind him
     front:
       range: 8.0 # FILL - blocks
       radius: 1.2 # FILL - how far off its line it reaches

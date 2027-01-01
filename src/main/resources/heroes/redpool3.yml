@@ -1,5 +1,5 @@
 name: Redpool3
-admin-only: true   # test variant of redpool (#299): Double Dash, Sword Throw on 2 and Skewer on Q
+admin-only: true   # test variant of redpool (#299): Double Dash, Sword Throw on 2 and Skewer on Q, backstab on sneak
 
 hurt_sound:
   sound: deadpool.hurt # one of five takes, picked at random
@@ -210,9 +210,10 @@ abilities:
   passives:
   - type: skewer
     name: Skewer
-    description: Thrust a katana straight ahead, further than you can jab. Sneak as you press it to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
+    description: Thrust a katana straight ahead, further than you can jab. It shares its cooldown with Backstab.
     activation: DROP # Q
     cooldown: 4.5 # FILL - shared
+    sneak_stabs_behind: false # the stab behind him is on sneak instead, see backstab below
     front:
       range: 8.0 # FILL - blocks
       radius: 1.2 # FILL - how far off its line it reaches
@@ -245,7 +246,7 @@ abilities:
           size: 1.6
           count: 14
           spread: 0.3
-    behind: # while sneaking
+    behind: # Backstab
       range: 6.5 # FILL
       radius: 1.9 # FILL
       damage: 9.0 # FILL
@@ -289,6 +290,10 @@ abilities:
           size: 2.0
           count: 25
           spread: 0.4
+  - type: backstab # shares the Skewer's cooldown; its numbers are under behind: there
+    name: Backstab
+    description: Sneak to stab through yourself. It only reaches enemies behind you and costs 2 HP, but hits harder than Skewer. They share one cooldown. Sneaking against a wall in the air still grabs the wall.
+    activation: SNEAK
 
 skins:
   default:

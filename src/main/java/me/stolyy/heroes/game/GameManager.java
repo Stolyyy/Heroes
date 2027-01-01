@@ -338,6 +338,14 @@ public class GameManager {
         return Collections.unmodifiableSet(activeGames);
     }
 
+    /** Matches that can be spectated: starting or in progress, with someone still playing. */
+    public static List<Game> getWatchableGames() {
+        return activeGames.stream()
+                .filter(game -> game.gameState() == GameState.IN_PROGRESS || game.gameState() == GameState.STARTING)
+                .filter(game -> !game.onlinePlayers(false).isEmpty())
+                .toList();
+    }
+
     /** Every live match whose world has not yet been deleted, including WAITING custom lobbies. */
     public static Set<Game> getLiveGames() {
         return Collections.unmodifiableSet(liveGames);

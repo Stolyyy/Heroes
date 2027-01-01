@@ -45,45 +45,38 @@ mobility:
 abilities:
   primary:
     type: katanadash
-    name: Quick Draw
-    description: Crouch for a moment, then dash extremely fast, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
-    cooldown: 3.5 # FILL
-    dashes: 1 # 2 = a second one within recast_window before the cooldown starts
+    name: Double Dash
+    description: Dash along your aim, cutting everyone on the way. Then you have 1.5 seconds to dash again with the other blade - the cooldown only starts after that. Cut the same enemy with both dashes for a Double Slash.
+    cooldown: 4.0
+    dashes: 2
+    windup: 0.0 # no crouch
     cooldown_starts: RESOLVE # after the second dash, or once the window runs out
-    recast_window: 1.5 # FILL - seconds to dash again
-    recast_delay: 0.15 # FILL - seconds before the second crouch can start
-    windup: 0.25 # FILL - seconds crouching before each dash; the aim locks as it starts
-    speed: 5.0 # FILL - blocks per tick
-    duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
-    exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
+    recast_window: 1.5 # seconds to dash again
+    recast_delay: 0.15 # the second dash can't come out instantly (holding right-click doesn't chain them)
+    damage: 4.0
+    knockback: 1.1
+    vertical_knockback: 0.3
+    radius: 1.0 # how far either side of the dash line it cuts
+    speed: 1.6 # blocks per tick
+    duration: 4 # ticks (about 6 blocks)
+    exit_velocity_factor: 0.35
     hitbox_grace_ticks: 1
-    damage: 7.0 # FILL - each dash
-    knockback: 1.0 # FILL - light, along the dash
-    vertical_knockback: 0.2 # FILL
-    double_slash_bonus: 3.0 # FILL - extra damage when the second dash cuts someone the first one did
-    double_slash_knockback_bonus: 1.0 # FILL
-    radius: 1.2 # FILL - how far either side of the dash line it cuts
+    double_slash_bonus: 4.0 # extra damage when the second dash cuts someone the first one did
+    double_slash_knockback_bonus: 0.8
     visuals:
-      windup_sound:
-        sounds:
-        - sound: item.armor.equip_iron
-          pitch: 1.6
-        - sound: item.trident.return
-          pitch: 1.6
-          volume: 0.6
+      trail_spacing: 1
       activation_sound:
         sounds:
         - sound: entity.player.attack.sweep
-          pitch: 0.7
-          volume: 1.4
-        - sound: item.trident.riptide_1
-          pitch: 1.7
-          volume: 0.7
+          pitch: 1.2
+        - sound: item.trident.throw
+          pitch: 1.6
+          volume: 0.6
       hit_sound:
         sounds:
         - sound: entity.player.attack.crit
         - sound: item.trident.hit
-          pitch: 1.5
+          pitch: 1.6
       double_slash_sound:
         sounds:
         - sound: block.note_block.bell
@@ -92,7 +85,6 @@ abilities:
         - sound: item.trident.hit
           pitch: 1.4
         - sound: entity.player.attack.crit
-      trail_spacing: 1
       trail_visual:
         type: PARTICLE
         particle: SWEEP_ATTACK
@@ -226,7 +218,7 @@ abilities:
   passives:
   - type: swordthrow
     name: Sword Throw
-    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Press Q again to fly to it. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
+    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Right-click to fly to it, which comes before dashing while the katana is out. Sneak to call it back to your hand instead. Right after flying to it, you only get one dash. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
     activation: DROP # Q
     cooldown: 7.0 # FILL - from the throw
     damage: 3.0 # FILL - the throw
@@ -239,10 +231,10 @@ abilities:
     pierces_walls: false
     spin_deg_per_tick: 0.0 # an upright_model can't spin
     recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
-    recall_key: SAME # what he presses to fly to it: SAME = the key that threw it, PRIMARY = right-click, which can't dash meanwhile
-    sneak_cancels: false # true = sneaking calls it back to his hand
+    recall_key: PRIMARY # what he presses to fly to it: SAME = the key that threw it, PRIMARY = right-click, which can't dash meanwhile
+    sneak_cancels: true # true = sneaking calls it back to his hand, so right-click dashes again
     hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
-    single_dash_after_flight: 0.0 # FILL - seconds after he flies to it in which a Double Dash has only one dash; 0 = never
+    single_dash_after_flight: 4.0 # FILL - seconds after he flies to it in which a Double Dash has only one dash; 0 = never
     fly_speed: 3.0 # FILL - blocks per tick at full speed
     ease_in: 0.1 # FILL - seconds to get up to that speed
     ease_out: 0.15 # FILL - seconds to slow down before he arrives
@@ -307,6 +299,8 @@ abilities:
 
 skins:
   default:
+    head: # the pack only has models under Redpool's own name
+      hero: redpool
     hand:
       hero: redpool
       texture: katana
@@ -316,6 +310,8 @@ skins:
       legs: 150,12,22
       boots: 28,28,28 # black
   masterskin:
+    head: # the pack only has models under Redpool's own name
+      hero: redpool
     hand:
       hero: redpool
       texture: katana

@@ -150,17 +150,52 @@ abilities:
       hits: 2                    # FILL
       interval_ticks: 5          # FILL
     visuals:
-      activation_sound:
-        sound: entity.ender_dragon.growl
+      activation_sound:          # the cord is pulled and the saws start
+        sounds:
+        - sound: entity.ender_dragon.growl
+          volume: 2.0
+        - sound: block.piston.extend
+          volume: 2.0
+          pitch: 1.6
+        - sound: block.grindstone.use
+          volume: 2.5
+          pitch: 0.5
+        - sound: entity.ravager.roar
+          volume: 2.0
+          pitch: 0.7
         scope: GLOBAL
-        volume: 2.0
+      motor_interval_ticks: 8    # FILL - the motor sound repeats this often for the whole ult
+      motor_sound:
+        sounds:
+        - sound: block.grindstone.use
+          volume: 0.7
+          pitch: 1.3
+        - sound: entity.bee.loop_aggressive
+          volume: 0.7
+          pitch: 0.5
+      bite_sound:                # every jab that lands during it
+        sounds:
+        - sound: block.grindstone.use
+          volume: 1.2
+          pitch: 1.9
+        - sound: entity.player.attack.sweep
+          volume: 1.2
+          pitch: 0.6
       cleave_sound:
         sounds:
         - sound: entity.player.attack.crit
           pitch: 1.3
-        - sound: entity.minecart.riding
-          volume: 0.5
-          pitch: 2.0
+        - sound: block.grindstone.use
+          volume: 1.0
+          pitch: 1.6
+      end_sound:                 # the motor dies
+        sounds:
+        - sound: block.grindstone.use
+          volume: 1.4
+          pitch: 0.5
+        - sound: block.fire.extinguish
+          volume: 0.8
+          pitch: 0.7
       cleave_visual:
         type: PARTICLE
         particles:

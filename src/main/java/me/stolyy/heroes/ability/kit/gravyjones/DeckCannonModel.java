@@ -1,5 +1,7 @@
 package me.stolyy.heroes.ability.kit.gravyjones;
 
+import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.control.PlayerController;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
@@ -11,8 +13,10 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -40,12 +44,21 @@ final class DeckCannonModel {
     private record Block(Display display, Vector3f centre, Vector3f size, float axleDeg) {}
 
     private final float scale;
+    private final double hideBelowDeg;
+    private final @Nullable Player gunner;
+    private boolean hiddenFromGunner;
     private final ItemDisplay barrel;
     private final List<Block> carriage = new ArrayList<>();
 
-    /** Reads {@code scale}, {@code carriage_block} and {@code wheel_block} from the {@code model:} section. */
+    /**
+     * Reads {@code scale}, {@code carriage_block}, {@code wheel_block} and {@code hide_below_deg} from the
+     * {@code model:} section. Aimed further down than {@code hide_below_deg} the barrel would sit on Jones' own
+     * crosshair, so he alone stops seeing the cannon.
+     */
     DeckCannonModel(ConfigurationSection config, Hero hero, Location feet) {
         this.scale = (float) Configs.requireDouble(config, "scale");
+        this.hideBelowDeg = Configs.requireDouble(config, "hide_below_deg");
+        this.gunner = hero.getController() instanceof PlayerController player ? player.getPlayer() : null;
         Material wood = Material.valueOf(Configs.requireString(config, "carriage_block"));
         Material wheel = Material.valueOf(Configs.requireString(config, "wheel_block"));
 
@@ -77,6 +90,7 @@ final class DeckCannonModel {
         float grown = (float) built;
         Location at = AbstractDisplayBuilder.canonical(feet);
         Quaternionf heading = AbstractDisplayBuilder.yawRotation(eye.getYaw());
+        showToGunner(eye.getPitch() <= hideBelowDeg);
 
         for (Block block : carriage) {
             Quaternionf turn = new Quaternionf(heading).rotateX((float) Math.toRadians(block.axleDeg()));
@@ -92,6 +106,18 @@ final class DeckCannonModel {
         Vector3f middle = heading.transform(new Vector3f(0f, HINGE_HEIGHT * scale, HINGE_FORWARD * scale))
                 .add(AbstractDisplayBuilder.backTranslation(aim, BARREL_BACK_OFFSET, size));
         move(barrel, at, new Transformation(middle, AbstractDisplayBuilder.calculateRotation(aim), size, new Quaternionf()));
+    }
+
+    private void showToGunner(boolean show) {
+        if (gunner == null || hiddenFromGunner != show) return;
+        hiddenFromGunner = !show;
+        setShown(barrel, show);
+        carriage.forEach(block -> setShown(block.display(), show));
+    }
+
+    private void setShown(Display part, boolean show) {
+        if (show) gunner.showEntity(Heroes.getInstance(), part);
+        else gunner.hideEntity(Heroes.getInstance(), part);
     }
 
     private static Vector barrelAim(Location eye) {

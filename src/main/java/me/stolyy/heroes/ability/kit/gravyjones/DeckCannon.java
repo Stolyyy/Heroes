@@ -208,7 +208,8 @@ public class DeckCannon extends CompositeAbility {
         Controller controller = hero.getController();
         Vector aim = controller.getEyeLocation().getDirection();
         Vector velocity = aim.clone().multiply(launchSpeed);
-        velocity.setY(Math.max(velocity.getY(), launchMinY));
+        // Only the ground needs the help: in midair he can fire himself straight down.
+        if (WallDetection.isGrounded(controller.getEntity())) velocity.setY(Math.max(velocity.getY(), launchMinY));
         controller.setVelocity(velocity);
         controller.setFallDistance(0f);
         trailTicksLeft = launchTrailTicks;

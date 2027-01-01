@@ -14,16 +14,17 @@ final class UseClicks {
     private int lastPacket = Integer.MIN_VALUE / 2;
     private int undecidedSince = -1;
     private boolean holding;
-    private boolean clicked;
+    private int clicks;
 
     void onPacket(int tick) {
         int gap = tick - lastPacket;
         lastPacket = tick;
         if (Math.abs(gap - HOLD_GAP) > JITTER) {
             // Too quick or too late to be a held button. Anything still undecided was a click as well.
+            if (undecidedSince >= 0) clicks++;
             holding = false;
             undecidedSince = -1;
-            clicked = true;
+            clicks++;
         } else if (undecidedSince >= 0 || holding) {
             holding = true;
             undecidedSince = -1;
@@ -36,15 +37,15 @@ final class UseClicks {
     boolean take(int tick) {
         if (undecidedSince >= 0 && tick - undecidedSince > HOLD_GAP + JITTER) {
             undecidedSince = -1;
-            clicked = true;
+            clicks++;
         }
-        boolean result = clicked;
-        clicked = false;
-        return result;
+        if (clicks == 0) return false;
+        clicks--;
+        return true;
     }
 
-    /** Forgets the click that was just used for something else. */
+    /** Forgets the clicks so far: the last one was just used for something else. */
     void clear() {
-        clicked = false;
+        clicks = 0;
     }
 }

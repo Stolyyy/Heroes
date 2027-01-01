@@ -26,7 +26,7 @@ abilities:
     type: termshotgun
     name: Shotgun
     description: A 5-shell buckshot shotgun (Q reloads, auto-reloads when empty). Riding the motorcycle speeds up the fire cycle and spin-cocks between shots.
-    cooldown: 0.7 # FILL - between shots
+    cooldown: 0.8 # FILL - between shots
     ammo:
       mode: CLIP
       max: 5
@@ -39,12 +39,12 @@ abilities:
     # --- Buckshot ---
     damage: 10.5 # FILL - punchier point blank
     knockback: 3.0 # FILL - punchier point blank
-    buck_range: 20.0 # FILL
-    buck_falloff_range: 18.0 # FILL - real damage out to here, falling off with distance
-    buck_min_mult: 0.45 # FILL
-    buck_far_mult: 0.25 # FILL
-    buck_near_radius: 1.5 # FILL - how wide it already is at the barrel, so people close to him are easy to hit
-    buck_cone: 3.2 # FILL - how wide it is at its far end
+    buck_range: 17.0 # FILL
+    buck_falloff_range: 15.0 # FILL - real damage out to here, falling off with distance
+    buck_min_mult: 0.3 # FILL
+    buck_far_mult: 0.2 # FILL
+    buck_near_radius: 0.7 # FILL - how wide it already is at the barrel, so people close to him are easy to hit
+    buck_cone: 2.4 # FILL - how wide it is at its far end
     pellets: 12 # pellet trails drawn
     pellet_spread: 9 # degrees of spray on the pellet trails
     visuals:
@@ -61,19 +61,19 @@ abilities:
   secondary:
     type: chainreel
     name: Chain Hook
-    description: Throw a hook on a chain that drags the enemy it hits right up to you and holds them there for a moment. A hit that knocks them back frees them.
+    description: Throw a hook on a chain that drags the enemy it hits right up to you. A hit that knocks them back frees them.
     cooldown: 7.0         # FILL
     damage: 4.0           # FILL
     knockback: 0.0        # the pull does the moving
-    radius: 1.3           # FILL - how close it has to pass to hook someone
-    range: 20.0           # FILL
-    speed: 3.0            # FILL - blocks per tick
+    radius: 0.9           # FILL - how close it has to pass to hook someone
+    range: 17.0           # FILL
+    speed: 2.7            # FILL - blocks per tick
     gravity: 0.0
     pierces_players: false
     pierces_walls: false
     pull_speed: 1.3       # FILL - blocks per tick
     stop_distance: 2.5    # FILL - blocks from him where the pull ends
-    hold_time: 0.3        # FILL - seconds they stay held there, long enough for a shot; the knockback from it frees them
+    hold_time: 0.0        # FILL - seconds they stay held there; 0 = let go as soon as they arrive
     status:               # on the enemy while they are on the hook; they can still jab and use abilities
       id: hooked
       duration: 1.3       # FILL - seconds the pull and the hold last at most; from full range the pull takes about 0.7

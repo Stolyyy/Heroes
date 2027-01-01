@@ -177,7 +177,7 @@ abilities:
     name: Let Loose the Kraken
     description: Arms the Kraken - each right-click then raises a giant tentacle where you're looking, up to 3. Each one rears back and slaps enemies who come near it, knocking them away. With nobody in reach it throws TNT, which explodes when it hits someone or after 2 seconds.
     cooldown: 90.0 # FILL
-    active_duration: 10 # FILL - seconds to raise the first tentacle, then seconds from there until the Kraken is gone - tentacles you haven't raised by then are lost
+    active_duration: 7.5 # FILL - seconds to raise the first tentacle, then seconds from there until the Kraken is gone - tentacles you haven't raised by then are lost
     range: 25.0 # FILL - how far away you can raise one (where your aim hits the ground)
     tentacles: 3 # FILL - per ult, one per right-click
     place_interval: 0.25 # seconds between raising tentacles

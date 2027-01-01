@@ -26,7 +26,6 @@ import org.bukkit.util.Vector;
  * capped by {@code max_pull_speed}) while it hits them.
  */
 public class Bloo extends SatoColourOrb {
-    private final int recastReleaseTicks;
     private final double pullRadius;
     private final double pullStrengthCentre;
     private final double pullStrengthEdge;
@@ -34,16 +33,8 @@ public class Bloo extends SatoColourOrb {
     private final int pullIntervalTicks;
     private final double pullWeightScale;
 
-    // The client only reports right-click as a packet every 4 ticks while it is held, and a late
-    // packet looks like a short release. A press is fresh once the button has read as up this long.
-    private int ticksSinceUse;
-
     public Bloo(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.recastReleaseTicks = Configs.requireInt(this.config, "recast_release_ticks");
-        if (this.recastReleaseTicks < 1) {
-            throw new IllegalStateException("Bloo recast_release_ticks must be >= 1, got " + recastReleaseTicks);
-        }
         this.pullRadius = Configs.requireDouble(this.config, "pull_radius");
         this.pullStrengthCentre = Configs.requireDouble(this.config, "pull_strength_centre");
         this.pullStrengthEdge = Configs.requireDouble(this.config, "pull_strength_edge");
@@ -58,15 +49,17 @@ public class Bloo extends SatoColourOrb {
     @Override
     protected boolean firesDuringUltimate() { return true; }
 
+    /** A press of right-click may be a held button, so recasts go by separate clicks in {@link #onProjectileTick}. */
     @Override
-    protected boolean isFreshPress(Hero hero) { return ticksSinceUse >= recastReleaseTicks; }
+    protected boolean isFreshPress(Hero hero) { return false; }
 
     @Override
-    protected void onPressUsed() { ticksSinceUse = 0; }
+    protected void onPressUsed(Hero hero) { hero.getController().clearUseClick(); }
 
     @Override
     protected void onProjectileTick(Hero hero) {
-        ticksSinceUse = hero.getController().isUseHeld() ? 0 : ticksSinceUse + 1;
+        if (hero.isRespawning() || hero.isEliminated() || !hero.getController().takeUseClick()) return;
+        if (!hero.status().blocks(StatusEffects.Restriction.ABILITIES)) recastByClick(hero);
     }
 
     /** The primary's action bar line, which Sato uses for all of his orbs. */

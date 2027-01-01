@@ -126,6 +126,16 @@ public class PlayerController implements Controller {
     }
 
     @Override
+    public boolean takeUseClick() {
+        return AbilityListener.takeUseClick(player.getUniqueId());
+    }
+
+    @Override
+    public void clearUseClick() {
+        AbilityListener.clearUseClick(player.getUniqueId());
+    }
+
+    @Override
     public boolean isDrawingBow() {
         return player.isHandRaised()
                 && player.getInventory().getItemInMainHand().getType() == Material.BOW;

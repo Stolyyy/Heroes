@@ -37,7 +37,7 @@ import java.util.UUID;
  * Sneaking at the press gives the same leap with no slam after it, and never locks his jumps.
  *
  * <p>His secondary works during a Rampage: on the way up the clap replaces the slam, and a Faultline pressed on the
- * way down goes off where he lands.
+ * way down goes off where he lands, or where the slam hits someone.
  *
  * <p>Pressed during a {@link MonsterLaunch}, it takes over the flight and calls off the hand slam at the end of it.
  */
@@ -103,7 +103,7 @@ public class MonsterLeap extends LeapSlam {
     void cancel(Hero hero) {
         boolean queued = faultlineQueued;
         finishLeapEarly(hero);
-        if (queued) MonsterKit.releaseFaultline(hero, false);
+        if (queued) MonsterKit.releaseFaultline(hero);
     }
 
     /** Keeps a Faultline for the landing. False unless he is slamming down. */
@@ -214,7 +214,7 @@ public class MonsterLeap extends LeapSlam {
         popSlamAoe(hero, landingLoc, descentDirection, descentHits, true);
         MonsterKit.plantEcho(hero, landingLoc);
         // Not queued any more if one of those hits ended the match.
-        if (faultlineQueued) MonsterKit.releaseFaultline(hero, true);
+        if (faultlineQueued) MonsterKit.releaseFaultline(hero);
     }
 
     private void popSlamAoe(Hero hero, Location center, Vector descentDirection,

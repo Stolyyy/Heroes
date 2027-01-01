@@ -54,10 +54,13 @@ final class MonsterKit {
         return hero.findAbility(MonsterLeap.class).map(MonsterLeap::queueFaultline).orElse(false);
     }
 
-    /** The Faultline that waited for the slam: the wave where he landed, or the clap if he never did. */
-    static void releaseFaultline(Hero hero, boolean landed) {
-        if (landed) find(hero, FaultlineWave.class).ifPresent(wave -> wave.perform(hero));
-        else find(hero, MonsterClap.class).ifPresent(clap -> clap.startClap(hero));
+    /**
+     * The Faultline that waited for the slam, once it has landed or hit someone in midair: the wave along the ground
+     * below him, or the clap if he is too high up for it.
+     */
+    static void releaseFaultline(Hero hero) {
+        boolean started = find(hero, FaultlineWave.class).map(wave -> wave.start(hero)).orElse(false);
+        if (!started) find(hero, MonsterClap.class).ifPresent(clap -> clap.startClap(hero));
     }
 
     static void plantEcho(Hero hero, Location location) {

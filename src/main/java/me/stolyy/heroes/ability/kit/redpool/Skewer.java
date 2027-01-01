@@ -22,7 +22,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * Skewer (SECONDARY, {@code type: skewer}): a long katana thrust along his aim. Sneaking, he stabs through himself
+ * Skewer ({@code type: skewer}): a long katana thrust along his aim. Sneaking, he stabs through himself
  * instead ({@code behind:}), which only reaches what is behind him, hits much harder and costs him
  * {@code self_damage}. That one ignores how far up or down he looks.
  */

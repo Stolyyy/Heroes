@@ -1,6 +1,7 @@
 package me.stolyy.heroes.ability.kit.redpool;
 
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.GameManager;
@@ -26,11 +27,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in Redpool's off
+ * Sword Throw ({@code type: swordthrow}, on Q or as the secondary): throws the katana in Redpool's off
  * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
  * hangs in the air at the end of its range, for {@code recall_window} seconds.
  * Hitting an enemy readies his dash ({@code hit_readies_dash}), so he can follow it up.
- * Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
+ * Pressing its key again in that time flies him to it. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
@@ -211,7 +212,7 @@ public class SwordThrow extends Projectile {
         if (windowLeft % 4 == 0) {
             hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
                     stuckIn != null && hitReadiesDash ? "ability.redpool.sword-hit" : "ability.redpool.sword-recall",
-                    Map.of("seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
+                    Map.of("key", getType() == AbilityType.SECONDARY ? "2" : "Q", "seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
         }
     }
 

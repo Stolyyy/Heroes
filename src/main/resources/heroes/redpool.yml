@@ -44,18 +44,23 @@ mobility:
 
 abilities:
   primary:
-    type: quickdraw
+    type: katanadash
     name: Quick Draw
-    description: Crouch for a moment, then dash extremely fast in a straight line, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
-    cooldown: 3.5 # FILL
-    windup: 0.25 # FILL - seconds crouching; the aim locks as it starts
+    description: Crouch for a moment, then dash extremely fast, cutting everyone on the way. Then you have 1.5 seconds to do it again with your other katana, and the cooldown only starts after that. Cut the same enemy with both for a Double Slash. Your aim locks when you crouch.
+    cooldown: 4.0 # FILL
+    cooldown_starts: RESOLVE # after the second dash, or once the window runs out
+    recast_window: 1.5 # FILL - seconds to dash again
+    recast_delay: 0.15 # FILL - seconds before the second crouch can start
+    windup: 0.25 # FILL - seconds crouching before each dash; the aim locks as it starts
     speed: 5.0 # FILL - blocks per tick
     duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
     exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
     hitbox_grace_ticks: 1
-    damage: 7.0 # FILL
+    damage: 5.0 # FILL - each dash
     knockback: 1.0 # FILL - light, along the dash
     vertical_knockback: 0.2 # FILL
+    double_slash_bonus: 3.0 # FILL - extra damage when the second dash cuts someone the first one did
+    double_slash_knockback_bonus: 1.0 # FILL
     radius: 1.2 # FILL - how far either side of the dash line it cuts
     visuals:
       windup_sound:
@@ -78,26 +83,49 @@ abilities:
         - sound: entity.player.attack.crit
         - sound: item.trident.hit
           pitch: 1.5
+      double_slash_sound:
+        sounds:
+        - sound: block.note_block.bell
+          pitch: 1.8
+          volume: 1.2
+        - sound: item.trident.hit
+          pitch: 1.4
+        - sound: entity.player.attack.crit
       trail_spacing: 1
       trail_visual:
         type: PARTICLE
         particle: SWEEP_ATTACK
 
   secondary:
-    type: throughmyself
-    name: Through Oneself
-    description: Stab a katana through your own gut and out your back. Only hits enemies BEHIND you - turn your back on them. Costs you 2 HP.
-    cooldown: 6.0
-    damage: 7.0 # FILL
-    knockback: 3
-    vertical_knockback: 0.5
-    range: 5 # how far behind him it reaches
-    width: 3.4 # how wide at the far end
-    close_radius: 3 # close-gut rear sphere radius
-    self_damage: 2.0 # never takes him below 1 HP
-    heal: 0.0 # over heal_time, if it hits anyone
-    heal_time: 2.0
-    visuals:
+    type: skewer
+    name: Skewer
+    description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits much harder.
+    cooldown: 5.0 # FILL - shared
+    front:
+      range: 7.0 # FILL - blocks
+      radius: 0.9 # FILL - how far off its line it reaches
+      damage: 5.0 # FILL
+      knockback: 2.2 # FILL
+      vertical_knockback: 0.3 # FILL
+      stab_sound:
+        sounds:
+        - sound: item.trident.throw
+          pitch: 1.5
+        - sound: entity.player.attack.sweep
+          pitch: 1.6
+          volume: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+    behind: # while sneaking
+      range: 6.0 # FILL
+      radius: 1.7 # FILL
+      damage: 10.0 # FILL
+      knockback: 3.5 # FILL
+      vertical_knockback: 0.6 # FILL
+      self_damage: 2.0 # never takes him below 1 HP
       stab_sound:
         sounds:
         - sound: item.trident.hit
@@ -113,146 +141,106 @@ abilities:
         - sound: entity.player.levelup
           pitch: 1.9
           volume: 0.4
-      miss_sound:
-        sound: deadpool.hurt
 
   smash:
-    type: finaldraw
-    name: Final Draw
-    description: Crouch for a second while the line you're about to cut shows on the ground, then cross it in an instant. A moment later you sheathe your katana, and everyone who was on the line gets cut. Walls stop you. A stun while you crouch interrupts it, but you keep the ult.
-    cooldown: 100.0
-    windup: 1.0 # FILL - seconds crouching with the line showing
-    aim_lock: 0.3 # FILL - the line stops following your aim this many seconds before you go
-    crouch_speed_mult: 0.25 # FILL - walking speed while crouched
-    range: 40.0 # FILL - blocks
-    radius: 2.0 # FILL - how far either side of the line it cuts
-    cut_delay: 0.6 # FILL - seconds between crossing and the cut
-    landing_depth: 8.0 # FILL - you stop at the last point with a floor this close below; the cut still runs the whole line
-    damage: 16.0 # FILL
-    knockback: 4.0 # FILL - along the line
-    vertical_knockback: 0.6 # FILL
+    type: bladeshrine
+    name: MALEVOLENT KITCHEN
+    description: Every melee swing unleashes a long-range slash.
+    cooldown: 85.0
+    active_duration: 10.0
+    slash_cooldown: 0.4
     visuals:
-      windup_sound:
-        sounds:
-        - sound: item.armor.equip_netherite
-          volume: 2.0
-          pitch: 0.8
-        - sound: block.beacon.power_select
-          volume: 1.5
-          pitch: 1.6
-      lock_sound:
-        sound: item.trident.return
-        volume: 2.0
-        pitch: 1.8
-      dash_sound:
-        sounds:
-        - sound: item.trident.riptide_3
-          volume: 2.0
-          pitch: 1.5
-        - sound: entity.player.attack.sweep
-          volume: 2.0
-          pitch: 0.5
-      sheathe_sound:
-        sounds:
-        - sound: item.armor.equip_iron
-          volume: 2.0
-          pitch: 1.8
-        - sound: block.anvil.place
-          volume: 0.5
-          pitch: 2.0
-      hit_sound:
-        sounds:
-        - sound: entity.player.attack.crit
-          volume: 2.0
-          pitch: 0.7
-        - sound: item.trident.hit
-          volume: 1.5
-          pitch: 0.8
-      line_interval_ticks: 2
-      line_visual: # on the ground, seen by everyone
-        type: PARTICLE
-        particle: DUST
-        color: "#96080C"
-        size: 1.2
-        count: 2
-        spread: 0.1
-        offset: {x: 0.0, y: 0.15, z: 0.0}
-      locked_line_visual: # the aim has locked
-        type: PARTICLE
-        particle: DUST
-        color: "#FFFFFF"
-        size: 1.6
-        count: 3
-        spread: 0.1
-        offset: {x: 0.0, y: 0.15, z: 0.0}
-      slash_visual: # along the whole line as he crosses it
-        type: PARTICLE
-        particles:
-        - particle: SWEEP_ATTACK
-          count: 1
-        - particle: DUST
-          color: "#96080C"
-          size: 1.8
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.5
+        pitch: 1.2
+    slash:
+      cooldown: 0.0
+      damage: 4.0
+      knockback: 1.0
+      range: 18.0
+      speed: 2.0
+      gravity: 0.0
+      radius: 1.0
+      pierces_players: true
+      pierces_walls: false
+      visuals:
+        fire_sound:
+          sound: entity.player.attack.sweep
+          volume: 0.9
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        projectile_visual:
+          type: PARTICLE
+          particle: SWEEP_ATTACK
+          count: 2
+          spread: 0.2
+        trail_spacing: 1
+        trail_visual:
+          type: PARTICLE
+          particle: SMALL_GUST
           count: 4
-          spread: 0.3
-      mark_visual: # on everyone about to be cut
-        type: PARTICLE
-        particle: DUST
-        color: "#FFFFFF"
-        size: 0.8
-        count: 2
-        spread: 0.25
-      hit_visual:
-        type: PARTICLE
-        particles:
-        - particle: SWEEP_ATTACK
-          count: 3
-          spread: 0.5
-        - particle: DUST
-          color: "#96080C"
-          size: 1.8
-          count: 40
-          spread: 0.5
+          spread: 0.25
 
   passives:
   - type: swordthrow
     name: Sword Throw
-    description: Press Q to throw your second katana. It pins enemies to a wall close behind them. Quick Draw through it, or into whoever it pinned, to take it back and dash again right away.
+    description: Press Q to throw your second katana. It sticks in the enemy or block it hits. Press Q again to fly to it. If it's in an enemy, you rip it out and send them the way you're looking.
     activation: DROP # Q
-    cooldown: 1.0 # only a gate, the katana has to be back too
-    damage: 4.5 # FILL
-    knockback: 1.3 # FILL - when there is no wall behind them
-    radius: 0.85 # FILL
-    range: 28.0 # FILL
-    speed: 2.6 # FILL
-    gravity: 0.01
+    cooldown: 7.0 # FILL - from the throw
+    damage: 3.0 # FILL - the throw
+    knockback: 0.4 # FILL - low, so they are still in reach when he flies in
+    radius: 1.3 # FILL - how close it has to pass to hit
+    range: 26.0 # FILL
+    speed: 3.4 # FILL - blocks per tick
+    gravity: 0.0
     pierces_players: false
     pierces_walls: false
     spin_deg_per_tick: 28.0
-    pin_wall_distance: 2.5 # FILL - a wall this close behind them pins them to it
-    return_seconds: 4.0 # FILL - it comes back by itself after this
-    pickup_radius: 2.2 # FILL - how close he has to pass to take it back early
-    pickup_readies_dash: true # FILL - true = taking it back with a Quick Draw readies the next one
-    pin_status:
-      preset: pin
-      duration: 1.5 # FILL
+    recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
+    fly_speed: 3.0 # FILL - blocks per tick
+    max_flight: 32.0 # FILL - blocks
+    stop_before: 1.5 # FILL - blocks short of an enemy he stops
+    arrival_hop: 0.35 # FILL - upward speed when he gets there
+    strike: # ripping it out of an enemy, along his aim
+      reach: 4.0 # FILL - blocks; they can get out of it while he flies
+      damage: 5.0 # FILL
+      knockback: 2.6 # FILL
+      vertical_knockback: 0.2 # FILL
     visuals:
       fire_sound:
         sound: item.trident.throw
         pitch: 1.35
       hit_sound:
-        sound: entity.player.attack.strong
-        pitch: 1.25
-      pin_sound:
-        sound: block.anvil.place
-        pitch: 1.5
+        sounds:
+        - sound: entity.player.attack.strong
+          pitch: 1.25
+        - sound: item.trident.hit
+      wall_sound:
+        sound: item.trident.hit_ground
+        pitch: 1.2
+      fly_sound:
+        sounds:
+        - sound: item.trident.riptide_1
+          pitch: 1.5
+        - sound: block.chain.break
+          pitch: 1.4
+      strike_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          pitch: 0.8
+        - sound: item.trident.hit
+          pitch: 1.2
       return_sound:
         sound: item.armor.equip_iron
         scope: PLAYER
         pitch: 1.5
       projectile_visual:
         type: ITEM_DISPLAY
-        scale: 1.1
+        scale: 1.6
         model:
           hero: redpool
           texture: katana
@@ -260,13 +248,8 @@ abilities:
       trail_visual:
         type: PARTICLE
         particle: CRIT
-        count: 2
-        spread: 0.1
-      pin_visual:
-        type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 12
-        spread: 0.3
+        count: 3
+        spread: 0.15
 
 skins:
   default:

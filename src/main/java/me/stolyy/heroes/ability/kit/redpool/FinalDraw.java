@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Final Draw (SMASH, {@code type: finaldraw}), a giant {@link QuickDraw}. Redpool crouches for {@code windup} while
+ * Final Draw (SMASH, {@code type: finaldraw}), a giant Quick Draw. Redpool crouches for {@code windup} while
  * the line he is about to cut shows on the ground. It follows his aim until {@code aim_lock} seconds before he goes.
  * Then he crosses up to {@code range} blocks at once, over low ledges but not through walls, and {@code cut_delay}
  * later, as he sheathes the katana, everyone who was on the line is cut wherever they are by then.
@@ -96,7 +96,7 @@ public class FinalDraw extends BaseAbility {
 
     @Override
     protected boolean canUse(Hero hero) {
-        return cutIn == 0 && !QuickDraw.isBusy(hero);
+        return cutIn == 0 && !KatanaDash.isBusy(hero);
     }
 
     @Override

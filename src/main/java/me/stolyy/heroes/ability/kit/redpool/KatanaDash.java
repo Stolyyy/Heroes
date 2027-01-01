@@ -1,6 +1,6 @@
 package me.stolyy.heroes.ability.kit.redpool;
 
-import me.stolyy.heroes.ability.template.Dash;
+import me.stolyy.heroes.ability.template.CrouchDash;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
@@ -21,12 +21,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Double Dash (PRIMARY katanas form). Right-click dashes along aim, cutting enemies along the path;
+ * Double Dash (PRIMARY, {@code type: katanadash}). Right-click dashes along aim, cutting enemies along the path;
  * a second dash is available within {@code recast_window} before cooldown begins. Hitting the same
- * target with both dashes triggers a Double Slash for bonus damage and knockback. Each dash takes one
- * katana, so there is no second dash while {@link SwordThrow} has the other one out.
+ * target with both dashes triggers a Double Slash for bonus damage and knockback. With a {@code windup} he
+ * crouches before each dash (Quick Draw); without one they come out at once.
  */
-public class KatanaDash extends Dash {
+public class KatanaDash extends CrouchDash {
     private final int windowTicks;
     private final int recastGapTicks;
     private final double doubleBonus;
@@ -41,6 +41,7 @@ public class KatanaDash extends Dash {
 
     public KatanaDash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        if (!deferCooldown) throw new IllegalStateException("Double Dash needs cooldown_starts: RESOLVE");
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_window") * 20);
         this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
         this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
@@ -48,46 +49,51 @@ public class KatanaDash extends Dash {
         this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
     }
 
+    /** Crouching for a dash or dashing. */
+    static boolean isBusy(Hero hero) {
+        return hero.findAbility(KatanaDash.class).map(dash -> dash.isWindingUp() || dash.currentDash != null).orElse(false);
+    }
+
     @Override
     protected boolean canUse(Hero hero) {
-        return dashesUsed == 0 && !NotDeadYet.isHeadless(hero) && super.canUse(hero);
+        return dashesUsed == 0 && !NotDeadYet.isHeadless(hero) && !FinalDraw.isDrawing(hero)
+                && !SwordThrow.isFlying(hero) && super.canUse(hero);
     }
 
     @Override
     protected boolean canRecast(Hero hero) {
-        if (NotDeadYet.isHeadless(hero)) return false;
+        if (NotDeadYet.isHeadless(hero) || SwordThrow.isFlying(hero)) return false;
         int now = Bukkit.getCurrentTick();
-        return dashesUsed == 1 && currentDash == null && !SwordThrow.isOut(hero)
+        return dashesUsed == 1 && currentDash == null && !isWindingUp()
                 && now >= recastFrom && now <= windowEndsAt;
     }
 
     @Override
     protected boolean tryRecast(Hero hero) {
-        dashesUsed = 2;
-        launch(hero, false);
+        onCast(hero);
+        if (windupMs(hero) > 0) windUpAgain(hero);
+        else perform(hero);
         return true;
     }
 
     @Override
     public void perform(Hero hero) {
-        firstHits.clear();
-        dashesUsed = 1;
-        launch(hero, true);
+        if (dashesUsed == 0) firstHits.clear();
+        dashesUsed++;
+        super.perform(hero);
+        if (currentDash == null) finish(hero); // stunned out of it
     }
 
-    private void launch(Hero hero, boolean right) {
-        super.perform(hero);
-        LivingEntity self = hero.getController().getEntity();
-        if (right) self.swingMainHand();
+    @Override
+    protected void swing(LivingEntity self) {
+        if (dashesUsed == 1) self.swingMainHand();
         else self.swingOffHand();
     }
 
     @Override
     protected void onDashEnd(Hero hero) {
         int now = Bukkit.getCurrentTick();
-        if (dashesUsed == 1 && SwordThrow.isOut(hero)) {
-            finish(hero);
-        } else if (dashesUsed == 1) {
+        if (dashesUsed == 1) {
             recastFrom = now + recastGapTicks;
             windowEndsAt = now + windowTicks;
         } else if (dashesUsed == 2) {
@@ -97,13 +103,13 @@ public class KatanaDash extends Dash {
 
     @Override
     protected void onDashTick(Hero hero) {
-        if (dashesUsed == 1 && currentDash == null
-                && (Bukkit.getCurrentTick() > windowEndsAt || SwordThrow.isOut(hero))) {
+        boolean waiting = dashesUsed == 1 && currentDash == null && !isWindingUp();
+        if (waiting && Bukkit.getCurrentTick() > windowEndsAt) {
             finish(hero);
             return;
         }
         Controller c = hero.getController();
-        if (dashesUsed == 1 && currentDash == null && Bukkit.getCurrentTick() % 4 == 0) {
+        if (waiting && Bukkit.getCurrentTick() % 4 == 0) {
             double left = Math.max(0, windowEndsAt - Bukkit.getCurrentTick()) / 20.0;
             c.showActionBarPrompt(GameConfigManager.getMessage("ability.redpool.dash-again",
                     Map.of("seconds", String.format("%.1f", left))));

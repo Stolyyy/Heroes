@@ -43,9 +43,11 @@ public abstract class CrouchDash extends Dash {
         standUp(hero);
         if (hero.status().blocks(StatusEffects.Restriction.MOVE)
                 || hero.status().blocks(StatusEffects.Restriction.ABILITIES)) return;
-        hero.getController().getEntity().swingMainHand();
+        swing(hero.getController().getEntity());
         super.perform(hero);
     }
+
+    protected void swing(LivingEntity self) { self.swingMainHand(); }
 
     @Override
     protected Vector dashDirection(Hero hero) {

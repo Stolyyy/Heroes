@@ -10,11 +10,7 @@ disabled_heroes:
 - tinmanator # new hero (admin-only playtest)
 - flush # new hero (admin-only playtest)
 - redpool # new hero (admin-only playtest)
-- gravyjones1 # test variant of gravyjones (#200)
-- redpool1 # test variant of redpool (#299)
-- redpool2 # test variant of redpool (#299)
 - flush1 # test variant of flush (#299)
-- pokita1 # test variant of pochita (#295)
 - pokita2 # test variant of pochita (#295)
 - gravyjones # new hero (admin-only playtest)
 

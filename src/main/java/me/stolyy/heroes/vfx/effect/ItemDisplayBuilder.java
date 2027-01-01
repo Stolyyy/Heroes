@@ -38,6 +38,14 @@ public class ItemDisplayBuilder extends AbstractDisplayBuilder<ItemDisplay, Item
         return this;
     }
 
+    /** As {@link #modelData(ModelRef, String)}, for a model the pack keeps on {@code base} instead of the usual stone. */
+    public ItemDisplayBuilder modelData(Material base, ModelRef ref, String liveSkin) {
+        this.item = ItemBuilder.from(base)
+                .modelData(ref.hero(), ref.texture(), ref.resolveSkin(liveSkin))
+                .build();
+        return this;
+    }
+
     public ItemDisplayBuilder modelData(ModelRef ref, String liveSkin) {
         return modelData(ref.hero(), ref.texture(), ref.resolveSkin(liveSkin));
     }

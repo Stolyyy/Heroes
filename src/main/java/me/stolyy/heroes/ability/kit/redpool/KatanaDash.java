@@ -24,9 +24,10 @@ import java.util.UUID;
  * Double Dash (PRIMARY, {@code type: katanadash}). Right-click dashes along aim, cutting enemies along the path;
  * a second dash is available within {@code recast_window} before cooldown begins. Hitting the same
  * target with both dashes triggers a Double Slash for bonus damage and knockback. With a {@code windup} he
- * crouches before each dash (Quick Draw); without one they come out at once.
+ * crouches before each dash (Quick Draw); without one they come out at once. {@code dashes: 1} leaves out the second.
  */
 public class KatanaDash extends CrouchDash {
+    private final int dashes;
     private final int windowTicks;
     private final int recastGapTicks;
     private final double doubleBonus;
@@ -42,6 +43,8 @@ public class KatanaDash extends CrouchDash {
     public KatanaDash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         if (!deferCooldown) throw new IllegalStateException("Double Dash needs cooldown_starts: RESOLVE");
+        this.dashes = Configs.requireInt(this.config, "dashes");
+        if (dashes != 1 && dashes != 2) throw new IllegalStateException("Double Dash dashes must be 1 or 2, got " + dashes);
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_window") * 20);
         this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
         this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
@@ -93,10 +96,10 @@ public class KatanaDash extends CrouchDash {
     @Override
     protected void onDashEnd(Hero hero) {
         int now = Bukkit.getCurrentTick();
-        if (dashesUsed == 1) {
+        if (dashesUsed < dashes) {
             recastFrom = now + recastGapTicks;
             windowEndsAt = now + windowTicks;
-        } else if (dashesUsed == 2) {
+        } else {
             finish(hero);
         }
     }

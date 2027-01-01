@@ -40,6 +40,7 @@ ability:
     kamikaze-not-riding: "&cGet on the bike first"
     kebabercycle-skewered: "&c&lSKEWERED x{count}! &7Crash or hold on!"
   flush:
+    burnt-out: "&7Burnt out! {seconds}s"
     blitz-not-ready: "&cLightning Blitz isn't ready"
     speed-force-1: "&#FFE680&lSpeed Force I"
     speed-force-2: "&#FFD728&lSPEED FORCE II"

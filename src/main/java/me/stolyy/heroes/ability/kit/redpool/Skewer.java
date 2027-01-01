@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.redpool;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
@@ -8,11 +9,14 @@ import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
@@ -22,7 +26,12 @@ import org.bukkit.util.Vector;
  * {@code self_damage}. That one ignores how far up or down he looks.
  */
 public class Skewer extends BaseAbility {
-    private static final int DISPLAY_TICKS = 6;
+    private static final int DISPLAY_TICKS = 8;
+    private static final int THRUST_TICKS = 2;
+    private static final float BLADE_SCALE = 2.6f;
+    /** Where the blade starts and ends, as shares of the range. */
+    private static final double THRUST_FROM = 0.1;
+    private static final double THRUST_TO = 0.6;
 
     private final Stab front;
     private final Stab behind;
@@ -115,12 +124,20 @@ public class Skewer extends BaseAbility {
     }
 
     private void thrust(Hero hero, Stab stab, Location from, Vector direction) {
-        ItemDisplayBuilder.create(from.clone().add(direction.clone().multiply(stab.range() * 0.35)))
+        ItemDisplay blade = ItemDisplayBuilder.create(from.clone().add(direction.clone().multiply(stab.range() * THRUST_FROM)))
                 .item(RedpoolVfx.katanaItem(hero))
-                .scale(1.5f)
+                .transformType(ItemDisplay.ItemDisplayTransform.NONE)
+                .uprightModel()
+                .scale(BLADE_SCALE)
                 .oriented(direction, 0)
+                .smooth(THRUST_TICKS, 0)
                 .lifetime(DISPLAY_TICKS)
                 .spawn();
+        Location out = AbstractDisplayBuilder.canonical(from.clone().add(direction.clone().multiply(stab.range() * THRUST_TO)));
+        // A tick after it appears, or the client would draw it already thrust out.
+        Bukkit.getScheduler().runTaskLater(Heroes.getInstance(), () -> {
+            if (blade.isValid()) blade.teleport(out);
+        }, 1L);
         for (double at = 1.0; at <= stab.range(); at += 0.5) {
             from.getWorld().spawnParticle(Particle.CRIT, from.clone().add(direction.clone().multiply(at)), 1, 0.02, 0.02, 0.02, 0);
         }

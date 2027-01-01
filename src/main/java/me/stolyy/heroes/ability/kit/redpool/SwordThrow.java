@@ -27,8 +27,8 @@ import java.util.Map;
 
 /**
  * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in Redpool's off
- * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits for
- * {@code recall_window} seconds. Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
+ * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
+ * hangs in the air at the end of its range, for {@code recall_window} seconds. Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
@@ -148,7 +148,8 @@ public class SwordThrow extends Projectile {
     @Override
     public void onExpire(Hero hero, Location location) {
         super.onExpire(hero, location);
-        if (stuckAt == null) takeBack(hero);
+        // Hitting nothing it hangs in the air where its range ended, so he can always fly to it.
+        if (stuckAt == null) stick(hero, location, null);
     }
 
     private Vector flightDirection() {

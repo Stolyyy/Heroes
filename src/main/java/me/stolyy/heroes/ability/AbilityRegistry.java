@@ -106,6 +106,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("flurry", Flurry::new);
         HeroBuilder.registerAbility("afterimageult", AfterimageUlt::new);
         HeroBuilder.registerAbility("speedster", SpeedsterPassive::new);
+        HeroBuilder.registerAbility("speedforce", SpeedForce::new);
 
         // --- Gravy Jones ---
         HeroBuilder.registerAbility("cannon", Cannon::new);

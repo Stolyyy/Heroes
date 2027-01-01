@@ -31,13 +31,19 @@ import java.util.Map;
  * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
  * hangs in the air at the end of its range, for {@code recall_window} seconds.
  * Hitting an enemy readies his dash ({@code hit_readies_dash}), so he can follow it up.
- * Pressing its key again in that time flies him to it. If it is in an enemy, he rips it out
+ * Pressing its key again in that time, or his primary with {@code recall_key: PRIMARY}, flies him to it. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
     private static final int OFFHAND_SYNC_TICKS = 10;
     private static final double MIN_FLIGHT = 0.5;
+    /** One click keeps sending use packets for a few ticks; without this, those would dash him after a short flight. */
+    private static final int POST_RECALL_LOCKOUT_TICKS = 6;
 
+    /** What he presses to fly to the sword. PRIMARY replaces his dash for as long as the sword is out there. */
+    private enum RecallKey { SAME, PRIMARY }
+
+    private final RecallKey recallKey;
     private final int windowTicks;
     private final double flySpeed;
     private final double maxFlight;
@@ -60,6 +66,7 @@ public class SwordThrow extends Projectile {
     private Vector stuckDirection = new Vector(0, 0, 1);
     private @Nullable ItemDisplay stuckDisplay;
     private @Nullable Flight flight;
+    private boolean primaryArmed;
     private int offhandSyncTick;
 
     private static final class Flight {
@@ -77,6 +84,7 @@ public class SwordThrow extends Projectile {
 
     public SwordThrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
+        this.recallKey = RecallKey.valueOf(Configs.requireString(this.config, "recall_key").toUpperCase());
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recall_window") * Heroes.TICKS_PER_SECOND);
         this.flySpeed = Configs.requireDouble(this.config, "fly_speed");
         if (flySpeed <= 0) throw new IllegalStateException("Sword Throw fly_speed must be > 0, got " + flySpeed);
@@ -106,13 +114,23 @@ public class SwordThrow extends Projectile {
 
     @Override
     protected boolean canRecast(Hero hero) {
+        return recallKey == RecallKey.SAME && canFly(hero);
+    }
+
+    private boolean canFly(Hero hero) {
         return stuckAt != null && flight == null && !KatanaDash.isBusy(hero) && !NotDeadYet.isHeadless(hero)
-                && !hero.status().blocks(StatusEffects.Restriction.MOVE);
+                && !hero.status().blocks(StatusEffects.Restriction.MOVE)
+                && !hero.status().blocks(StatusEffects.Restriction.ABILITIES);
     }
 
     /** Flies to the sword. The path is fixed here: he is there within a few ticks. */
     @Override
     protected boolean tryRecast(Hero hero) {
+        fly(hero);
+        return true;
+    }
+
+    private void fly(Hero hero) {
         Controller controller = hero.getController();
         Vector from = controller.getLocation().add(0, BodyPath.HEIGHT / 2, 0).toVector();
         Vector target = swordLocation().toVector();
@@ -123,7 +141,6 @@ public class SwordThrow extends Projectile {
         }
         flight = new Flight(BodyPath.toward(stuckAt.getWorld(), from, target, maxFlight), flySpeed);
         flySound.play(controller.getLocation(), controller);
-        return true;
     }
 
     @Override
@@ -176,6 +193,11 @@ public class SwordThrow extends Projectile {
         if (stuckDisplay != null) AbstractDisplayBuilder.orient(stuckDisplay, stuckDirection, projVisual.modelBackOffset());
     }
 
+    private String recallKeyName() {
+        if (recallKey == RecallKey.PRIMARY) return "Right-click";
+        return getType() == AbilityType.SECONDARY ? "2" : "Q";
+    }
+
     private Location swordLocation() {
         return stuckIn != null ? stuckIn.getLocation().add(0, stuckIn.getHeight() / 2, 0) : stuckAt;
     }
@@ -202,21 +224,47 @@ public class SwordThrow extends Projectile {
             AbstractDisplayBuilder.follow(stuckDisplay, swordLocation(), stuckDirection, projVisual.modelBackOffset());
         }
         if (flight != null) {
-            fly(hero, flight);
+            tickFlight(hero, flight);
             return;
         }
         if (--windowLeft <= 0) {
             takeBack(hero);
             return;
         }
+        if (recallKey == RecallKey.PRIMARY) armPrimary(hero);
         if (windowLeft % 4 == 0) {
             hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
                     stuckIn != null && hitReadiesDash ? "ability.redpool.sword-hit" : "ability.redpool.sword-recall",
-                    Map.of("key", getType() == AbilityType.SECONDARY ? "2" : "Q", "seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
+                    Map.of("key", recallKeyName(), "seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
         }
     }
 
-    private void fly(Hero hero, Flight active) {
+    /** Hands his primary button to the flight. A button still held down has to be let go of first, or it would fly him at once. */
+    private void armPrimary(Hero hero) {
+        if (!canFly(hero)) {
+            disarmPrimary(hero);
+        } else if (!primaryArmed) {
+            if (hero.getController().isUseHeld()) {
+                hero.suppressPrimary(2);
+                return;
+            }
+            primaryArmed = true;
+            hero.setPrimaryOverride(() -> {
+                primaryArmed = false;
+                if (!canFly(hero)) return;
+                fly(hero);
+                hero.suppressPrimary(POST_RECALL_LOCKOUT_TICKS);
+            });
+        }
+    }
+
+    private void disarmPrimary(Hero hero) {
+        if (!primaryArmed) return;
+        primaryArmed = false;
+        hero.clearPrimaryOverride();
+    }
+
+    private void tickFlight(Hero hero, Flight active) {
         Controller controller = hero.getController();
         if (hero.status().blocks(StatusEffects.Restriction.MOVE)) {
             takeBack(hero);
@@ -250,6 +298,7 @@ public class SwordThrow extends Projectile {
 
     private void takeBack(Hero hero) {
         if (!swordOut) return;
+        disarmPrimary(hero);
         clearSword();
         returnSound.play(hero.getController().getLocation(), hero.getController());
         syncOffhand(hero);
@@ -286,6 +335,7 @@ public class SwordThrow extends Projectile {
     private void drop(Hero hero) {
         for (ProjectileInstance thrown : activeProjectiles) thrown.cleanup();
         activeProjectiles.clear();
+        disarmPrimary(hero);
         clearSword();
         clearOffhand(hero);
     }

@@ -13,6 +13,7 @@ disabled_heroes:
 - redpool1 # test variant of redpool (#299)
 - redpool2 # test variant of redpool (#299)
 - redpool3 # test variant of redpool (#299)
+- redpool4 # test variant of redpool (#299)
 - flush1 # test variant of flush (#299)
 - gravyjones # new hero (admin-only playtest)
 

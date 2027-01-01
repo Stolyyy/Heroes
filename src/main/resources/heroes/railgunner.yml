@@ -35,7 +35,7 @@ abilities:
     cooldown: 1.35
     damage: 7.5
     knockback: 2.33
-    radius: 0.75
+    radius: 0.8
     range: 100
     speed: 5.0
     pierces_players: true

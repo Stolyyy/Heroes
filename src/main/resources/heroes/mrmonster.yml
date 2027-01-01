@@ -140,11 +140,11 @@ abilities:
         range: 12.7        # FILL — ends on the first tick past this, so 8 ticks at 1.6 = 12.8 blocks
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
-        radius: 1.5        # FILL
+        radius: 2.0        # FILL
         damage: 6.0        # FILL
         knockback: 2.6     # FILL
         pierces_players: true
-        pierces_walls: false
+        pierces_walls: true
         visuals:           # the shockwave is particles only until there is a model
           raise_sound:
             sound: entity.iron_golem.attack

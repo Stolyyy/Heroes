@@ -231,6 +231,7 @@ abilities:
     pierces_walls: false
     spin_deg_per_tick: 0.0 # an upright_model can't spin
     recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
+    recall_key: SAME # what he presses to fly to it: SAME = the key that threw it, PRIMARY = right-click, which can't dash meanwhile
     hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
     fly_speed: 3.0 # FILL - blocks per tick
     max_flight: 32.0 # FILL - blocks

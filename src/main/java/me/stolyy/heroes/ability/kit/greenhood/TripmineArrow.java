@@ -39,6 +39,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final int triggerDelayTicks;
     private final double forceMultiplier;
     private final SoundEffect armSound;
+    private final DrawSounds drawSounds;
     private final SoundEffect plantSound;
     private final SoundEffect stickSound;
     private final SoundEffect triggerSound;
@@ -65,6 +66,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.triggerDelayTicks = Configs.requireInt(this.config, "trigger_delay_ticks");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
+        this.drawSounds = DrawSounds.fromConfig(Configs.requireSection(this.config, "visuals"));
         this.plantSound = new SoundEffect(Configs.requireSection(this.config, "visuals.plant_sound"));
         this.stickSound = new SoundEffect(Configs.requireSection(this.config, "visuals.stick_sound"));
         this.triggerSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
@@ -95,6 +97,11 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     @Override
     public void disarm() {
         armed = false;
+    }
+
+    @Override
+    public DrawSounds drawSounds(DrawSounds barrage) {
+        return drawSounds;
     }
 
     @Override

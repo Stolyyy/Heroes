@@ -78,10 +78,7 @@ public class GreenHoodBow extends BaseAbility {
 
     private final SoundEffect fireSound;
     private final SoundEffect hitSound;
-    private final SoundEffect drawReadySound;
-    private final SoundEffect arrowGainSound;
-    private final double arrowGainPitchAdd;
-    private final SoundEffect fullDrawSound;
+    private final DrawSounds drawSounds;
     private final SoundEffect maxOverchargeSound;
     private final VisualEffect trailVisual;
     private final Map<UUID, TrackedArrow> activeArrows = new HashMap<>();
@@ -109,10 +106,7 @@ public class GreenHoodBow extends BaseAbility {
 
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
-        this.drawReadySound = new SoundEffect(Configs.requireSection(this.config, "visuals.draw_ready_sound"));
-        this.arrowGainSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arrow_gain_sound"));
-        this.arrowGainPitchAdd = Configs.requireDouble(this.config, "visuals.arrow_gain_pitch_add");
-        this.fullDrawSound = new SoundEffect(Configs.requireSection(this.config, "visuals.full_draw_sound"));
+        this.drawSounds = DrawSounds.fromConfig(Configs.requireSection(this.config, "visuals"));
         this.maxOverchargeSound = new SoundEffect(Configs.requireSection(this.config, "visuals.max_overcharge_sound"));
         this.trailVisual = VisualEffect.optional(this.config, "visuals.trail_visual");
     }
@@ -309,22 +303,24 @@ public class GreenHoodBow extends BaseAbility {
 
     /**
      * Plays what the draw reached between {@code fromMs} and {@code toMs}: the bow being ready to fire, a gained arrow,
-     * full draw or full overcharge. An armed shot is a single one, but gets the same sounds up to full draw.
+     * full draw or full overcharge. An armed shot is a single one, but steps through the same moments up to full draw,
+     * in its own sounds if it has any.
      */
     private void playDrawSounds(Hero hero, ArmedShot armed, int overchargeCapTicks, long fromMs, long toMs) {
         Location eye = hero.getController().getEyeLocation();
+        DrawSounds sounds = armed == null ? drawSounds : armed.drawSounds(drawSounds);
         int arrows = arrowsGained(armed, toMs);
         if (arrows > arrowsGained(armed, fromMs)) {
-            arrowGainSound.withPitchAdded((arrows - minArrows - 1) * arrowGainPitchAdd)
+            sounds.gain().withPitchAdded((arrows - minArrows - 1) * sounds.gainPitchAdd())
                     .play(eye, hero.getController());
         } else if (fromMs < GreenHoodListener.MIN_DRAW_MS && toMs >= GreenHoodListener.MIN_DRAW_MS) {
-            drawReadySound.play(eye, hero.getController());
+            sounds.ready().play(eye, hero.getController());
         }
         long maxOverchargeMs = GreenHoodListener.FULL_DRAW_MS + overchargeCapTicks * 50L;
         if (overchargeCapTicks > 0 && fromMs < maxOverchargeMs && toMs >= maxOverchargeMs) {
             maxOverchargeSound.play(eye, hero.getController());
         } else if (fromMs < GreenHoodListener.FULL_DRAW_MS && toMs >= GreenHoodListener.FULL_DRAW_MS) {
-            fullDrawSound.play(eye, hero.getController());
+            sounds.full().play(eye, hero.getController());
         }
     }
 

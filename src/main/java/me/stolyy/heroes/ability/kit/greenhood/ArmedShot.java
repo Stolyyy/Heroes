@@ -13,4 +13,9 @@ interface ArmedShot extends Armable {
     default int maxOverchargeTicks() {
         return 0;
     }
+
+    /** What the bow sounds like drawing this shot; {@code barrage} is what it sounds like with nothing armed. */
+    default DrawSounds drawSounds(DrawSounds barrage) {
+        return barrage;
+    }
 }

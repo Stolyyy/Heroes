@@ -19,6 +19,7 @@ public class Ballista extends Hitscan implements ArmedShot {
     private final int maxOverchargeTicks;
 
     private final SoundEffect armSound;
+    private final DrawSounds drawSounds;
     private final SoundEffect overchargedFireSound;
     private final VisualEffect overchargedTrailVisual;
     private final VisualEffect overchargedHitVisual;
@@ -37,6 +38,7 @@ public class Ballista extends Hitscan implements ArmedShot {
         this.maxOverchargeTicks = Configs.requireInt(this.config, "max_overcharge_ticks");
 
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
+        this.drawSounds = DrawSounds.fromConfig(Configs.requireSection(this.config, "visuals"));
         this.overchargedFireSound = new SoundEffect(Configs.requireSection(this.config, "visuals.overcharged_fire_sound"));
         this.overchargedTrailVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.overcharged_trail_visual"));
         this.overchargedHitVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.overcharged_hit_visual"));
@@ -67,6 +69,11 @@ public class Ballista extends Hitscan implements ArmedShot {
     @Override
     public int maxOverchargeTicks() {
         return maxOverchargeTicks;
+    }
+
+    @Override
+    public DrawSounds drawSounds(DrawSounds barrage) {
+        return drawSounds;
     }
 
     @Override

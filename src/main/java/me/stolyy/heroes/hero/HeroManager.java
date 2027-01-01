@@ -214,9 +214,20 @@ public class HeroManager {
                 .toList();
     }
 
-    /** A random hero {@code player} has unlocked, never the one they are on unless it is their only one. */
+    /**
+     * The heroes Random Hero can give {@code player}: what they have unlocked, minus what they turned off. With
+     * everything turned off there would be nothing to roll, so that counts as nothing turned off.
+     */
+    public static List<String> randomHeroPool(Player player) {
+        List<String> eligible = eligibleRandomHeroes(player);
+        Set<String> excluded = PlayerStatsManager.getStats(player).randomExcludedHeroes();
+        List<String> pool = eligible.stream().filter(name -> !excluded.contains(name.toLowerCase(Locale.ROOT))).toList();
+        return pool.isEmpty() ? eligible : pool;
+    }
+
+    /** A random hero from {@link #randomHeroPool}, never the one they are on unless it is the only one. */
     public static String randomHeroFor(Player player) {
-        List<String> pool = new ArrayList<>(eligibleRandomHeroes(player));
+        List<String> pool = new ArrayList<>(randomHeroPool(player));
         if (pool.isEmpty()) {
             throw new IllegalStateException("Player " + player.getName() + " has no unlocked hero to roll");
         }

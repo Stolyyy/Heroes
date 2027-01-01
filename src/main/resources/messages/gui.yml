@@ -508,9 +508,31 @@ gui:
     random-name-on: "<green>Random Hero: <white>every game"
     random-lore:
       - "<gray>Only picks heroes you've unlocked"
+      - "<gray>Can come up: <white>{count}"
       - ""
       - "<yellow>Click to get one random hero"
-      - "<yellow>Sneak + right-click: new one every game (on/off)"
+      - "<yellow>Sneak + left-click: new one every game (on/off)"
+      - "<yellow>Right-click: choose which heroes can come up"
+
+  random-pool:
+    title: "Random Hero: Who Can Come Up"
+    on-name: "<green>{hero}"
+    on-lore:
+      - ""
+      - "<green>Can come up"
+      - "<yellow>Click to turn off"
+    off-name: "<red>{hero}"
+    off-lore:
+      - ""
+      - "<red>Won't come up"
+      - "<yellow>Click to turn on"
+    all-on-name: "<green>Turn all on"
+    all-on-lore:
+      - "<gray>Every hero you've unlocked can come up"
+    all-off-name: "<red>Turn all off"
+    all-off-lore:
+      - "<gray>Then turn on only the ones you want."
+      - "<gray>With none on, any hero can come up."
 
   hero-info:
     head-stats-kd: "<white>Kills: {kills}  Deaths: {deaths}"

@@ -31,6 +31,7 @@ public class PlayerStats {
     private boolean randomHero;
     private HeroSort heroSort = HeroSort.NAME;
     private final Set<String> favoriteHeroes = new HashSet<>();
+    private final Set<String> randomExcludedHeroes = new HashSet<>();
 
     private final Map<GameMode, Integer> elo;
     private final Map<GameMode, ModeStats> modeStats;
@@ -434,6 +435,15 @@ public class PlayerStats {
         String id = heroName.toLowerCase(Locale.ROOT);
         if (!favoriteHeroes.remove(id)) favoriteHeroes.add(id);
     }
+
+    /** Heroes the player doesn't want from Random Hero. Kept as exclusions so a newly unlocked hero is in by default. */
+    public Set<String> randomExcludedHeroes() { return randomExcludedHeroes; }
+
+    public void toggleRandomExcludedHero(String heroName) {
+        String id = heroName.toLowerCase(Locale.ROOT);
+        if (!randomExcludedHeroes.remove(id)) randomExcludedHeroes.add(id);
+    }
+
     public Map<GameMode, Integer> elo() { return elo; }
     public Map<GameMode, ModeStats> modeStats() { return modeStats; }
     public GameMode currentMode() { return currentMode; }

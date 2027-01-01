@@ -172,9 +172,17 @@ public class HeroSelectGUI extends GUI {
         HeroItems.select(player, heroName);
     }
 
-    /** Click rolls one hero to keep; sneak + right-click switches random mode, which rolls a new one every game. */
+    /**
+     * Click rolls one hero to keep; sneak + left-click switches random mode, which rolls a new one every game;
+     * right-click opens the choice of heroes that can come up.
+     */
     private void handleRandomClick(ClickType click) {
-        if (click == ClickType.SHIFT_RIGHT) {
+        if (click.isRightClick()) {
+            playClick();
+            GUIManager.open(player, new RandomHeroPoolGUI(player, this));
+            return;
+        }
+        if (click == ClickType.SHIFT_LEFT) {
             HeroManager.setRandomMode(player, !PlayerStatsManager.getStats(player).isRandomHero());
             refresh();
             return;
@@ -259,7 +267,8 @@ public class HeroSelectGUI extends GUI {
             ItemStack random = ItemBuilder.from(Material.ENDER_EYE)
                     .name(GuiText.component(stats.isRandomHero()
                             ? "gui.hero-select.random-name-on" : "gui.hero-select.random-name"))
-                    .lore(GuiText.lore("gui.hero-select.random-lore"))
+                    .lore(GuiText.lore("gui.hero-select.random-lore",
+                            "count", HeroManager.randomHeroPool(player).size()))
                     .build();
             if (stats.isRandomHero()) highlightItem(random);
             inventoryItems.put(SLOT_RANDOM, random);

@@ -73,6 +73,9 @@ abilities:
     knockback_taken_mult: 0.5 # FILL - knockback he takes from the first punch until the finisher
     punch_scale: 0.85
     punch_display_ticks: 3
+    finisher_range: 9.0 # FILL - blocks
+    finisher_near_radius: 2.0 # FILL - how far to the side it reaches right in front of him
+    finisher_far_radius: 4.0 # FILL - and at the end of its range
     finisher_damage: 5.5
     finisher_knockback: 3.4
     finisher_vertical_knockback: 0.55

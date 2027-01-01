@@ -39,6 +39,8 @@ public class KatanaDash extends CrouchDash {
     private int windowEndsAt;
     private int recastFrom;
     private boolean doubleNow;
+    private int singleUntil;
+    private boolean single;
 
     public KatanaDash(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -55,6 +57,11 @@ public class KatanaDash extends CrouchDash {
     /** Ends its cooldown, if it is running. */
     void readyAgain() {
         if (dashesUsed == 0) cooldown.forceReady();
+    }
+
+    /** The next dash he starts within {@code ticks} is a single one, without the second press. */
+    void singleNext(int ticks) {
+        singleUntil = Bukkit.getCurrentTick() + ticks;
     }
 
     /** Crouching for a dash or dashing. */
@@ -86,7 +93,11 @@ public class KatanaDash extends CrouchDash {
 
     @Override
     public void perform(Hero hero) {
-        if (dashesUsed == 0) firstHits.clear();
+        if (dashesUsed == 0) {
+            firstHits.clear();
+            single = Bukkit.getCurrentTick() < singleUntil;
+            singleUntil = 0;
+        }
         dashesUsed++;
         super.perform(hero);
         if (currentDash == null) finish(hero); // stunned out of it
@@ -101,7 +112,7 @@ public class KatanaDash extends CrouchDash {
     @Override
     protected void onDashEnd(Hero hero) {
         int now = Bukkit.getCurrentTick();
-        if (dashesUsed < dashes) {
+        if (dashesUsed < (single ? 1 : dashes)) {
             recastFrom = now + recastGapTicks;
             windowEndsAt = now + windowTicks;
         } else {
@@ -176,6 +187,7 @@ public class KatanaDash extends CrouchDash {
     public void onDeath(Hero hero) {
         super.onDeath(hero);
         dashesUsed = 0;
+        singleUntil = 0;
         firstHits.clear();
     }
 

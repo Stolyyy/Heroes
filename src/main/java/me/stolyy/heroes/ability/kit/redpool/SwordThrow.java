@@ -59,6 +59,7 @@ public class SwordThrow extends Projectile {
     private final double strikeKnockback;
     private final double strikeVerticalKnockback;
     private final boolean hitReadiesDash;
+    private final int singleDashTicks;
     private final SoundEffect readySound;
     private final SoundEffect flySound;
     private final SoundEffect strikeSound;
@@ -135,6 +136,7 @@ public class SwordThrow extends Projectile {
         this.strikeKnockback = Configs.requireDouble(strike, "knockback");
         this.strikeVerticalKnockback = Configs.requireDouble(strike, "vertical_knockback");
         this.hitReadiesDash = Configs.requireBoolean(this.config, "hit_readies_dash");
+        this.singleDashTicks = (int) Math.round(Configs.requireDouble(this.config, "single_dash_after_flight") * Heroes.TICKS_PER_SECOND);
         this.readySound = SoundEffect.optional(this.config, "visuals.ready_sound");
         this.flySound = SoundEffect.optional(this.config, "visuals.fly_sound");
         this.strikeSound = SoundEffect.optional(this.config, "visuals.strike_sound");
@@ -339,6 +341,7 @@ public class SwordThrow extends Projectile {
             controller.setVelocity(lastStep.clone().add(new Vector(0, victimFall(), 0)));
             return;
         }
+        if (singleDashTicks > 0) hero.findAbility(KatanaDash.class).ifPresent(dash -> dash.singleNext(singleDashTicks));
         LivingEntity victim = stuckIn;
         // He keeps drifting the way he came instead of stopping dead.
         Vector carry = lastStep.lengthSquared() == 0 ? new Vector() : lastStep.clone().normalize().multiply(arrivalCarry);

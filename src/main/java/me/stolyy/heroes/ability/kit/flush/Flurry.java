@@ -51,6 +51,9 @@ public class Flurry extends ActiveAbility {
     private final ModelRef punchModel;
     private final SoundEffect punchSound;
     private final SoundEffect hitSound;
+    private final double finisherRange;
+    private final double finisherNearRadius;
+    private final double finisherFarRadius;
     private final double finisherDamage;
     private final double finisherKnockback;
     private final double finisherVertical;
@@ -83,6 +86,9 @@ public class Flurry extends ActiveAbility {
         this.punchSound = SoundEffect.optional(this.config, "visuals.punch_sound");
         this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
 
+        this.finisherRange = Configs.requireDouble(this.config, "finisher_range");
+        this.finisherNearRadius = Configs.requireDouble(this.config, "finisher_near_radius");
+        this.finisherFarRadius = Configs.requireDouble(this.config, "finisher_far_radius");
         this.finisherDamage = Configs.requireDouble(this.config, "finisher_damage");
         this.finisherKnockback = Configs.requireDouble(this.config, "finisher_knockback");
         this.finisherVertical = Configs.requireDouble(this.config, "finisher_vertical_knockback");
@@ -218,7 +224,7 @@ public class Flurry extends ActiveAbility {
 
     private void finisherAt(Hero hero, Controller controller, LivingEntity self,
                             Location eye, Vector dir, double mult, boolean swingHand) {
-        for (LivingEntity victim : Hitbox.cone(eye, dir, coneRadius, range)
+        for (LivingEntity victim : Hitbox.cone(eye, dir, finisherNearRadius, finisherFarRadius, finisherRange)
                 .exclude(self)
                 .excludeTeammates(self)
                 .checkWalls(true)

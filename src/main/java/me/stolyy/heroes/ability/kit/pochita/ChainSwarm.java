@@ -46,8 +46,7 @@ final class ChainSwarm {
     private static final double SURFACE_GAP = 0.05;
     private static final int DISPLAY_SMOOTHING_TICKS = 1;
 
-    private final int basePerTick;
-    private int perTick;
+    private final int perTick;
     private final double boxWidth;
     private final double boxHeight;
     private final double forwardOffset;
@@ -57,8 +56,7 @@ final class ChainSwarm {
     private final double hitMaxClimb;
     private final int lifetimeTicks;
     private final double hitRadius;
-    private final int baseRehitTicks;
-    private int rehitTicks;
+    private final int rehitTicks;
     private final double hitLift;
     private final double hitLeanRadians;
 
@@ -102,7 +100,7 @@ final class ChainSwarm {
 
     ChainSwarm(ConfigurationSection config, ConfigurationSection displayConfig, VisualEffect particleVisual,
                double maxClimb, Strike strike) {
-        this.basePerTick = Configs.requireInt(config, "per_tick");
+        this.perTick = Configs.requireInt(config, "per_tick");
         this.boxWidth = Configs.requireDouble(config, "box_width");
         this.boxHeight = Configs.requireDouble(config, "box_height");
         this.forwardOffset = Configs.requireDouble(config, "forward_offset");
@@ -119,8 +117,10 @@ final class ChainSwarm {
         }
         this.lifetimeTicks = Configs.requireInt(config, "lifetime_ticks");
         this.hitRadius = Configs.requireDouble(config, "hit_radius");
-        this.baseRehitTicks = Configs.requireInt(config, "rehit_ticks");
-        reset();
+        this.rehitTicks = Configs.requireInt(config, "rehit_ticks");
+        if (rehitTicks < 1) {
+            throw new IllegalStateException("Chain Rush chains.rehit_ticks must be >= 1, got " + rehitTicks);
+        }
         this.hitLift = Configs.requireDouble(config, "hit_lift");
         double hitLeanDeg = Configs.requireDouble(config, "hit_lean_deg");
         if (hitLeanDeg < 0 || hitLeanDeg >= 90) {
@@ -140,19 +140,6 @@ final class ChainSwarm {
         this.cameraClearRadius = Configs.requireDouble(displayConfig, "camera_clear_radius");
         this.particleVisual = particleVisual;
         this.strike = strike;
-    }
-
-    /** Replaces how many chains come out each tick and how soon the same enemy can be hit again, until {@link #reset}. */
-    void set(int perTick, int rehitTicks) {
-        if (rehitTicks < 1) {
-            throw new IllegalStateException("Chain Rush rehit_ticks must be >= 1, got " + rehitTicks);
-        }
-        this.perTick = perTick;
-        this.rehitTicks = rehitTicks;
-    }
-
-    void reset() {
-        set(basePerTick, baseRehitTicks);
     }
 
     /** {@code velocity} with its upward part limited to {@code maxClimb}; falling is never limited. */

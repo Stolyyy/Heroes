@@ -136,7 +136,7 @@ abilities:
   smash:
     type: chainsawmode
     name: Chainsaw Mode
-    description: Chainsaws tear out of you. Touching you cuts, every jab hits a second time, and Chain Rush throws far more chains. You are faster and take less knockback. All of it fills your energy for Chain Slash. Your body doesn't cut during Chain Rush.
+    description: Chainsaws tear out of you. For 7 seconds everything you land leaves a saw behind that cleaves twice more, and you are faster and take less knockback. Chain Rush ends in a full Chain Slash instead.
     cooldown: 85.0
     active_duration: 7.0         # FILL - seconds
     active_skin: hell
@@ -145,38 +145,31 @@ abilities:
       mult: 1.25                 # FILL
     - target: KNOCKBACK_TAKEN
       mult: 0.6                  # FILL - on top of Chain Rush's own knockback_taken_mult
-    contact:                     # his body, except during Chain Rush
-      radius: 5.5                # FILL - blocks from his middle
-      interval: 0.5              # FILL - seconds between cuts on the same enemy
-      damage: 2.0                # FILL
-      knockback: 0.0             # FILL - any knockback here replaces the launch from his own jabs
-    second_hit:                  # after every jab that lands
-      damage: 2.5                # FILL - half a jab, no knockback
-      delay_ticks: 3             # FILL
-    chain_rush:                  # replaces these two under chains: in the secondary
-      per_tick: 7                # FILL - normally 4
-      rehit_ticks: 4             # FILL - normally 6
-    saw_interval: 4              # ticks between saw_sound and saw_visual
+    cleave:                      # after everything he lands except Chain Rush; an enemy has one saw in them at a time
+      damage: 1.0                # FILL - each, no knockback
+      hits: 2                    # FILL
+      interval_ticks: 5          # FILL
     visuals:
       activation_sound:
         sound: entity.ender_dragon.growl
         scope: GLOBAL
         volume: 2.0
-      saw_sound:
-        sound: entity.minecart.riding
-        volume: 0.5
-        pitch: 1.8
-      saw_visual:
+      cleave_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          pitch: 1.3
+        - sound: entity.minecart.riding
+          volume: 0.5
+          pitch: 2.0
+      cleave_visual:
         type: PARTICLE
-        particle: SWEEP_ATTACK
-        count: 2
-        spread: 0.7
-      contact_sound:
-        sound: entity.player.attack.strong
-        pitch: 1.5
-      second_hit_sound:
-        sound: entity.player.attack.crit
-        pitch: 1.3
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: CRIT
+          count: 8
+          spread: 0.3
+          extra: 0.3
       aura_interval: 5
       aura_visual:
         type: PARTICLE

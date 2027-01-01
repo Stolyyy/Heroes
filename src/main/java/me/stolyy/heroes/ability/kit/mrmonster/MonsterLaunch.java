@@ -28,6 +28,7 @@ public class MonsterLaunch extends CompositeAbility {
 
     private final double aimStrength;
     private final double upBoost;
+    private final double groundUpBoost;
     private final boolean blockDuringPrimary;
     private final double knockbackTakenMult;
     private final int echoWindowTicks;
@@ -53,6 +54,7 @@ public class MonsterLaunch extends CompositeAbility {
         super(config, skin);
         this.aimStrength = Configs.requireDouble(this.config, "aim_strength");
         this.upBoost = Configs.requireDouble(this.config, "up_boost");
+        this.groundUpBoost = Configs.requireDouble(this.config, "ground_up_boost");
         this.blockDuringPrimary = Configs.requireBoolean(this.config, "block_during_primary");
         this.knockbackTakenMult = Configs.requireDouble(this.config, "knockback_taken_mult");
         this.echoWindowTicks = Configs.requireInt(this.config, "echo_window_ticks");
@@ -79,17 +81,18 @@ public class MonsterLaunch extends CompositeAbility {
         Controller controller = hero.getController();
         Location aim = controller.getLocation();
         // From the ground, an aim at the floor would only push him into it.
-        if (controller.isOnGround()) aim.setPitch(Math.min(0, aim.getPitch()));
+        boolean fromGround = controller.isOnGround();
+        if (fromGround) aim.setPitch(Math.min(0, aim.getPitch()));
         Vector heading = aim.getDirection();
         flying = true;
         takenOver = false;
         slamDone = false;
-        leftGround = !controller.isOnGround();
+        leftGround = !fromGround;
         flightTicks = 0;
         sneakReleased = false;
         hero.getAttributes().addKnockbackTakenMultiplier(this, knockbackTakenMult);
 
-        controller.setVelocity(heading.clone().multiply(aimStrength).add(new Vector(0, upBoost, 0)));
+        controller.setVelocity(heading.clone().multiply(aimStrength).add(new Vector(0, fromGround ? groundUpBoost : upBoost, 0)));
         launchSound.play(controller.getLocation(), controller);
         launchVisual.play(controller.getLocation(), heading);
     }

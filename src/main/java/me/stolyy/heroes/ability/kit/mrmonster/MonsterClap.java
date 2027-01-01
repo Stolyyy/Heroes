@@ -16,7 +16,7 @@ import org.bukkit.util.Vector;
  * wide and then clap together. {@code clap_ticks} after the press the hands meet, and that same tick fires the shot
  * along his aim at that moment. One counter moves the hands and fires the shot, so the two cannot drift apart.
  * Pressed in midair it stops him dead and holds him there until the shot leaves, or until he is knocked away or
- * double jumps. Pressed during a {@link MonsterLaunch}, it takes over from the hand slam at the end of it.
+ * double jumps. When the shot leaves he gets {@code momentum_kept} of the momentum he had back. Pressed during a {@link MonsterLaunch}, it takes over from the hand slam at the end of it.
  */
 public class MonsterClap extends Projectile {
     /** Each pose is shown a tick after it is set, so the counter sets the pose of the tick after it. */
@@ -28,17 +28,20 @@ public class MonsterClap extends Projectile {
 
     private final boolean blockDuringPrimary;
     private final int clapTicks;
+    private final double momentumKept;
     private final SoundEffect raiseSound;
 
     private final MonsterHands hands = new MonsterHands(HAND_SMOOTH_TICKS);
     /** Ticks since the press, or -1 with no clap going on. */
     private int elapsed = -1;
     private boolean stalling;
+    private Vector momentum = new Vector();
 
     public MonsterClap(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.blockDuringPrimary = Configs.requireBoolean(this.config, "block_during_primary");
         this.clapTicks = Configs.requireInt(this.config, "clap_ticks");
+        this.momentumKept = Configs.requireDouble(this.config, "momentum_kept");
         this.raiseSound = new SoundEffect(Configs.requireSection(this.config, "visuals.raise_sound"));
         if (clapTicks < 2) {
             throw new IllegalStateException("MonsterClap requires clap_ticks >= 2 to open and close the hands, got " + clapTicks);
@@ -63,6 +66,7 @@ public class MonsterClap extends Projectile {
         elapsed = 0;
         MonsterKit.takeOverLaunch(hero);
         stalling = !hero.getController().isOnGround();
+        momentum = hero.getMeasuredVelocity();
         stall(hero);
         raiseSound.play(hero.getController().getLocation(), hero.getController());
         Pose pose = Pose.at(0);
@@ -80,6 +84,9 @@ public class MonsterClap extends Projectile {
         Pose pose = Pose.at(Math.min(1.0, (elapsed + HAND_SMOOTH_TICKS) / (double) clapTicks));
         hands.place(middle(hero, pose), offset(hero, pose), hero.getController().getEyeLocation().getDirection());
         if (elapsed == clapTicks) {
+            if (stalling && !hero.status().blocks(StatusEffects.Restriction.MOVE)) {
+                hero.getController().setVelocity(momentum.clone().multiply(momentumKept));
+            }
             stalling = false;
             super.perform(hero);
         }

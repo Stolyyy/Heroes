@@ -37,7 +37,7 @@ public class TermShotgun extends BaseAbility {
     private static final ParticleBuilder MUZZLE_SMOKE = ParticleBuilder.of(Particle.LARGE_SMOKE)
             .count(4).offset(0.1, 0.1, 0.1).extra(0.02);
 
-    private final double buckRange, buckFalloffRange, buckCone, buckMinMult, buckFarMult, pelletSpread;
+    private final double buckRange, buckFalloffRange, buckNearRadius, buckCone, buckMinMult, buckFarMult, pelletSpread;
     private final int pellets;
     private final double bikeCooldownReductionMs;
     private final SoundEffect buckSound, hitSound, spinCockSound;
@@ -49,6 +49,7 @@ public class TermShotgun extends BaseAbility {
         super(config, skin);
         this.buckRange = Configs.requireDouble(this.config, "buck_range");
         this.buckFalloffRange = Configs.requireDouble(this.config, "buck_falloff_range");
+        this.buckNearRadius = Configs.requireDouble(this.config, "buck_near_radius");
         this.buckCone = Configs.requireDouble(this.config, "buck_cone");
         this.buckMinMult = Configs.requireDouble(this.config, "buck_min_mult");
         this.buckFarMult = Configs.requireDouble(this.config, "buck_far_mult");
@@ -93,9 +94,7 @@ public class TermShotgun extends BaseAbility {
 
     private void stopSpin(Hero hero) {
         spinTick = -1;
-        if (!Kebabercycle.isHeadless(hero)) {
-            CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
-        }
+        CosmeticManager.setHeldModel(hero, CosmeticManager.defaultHeldTexture(hero));
     }
 
     @Override
@@ -138,8 +137,8 @@ public class TermShotgun extends BaseAbility {
 
         double clampedRange = PracticeManager.clampPracticeRange(hero, eye, dir, buckRange);
         if (clampedRange > 0) {
-            double clampedCone = buckRange > 0 ? buckCone * (clampedRange / buckRange) : buckCone;
-            for (LivingEntity victim : Hitbox.cone(eye, dir, clampedCone, clampedRange)
+            double clampedCone = buckNearRadius + (buckCone - buckNearRadius) * (clampedRange / buckRange);
+            for (LivingEntity victim : Hitbox.cone(eye, dir, buckNearRadius, clampedCone, clampedRange)
                     .exclude(self)
                     .excludeTeammates(self)
                     .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))

@@ -26,7 +26,7 @@ abilities:
     type: termshotgun
     name: Shotgun
     description: A 5-shell buckshot shotgun (Q reloads, auto-reloads when empty). Riding the motorcycle speeds up the fire cycle and spin-cocks between shots.
-    cooldown: 0.85 # FILL - between shots
+    cooldown: 0.8 # FILL - between shots
     ammo:
       mode: CLIP
       max: 5
@@ -39,11 +39,12 @@ abilities:
     # --- Buckshot ---
     damage: 10.5 # FILL - punchier point blank
     knockback: 3.0 # FILL - punchier point blank
-    buck_range: 15.0 # FILL
-    buck_falloff_range: 13.0 # FILL - real damage out to here, falling off with distance
-    buck_min_mult: 0.45 # FILL
-    buck_far_mult: 0.25 # FILL
-    buck_cone: 2.8 # cone radius at its far end
+    buck_range: 17.0 # FILL
+    buck_falloff_range: 15.0 # FILL - real damage out to here, falling off with distance
+    buck_min_mult: 0.3 # FILL
+    buck_far_mult: 0.2 # FILL
+    buck_near_radius: 0.7 # FILL - how wide it already is at the barrel, so people close to him are easy to hit
+    buck_cone: 2.4 # FILL - how wide it is at its far end
     pellets: 12 # pellet trails drawn
     pellet_spread: 9 # degrees of spray on the pellet trails
     visuals:
@@ -58,59 +59,63 @@ abilities:
         volume: 0.8
 
   secondary:
-    type: projectile
-    name: Taser
-    description: Fire a quick short-range taser bolt that locks an enemy's movement and jumping until hit or it wears off (abilities remain usable).
-    cooldown: 7.0 # FILL
-    damage: 3.0 # FILL
-    knockback: 0.0 # zero KB so the taser does not break its own stun
-    radius: 0.75 # FILL
-    range: 14.0 # FILL — short range
-    speed: 2.8 # FILL — fast bolt
+    type: chainreel
+    name: Chain Hook
+    description: Throw a hook on a chain that drags the enemy it hits right up to you. A hit that knocks them back frees them.
+    cooldown: 7.0         # FILL
+    damage: 4.0           # FILL
+    knockback: 0.0        # the pull does the moving
+    radius: 0.9           # FILL - how close it has to pass to hook someone
+    range: 17.0           # FILL
+    speed: 2.7            # FILL - blocks per tick
     gravity: 0.0
     pierces_players: false
     pierces_walls: false
-    status:
-      preset: stun
-      duration: 1.5 # FILL — blocks walking & jumping (abilities still work), breaks on hit/knockback
-      loop_interval_ticks: 4
-      loop_visual:
-        type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 6
-        spread: 0.35
+    pull_speed: 1.3       # FILL - blocks per tick
+    stop_distance: 2.5    # FILL - blocks from him where the pull ends
+    hold_time: 0.0        # FILL - seconds they stay held there; 0 = let go as soon as they arrive
+    status:               # on the enemy while they are on the hook; they can still jab and use abilities
+      id: hooked
+      duration: 1.3       # FILL - seconds the pull and the hold last at most; from full range the pull takes about 0.7
+      block_move: true
+      block_jump: true
+      break_on_knockback: true
     visuals:
+      chain_block: IRON_CHAIN
+      chain_thickness: 1.0
       fire_sound:
-        sound: entity.guardian.attack
-        volume: 1.1
-        pitch: 1.8
+        sounds:
+        - sound: item.crossbow.shoot
+          pitch: 0.8
+        - sound: block.chain.place
+          volume: 1.2
+          pitch: 0.8
       hit_sound:
-        sound: entity.lightning_bolt.impact
-        volume: 0.6
-        pitch: 1.8
-      projectile_visual:
-        type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 5
-        spread: 0.12
-      trail_spacing: 1
-      trail_visual:
-        type: PARTICLE
-        particle: DUST
-        color: "100,220,255"
-        size: 1.0
-        count: 2
-        spread: 0.08
+        sounds:
+        - sound: item.trident.hit
+          pitch: 0.8
+        - sound: block.chain.hit
+          volume: 1.4
+          pitch: 0.7
+      wall_sound:
+        sound: block.chain.hit
+        volume: 1.0
+        pitch: 1.2
+      reel_sound:
+        sound: block.chain.step
+        volume: 1.2
+        pitch: 0.8
+      reel_sound_interval: 2 # ticks
       hit_visual:
         type: PARTICLE
-        particle: ELECTRIC_SPARK
-        count: 14
-        spread: 0.35
+        particle: CRIT
+        count: 12
+        spread: 0.3
 
   smash:
     type: kebabercycle
     name: Kebabercycle
-    description: Mount a supercharged motorcycle and skewer enemies onto the front. Crash into a wall or wait out the fuse to detonate in a massive scorch blast, reducing yourself to a bouncing head before reforming.
+    description: Mount a supercharged motorcycle and skewer enemies onto the front. Crash into a wall or wait out the fuse to detonate in a massive scorch blast that throws you into the air.
     cooldown: 100.0 # FILL
     ride_speed: 1.05 # FILL - blocks per tick during ult ride
     steer_blend: 0.45 # camera steer responsiveness
@@ -141,18 +146,7 @@ abilities:
       burn_time: 5.0
       regen_delay: 20.0
       regen_time: 35.0
-    # --- Head regrow phase ---
-    head_duration: 4.0 # FILL - seconds as a bouncing head (with nametag) before reforming
-    head_launch: 0.85
-    head_scale: 0.45
-    head_display_scale: 0.75
-    head_knockback_taken: 1.4
-    head_speed_multiplier: 0.55
-    bounce_velocity: 0.42
-    hop_speed: 0.24
-    regrow_radius: 3.0
-    regrow_damage: 3.0
-    regrow_knockback: 1.4
+    self_launch: 0.85 # FILL - upward speed the blast gives him
     status:
       preset: disable
       block_abilities: true
@@ -186,17 +180,6 @@ abilities:
         - sound: entity.dragon_fireball.explode
           volume: 2.0
           scope: GLOBAL
-      bounce_sound:
-        sound: block.anvil.land
-        pitch: 1.8
-        volume: 0.5
-      regrow_sound:
-        sounds:
-        - sound: block.piston.extend
-          pitch: 1.2
-        - sound: block.anvil.use
-          pitch: 1.5
-          volume: 0.7
 
   passives:
   - type: kamikazebike
@@ -229,7 +212,7 @@ abilities:
     description: Tap Shift to mount or dismount — W throttles, S brakes, steer with your camera, Space hops. Runs on energy, rams people, and keeps your speed when you hop off.
     activation: TICK
     cooldown: 2.5 # FILL - activation cooldown before mounting again
-    max_speed: 0.9 # blocks per tick
+    max_speed: 0.7 # FILL - blocks per tick (sprinting is about 0.28)
     acceleration: 0.12
     brake: 0.12
     coast_drag: 0.01 # speed lost per tick with no throttle (share)

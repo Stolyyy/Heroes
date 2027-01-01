@@ -34,7 +34,7 @@ abilities:
     range: 70.0            # FILL — blocks of flight, measured along the arc
     speed: 2.0             # FILL — blocks per tick
     gravity: 0.05          # FILL — drop per tick
-    launch_lift: 0.18      # FILL — upward speed added as it is fired; aimed level it is back at eye height about 14 blocks out
+    launch_lift: 0.15      # FILL — upward speed added as it is fired; aimed level it is back at eye height about 14 blocks out
     pierces_players: false
     pierces_walls: false
     aoe:

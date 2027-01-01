@@ -11,6 +11,17 @@ prompt:
 visual:
   npc:
     level-tag: "<gold>✫ <white>{level}/{cap}"
+  # Lines above the featured gamemode NPC (featured-mode in lobby.yml).
+  featured-mode:
+    mode: "<gold>{mode}"
+    counts: "<gray>Playing: <white>{playing}  <gray>Waiting: <white>{waiting}"
+    descriptions:
+      tdm: "<white>Teams race to a kill limit, no eliminations"
+      evolution: "<white>Every kill moves you on to your next hero"
+      series: "<white>Best of several rounds on different maps"
+      nuzlocke: "<white>A hero that dies is gone for the series"
+      ironman: "<white>Win a round with every one of your heroes"
+      boss: "<white>Everyone against one boss with extra lives"
   board:
     elo-value: "<yellow> - {value}"
     elo-label: "<gold>Leaderboard: {mode}"

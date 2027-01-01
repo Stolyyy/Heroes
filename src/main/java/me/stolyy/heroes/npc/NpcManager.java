@@ -2,6 +2,7 @@ package me.stolyy.heroes.npc;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.npc.types.AnnouncerNpc;
+import me.stolyy.heroes.npc.types.FeaturedModeNpc;
 import me.stolyy.heroes.npc.types.GameBotNpc;
 import me.stolyy.heroes.npc.types.HeroDisplayNpc;
 import me.stolyy.heroes.npc.types.QueueNpc;
@@ -21,7 +22,7 @@ public class NpcManager {
 
     private static final Map<String, Npc> npcs = new HashMap<>();
     private static boolean initialized;
-    private static BukkitTask queueTextTask;
+    private static BukkitTask textTask;
 
     public static void initialize() {
         if (initialized) return;
@@ -47,34 +48,38 @@ public class NpcManager {
         spawnAnnouncerNpc();
         spawnHeroNpcs();
         spawnQueueNpcs();
+        spawnFeaturedModeNpc();
+        startTextTask();
 
         Heroes.getInstance().getLogger().info("Spawned " + npcs.size() + " lobby NPCs from config");
     }
 
     private static void spawnQueueNpcs() {
-        List<NpcConfig.QueueNpcData> queueData = NpcConfig.getQueueNpcData();
-        for (NpcConfig.QueueNpcData data : queueData) {
+        for (NpcConfig.QueueNpcData data : NpcConfig.getQueueNpcData()) {
             registerAndSpawn(new QueueNpc(data));
         }
-        if (queueTextTask != null) {
-            queueTextTask.cancel();
-            queueTextTask = null;
-        }
-        if (queueData.isEmpty()) return;
+    }
 
-        queueTextTask = Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
-            boolean anyQueueNpc = false;
-            for (Npc npc : npcs.values()) {
-                if (npc instanceof QueueNpc queueNpc) {
-                    queueNpc.updateText();
-                    anyQueueNpc = true;
-                }
+    private static void spawnFeaturedModeNpc() {
+        NpcConfig.FeaturedModeData data = NpcConfig.getFeaturedModeData();
+        if (data != null) registerAndSpawn(new FeaturedModeNpc(data));
+    }
+
+    private static void startTextTask() {
+        stopTextTask();
+        textTask = Bukkit.getScheduler().runTaskTimer(Heroes.getInstance(), () -> {
+            if (npcs.isEmpty()) {
+                stopTextTask();
+                return;
             }
-            if (!anyQueueNpc && queueTextTask != null) {
-                queueTextTask.cancel();
-                queueTextTask = null;
-            }
+            npcs.values().forEach(Npc::updateText);
         }, 20L, 20L);
+    }
+
+    private static void stopTextTask() {
+        if (textTask == null) return;
+        textTask.cancel();
+        textTask = null;
     }
 
     /** Returns each hero display NPC's live entity keyed by lowercase hero config ID. */
@@ -162,10 +167,7 @@ public class NpcManager {
     }
 
     public static void clear() {
-        if (queueTextTask != null) {
-            queueTextTask.cancel();
-            queueTextTask = null;
-        }
+        stopTextTask();
         for (Npc npc : npcs.values()) {
             npc.despawn();
         }

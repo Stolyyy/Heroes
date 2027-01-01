@@ -18,8 +18,8 @@ announcer:
   location:
     world: world
     x: 0.5
-    y: 0
-    z: 494.5
+    y: 0.0
+    z: 508.5
     yaw: 180
     pitch: 0
   skin: "MHF_Steve"
@@ -506,9 +506,9 @@ leaderboard:
   line-spacing: 0.3
   location:
     world: world
-    x: 0.5
-    y: 4.5
-    z: 509.5
+    x: 15.5
+    y: 4.0
+    z: 499.5
   # {mode} is substituted per stack ("1v1" / "2v2"), which is how each viewer can tell
   # which board they are looking at after toggling. Keep it single-line: the title sits
   # exactly at location and a second line would grow down into row 1 at this spacing.
@@ -522,9 +522,9 @@ level-leaderboard:
   line-spacing: 0.3
   location:
     world: world
-    x: -12.5        # FILL - placed a few blocks beside the elo board; move to taste
-    y: 4.5
-    z: 492.5
+    x: 15.5
+    y: 4.0
+    z: 495.5
   # {view} is substituted per stack ("Overall" or the hero's display name).
   title: "<gold><bold>TOP 10</bold></gold> <dark_gray>|</dark_gray> <aqua><bold>{view} Level</bold></aqua>"
 

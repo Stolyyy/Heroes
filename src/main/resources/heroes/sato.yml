@@ -218,14 +218,11 @@ abilities:
   smash:
     type: foureyes
     name: Four Eyes
-    description: Fly for a short time and rapid-fire Blurples with right click.
+    description: For a short time, every orb seeks the nearest enemy by itself and your orbs come back twice as fast. Send both at someone and they fuse on top of them.
     cooldown: 95.0        # FILL
-    active_duration: 6.0  # FILL - seconds
-    blurple_cooldown: 1.33 # FILL - seconds between Blurples, from the cast; holding right click keeps firing
-    fly_speed: 0.05       # FILL - 0.1 is vanilla creative flight; sprinting doubles it
-    takeoff_speed: 0.45   # FILL - upward push when he casts it standing on the ground (blocks/tick)
-    knockback_flight_pause_ms: 500 # FILL - flight is off this long after a hit that knocks him back
-    end_cooldown_mult: 0.5 # FILL - share of the shared orb cooldown Bloo and Radd are on when it ends (0.75s)
+    active_duration: 8.0  # FILL - seconds
+    turn_deg_per_tick: 6.0 # FILL - how sharply a seeking orb can turn; lower = easier to dodge. It flies at its normal speed
+    orb_cooldown_mult: 0.5 # FILL - on the shared orb cooldown
     visuals:
       activation_sound:
         sound: block.beacon.activate
@@ -281,7 +278,7 @@ abilities:
       ignores_walls: false  # flies through walls, whatever the shared pierces_walls says
       hit_interval_ticks: 20 # FILL
       max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
-      ult_charge_ms: 2000   # FILL - per hit; Blurples fired during Four Eyes never charge it
+      ult_charge_ms: 2000   # FILL - per hit
       visuals:
         bar_color: 190,70,255 # action bar
         fire_sound:

@@ -40,7 +40,8 @@ import java.util.UUID;
  * <p>An orb lives until its lifespan runs out instead of expiring by distance. While steered it
  * advances along the caster's look line (or along its launch heading with perpendicular-plane
  * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear},
- * times the slow if {@link SatoBrake} put it on, and back toward him while he sneaks; otherwise it keeps its last velocity. It stalls on walls
+ * times the slow if {@link SatoBrake} put it on, and back toward him while he sneaks; otherwise it keeps its last velocity.
+ * During {@link FourEyes} it seeks instead. It stalls on walls
  * (peeling off when steered away) unless it pierces them, and its {@link ItemDisplay} model is scaled
  * to its radius.
  */
@@ -350,6 +351,10 @@ public abstract class SatoOrbAbility extends Projectile {
         }
 
         private Vector computeDesiredStep() {
+            if (isOwnerAliveForGuiding()) {
+                Vector seek = fourEyes(hero).seekStep(hero, currentLoc, lastHeading(), shot.speed() * speedMult());
+                if (seek != null) return seek;
+            }
             if (!guided || !isOwnerAliveForGuiding()) {
                 return stalled ? new Vector() : velocity.clone();
             }

@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 
 /**
  * Whirlpool (SECONDARY). Opens a whirlpool where you aim (up to {@code range} blocks). For
@@ -47,6 +48,8 @@ public class Whirlpool extends BaseAbility {
     private final double geyserVertical;
     private final double selfLaunch;
     private final SoundEffect openSound, swirlSound, geyserSound;
+    private final SoundEffect hitSound;
+    private final VisualEffect hitVisual;
 
     private final List<Pool> pools = new ArrayList<>();
     private @Nullable PowderKegs kegs;
@@ -65,6 +68,8 @@ public class Whirlpool extends BaseAbility {
         this.openSound = SoundEffect.optional(this.config, "visuals.open_sound");
         this.swirlSound = SoundEffect.optional(this.config, "visuals.swirl_sound");
         this.geyserSound = SoundEffect.optional(this.config, "visuals.geyser_sound");
+        this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
+        this.hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
     }
 
     @Override
@@ -212,12 +217,15 @@ public class Whirlpool extends BaseAbility {
                     double dy = to.getY();
                     to.setY(0);
                     if (to.length() > poolRadius + 0.5 || dy < -2 || dy > 4) continue;
-                    hit(hero, enemy)
+                    boolean landed = hit(hero, enemy)
                             .damage(damage)
                             .knockback(knockback)
                             .verticalKnockback(geyserVertical)
                             .fromLocation(center)
                             .execute();
+                    if (!landed) continue;
+                    hitSound.play(enemy.getEyeLocation(), controller);
+                    hitVisual.play(enemy.getEyeLocation());
                 }
             }
             if (kegs != null) kegs.damageKegsNear(hero, center, poolRadius + 0.5, geyserKegDamage);

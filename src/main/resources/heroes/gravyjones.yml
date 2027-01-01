@@ -22,7 +22,7 @@ abilities:
     description: Lob a heavy cannonball that explodes where it lands. The blast launches you too if you're close, and never hurts you.
     cooldown: 1.7          # FILL - seconds
     damage: 8.0            # FILL - direct hit damage
-    knockback: 2.4         # FILL - direct hit knockback
+    knockback: 2.2         # FILL - direct hit knockback
     radius: 0.8            # FILL - how close it has to pass to hit someone
     range: 70.0            # FILL - blocks of flight, measured along the arc
     speed: 1.6             # FILL - blocks per tick
@@ -41,8 +41,25 @@ abilities:
       radius: 2.2          # FILL
       pierces_walls: false
       kb_type: HIT_LOCATION
-      hit_sound:
-        sound: entity.player.attack.strong
+      hit_sound:           # the ding is for him alone, wherever he is
+        sounds:
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 0.8
+        - sound: entity.player.attack.crit
+          volume: 1.3
+      hit_visual:          # on whoever it hit
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 16
+          spread: 0.35
+          extra: 0.4
+        - particle: DUST
+          color: "#FFD24A"
+          size: 1.3
+          count: 8
+          spread: 0.35
       center_visual:
         type: PARTICLE
         particles:
@@ -76,19 +93,37 @@ abilities:
         count: 3
         spread: 0.08
         extra: 0.01
-      muzzle_distance: 1.2 # blocks in front of his eyes
+      muzzle_distance: 1.6 # blocks in front of his eyes
       muzzle_visual:
         type: PARTICLE
-        particle: LARGE_SMOKE
-        count: 6
-        spread: 0.15
+        offset: {x: 0.0, y: -0.45, z: 0.0} # below his crosshair
+        particle: SMOKE
+        count: 8
+        spread: 0.12
         extra: 0.03
       fire_sound:
         sound: entity.generic.explode
         volume: 0.6
         pitch: 1.6
-      hit_sound:
-        sound: entity.player.attack.strong
+      hit_sound:           # the ding is for him alone, wherever he is
+        sounds:
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 1.2
+        - sound: entity.player.attack.crit
+          volume: 1.3
+      hit_visual:          # on whoever it hit
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 28
+          spread: 0.35
+          extra: 0.4
+        - particle: DUST
+          color: "#FFD24A"
+          size: 1.3
+          count: 14
+          spread: 0.35
 
   secondary:
     type: whirlpool
@@ -111,6 +146,25 @@ abilities:
       swirl_sound:
         sound: block.bubble_column.whirlpool_ambient
         volume: 2.0
+      hit_sound:           # the ding is for him alone, wherever he is
+        sounds:
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 1.0
+        - sound: entity.player.attack.crit
+          volume: 1.3
+      hit_visual:          # on whoever it hit
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 20
+          spread: 0.35
+          extra: 0.4
+        - particle: DUST
+          color: "#FFD24A"
+          size: 1.3
+          count: 10
+          spread: 0.35
       geyser_sound:
         sounds:
         - sound: entity.player.splash.high_speed
@@ -133,14 +187,15 @@ abilities:
     reach_time: 1.2 # FILL - seconds a tentacle chases someone before giving up
     grab_radius: 1.4 # FILL - how close the tip has to get to grab
     lift_time: 0.7 # FILL - seconds it holds them up before the slam
-    recover_time: 0.8 # FILL - seconds before it hunts again after a slam or a missed grab
-    grab_damage: 2.0 # FILL
-    slam_damage: 9.0 # FILL
+    recover_time: 1.2 # FILL - seconds before it hunts again after a slam or a missed grab
+    regrab_delay: 2.0 # FILL - seconds after a slam in which no tentacle can grab the same enemy again
+    grab_damage: 1.0 # FILL
+    slam_damage: 7.0 # FILL
     slam_knockback: 2.0 # FILL
     slam_vertical_knockback: 0.8 # FILL
     slam_splash_radius: 2.5 # FILL - others near the slam take part of it
     body_width: 1.1 # FILL - how close you have to be to a tentacle's body to get swiped
-    swipe_damage: 2.0 # FILL
+    swipe_damage: 1.0 # FILL
     swipe_knockback: 1.4 # FILL
     swipe_grace: 0.8 # seconds before the same tentacle can swipe the same enemy again
     status:
@@ -152,10 +207,10 @@ abilities:
     tnt:                     # thrown at the nearest enemy too far away to grab
       name: Tentacle TNT
       throw_range: 22.0      # FILL - blocks from the tentacle
-      throw_interval: 3.0    # FILL - seconds between throws, per tentacle
+      throw_interval: 4.5    # FILL - seconds between throws, per tentacle
       throw_windup: 0.5      # FILL - seconds it rears back with the TNT first
       fuse_ticks: 40         # FILL - from the throw; it explodes sooner if it hits an enemy in flight
-      damage: 7.0            # FILL - direct hit damage
+      damage: 4.0            # FILL - direct hit damage
       knockback: 2.4         # FILL - direct hit knockback
       radius: 0.7            # FILL - how close it has to pass to hit someone
       range: 200.0           # the fuse ends it long before this
@@ -165,13 +220,30 @@ abilities:
       pierces_players: false
       pierces_walls: false
       aoe:
-        damage: 7.0          # FILL - splash damage; a direct hit takes only the direct damage
+        damage: 4.0          # FILL - splash damage; a direct hit takes only the direct damage
         knockback: 2.4       # FILL
         radius: 3.0          # FILL
         pierces_walls: false
         kb_type: HIT_LOCATION
-        hit_sound:
-          sound: entity.player.attack.strong
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 0.8
+          - sound: entity.player.attack.crit
+            volume: 1.3
+        hit_visual:          # on whoever it hit
+          type: PARTICLE
+          particles:
+          - particle: CRIT
+            count: 16
+            spread: 0.35
+            extra: 0.4
+          - particle: DUST
+            color: "#FFD24A"
+            size: 1.3
+            count: 8
+            spread: 0.35
         center_visual:
           type: PARTICLE
           particles:
@@ -188,6 +260,13 @@ abilities:
           pitch: 1.0
       visuals:
         scale: 0.6           # size of the TNT block
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 1.2
+          - sound: entity.player.attack.crit
+            volume: 1.3
         fire_sound:
           sounds:
           - sound: entity.squid.squirt
@@ -212,6 +291,25 @@ abilities:
           pitch: 0.4
           volume: 3.0
         scope: GLOBAL
+      hit_sound:           # the ding is for him alone, wherever he is
+        sounds:
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 1.0
+        - sound: entity.player.attack.crit
+          volume: 1.3
+      hit_visual:          # on whoever it hit
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 20
+          spread: 0.35
+          extra: 0.4
+        - particle: DUST
+          color: "#FFD24A"
+          size: 1.3
+          count: 10
+          spread: 0.35
       emerge_sound:
         sounds:
         - sound: entity.warden.emerge
@@ -262,13 +360,13 @@ abilities:
       break_knockback_min: 0.8 # FILL - knocked off by a hit that would launch him at least this fast (blocks per tick); at full health about 2.6 knockback, less the more damage he has taken
     launch:
       speed: 2.4           # FILL - blocks per tick along his aim
-      min_y: 0.35          # FILL - upward speed he always gets, so aiming level or down still lifts him off
+      min_y: 0.35          # FILL - upward speed he gets at least when the cannon stands on the ground; in midair he can launch straight down
     shot:
       damage: 14.0         # FILL - direct hit damage
       knockback: 4.5       # FILL
       radius: 0.9          # FILL
       range: 100.0         # FILL
-      speed: 1.6           # FILL - blocks per tick
+      speed: 2.6           # FILL - blocks per tick
       gravity: 0.0
       start_offset: 0.9
       pierces_players: false
@@ -283,8 +381,25 @@ abilities:
         radius: 3.5        # FILL
         pierces_walls: false
         kb_type: HIT_LOCATION
-        hit_sound:
-          sound: entity.player.attack.strong
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 0.8
+          - sound: entity.player.attack.crit
+            volume: 1.3
+        hit_visual:          # on whoever it hit
+          type: PARTICLE
+          particles:
+          - particle: CRIT
+            count: 16
+            spread: 0.35
+            extra: 0.4
+          - particle: DUST
+            color: "#FFD24A"
+            size: 1.3
+            count: 8
+            spread: 0.35
         center_visual:
           type: PARTICLE
           particles:
@@ -325,7 +440,7 @@ abilities:
           - particle: FLAME
             count: 2
             spread: 0.25
-        muzzle_distance: 3.0 # the end of the barrel
+        muzzle_distance: 2.6 # the end of the barrel
         muzzle_visual:
           type: PARTICLE
           particles:
@@ -348,11 +463,29 @@ abilities:
           - sound: entity.firework_rocket.large_blast
             volume: 1.6
             pitch: 0.5
-        hit_sound:
-          sound: entity.player.attack.strong
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 1.2
+          - sound: entity.player.attack.crit
+            volume: 1.3
+        hit_visual:          # on whoever it hit
+          type: PARTICLE
+          particles:
+          - particle: CRIT
+            count: 28
+            spread: 0.35
+            extra: 0.4
+          - particle: DUST
+            color: "#FFD24A"
+            size: 1.3
+            count: 14
+            spread: 0.35
     visuals:
       model:               # his hand cannon, enlarged, on a wooden carriage
-        scale: 1.0
+        scale: 0.85
+        hide_below_deg: 15.0 # aimed further down than this he no longer sees the cannon himself, it would cover his crosshair; everyone else still does
         carriage_block: SPRUCE_PLANKS
         wheel_block: DARK_OAK_PLANKS
       hammer_interval_ticks: 3

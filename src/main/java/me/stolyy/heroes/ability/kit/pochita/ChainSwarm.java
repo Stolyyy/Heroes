@@ -57,6 +57,7 @@ final class ChainSwarm {
     private final double hitRadius;
     private final int rehitTicks;
     private final double hitLift;
+    private final double hitLeanRadians;
 
     private final @Nullable ModelRef model;
     private final @Nullable Material item;
@@ -116,6 +117,11 @@ final class ChainSwarm {
             throw new IllegalStateException("Chain Rush chains.rehit_ticks must be >= 1, got " + rehitTicks);
         }
         this.hitLift = Configs.requireDouble(config, "hit_lift");
+        double hitLeanDeg = Configs.requireDouble(config, "hit_lean_deg");
+        if (hitLeanDeg < 0 || hitLeanDeg >= 90) {
+            throw new IllegalStateException("Chain Rush chains.hit_lean_deg must be in [0, 90), got " + hitLeanDeg);
+        }
+        this.hitLeanRadians = Math.toRadians(hitLeanDeg);
 
         this.model = displayConfig.contains("model")
                 ? ModelRef.parse(Configs.requireSection(displayConfig, "model")) : null;
@@ -214,7 +220,7 @@ final class ChainSwarm {
             lastHitTick.put(victim.getUniqueId(), tick);
             chain.remove();
             // Without the lift, ground friction and gravity take the victim out of the swarm between hits.
-            Vector push = chain.velocity.clone().add(new Vector(0, hitLift, 0));
+            Vector push = leanAhead(hero, victim, chain.velocity).add(new Vector(0, hitLift, 0));
             strike.land(hero, victim, capClimb(push, maxClimb));
             return;
         }
@@ -225,6 +231,22 @@ final class ChainSwarm {
             return;
         }
         chain.location.add(chain.velocity);
+    }
+
+    /**
+     * {@code velocity} turned sideways toward the line straight ahead of the caster, so a victim beside that line
+     * drifts back onto it. The turn grows with the distance from the line, up to the full lean at the swarm's edge.
+     * A victim behind him is pushed straight on.
+     */
+    private Vector leanAhead(Hero hero, LivingEntity victim, Vector velocity) {
+        double yaw = Math.toRadians(hero.getController().getLocation().getYaw());
+        Vector ahead = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vector left = new Vector(ahead.getZ(), 0, -ahead.getX());
+        Vector offset = victim.getLocation().subtract(hero.getController().getLocation()).toVector();
+        if (offset.dot(ahead) < 0) return velocity.clone();
+        double share = Math.clamp(offset.dot(left) / (boxWidth / 2), -1.0, 1.0);
+        // Positive rotation around Y turns toward his left.
+        return velocity.clone().rotateAroundY(-share * hitLeanRadians);
     }
 
     private void draw(Hero hero, Chain chain, Location eye) {

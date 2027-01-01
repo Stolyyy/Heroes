@@ -87,14 +87,14 @@ shared:
       fast: 1.3               # FILL
       fastest: 1.6            # FILL
     start_gear: normal        # gear a new orb starts in (one of the names above)
-    sneak_speed_mult: 0.5     # FILL - on top of the gear, on speed and lateral_speed, while sneak is held
+    slow_speed_mult: 0.5      # FILL - on top of the gear, on speed and lateral_speed, while the orb is slowed (F)
     radius: 3.0               # FILL - hit radius (blocks)
     model_scale_per_radius: 0.72 # model size = radius * this
     perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     # Lifespan. Nothing extends an orb past the cap, which counts from the moment it was fired.
     lifespan_ms: 2500         # FILL - how long an orb lives if nothing is pressed
     lifespan_cap_ms: 5000     # FILL - the longest an orb can live; a full action bar
-    input_lifespan_ms: 1000   # FILL - added by each recast and Q, and by letting go of sneak
+    input_lifespan_ms: 1000   # FILL - added by each recast, Q and F
     # Walls.
     pierces_walls: false      # false = the orb stops at walls and slides along them
     hits_pierce_walls: true   # true = it hits enemies on the other side of a wall
@@ -260,13 +260,13 @@ abilities:
       shared_block: orbs
       speed_mult: 1.0      # FILL - on the shared speed and lateral_speed
       radius_mult: 1.0     # FILL - on the shared radius
-      lifespan_mult: 1.0   # FILL - on the shared lifespan_ms, counted from the merge (2.5s)
-      extendable: false    # true = recasts, Q and sneak make it last longer, up to lifespan_cap_ms * lifespan_mult
+      lifespan_mult: 1.2   # FILL - on the shared lifespan_ms, counted from the merge (3s)
+      extendable: false    # true = recasts, Q and F make it last longer, up to lifespan_cap_ms * lifespan_mult
       damage_mult: 1.0     # FILL - on Bloo's plus Radd's damage (3 + 6 = 9)
       knockback_mult: 0.5  # FILL - on Radd's knockback (3.0 * 0.5 = 1.5)
       cooldown_mult: 0.5   # FILL - share of the shared cooldown both colours are on when it ends (0.75s)
       ignores_walls: true  # flies through walls, whatever the shared pierces_walls says
-      hit_interval_ticks: 15 # FILL
+      hit_interval_ticks: 20 # FILL
       max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
       ult_charge_ms: 2000   # FILL - per hit; Blurples fired during Four Eyes never charge it
       visuals:
@@ -309,8 +309,8 @@ abilities:
         pitch: 1.4
   - type: satobrake
     name: Brake
-    description: Hold to slow the orb you are steering and keep it going. A tap keeps it out a little longer. A Blurple is only slowed.
-    activation: SNEAK
+    description: Slow the orb you are steering, or speed it back up. Each press keeps it out a little longer, except a Blurple.
+    activation: SWAP # F
 
 skins:
   default:

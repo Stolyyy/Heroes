@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>An orb lives until its lifespan runs out instead of expiring by distance. While steered it
  * advances along the caster's look line (or along its launch heading with perpendicular-plane
  * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear},
- * slowed while {@link SatoBrake} is held; otherwise it keeps its last velocity. It stalls on walls
+ * times the slow if {@link SatoBrake} put it on; otherwise it keeps its last velocity. It stalls on walls
  * (peeling off when steered away) unless it pierces them, and its {@link ItemDisplay} model is scaled
  * to its radius.
  */
@@ -68,7 +68,7 @@ public abstract class SatoOrbAbility extends Projectile {
 
     private final Map<SatoGear, Double> gearMults = new EnumMap<>(SatoGear.class);
     private final SatoGear startGear;
-    private final double sneakSpeedMult;
+    private final double slowSpeedMult;
     private final double lifespanTicks;
     private final double lifespanCapTicks;
     private final double inputLifespanTicks;
@@ -94,7 +94,7 @@ public abstract class SatoOrbAbility extends Projectile {
             gearMults.put(gear, positive("gears." + gear.configKey()));
         }
         this.startGear = SatoGear.valueOf(Configs.requireString(this.config, "start_gear").toUpperCase());
-        this.sneakSpeedMult = positive("sneak_speed_mult");
+        this.slowSpeedMult = positive("slow_speed_mult");
 
         this.lifespanTicks = positive("lifespan_ms") / MS_PER_TICK * scale.lifespan();
         double cap = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
@@ -245,7 +245,7 @@ public abstract class SatoOrbAbility extends Projectile {
         SatoGear gear() { return gear; }
         SatoOrbAbility ability() { return SatoOrbAbility.this; }
 
-        private double speedMult() { return gearMults.get(gear) * (slowed ? sneakSpeedMult : 1.0); }
+        private double speedMult() { return gearMults.get(gear) * (slowed ? slowSpeedMult : 1.0); }
 
         double ticksLeft() { return Math.max(0, endsAtTick - ticksAlive); }
         /** Time left as a fraction of the longest an orb can live. */
@@ -275,11 +275,9 @@ public abstract class SatoOrbAbility extends Projectile {
             gearUpSound.play(currentLoc, hero.getController());
         }
 
-        /** Slows the orb or puts it back to full speed, including the velocity it keeps when nobody steers it. */
-        void setSlowed(boolean slowed) {
-            if (this.slowed == slowed) return;
-            this.slowed = slowed;
-            velocity.multiply(slowed ? sneakSpeedMult : 1.0 / sneakSpeedMult);
+        /** Slows the orb, or puts it back to full speed. It stays that way when he stops steering it. */
+        void toggleSlowed() {
+            slowed = !slowed;
         }
 
         /** Stops guiding and scales remaining velocity by {@code speedMult} (0 parks the orb in place). */

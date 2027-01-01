@@ -6,7 +6,9 @@ import me.stolyy.heroes.ability.kit.bug.Charms;
 import me.stolyy.heroes.ability.kit.greenhood.GreenHoodListener;
 import me.stolyy.heroes.ability.kit.mrmonster.MonsterGrab;
 import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
+import me.stolyy.heroes.game.GameState;
 import me.stolyy.heroes.hero.mechanics.JabListener;
 import me.stolyy.heroes.hero.mechanics.LobbyMobility;
 import me.stolyy.heroes.hero.mechanics.MovementListener;
@@ -268,7 +270,13 @@ public class HeroManager {
         // resolveHeroName — so a selection made while attached to a game only takes effect next
         // game. Say so, and DON'T touch the scoreboard: LobbyScoreboard.apply would replace the
         // player's match sidebar with the lobby one until their next death rebuilt it.
-        if (GameManager.isPlayerInGame(player)) {
+        Game game = GameManager.getPlayerGame(player);
+        String forced = game != null && game.gameState() == GameState.WAITING
+                ? game.getGamePlayer(player.getUniqueId()).heroOverride() : null;
+        if (forced != null) {
+            player.sendMessage(GameConfigManager.getMessage("hero.selected-overridden", Map.of(
+                    "hero", HeroConfig.formatName(heroName), "forced", HeroConfig.formatName(forced))));
+        } else if (game != null) {
             player.sendMessage(Component.text("Next game's hero: " + HeroConfig.formatName(heroName)
                     + " — your current match is unchanged.", NamedTextColor.GREEN));
         } else {

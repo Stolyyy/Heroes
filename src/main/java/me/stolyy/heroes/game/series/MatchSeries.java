@@ -142,8 +142,10 @@ public class MatchSeries {
                 if (config.repickBetweenRounds()) {
                     beginPicks();
                 } else {
+                    picks.clear();
                     for (UUID uuid : participants) {
-                        picks.put(uuid, currentGame.getGamePlayer(uuid).currentHeroName());
+                        String forced = currentGame.getGamePlayer(uuid).heroForNextRound();
+                        if (forced != null) picks.put(uuid, forced);
                     }
                     startNextRound();
                 }

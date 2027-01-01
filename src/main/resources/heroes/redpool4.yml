@@ -218,7 +218,7 @@ abilities:
   passives:
   - type: swordthrow
     name: Sword Throw
-    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Right-click to fly to it, which comes before dashing while the katana is out. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
+    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Right-click to fly to it, which comes before dashing while the katana is out. Sneak to call it back to your hand instead. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
     activation: DROP # Q
     cooldown: 7.0 # FILL - from the throw
     damage: 3.0 # FILL - the throw
@@ -232,6 +232,7 @@ abilities:
     spin_deg_per_tick: 0.0 # an upright_model can't spin
     recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
     recall_key: PRIMARY # what he presses to fly to it: SAME = the key that threw it, PRIMARY = right-click, which can't dash meanwhile
+    sneak_cancels: true # true = sneaking calls it back to his hand, so right-click dashes again
     hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
     fly_speed: 3.0 # FILL - blocks per tick
     max_flight: 32.0 # FILL - blocks

@@ -28,7 +28,7 @@ Heroes use a component-based composition around `Hero`:
   - `Cone` — frustum cone hitbox with optional linger duration
   - `Dash` — velocity movement with collision tracking
   - `Shockwave` — expanding ground-impact wave, with an optional `CraterEffect` (`visuals.crater`) and one-shot `visuals.impact_visual`
-  - `LeapSlam` — leap along the aim, automatic descent with a hitbox, child `Shockwave` on landing, with kit hooks (Bulk Smash, Rampage)
+  - `LeapSlam` — leap along the aim, automatic descent with a hitbox, child `Shockwave` on landing, with kit hooks, including an opt-in hit check along the whole descent (Bulk Smash, Rampage)
   - `Tether` — minion leash to owner (paused while owner is respawning/eliminated)
   - `Aoe` — reusable explosion helper
 - **Kits** (`ability/kit/<hero>/`) — hero-specific subclasses registered by lowercase key in `AbilityRegistry.registerAll()`.
@@ -49,7 +49,7 @@ Everything a hero does to its body goes through `Controller` (`PlayerController`
 - **Chat & preferences**: `listener/ChatFormatListener` renders `[level] name: message` (`messages.yml` `chat.level-prefix`) and highlights `@name` mentions with a sound for mentioned players who kept chat pings on; that toggle is a persisted `PlayerStats` flag edited in `PreferencesGUI` (`/settings`).
 
 ### Physics, Progression, & Presentation (`physics/`, `progression/`, `vfx/`, `npc/`)
-- **`physics/`** — `Hitbox` (cylinder, cone, sphere, swept box), `Interactions` (single entry point for all damage and Smash knockback), `Stun`, `Homing`, `WallDetection`.
+- **`physics/`** — `Hitbox` (cylinder, cone, sphere, swept sphere, swept box), `Interactions` (single entry point for all damage and Smash knockback), `Stun`, `Homing`, `WallDetection`.
 - **`progression/`** — `PlayerStats`, `PlayerStatsManager` (in-memory cache + `boardIndex` snapshot for lag-free leaderboards/lookups), global `HeroLevel`, per-mode `HeroProgress`, `EloCalculator`.
 - **`vfx/`** — `VisualEffect`, `SoundEffect`, `ParticleBuilder`, `AbstractDisplayBuilder` (`ItemDisplayBuilder`, `BlockDisplayBuilder`, `TextDisplayBuilder`), `CosmeticManager`, `TeamGlow`, `vfx/ui/gui/` (`GUI`/`GUIManager`), `vfx/ui/prompt/` (`PromptManager`), `vfx/ui/visual/` (scoreboards, leaderboards, tab list).
 - **`npc/`** — `NpcService` abstraction with `CitizensNpcService` and `NoOpNpcService` fallback. `vfx/ui/visual/HeroNpcSkins` sends per-viewer equipment packets so each lobby player sees the hero NPCs in their own selected skin.

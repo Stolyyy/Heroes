@@ -7,7 +7,7 @@ hurt_sound:
   chance: 1.0 # 0-1 probability the sound plays
 stats:
   type: HYBRID
-  weight: 5.0
+  weight: 4.5
 
 combat:
   jab_damage: 4.0
@@ -32,13 +32,13 @@ abilities:
     type: cryomancerfrostbolt
     name: Frostbolt
     description: Fire an icy bolt that explodes on impact and chills enemies.
-    cooldown: 1.45
+    cooldown: 1.50
     damage: 7.0
-    knockback: 2.0
+    knockback: 1.88
     radius: 1.0
     range: 70.0
-    speed: 1.65
-    slowness_duration: 40
+    speed: 1.60
+    slowness_duration: 30
     aoe:
       damage: 7.0
       knockback: 1.8
@@ -73,8 +73,8 @@ abilities:
     damage: 7.5
     knockback: 2.15
     radius: 4.0
-    min_radius: 0.75   # FILL - cone starts this wide at the caster (frustum) instead of a point
-    range: 9
+    min_radius: 1.5   # FILL - cone starts this wide at the caster (frustum) instead of a point
+    range: 8.5
     visuals:
       activation_sound:
         sound: frostmage.freezingbreath.activation
@@ -547,6 +547,133 @@ skins:
         visuals:
           aura_visual:
             particle: END_ROD
+      passive_sneak:
+        anchor_visual:
+          particle: SNOWFLAKE
+        aura_visual:
+          particle: WHITE_ASH
+  dieomancer:
+    name: Dieomancer
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:dyed_color: '921104'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1316887'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1974818'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["cryomancer_item_dieomancer"]}'
+        schema_version: 1
+    ability_visuals:
+      primary:
+        visuals:
+          projectile_visual:
+            particle: DUST
+            color: '#B0141E'
+        aoe:
+          center_visual:
+            particle: DUST
+            color: '#6E0A12'
+      secondary:
+        visuals:
+          cone_visual:
+            particle: SOUL
+      smash:
+        visuals:
+          aura_visual:
+            particle: SOUL
+      passive_sneak:
+        anchor_visual:
+          particle: SMOKE
+        aura_visual:
+          particle: ASH
+  cryomas:
+    name: Cryomas
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:dyed_color: '13115434'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '2261050'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '2261050'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["cryomancer_item_cryomas"]}'
+        schema_version: 1
+    ability_visuals:
+      primary:
+        visuals:
+          projectile_visual:
+            particle: SNOWFLAKE
+        aoe:
+          center_visual:
+            particle: END_ROD
+      secondary:
+        visuals:
+          cone_visual:
+            particle: DUST
+            color: '#C8202A'
+      smash:
+        visuals:
+          aura_visual:
+            particle: SNOWFLAKE
       passive_sneak:
         anchor_visual:
           particle: SNOWFLAKE

@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * Leap-and-slam template: after {@code launch_delay_ticks} (0 launches at the press) the caster is launched along the aim,
@@ -26,6 +27,7 @@ import java.util.UUID;
  * <p>Kits extend it through the hooks: {@link #onLeapStart} and {@link #onCycleStart} at the
  * start of the leap and of each cycle, {@link #onLaunch} at each launch, {@link #onRiseTick}
  * every tick between launch and descent, {@link #skipsDescent} to end the leap at the top instead of slamming,
+ * {@link #sweepsDescent} to hit everything along the way down, {@link #onDescentTick} every tick of the descent,
  * {@link #repeatsAfterLanding} to run another cycle, and {@link #onLeapEnd} on any end.
  */
 public abstract class LeapSlam extends CompositeAbility {
@@ -53,6 +55,8 @@ public abstract class LeapSlam extends CompositeAbility {
     private boolean waitingForDescent = false;
     private int descentDelayCounter = 0;
     private Vector lastDescentDirection = new Vector(0, -1, 0);
+    private int descentTicks = 0;
+    private Location descentSweepFrom;
     private final Map<UUID, Long> descentHitHistory = new HashMap<>();
 
     protected LeapSlam(ConfigurationSection config, HeroSkin skin) {
@@ -93,6 +97,23 @@ public abstract class LeapSlam extends CompositeAbility {
     /** True to end the leap when the descent would start, with no descent and no landing shockwave. */
     protected boolean skipsDescent(Hero hero) {
         return false;
+    }
+
+    /**
+     * True to test the whole path travelled since the last check instead of a sphere where the caster is now, so a
+     * fast descent cannot pass over anyone between two ticks. The stretch that ends in the landing is tested by the
+     * landing itself, through {@link #onLandingContact}.
+     */
+    protected boolean sweepsDescent() {
+        return false;
+    }
+
+    /** Called every tick of the descent, before its hit check, with the ticks since it started. */
+    protected void onDescentTick(Hero hero, int ticksDescending) {}
+
+    /** Called for each enemy met on the last stretch of a swept descent, just before the landing resolves. */
+    protected void onLandingContact(Hero hero, LivingEntity victim, Vector descentDirection) {
+        spike(hero, victim);
     }
 
     /** True to start another cycle after a landing; otherwise the leap ends there. */
@@ -184,14 +205,20 @@ public abstract class LeapSlam extends CompositeAbility {
         descentDelayCounter = descentDelayTicks;
     }
 
+    /** The velocity a descent starting now would have, along the caster's current aim. */
+    protected final Vector descentVelocity(Hero hero) {
+        Vector velocity = hero.getController().getLocation().getDirection().normalize().multiply(descentHorizontalStrength);
+        velocity.setY(-descentVerticalStrength);
+        return velocity;
+    }
+
     private void beginDescent(Hero hero) {
         isDescending = true;
+        descentTicks = 0;
+        descentSweepFrom = hero.getController().getCenter();
 
         Location loc = hero.getController().getLocation();
-        Vector direction = loc.getDirection().normalize();
-
-        Vector descentVelocity = direction.clone().multiply(descentHorizontalStrength);
-        descentVelocity.setY(-descentVerticalStrength);
+        Vector descentVelocity = descentVelocity(hero);
         lastDescentDirection = descentVelocity.lengthSquared() > 1e-6
                 ? descentVelocity.clone().normalize()
                 : new Vector(0, -1, 0);
@@ -228,23 +255,28 @@ public abstract class LeapSlam extends CompositeAbility {
         }
 
         if (isDescending) {
-            checkDescentHitbox(hero);
+            onDescentTick(hero, ++descentTicks);
+            if (!sweepsDescent() || !hero.getController().isOnGround()) checkDescentHitbox(hero, this::onDescentHit);
             // Landing is reported on the change from air to ground, so a descent that starts on the ground (a ledge
             // caught him during the rise) would never end and would keep the leap active.
             if (hero.getController().isOnGround()) onLand(hero);
         }
     }
 
-    private void checkDescentHitbox(Hero hero) {
+    private void checkDescentHitbox(Hero hero, BiConsumer<Hero, LivingEntity> onContact) {
         LivingEntity entity = hero.getController().getEntity();
         Location center = hero.getController().getCenter();
+        Hitbox hitbox = sweepsDescent()
+                ? Hitbox.sweptSphere(descentSweepFrom, center, radius)
+                : Hitbox.sphere(center, radius);
+        descentSweepFrom = center;
 
-        Hitbox.sphere(center, radius)
+        hitbox
                 .exclude(entity)
                 .excludeTeammates(entity)
                 .filter(victim -> PracticeManager.isWithinPracticeBounds(hero, victim.getLocation()))
                 .shareHitHistory(descentHitHistory)
-                .onHit((victim, loc) -> onDescentHit(hero, victim))
+                .onHit((victim, loc) -> onContact.accept(hero, victim))
                 .check();
     }
 
@@ -253,6 +285,10 @@ public abstract class LeapSlam extends CompositeAbility {
         if (onDescentHitCustom(hero, victim, lastDescentDirection.clone(), descentHitHistory)) {
             return;
         }
+        spike(hero, victim);
+    }
+
+    private void spike(Hero hero, LivingEntity victim) {
         playHitFeedback(hero, victim);
 
         Vector downward = new Vector(0, -1, 0);
@@ -268,6 +304,12 @@ public abstract class LeapSlam extends CompositeAbility {
     @Override
     public void onLand(Hero hero) {
         if (!isActive || !isDescending) return;
+
+        if (sweepsDescent()) {
+            checkDescentHitbox(hero, (h, victim) -> onLandingContact(h, victim, lastDescentDirection.clone()));
+            // One of those hits can win the match, which tears the leap down before it has landed.
+            if (!isDescending) return;
+        }
 
         isDescending = false;
         if (landingShockwave != null) {
@@ -300,5 +342,9 @@ public abstract class LeapSlam extends CompositeAbility {
 
     public boolean isActive() {
         return isActive;
+    }
+
+    protected final boolean isDescending() {
+        return isDescending;
     }
 }

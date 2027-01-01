@@ -25,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -49,6 +50,8 @@ public class ProteanAbility extends CompositeAbility {
     // Selector-specific config
     private final @Nullable String followSlot;
     private final double groundProximity;
+    private final boolean sneakForcesAir;
+    private final double lookUpForcesAirDeg;
     private final double upPitchMax;
     private final double downPitchMin;
     private final @Nullable String configuredDefaultForm;
@@ -89,6 +92,10 @@ public class ProteanAbility extends CompositeAbility {
 
         this.followSlot = selectMode == SelectMode.FOLLOW ? Configs.requireString(this.config, "follow") : null;
         this.groundProximity = selectMode == SelectMode.GROUNDED ? Configs.requireDouble(this.config, "ground_proximity") : 0;
+        this.sneakForcesAir = selectMode == SelectMode.GROUNDED && this.config.getBoolean("sneak_forces_air", false);
+        // Opt-in like sneak_forces_air: nobody can look up further than 90 degrees.
+        this.lookUpForcesAirDeg = selectMode == SelectMode.GROUNDED && this.config.contains("look_up_forces_air_deg")
+                ? Configs.requireDouble(this.config, "look_up_forces_air_deg") : Double.POSITIVE_INFINITY;
         this.upPitchMax = selectMode == SelectMode.AIM_PITCH ? Configs.requireDouble(this.config, "up_pitch_max") : 0;
         this.downPitchMin = selectMode == SelectMode.AIM_PITCH ? Configs.requireDouble(this.config, "down_pitch_min") : 0;
         this.configuredDefaultForm = this.config.contains("default_form")
@@ -207,6 +214,11 @@ public class ProteanAbility extends CompositeAbility {
     public List<String> formKeys() { return List.copyOf(formKeys); }
     protected BaseAbility form(String key) { return forms.get(key); }
 
+    /** The first form of {@code type}, whichever key it sits under. */
+    public <T extends BaseAbility> Optional<T> findForm(Class<T> type) {
+        return forms.values().stream().filter(type::isInstance).map(type::cast).findFirst();
+    }
+
     public String currentFormKey(@Nullable Hero hero) {
         return switch (selectMode) {
             case SELECTED -> {
@@ -228,7 +240,10 @@ public class ProteanAbility extends CompositeAbility {
                 }
                 yield mapped;
             }
-            case GROUNDED -> isNearGround(hero) ? "ground" : "air";
+            case GROUNDED -> {
+                if (asksForAir(hero)) yield "air";
+                yield isNearGround(hero) ? "ground" : "air";
+            }
             case AIM_PITCH -> {
                 float pitch = hero.getController().getLocation().getPitch();
                 if (pitch < upPitchMax) yield "up";
@@ -237,6 +252,12 @@ public class ProteanAbility extends CompositeAbility {
             }
             case SNEAKING -> hero.getController().isSneaking() ? "sneaking" : "standing";
         };
+    }
+
+    /** {@code select: GROUNDED}: he sneaks or looks far enough up to get the {@code air} form wherever he is. */
+    public boolean asksForAir(Hero hero) {
+        return sneakForcesAir && hero.getController().isSneaking()
+                || -hero.getController().getLocation().getPitch() > lookUpForcesAirDeg;
     }
 
     public BaseAbility activeForm(@Nullable Hero hero) {

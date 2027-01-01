@@ -1,0 +1,53 @@
+# FaultlineDive (type: faultlinedunk) as the midair form of Faultline, abilities.secondary.forms.air in mrmonster.yml.
+air:
+  type: faultlinedunk
+  name: Faultline
+  cooldown: 5.0     # FILL
+  block_during_primary: true # toggleable — prevents combining secondary inside Rampage
+  windup: 0.2       # FILL
+  damage: 7.0       # the slam over the void, and once to each enemy caught by the dive
+  # Over the void: the hand slam
+  forward_offset: 0.5
+  vertical_offset: -0.6
+  radius: 3.5       # FILL
+  knockback: 3.2
+  kb_angle: -65.0
+  ground_kb_angle: 20.0
+  stall_ticks: 8
+  stall_min_y: -0.05
+  # With ground below: the dive
+  plunge_ground_check: 40.0 # blocks below him searched for ground (barriers don't count)
+  plunge_velocity: 1.8      # FILL — blocks per tick, straight down
+  max_dive_ticks: 40        # FILL
+  catch_radius: 2.0         # FILL — blocks around his path that catch airborne enemies
+  drag_pull: 0.6            # FILL — extra blocks per tick a caught enemy moves to stay level with him
+  drag_release_distance: 8.0 # FILL — a caught enemy further away than this is let go
+  drag_status:
+    id: grabbed
+    block_jump: true
+  landing_radius: 3.0       # FILL
+  landing_daze:
+    preset: stun
+    duration: 0.5           # FILL
+  visuals:
+    windup_sound:
+      sound: entity.iron_golem.attack
+      pitch: 0.7
+    dunk_sound:
+      sound: entity.player.attack.crit
+      pitch: 0.55
+    hit_sound:
+      sound: entity.experience_orb.pickup
+      scope: PLAYER
+    dunk_visual:
+      type: PARTICLE
+      particle: SONIC_BOOM
+      count: 1
+    telegraph_visual:
+      type: PARTICLE
+      shape: SPHERE
+      points: 28
+      particles:
+      - particle: DUST
+        color: RED
+        size: 1.0

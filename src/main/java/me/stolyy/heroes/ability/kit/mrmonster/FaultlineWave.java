@@ -82,18 +82,22 @@ public class FaultlineWave extends BaseAbility {
     @Override
     protected boolean canUse(Hero hero) {
         if (waveActive) return false;
-        if (blockDuringPrimary && hero.findAbility(MonsterLeap.class).map(MonsterLeap::isActive).orElse(false)) {
-            return false;
-        }
-        return true;
+        if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
+        return !MonsterKit.isClapping(hero);
     }
 
     @Override
     public void perform(Hero hero) {
+        start(hero);
+    }
+
+    /** Sends out the wave from the ground below him. False with none close enough, and then nothing happens. */
+    boolean start(Hero hero) {
+        MonsterKit.takeOverLaunch(hero);
         Location feet = hero.getController().getLocation();
         // Start from the ground directly below Mr. Monster (Claude #4: he can cast up to 3 blocks up).
         SurfaceHit startSurface = probeSurface(feet.getWorld(), feet.getX(), feet.getZ(), feet.getY(), 1, startProbeDown);
-        if (startSurface == null) return;
+        if (startSurface == null) return false;
 
         groundSound.play(feet, hero.getController());
         waveActive = true;
@@ -107,6 +111,7 @@ public class FaultlineWave extends BaseAbility {
         waveDirection = look.normalize();
         waveOriginXZ = new Location(feet.getWorld(), feet.getX(), currentGroundY, feet.getZ());
         lastFrontPoint = waveOriginXZ.clone();
+        return true;
     }
 
     @Override
@@ -183,8 +188,7 @@ public class FaultlineWave extends BaseAbility {
         if (stopped || waveFront >= range) {
             waveActive = false;
             if (lastFrontPoint != null) {
-                Location echoLoc = lastFrontPoint.clone();
-                hero.findAbility(SeismicEcho.class).ifPresent(echo -> echo.plantFracture(hero, echoLoc));
+                MonsterKit.plantEcho(hero, lastFrontPoint);
             }
         }
     }

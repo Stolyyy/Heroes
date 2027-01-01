@@ -211,7 +211,9 @@ public class ParticleBuilder {
         direction = direction.clone().normalize();
         Vector v1;
 
-        if (Math.abs(direction.getX()) < 0.9) {
+        if (Math.abs(direction.getY()) > 0.999) {
+            v1 = new Vector(1, 0, 0);
+        } else if (Math.abs(direction.getX()) < 0.9) {
             v1 = new Vector(0, 1, 0).crossProduct(direction).normalize();
         } else {
             v1 = new Vector(0, 0, 1).crossProduct(direction).normalize();

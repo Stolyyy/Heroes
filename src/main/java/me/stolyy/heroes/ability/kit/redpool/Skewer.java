@@ -25,6 +25,7 @@ import org.bukkit.util.Vector;
  * Skewer ({@code type: skewer}): a long katana thrust along his aim. Sneaking, he stabs through himself
  * instead ({@code behind:}), which only reaches what is behind him, hits much harder and costs him
  * {@code self_damage}. That one ignores how far up or down he looks.
+ * With {@code sneak_stabs_behind: false} it only ever goes forward, and {@link Backstab} has the other one.
  */
 public class Skewer extends BaseAbility {
     private static final int DISPLAY_TICKS = 8;
@@ -38,6 +39,7 @@ public class Skewer extends BaseAbility {
     private final Stab front;
     private final Stab behind;
     private final double selfDamage;
+    private final boolean sneakStabsBehind;
 
     /** One of the two thrusts: {@code radius} is how far off its line it reaches. */
     private record Stab(double range, double radius, double damage, double knockback, double verticalKnockback,
@@ -61,6 +63,7 @@ public class Skewer extends BaseAbility {
         ConfigurationSection behindConfig = Configs.requireSection(this.config, "behind");
         this.behind = Stab.parse(behindConfig);
         this.selfDamage = Configs.requireDouble(behindConfig, "self_damage");
+        this.sneakStabsBehind = Configs.requireBoolean(this.config, "sneak_stabs_behind");
     }
 
     @Override
@@ -70,8 +73,11 @@ public class Skewer extends BaseAbility {
 
     @Override
     public void perform(Hero hero) {
+        stab(hero, sneakStabsBehind && hero.getController().isSneaking());
+    }
+
+    void stab(Hero hero, boolean backwards) {
         Controller controller = hero.getController();
-        boolean backwards = controller.isSneaking();
         Stab stab = backwards ? behind : front;
         Location from = backwards ? controller.getCenter() : controller.getEyeLocation().subtract(0, 0.3, 0);
         Vector direction = backwards ? backOf(controller) : controller.getLocation().getDirection().normalize();

@@ -3,7 +3,6 @@ package me.stolyy.heroes.ability.kit.sato;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
-import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -22,8 +21,7 @@ import java.util.List;
 /**
  * Sato's passive ({@code type: combinatorics}): tracks the single orb he steers across Bloo, Radd and
  * Blurple, carries out the controls that act on it (recast, {@link SatoRelease}, {@link SatoBrake}),
- * and owns Blurple, which comes from merging his Bloo and Radd or from
- * {@link FourEyes}.
+ * and owns Blurple, which comes from merging his Bloo and Radd.
  */
 public class Combinatorics extends BaseAbility {
     private enum IndicatorDisplay { ACTION_BAR, SUBTITLE }
@@ -112,31 +110,13 @@ public class Combinatorics extends BaseAbility {
         }
     }
 
-    /** True while a Blurple made by a merge is out, which locks both colours. */
-    boolean isMergedBlurpleActive() {
-        return blurple.mergedOrb() != null;
-    }
-
-    /** The Blurple a recast acts on: the one he steers, else the newest; {@code null} when none is out. */
-    @Nullable SatoOrbAbility.OrbInstance recastableBlurple() {
-        return isSteeringBlurple() ? steeredOrb : blurple.activeOrb();
-    }
-
-    boolean isSteeringBlurple() {
-        return steeredOrb != null && steeredOrb.ability() == blurple;
-    }
-
-    /** Fires a Blurple from his eyes, as during the ultimate. It does not lock the colours. */
-    void fireBlurple(Hero hero) {
-        blurple.fire(hero);
+    /** The Blurple that is out, which locks both colours, or {@code null}. */
+    @Nullable SatoOrbAbility.OrbInstance activeBlurple() {
+        return blurple.activeOrb();
     }
 
     int barBlocks() {
         return barBlocks;
-    }
-
-    SatoOrbAbility blurple() {
-        return blurple;
     }
 
     @Override
@@ -226,7 +206,6 @@ public class Combinatorics extends BaseAbility {
         private final double damageMult;
         private final double knockbackMult;
         private final double cooldownMult;
-        private boolean lastHitChargesUltimate;
 
         BlurpleAbility(ConfigurationSection config, HeroSkin skin, AbilityType slotType) {
             super(config, skin, slotType, new OrbScale(
@@ -243,43 +222,16 @@ public class Combinatorics extends BaseAbility {
             this.piercesWalls = Configs.requireBoolean(this.config, "ignores_walls");
         }
 
-        private final class BlurpleOrb extends OrbInstance {
-            private final boolean fromMerge;
-
-            BlurpleOrb(Hero hero, Location start, Vector direction, ShotParams shot, boolean fromMerge) {
-                super(hero, start, direction, shot);
-                this.fromMerge = fromMerge;
-            }
-        }
-
         void spawnMerged(Hero hero, Location midpoint, Vector direction) {
-            spawn(hero, midpoint, direction, true);
-        }
-
-        void fire(Hero hero) {
-            Location start = getStartLocation(hero);
-            if (!PracticeManager.isWithinPracticeBounds(hero, start)) return;
-            spawn(hero, start, getDirection(start), false);
-        }
-
-        private void spawn(Hero hero, Location start, Vector direction, boolean fromMerge) {
             ShotParams shot = shotParamsFor(hero);
-            shot.fireSound().play(start, hero.getController());
-            BlurpleOrb orb = new BlurpleOrb(hero, start, direction, shot, fromMerge);
+            shot.fireSound().play(midpoint, hero.getController());
+            OrbInstance orb = new OrbInstance(hero, midpoint, direction, shot);
             activeProjectiles.add(orb);
             combinatorics(hero).steer(orb);
         }
 
-        @Nullable OrbInstance mergedOrb() {
-            for (OrbInstance orb : activeOrbs()) {
-                if (((BlurpleOrb) orb).fromMerge) return orb;
-            }
-            return null;
-        }
-
         @Override
         protected void onOrbExpired(Hero hero, OrbInstance orb) {
-            if (!((BlurpleOrb) orb).fromMerge) return;
             hero.requireAbility(Bloo.class).resolveAfterMerge(hero, cooldownMult);
             hero.requireAbility(Radd.class).resolveAfterMerge(hero, cooldownMult);
         }
@@ -292,18 +244,6 @@ public class Combinatorics extends BaseAbility {
         @Override
         protected double calcKnockback(Hero hero, LivingEntity victim) {
             return hero.requireAbility(Radd.class).getKnockback() * knockbackMult;
-        }
-
-        @Override
-        protected boolean applyOrbHit(Hero hero, LivingEntity victim, OrbInstance orb) {
-            lastHitChargesUltimate = ((BlurpleOrb) orb).fromMerge;
-            return super.applyOrbHit(hero, victim, orb);
-        }
-
-        /** Blurples fired by the ultimate never charge it, like every other ultimate hit. */
-        @Override
-        public long ultChargeMs(Hero hero) {
-            return lastHitChargesUltimate ? super.ultChargeMs(hero) : 0L;
         }
     }
 }

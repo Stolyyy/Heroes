@@ -111,7 +111,7 @@ abilities:
         min_width: 1.8     # FILL — slimmer ground wave
         max_width: 4.5     # FILL — slimmer max width
         height: 5.0        # FILL
-        damage: 5.0        # FILL — less than the clap, it leads into more
+        damage: 7.0        # FILL
         knockback: 2.4     # FILL
         kb_angle_deg: 68.0 # FILL — mostly upward, so victims stay in front of him
         max_step_up: 4
@@ -142,7 +142,7 @@ abilities:
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
         radius: 2.0        # FILL
-        damage: 6.0        # FILL
+        damage: 7.0        # FILL
         knockback: 3.8     # FILL — sends them away
         pierces_players: true
         pierces_walls: true

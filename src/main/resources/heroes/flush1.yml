@@ -20,13 +20,13 @@ abilities:
   primary:
     type: lightningdash
     name: Lightning Dash
-    description: Crouch for a moment, then dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance, and your aim locks when you crouch. You can store three.
-    cooldown: 2.6 # FILL - seconds to get one stack back
+    description: Dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance. You can store three.
+    cooldown: 1.5 # FILL - seconds to get one stack back
     stacks: 3 # FILL
     stack_gap: 0.5 # FILL - shortest time between two dashes, from crouch to crouch
-    windup: 0.25 # FILL - seconds crouching; the aim locks as it starts
-    speed: 5.0 # FILL - blocks per tick
-    duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
+    windup: 0.0 # FILL - seconds crouching; the aim locks as it starts; 0 = no crouch
+    speed: 4.5 # FILL - blocks per tick
+    duration: 2 # FILL - ticks (speed x duration = about 9 blocks)
     exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
     hitbox_grace_ticks: 1
     damage: 5.0 # FILL
@@ -77,7 +77,7 @@ abilities:
     cone_radius: 2.5 # FILL
     self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
     step_impulse: 0.55 # FILL — small forward lunge on cast
-    knockback_taken_mult: 0.5 # FILL - knockback he takes from the first punch until the finisher
+    knockback_taken_mult: 0.25 # FILL - knockback he takes from the first punch until the finisher
     punch_scale: 0.85
     punch_display_ticks: 3
     finisher_damage: 5.5

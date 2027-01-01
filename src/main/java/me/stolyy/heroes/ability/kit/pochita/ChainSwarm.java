@@ -53,6 +53,7 @@ final class ChainSwarm {
     private final double speedMin;
     private final double speedMax;
     private final double maxClimb;
+    private final double hitMaxClimb;
     private final int lifetimeTicks;
     private final double hitRadius;
     private final int rehitTicks;
@@ -110,6 +111,10 @@ final class ChainSwarm {
                     + speedMin + " and " + speedMax);
         }
         this.maxClimb = maxClimb;
+        this.hitMaxClimb = Configs.requireDouble(config, "hit_max_climb");
+        if (hitMaxClimb <= 0) {
+            throw new IllegalStateException("Chain Rush chains.hit_max_climb must be > 0, got " + hitMaxClimb);
+        }
         this.lifetimeTicks = Configs.requireInt(config, "lifetime_ticks");
         this.hitRadius = Configs.requireDouble(config, "hit_radius");
         this.rehitTicks = Configs.requireInt(config, "rehit_ticks");
@@ -221,7 +226,7 @@ final class ChainSwarm {
             chain.remove();
             // Without the lift, ground friction and gravity take the victim out of the swarm between hits.
             Vector push = leanAhead(hero, victim, chain.velocity).add(new Vector(0, hitLift, 0));
-            strike.land(hero, victim, capClimb(push, maxClimb));
+            strike.land(hero, victim, capClimb(push, hitMaxClimb));
             return;
         }
         chain.age++;

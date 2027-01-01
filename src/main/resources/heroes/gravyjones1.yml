@@ -25,7 +25,7 @@ abilities:
     knockback: 2.6         # FILL - direct hit knockback
     radius: 0.8            # FILL - how close it has to pass to hit someone
     range: 70.0            # FILL - blocks of flight, measured along the arc
-    speed: 1.35            # FILL - blocks per tick
+    speed: 1.6             # FILL - blocks per tick
     gravity: 0.08          # FILL - drop per tick
     launch_lift: 0.34      # FILL - upward speed added as it is fired; aimed level it peaks about 0.7 blocks up and lands about 16 blocks out
     start_offset: 0.9      # blocks in front of his eyes where the ball appears

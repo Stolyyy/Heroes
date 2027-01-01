@@ -97,7 +97,7 @@ abilities:
     knockback_health_scaling: false # true = knockback grows with the victim's missing health, like a normal hit; false = the same at any health
     hit_interval_ticks: 4  # FILL — about 7 hits per full stream
     ult_charge_ms: 500     # FILL — per hit
-    range: 7.0             # FILL
+    range: 9.0             # FILL
     min_radius: 0.6        # FILL — narrow frustum start
     radius: 2.0            # FILL — narrow frustum end
     pierces_walls: false

@@ -71,6 +71,9 @@ abilities:
     step_impulse: 0.55 # FILL — small forward lunge on cast
     punch_scale: 0.85
     punch_display_ticks: 3
+    finisher_range: 9.0 # FILL - blocks
+    finisher_near_radius: 2.0 # FILL - how far to the side it reaches right in front of him
+    finisher_far_radius: 3.5 # FILL - and at the end of its range
     finisher_damage: 4.0
     finisher_knockback: 2.8
     finisher_vertical_knockback: 0.55

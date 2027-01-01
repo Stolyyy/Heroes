@@ -38,6 +38,7 @@ ability:
     kebabercycle-regrow: "&aReformed!"
   flush:
     blitz-not-ready: "&cLightning Blitz isn't ready"
+    lightning-storm: "&#FFD728&lLIGHTNING STORM &f{seconds}s &8| &7Dash and Flurry leave lightning &8| &e{shocks} shocked"
     speed-force-1: "&#FFE680&lSpeed Force I"
     speed-force-2: "&#FFD728&lSPEED FORCE II"
     barrage-empowered: "&#FFD728&lSPEED FORCE BARRAGE"

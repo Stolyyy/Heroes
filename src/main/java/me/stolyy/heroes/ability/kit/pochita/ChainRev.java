@@ -186,6 +186,15 @@ public class ChainRev extends BaseAbility {
                 .execute();
     }
 
+    /** Stronger chains while {@link ChainsawMode} runs. */
+    void setChains(int perTick, int rehitTicks) {
+        chains.set(perTick, rehitTicks);
+    }
+
+    void resetChains() {
+        chains.reset();
+    }
+
     public boolean isActive() {
         return revActive;
     }

@@ -357,9 +357,10 @@ public class HeroConfig {
         // Try as SET (last arg is value)
         if (pathArgs.length >= 2) {
             String value = pathArgs[pathArgs.length - 1];
+            String previous = getValue(heroName, pathWithoutLast);
             try {
                 if (setValue(heroName, pathWithoutLast, value, player.getName())) {
-                    player.sendMessage(Component.text("Set " + pathWithoutLast + " = " + value, NamedTextColor.GREEN));
+                    player.sendMessage(BalanceTree.changed(pathWithoutLast, previous, value));
                     return true;
                 }
             } catch (IllegalStateException e) {

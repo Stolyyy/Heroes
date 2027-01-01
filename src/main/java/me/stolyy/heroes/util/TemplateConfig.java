@@ -129,9 +129,10 @@ public final class TemplateConfig {
         if (pathArgs.length >= 2) {
             String pathWithoutLast = String.join(".", Arrays.copyOfRange(pathArgs, 0, pathArgs.length - 1));
             String value = pathArgs[pathArgs.length - 1];
+            String previous = getValue(pathWithoutLast);
             try {
                 if (setValue(pathWithoutLast, value, player.getName())) {
-                    player.sendMessage(Component.text("Set " + pathWithoutLast + " = " + value, NamedTextColor.GREEN));
+                    player.sendMessage(BalanceTree.changed(pathWithoutLast, previous, value));
                     return true;
                 }
             } catch (IllegalStateException e) {

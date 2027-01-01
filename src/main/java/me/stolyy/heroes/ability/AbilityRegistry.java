@@ -139,8 +139,10 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("maraudersaberthrow", MarauderSaberThrow::new);
 
         // --- Pochita ---
+        HeroBuilder.registerAbility("chainblitz", ChainBlitz::new);
         HeroBuilder.registerAbility("chainrev", ChainRev::new);
         HeroBuilder.registerAbility("chainslash", ChainSlash::new);
+        HeroBuilder.registerAbility("chainsawmode", ChainsawMode::new);
         HeroBuilder.registerAbility("chainhook", ChainHook::new);
 
         // --- Pug ---

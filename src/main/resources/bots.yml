@@ -12,6 +12,7 @@ disabled_heroes:
 - redpool # new hero (admin-only playtest)
 - redpool1 # test variant of redpool (#299)
 - pokita1 # test variant of pochita (#295)
+- pokita2 # test variant of pochita (#295)
 - gravyjones # new hero (admin-only playtest)
 
 recovery:

@@ -1,5 +1,5 @@
 name: Redpool4
-admin-only: true   # test variant of redpool (#299): Redpool3, but right-click flies him to the thrown katana
+admin-only: true   # test variant of redpool (#299): Redpool1, but right-click flies him to the thrown katana
 
 hurt_sound:
   sound: deadpool.hurt # one of five takes, picked at random
@@ -90,9 +90,136 @@ abilities:
         particle: SWEEP_ATTACK
 
   secondary:
-    type: swordthrow
+    type: skewer
+    name: Skewer
+    description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
+    cooldown: 4.5 # FILL - shared
+    sneak_stabs_behind: true # sneaking as he presses it gives the stab behind him
+    front:
+      range: 8.0 # FILL - blocks
+      radius: 1.2 # FILL - how far off its line it reaches
+      damage: 7.5 # FILL
+      knockback: 2.6 # FILL
+      vertical_knockback: 0.3 # FILL
+      stab_sound:
+        sounds:
+        - sound: item.trident.throw
+          pitch: 1.5
+        - sound: entity.player.attack.sweep
+          pitch: 1.6
+          volume: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+      hit_visual:
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: CRIT
+          count: 14
+          spread: 0.3
+          extra: 0.4
+        - particle: DUST
+          color: "#5F0408"
+          size: 1.6
+          count: 14
+          spread: 0.3
+    behind: # while sneaking
+      range: 6.5 # FILL
+      radius: 1.9 # FILL
+      damage: 9.0 # FILL
+      knockback: 3.2 # FILL
+      vertical_knockback: 0.6 # FILL
+      self_damage: 2.0 # never takes him below 1 HP
+      stab_sound:
+        sounds:
+        - sound: item.trident.hit
+          pitch: 0.8
+        - sound: entity.slime.squish
+          pitch: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          volume: 1.4
+        - sound: item.trident.hit
+          pitch: 1.3
+        - sound: entity.warden.attack_impact
+          pitch: 1.2
+        - sound: entity.slime.squish
+          volume: 1.4
+          pitch: 0.5
+      hit_visual: # on top of the blood that sprays out behind them
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 4
+          spread: 0.5
+        - particle: DAMAGE_INDICATOR
+          count: 8
+          spread: 0.3
+          extra: 0.3
+        - particle: BLOCK
+          material: REDSTONE_BLOCK
+          count: 35
+          spread: 0.3
+          extra: 0.2
+        - particle: DUST
+          color: "#96080C"
+          size: 2.0
+          count: 25
+          spread: 0.4
+
+  smash:
+    type: bladeshrine
+    name: MALEVOLENT KITCHEN
+    description: Every melee swing unleashes a long-range slash.
+    cooldown: 85.0
+    active_duration: 10.0
+    slash_cooldown: 0.4
+    visuals:
+      activation_sound:
+        sound: entity.wither.spawn
+        scope: GLOBAL
+        volume: 2.5
+        pitch: 1.2
+    slash:
+      cooldown: 0.0
+      damage: 4.0
+      knockback: 1.0
+      range: 18.0
+      speed: 2.0
+      gravity: 0.0
+      radius: 1.0
+      pierces_players: true
+      pierces_walls: false
+      visuals:
+        fire_sound:
+          sound: entity.player.attack.sweep
+          volume: 0.9
+          pitch: 1.4
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        projectile_visual:
+          type: PARTICLE
+          particle: SWEEP_ATTACK
+          count: 2
+          spread: 0.2
+        trail_spacing: 1
+        trail_visual:
+          type: PARTICLE
+          particle: SMALL_GUST
+          count: 4
+          spread: 0.25
+
+  passives:
+  - type: swordthrow
     name: Sword Throw
-    description: Press 2 to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Right-click to fly to it, which comes before dashing while the katana is out. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
+    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Right-click to fly to it, which comes before dashing while the katana is out. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
+    activation: DROP # Q
     cooldown: 7.0 # FILL - from the throw
     damage: 3.0 # FILL - the throw
     knockback: 0.4 # FILL - low, so they are still in reach when he flies in
@@ -164,137 +291,6 @@ abilities:
         particle: CRIT
         count: 3
         spread: 0.15
-
-  smash:
-    type: bladeshrine
-    name: MALEVOLENT KITCHEN
-    description: Every melee swing unleashes a long-range slash.
-    cooldown: 85.0
-    active_duration: 10.0
-    slash_cooldown: 0.4
-    visuals:
-      activation_sound:
-        sound: entity.wither.spawn
-        scope: GLOBAL
-        volume: 2.5
-        pitch: 1.2
-    slash:
-      cooldown: 0.0
-      damage: 4.0
-      knockback: 1.0
-      range: 18.0
-      speed: 2.0
-      gravity: 0.0
-      radius: 1.0
-      pierces_players: true
-      pierces_walls: false
-      visuals:
-        fire_sound:
-          sound: entity.player.attack.sweep
-          volume: 0.9
-          pitch: 1.4
-        hit_sound:
-          sound: entity.experience_orb.pickup
-          scope: PLAYER
-        projectile_visual:
-          type: PARTICLE
-          particle: SWEEP_ATTACK
-          count: 2
-          spread: 0.2
-        trail_spacing: 1
-        trail_visual:
-          type: PARTICLE
-          particle: SMALL_GUST
-          count: 4
-          spread: 0.25
-
-  passives:
-  - type: skewer
-    name: Skewer
-    description: Thrust a katana straight ahead, further than you can jab. It shares its cooldown with Backstab.
-    activation: DROP # Q
-    cooldown: 4.5 # FILL - shared
-    sneak_stabs_behind: false # the stab behind him is on sneak instead, see backstab below
-    front:
-      range: 8.0 # FILL - blocks
-      radius: 1.2 # FILL - how far off its line it reaches
-      damage: 7.5 # FILL
-      knockback: 2.6 # FILL
-      vertical_knockback: 0.3 # FILL
-      stab_sound:
-        sounds:
-        - sound: item.trident.throw
-          pitch: 1.5
-        - sound: entity.player.attack.sweep
-          pitch: 1.6
-          volume: 0.6
-      hit_sound:
-        sounds:
-        - sound: entity.player.attack.crit
-        - sound: item.trident.hit
-          pitch: 1.5
-      hit_visual:
-        type: PARTICLE
-        particles:
-        - particle: SWEEP_ATTACK
-          count: 1
-        - particle: CRIT
-          count: 14
-          spread: 0.3
-          extra: 0.4
-        - particle: DUST
-          color: "#5F0408"
-          size: 1.6
-          count: 14
-          spread: 0.3
-    behind: # Backstab
-      range: 6.5 # FILL
-      radius: 1.9 # FILL
-      damage: 9.0 # FILL
-      knockback: 3.2 # FILL
-      vertical_knockback: 0.6 # FILL
-      self_damage: 2.0 # never takes him below 1 HP
-      stab_sound:
-        sounds:
-        - sound: item.trident.hit
-          pitch: 0.8
-        - sound: entity.slime.squish
-          pitch: 0.6
-      hit_sound:
-        sounds:
-        - sound: entity.player.attack.crit
-          volume: 1.4
-        - sound: item.trident.hit
-          pitch: 1.3
-        - sound: entity.warden.attack_impact
-          pitch: 1.2
-        - sound: entity.slime.squish
-          volume: 1.4
-          pitch: 0.5
-      hit_visual: # on top of the blood that sprays out behind them
-        type: PARTICLE
-        particles:
-        - particle: SWEEP_ATTACK
-          count: 4
-          spread: 0.5
-        - particle: DAMAGE_INDICATOR
-          count: 8
-          spread: 0.3
-          extra: 0.3
-        - particle: BLOCK
-          material: REDSTONE_BLOCK
-          count: 35
-          spread: 0.3
-          extra: 0.2
-        - particle: DUST
-          color: "#96080C"
-          size: 2.0
-          count: 25
-          spread: 0.4
-  - type: backstab # shares the Skewer's cooldown; its numbers are under behind: there
-    name: Backstab
-    description: Sneak to stab through yourself. It only reaches enemies behind you and costs 2 HP, but hits harder than Skewer. They share one cooldown. Sneaking against a wall in the air still grabs the wall.
-    activation: SNEAK
 
 skins:
   default:

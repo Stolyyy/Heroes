@@ -4,6 +4,7 @@ import me.stolyy.heroes.ability.template.CrouchDash;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.physics.WallDetection;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -12,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
@@ -30,6 +32,7 @@ public class KatanaDash extends CrouchDash {
     private final int dashes;
     private final int windowTicks;
     private final int recastGapTicks;
+    private final boolean airStall;
     private final double doubleBonus;
     private final double doubleKbBonus;
     private final SoundEffect doubleSound;
@@ -39,6 +42,7 @@ public class KatanaDash extends CrouchDash {
     private int windowEndsAt;
     private int recastFrom;
     private boolean doubleNow;
+    private boolean stalling;
     private int singleUntil;
     private boolean single;
 
@@ -49,6 +53,7 @@ public class KatanaDash extends CrouchDash {
         if (dashes != 1 && dashes != 2) throw new IllegalStateException("Double Dash dashes must be 1 or 2, got " + dashes);
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_window") * 20);
         this.recastGapTicks = (int) Math.round(Configs.requireDouble(this.config, "recast_delay") * 20);
+        this.airStall = Configs.requireBoolean(this.config, "windup_air_stall");
         this.doubleBonus = Configs.requireDouble(this.config, "double_slash_bonus");
         this.doubleKbBonus = Configs.requireDouble(this.config, "double_slash_knockback_bonus");
         this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
@@ -92,7 +97,32 @@ public class KatanaDash extends CrouchDash {
     }
 
     @Override
+    protected void onWindupStart(Hero hero) {
+        super.onWindupStart(hero);
+        Controller controller = hero.getController();
+        if (!airStall || WallDetection.isGrounded(controller.getEntity())) return;
+        stalling = true;
+        hero.getAttributes().addGravityMultiplier(controller, this, 0.0);
+        controller.setVelocity(new Vector(0, 0, 0));
+        controller.setFallDistance(0f);
+    }
+
+    private void endStall(Hero hero) {
+        if (!stalling) return;
+        stalling = false;
+        hero.getAttributes().removeGravityModifier(hero.getController(), this);
+    }
+
+    /** Knocked out of the stall, he flies like anyone else; the dash still comes. */
+    @Override
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
+        super.onKnockbackTaken(hero, source, knockback);
+        endStall(hero);
+    }
+
+    @Override
     public void perform(Hero hero) {
+        endStall(hero);
         if (dashesUsed == 0) {
             firstHits.clear();
             single = Bukkit.getCurrentTick() < singleUntil;
@@ -172,6 +202,7 @@ public class KatanaDash extends CrouchDash {
 
     @Override
     public void onFormDeselected(Hero hero) {
+        endStall(hero);
         if (currentDash != null) {
             currentDash.cleanup();
             currentDash = null;
@@ -186,6 +217,7 @@ public class KatanaDash extends CrouchDash {
     @Override
     public void onDeath(Hero hero) {
         super.onDeath(hero);
+        endStall(hero);
         dashesUsed = 0;
         singleUntil = 0;
         firstHits.clear();
@@ -194,6 +226,7 @@ public class KatanaDash extends CrouchDash {
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
+        endStall(hero);
         dashesUsed = 0;
         firstHits.clear();
     }

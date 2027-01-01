@@ -60,9 +60,16 @@ public class MonsterClap extends Projectile {
         return super.isWindingUp() || (elapsed >= 0 && elapsed < clapTicks);
     }
 
-    /** Starts the clap; {@link #onProjectileTick} fires the shot. */
+    /** Out of a Rampage it replaces the slam, unless he is already on his way down: then Faultline follows the slam. */
     @Override
     public void perform(Hero hero) {
+        if (MonsterKit.waitForSlam(hero)) return;
+        MonsterKit.cancelLeap(hero);
+        startClap(hero);
+    }
+
+    /** Starts the clap; {@link #onProjectileTick} fires the shot. */
+    void startClap(Hero hero) {
         elapsed = 0;
         MonsterKit.takeOverLaunch(hero);
         stalling = !hero.getController().isOnGround();

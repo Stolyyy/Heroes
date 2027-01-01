@@ -83,11 +83,12 @@ public class FaultlineWave extends BaseAbility {
     protected boolean canUse(Hero hero) {
         if (waveActive) return false;
         if (blockDuringPrimary && MonsterKit.isLeaping(hero)) return false;
-        return !MonsterKit.isStriking(hero);
+        return !MonsterKit.isClapping(hero);
     }
 
     @Override
     public void perform(Hero hero) {
+        MonsterKit.takeOverLaunch(hero);
         Location feet = hero.getController().getLocation();
         // Start from the ground directly below Mr. Monster (Claude #4: he can cast up to 3 blocks up).
         SurfaceHit startSurface = probeSurface(feet.getWorld(), feet.getX(), feet.getZ(), feet.getY(), 1, startProbeDown);

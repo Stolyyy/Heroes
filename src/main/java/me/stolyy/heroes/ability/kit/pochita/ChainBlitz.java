@@ -10,8 +10,6 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
-import me.stolyy.heroes.vfx.effect.BlockDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -19,14 +17,10 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.RayTraceResult;
-import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,8 +35,6 @@ import java.util.UUID;
  * a stun or a hold lets go early. It and Chain Rush both drive his movement, so the later one ends the other.
  */
 public class ChainBlitz extends Dash {
-    // The chain block's links run along +Y; displays are aimed along +Z.
-    private static final Quaternionf LINKS_FORWARD = new Quaternionf().rotateX((float) Math.PI / 2);
     private static final double WALL_GAP = 0.6;
     private static final double MIN_PULL = 0.5;
 
@@ -105,7 +97,7 @@ public class ChainBlitz extends Dash {
 
     private void dropChain() {
         if (chain == null) return;
-        chain.links.forEach(BlockDisplay::remove);
+        chain.links.forEach(ChainLink::remove);
         chain.links.clear();
         chain = null;
     }
@@ -176,7 +168,7 @@ public class ChainBlitz extends Dash {
         final Vector dir;
         final double range;
         final Vector end;
-        final List<BlockDisplay> links = new ArrayList<>();
+        final List<ChainLink> links = new ArrayList<>();
         final Set<UUID> hit = new HashSet<>();
         double travelled;
         boolean stopped;
@@ -232,20 +224,10 @@ public class ChainBlitz extends Dash {
             while (links.size() > wanted) links.removeLast().remove();
             if (wanted == 0) return;
             back.normalize();
-            Quaternionf aim = AbstractDisplayBuilder.calculateRotation(back);
-            // Centres the block's corner origin on the line.
-            Vector3f offset = aim.transform(new Vector3f(-linkScale / 2, linkScale / 2, 0));
-            Transformation pose = new Transformation(offset, aim, new Vector3f(linkScale), LINKS_FORWARD);
             for (int i = 0; i < wanted; i++) {
                 Location at = end.clone().add(back.clone().multiply(i * (double) linkScale)).toLocation(world);
-                if (i == links.size()) {
-                    links.add(BlockDisplayBuilder.create(at).block(linkBlock).smooth(1, 1).spawn());
-                } else {
-                    links.get(i).teleport(at);
-                }
-                BlockDisplay link = links.get(i);
-                link.setInterpolationDelay(0);
-                link.setTransformation(pose);
+                if (i == links.size()) links.add(new ChainLink(at, linkBlock));
+                links.get(i).place(at, back, linkScale, linkScale);
             }
         }
     }

@@ -4,6 +4,7 @@ import me.stolyy.heroes.game.settings.PlayerSettings;
 import me.stolyy.heroes.hero.HeroManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,6 +76,16 @@ public class GamePlayer {
             }
         }
         return p != null ? HeroManager.heroForNewGame(p) : null;
+    }
+
+    /**
+     * The hero to force on this player in the next round of a series that doesn't ask again: one set in the game
+     * settings, or what Random Heroes rolled. Null leaves it to their own selection, which they may have changed
+     * (or set to random) during this round.
+     */
+    public @Nullable String heroForNextRound() {
+        if (heroOverride != null) return heroOverride;
+        return settings.randomizeHeroes() ? currentHeroName : null;
     }
 
     public UUID uuid() { return uuid; }

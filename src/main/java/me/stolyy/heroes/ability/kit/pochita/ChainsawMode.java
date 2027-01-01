@@ -28,6 +28,10 @@ public class ChainsawMode extends ActiveAbility {
     private final int cleaveInterval;
     private final SoundEffect cleaveSound;
     private final VisualEffect cleaveVisual;
+    private final SoundEffect motorSound;
+    private final int motorInterval;
+    private final SoundEffect biteSound;
+    private final SoundEffect endSound;
 
     private final List<Saw> saws = new ArrayList<>();
     private int age;
@@ -46,6 +50,11 @@ public class ChainsawMode extends ActiveAbility {
         }
         this.cleaveSound = SoundEffect.optional(this.config, "visuals.cleave_sound");
         this.cleaveVisual = VisualEffect.optional(this.config, "visuals.cleave_visual");
+        this.motorSound = SoundEffect.optional(this.config, "visuals.motor_sound");
+        this.motorInterval = Configs.requireInt(this.config, "visuals.motor_interval_ticks");
+        if (motorInterval < 1) throw new IllegalStateException("Chainsaw Mode motor_interval_ticks must be >= 1, got " + motorInterval);
+        this.biteSound = SoundEffect.optional(this.config, "visuals.bite_sound");
+        this.endSound = SoundEffect.optional(this.config, "visuals.end_sound");
     }
 
     @Override
@@ -55,6 +64,7 @@ public class ChainsawMode extends ActiveAbility {
 
     @Override
     public void onJabHit(Hero hero, LivingEntity victim) {
+        if (isActive()) biteSound.play(victim.getEyeLocation(), hero.getController());
         leaveSaw(victim);
     }
 
@@ -70,11 +80,17 @@ public class ChainsawMode extends ActiveAbility {
 
     @Override
     protected void onActiveTick(Hero hero) {
+        if (age % motorInterval == 0) motorSound.play(hero.getController().getLocation(), hero.getController());
         boolean wasRushing = rushing;
         rushing = hero.requireAbility(ChainRev.class).isActive();
         if (wasRushing && !rushing && !hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
             hero.requireAbility(ChainSlash.class).unleash(hero);
         }
+    }
+
+    @Override
+    protected void onDeactivate(Hero hero) {
+        endSound.play(hero.getController().getLocation(), hero.getController());
     }
 
     // Runs past the ult's end too, so a saw left in time still does its work.

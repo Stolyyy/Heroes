@@ -89,6 +89,7 @@ public class ChainBlitz extends Dash {
 
     @Override
     public void perform(Hero hero) {
+        hero.findAbility(ChainRev.class).ifPresent(rush -> rush.cancelRev(hero));
         Location eye = hero.getController().getEyeLocation();
         Vector dir = eye.getDirection().normalize();
         chain = new Chain(eye, dir, PracticeManager.clampPracticeRange(hero, eye, dir, chainRange));
@@ -146,7 +147,6 @@ public class ChainBlitz extends Dash {
             dropChain();
             return;
         }
-        hero.findAbility(ChainRev.class).filter(ChainRev::isActive).ifPresent(rush -> rush.cancelRev(hero));
         pullTicks = Math.max(1, (int) Math.ceil(distance / speed));
         pullSpeed = distance / pullTicks;
         activationSound.play(controller.getLocation(), controller);

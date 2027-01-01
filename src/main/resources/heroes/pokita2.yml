@@ -82,7 +82,7 @@ abilities:
     description: Rush along your aim inside a swarm of chains. Each chain that hits deals damage and shoves its victim along the way it was flying.
     cooldown: 6.5
     active_duration: 1.6         # seconds; also decides how far he can push someone
-    damage: 1.0                  # per chain
+    damage: 1.5                  # per chain
     speed: 0.8                   # his speed in the air, blocks per tick
     grounded_speed: 0.8          # his speed on the ground, blocks per tick
     max_climb: 0.5               # most he and his chains can rise, blocks per tick, so he can recover with it; falling is not capped

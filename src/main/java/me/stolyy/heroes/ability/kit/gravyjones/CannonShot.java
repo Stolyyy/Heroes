@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * An exploding cannonball ({@code type: cannonshot}): a {@link Projectile} with an {@code aoe:} blast that also
  * launches Jones himself when it goes off within {@code self_boost.radius} of him, without hurting him. Used as
- * GravyJones1's primary and as the shot of his {@link DeckCannon}.
+ * Gravy Jones' primary and as the shot of his {@link DeckCannon}.
  */
 public class CannonShot extends Projectile {
     private final double boostRadius;

@@ -163,7 +163,7 @@ public class SwordThrow extends Projectile {
     /** He got it back himself instead of waiting for it. */
     private void pickUp(Hero hero) {
         if (pickupReadiesDash && QuickDraw.isDashing(hero)) {
-            hero.requireAbility(QuickDraw.class).getCooldownObject().forceReady();
+            hero.requireAbility(QuickDraw.class).readyAgain();
         }
         returnSword(hero);
     }

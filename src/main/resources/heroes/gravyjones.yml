@@ -175,36 +175,27 @@ abilities:
   smash:
     type: kraken
     name: Let Loose the Kraken
-    description: Arms the Kraken - each right-click then raises a giant tentacle where you're looking, up to 3. Each one grabs the first enemy who comes near it, lifts them high and slams them into the ground. With nobody in reach it throws TNT, which explodes when it hits someone or after 2 seconds.
+    description: Arms the Kraken - each right-click then raises a giant tentacle where you're looking, up to 3. Each one rears back and slaps enemies who come near it, knocking them away. With nobody in reach it throws TNT, which explodes when it hits someone or after 2 seconds.
     cooldown: 90.0 # FILL
     active_duration: 10 # FILL - seconds to raise the first tentacle, then seconds from there until the Kraken is gone - tentacles you haven't raised by then are lost
     range: 25.0 # FILL - how far away you can raise one (where your aim hits the ground)
     tentacles: 3 # FILL - per ult, one per right-click
     place_interval: 0.25 # seconds between raising tentacles
     primary_raises: true # the ult key only arms it, and each right-click raises a tentacle; false = the ult key raises them
-    length: 8.0 # FILL - tentacle length (also how far each one reaches to grab)
+    length: 8.0 # FILL - tentacle length (also how far each one reaches to slap)
     rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
-    reach_time: 1.2 # FILL - seconds a tentacle chases someone before giving up
-    grab_radius: 1.4 # FILL - how close the tip has to get to grab
-    lift_time: 0.7 # FILL - seconds it holds them up before the slam
-    recover_time: 1.2 # FILL - seconds before it hunts again after a slam or a missed grab
-    regrab_delay: 2.0 # FILL - seconds after a slam in which no tentacle can grab the same enemy again
-    grab_damage: 1.0 # FILL
-    slam_damage: 7.0 # FILL
-    slam_knockback: 2.0 # FILL
-    slam_vertical_knockback: 0.8 # FILL
-    slam_splash_radius: 2.5 # FILL - others near the slam take part of it
+    coil_time: 0.45 # FILL - seconds it rears back before a slap; the slap comes down where they are at the end of it, so moving dodges it
+    slap_radius: 1.6 # FILL - how close the end of the tentacle has to pass
+    slap_damage: 5.0 # FILL
+    slap_knockback: 2.6 # FILL - away from the tentacle
+    slap_vertical_knockback: 0.5 # FILL
+    slap_grace: 1.0 # FILL - seconds before any tentacle can slap the same enemy again
+    recover_time: 1.0 # FILL - seconds before it looks for someone again after a slap
     body_width: 1.1 # FILL - how close you have to be to a tentacle's body to get swiped
     swipe_damage: 1.0 # FILL
     swipe_knockback: 1.4 # FILL
     swipe_grace: 0.8 # seconds before the same tentacle can swipe the same enemy again
-    status:
-      id: grabbed
-      block_move: true
-      block_jump: true
-      block_abilities: true
-      block_jab: true
-    tnt:                     # thrown at the nearest enemy too far away to grab
+    tnt:                     # thrown at the nearest enemy too far away to slap
       name: Tentacle TNT
       throw_range: 22.0      # FILL - blocks from the tentacle
       throw_interval: 4.5    # FILL - seconds between throws, per tentacle
@@ -318,20 +309,23 @@ abilities:
         - sound: entity.player.splash.high_speed
           pitch: 0.6
           volume: 2.0
-      grab_sound:
+      coil_sound:          # rearing back
         sounds:
         - sound: entity.squid.squirt
-          pitch: 0.6
+          pitch: 0.5
+          volume: 1.4
         - sound: entity.fishing_bobber.retrieve
           pitch: 0.5
-      slam_sound:
+      slap_sound:
         sounds:
-        - sound: entity.generic.explode
-          pitch: 0.8
-          volume: 1.5
+        - sound: entity.player.attack.knockback
+          pitch: 0.6
+          volume: 1.6
+        - sound: entity.slime.attack
+          pitch: 0.5
+          volume: 1.6
         - sound: entity.player.splash.high_speed
-          pitch: 0.7
-          volume: 1.5
+          pitch: 1.1
       sink_sound:
         sound: entity.warden.dig
         pitch: 1.0
@@ -340,24 +334,27 @@ abilities:
   passives:
   - type: deckcannon
     name: Deck Cannon
-    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. Sneak again to get off. A hard hit knocks you off.
+    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. When the time runs out it fires by itself. Sneak again to get off. One hard hit or a few weak ones knock you off.
     activation: SNEAK
     cooldown: 11.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required
-    miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, time ran out, knocked off, stunned)
+    miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, knocked off, stunned)
     assemble_ticks: 15     # FILL - 0.75s
-    mounted_duration: 4.0  # FILL - seconds on the cannon before it falls apart
-    air_mounted_duration: 2.0 # FILL - the same when he built it in the air, so he can't hang there for long
+    mounted_duration: 2.5  # FILL - seconds on the cannon before it fires by itself
+    air_mounted_duration: 1.5 # FILL - the same when he built it in the air, so he can't hang there for long
     post_shot_lockout_ticks: 10 # FILL - his normal Cannon can't fire for this long after the shot, so one click never fires both
-    assemble_status:       # while he builds: any knockback interrupts it
+    assemble_status:       # while he builds: held in place, and the same hits that knock him off the cannon interrupt it
       preset: pin
       block_abilities: true
       block_jab: true
       break_on_knockback: true
+      break_knockback_min: 1.5 # FILL - see mounted_status
+      break_knockback_adds_up: true
     mounted_status:        # on the cannon: held in place, weak hits don't move him
       preset: pin
       break_on_knockback: true
-      break_knockback_min: 0.8 # FILL - knocked off by a hit that would launch him at least this fast (blocks per tick); at full health about 2.6 knockback, less the more damage he has taken
+      break_knockback_min: 1.5 # FILL - knocked off once the hits he takes add up to this launch speed (blocks per tick): about three jabs, or one hit with 4 knockback; less the more damage he has taken
+      break_knockback_adds_up: true # false = one single hit has to reach it
     launch:
       speed: 2.4           # FILL - blocks per tick along his aim
       min_y: 0.35          # FILL - upward speed he gets at least when the cannon stands on the ground; in midair he can launch straight down

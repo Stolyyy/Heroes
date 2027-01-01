@@ -41,7 +41,7 @@ ability:
     tentacles-all-up: "&#5EE6C8All tentacles up"
     # Deck Cannon: shown every tick while he builds and mans it.
     cannon-assembling: "&6Building the cannon..."
-    cannon-mounted: "&6Cannon &e{seconds}s &8| &fRight-click&7: fire &8| &f2&7: launch yourself &8| &fSneak&7: get off"
+    cannon-mounted: "&6Cannon fires in &e{seconds}s &8| &fRight-click&7: fire &8| &f2&7: launch yourself &8| &fSneak&7: get off"
   monster-grab:
     armed: "&6Snatch armed — next jab grabs"
     armed-timer: "&6Snatch armed — &e{seconds}s"

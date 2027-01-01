@@ -1,0 +1,167 @@
+# The Kraken that grabbed, lifted and slammed people, before its tentacles only slapped (Will, 2027-01-01).
+# Its code is GrabbingKraken.java next to this file; it is not registered any more.
+  smash:
+    type: kraken
+    name: Let Loose the Kraken
+    description: Arms the Kraken - each right-click then raises a giant tentacle where you're looking, up to 3. Each one grabs the first enemy who comes near it, lifts them high and slams them into the ground. With nobody in reach it throws TNT, which explodes when it hits someone or after 2 seconds.
+    cooldown: 90.0 # FILL
+    active_duration: 10 # FILL - seconds to raise the first tentacle, then seconds from there until the Kraken is gone - tentacles you haven't raised by then are lost
+    range: 25.0 # FILL - how far away you can raise one (where your aim hits the ground)
+    tentacles: 3 # FILL - per ult, one per right-click
+    place_interval: 0.25 # seconds between raising tentacles
+    primary_raises: true # the ult key only arms it, and each right-click raises a tentacle; false = the ult key raises them
+    length: 8.0 # FILL - tentacle length (also how far each one reaches to grab)
+    rise_time: 0.6 # seconds to burst out (and to sink back in at the end)
+    reach_time: 1.2 # FILL - seconds a tentacle chases someone before giving up
+    grab_radius: 1.4 # FILL - how close the tip has to get to grab
+    lift_time: 0.7 # FILL - seconds it holds them up before the slam
+    recover_time: 1.2 # FILL - seconds before it hunts again after a slam or a missed grab
+    regrab_delay: 2.0 # FILL - seconds after a slam in which no tentacle can grab the same enemy again
+    grab_damage: 1.0 # FILL
+    slam_damage: 7.0 # FILL
+    slam_knockback: 2.0 # FILL
+    slam_vertical_knockback: 0.8 # FILL
+    slam_splash_radius: 2.5 # FILL - others near the slam take part of it
+    body_width: 1.1 # FILL - how close you have to be to a tentacle's body to get swiped
+    swipe_damage: 1.0 # FILL
+    swipe_knockback: 1.4 # FILL
+    swipe_grace: 0.8 # seconds before the same tentacle can swipe the same enemy again
+    status:
+      id: grabbed
+      block_move: true
+      block_jump: true
+      block_abilities: true
+      block_jab: true
+    tnt:                     # thrown at the nearest enemy too far away to grab
+      name: Tentacle TNT
+      throw_range: 22.0      # FILL - blocks from the tentacle
+      throw_interval: 4.5    # FILL - seconds between throws, per tentacle
+      throw_windup: 0.5      # FILL - seconds it rears back with the TNT first
+      fuse_ticks: 40         # FILL - from the throw; it explodes sooner if it hits an enemy in flight
+      damage: 4.0            # FILL - direct hit damage
+      knockback: 2.4         # FILL - direct hit knockback
+      radius: 0.7            # FILL - how close it has to pass to hit someone
+      range: 200.0           # the fuse ends it long before this
+      speed: 0.9             # FILL - blocks per tick over the ground; further throws take longer
+      gravity: 0.06          # FILL - drop per tick; higher = a taller arc
+      launch_lift: 0.0
+      pierces_players: false
+      pierces_walls: false
+      aoe:
+        damage: 4.0          # FILL - splash damage; a direct hit takes only the direct damage
+        knockback: 2.4       # FILL
+        radius: 3.0          # FILL
+        pierces_walls: false
+        kb_type: HIT_LOCATION
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 0.8
+          - sound: entity.player.attack.crit
+            volume: 1.3
+        hit_visual:          # on whoever it hit
+          type: PARTICLE
+          particles:
+          - particle: CRIT
+            count: 16
+            spread: 0.35
+            extra: 0.4
+          - particle: DUST
+            color: "#FFD24A"
+            size: 1.3
+            count: 8
+            spread: 0.35
+        center_visual:
+          type: PARTICLE
+          particles:
+          - particle: EXPLOSION
+            count: 3
+            spread: 0.6
+          - particle: LARGE_SMOKE
+            count: 12
+            spread: 0.6
+            extra: 0.04
+        center_sound:
+          sound: entity.generic.explode
+          volume: 1.4
+          pitch: 1.0
+      visuals:
+        scale: 0.6           # size of the TNT block
+        hit_sound:           # the ding is for him alone, wherever he is
+          sounds:
+          - sound: entity.experience_orb.pickup
+            scope: PLAYER
+            pitch: 1.2
+          - sound: entity.player.attack.crit
+            volume: 1.3
+        fire_sound:
+          sounds:
+          - sound: entity.squid.squirt
+            volume: 1.4
+            pitch: 0.7
+          - sound: entity.tnt.primed
+            volume: 1.4
+        trail_spacing: 2
+        trail_visual:        # the burning fuse, also while it lies there
+          type: PARTICLE
+          particle: SMOKE
+          count: 2
+          spread: 0.05
+          extra: 0.01
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.elder_guardian.curse
+          pitch: 0.5
+          volume: 3.0
+        - sound: entity.ravager.roar
+          pitch: 0.4
+          volume: 3.0
+        scope: GLOBAL
+      hit_sound:           # the ding is for him alone, wherever he is
+        sounds:
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+          pitch: 1.0
+        - sound: entity.player.attack.crit
+          volume: 1.3
+      hit_visual:          # on whoever it hit
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 20
+          spread: 0.35
+          extra: 0.4
+        - particle: DUST
+          color: "#FFD24A"
+          size: 1.3
+          count: 10
+          spread: 0.35
+      emerge_sound:
+        sounds:
+        - sound: entity.warden.emerge
+          pitch: 1.0
+          volume: 2.0
+        - sound: entity.player.splash.high_speed
+          pitch: 0.6
+          volume: 2.0
+      grab_sound:
+        sounds:
+        - sound: entity.squid.squirt
+          pitch: 0.6
+        - sound: entity.fishing_bobber.retrieve
+          pitch: 0.5
+      slam_sound:
+        sounds:
+        - sound: entity.generic.explode
+          pitch: 0.8
+          volume: 1.5
+        - sound: entity.player.splash.high_speed
+          pitch: 0.7
+          volume: 1.5
+      sink_sound:
+        sound: entity.warden.dig
+        pitch: 1.0
+        volume: 2.0
+

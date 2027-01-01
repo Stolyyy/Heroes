@@ -115,6 +115,7 @@ public final class StatusEffects {
             double holdBreakDistance,
             boolean breakOnKnockback,
             double breakKnockbackMin,
+            boolean breakKnockbackAddsUp,
             double speedMultiplier,
             double gravityMultiplier,
             double knockbackTakenMultiplier,
@@ -196,6 +197,7 @@ public final class StatusEffects {
                     body.holdBreakDistance,
                     body.breakOnKnockback,
                     body.breakKnockbackMin,
+                    body.breakKnockbackAddsUp,
                     body.speedMultiplier,
                     body.gravityMultiplier,
                     body.knockbackTakenMultiplier,
@@ -213,6 +215,7 @@ public final class StatusEffects {
                 double holdBreakDistance,
                 boolean breakOnKnockback,
                 double breakKnockbackMin,
+                boolean breakKnockbackAddsUp,
                 double speedMultiplier,
                 double gravityMultiplier,
                 double knockbackTakenMultiplier,
@@ -235,6 +238,7 @@ public final class StatusEffects {
             }
             boolean breakOnKnockback = resolveBoolean(ability, preset, defaults, "break_on_knockback");
             double breakKnockbackMin = resolveNonNegativeDouble(ability, preset, defaults, "break_knockback_min", label);
+            boolean breakKnockbackAddsUp = resolveBoolean(ability, preset, defaults, "break_knockback_adds_up");
 
             double speedMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "speed_multiplier", label);
             double gravityMultiplier = resolveNonNegativeDouble(ability, preset, defaults, "gravity_multiplier", label);
@@ -262,7 +266,7 @@ public final class StatusEffects {
             );
             return new ResolvedBody(
                     blockMove, blockJump, blockAbilities, blockJab, hold, holdBreakDistance, breakOnKnockback,
-                    breakKnockbackMin, speedMultiplier, gravityMultiplier, knockbackTakenMultiplier, hitReductionMs,
+                    breakKnockbackMin, breakKnockbackAddsUp, speedMultiplier, gravityMultiplier, knockbackTakenMultiplier, hitReductionMs,
                     feedback);
         }
 
@@ -367,6 +371,7 @@ public final class StatusEffects {
         private @Nullable Location holdAnchor;
         private final @Nullable Runnable onExpire;
         private int ticksElapsed;
+        private double knockbackTaken;
 
         private ActiveEffect(Spec spec, Object source, @Nullable Hero applier, long expiresAtMs,
                              int appliedTick, @Nullable Location holdAnchor, @Nullable Runnable onExpire) {
@@ -377,6 +382,13 @@ public final class StatusEffects {
             this.appliedTick = appliedTick;
             this.holdAnchor = holdAnchor;
             this.onExpire = onExpire;
+        }
+
+        /** Counts a hit's knockback; true when the effect ends from it. */
+        private boolean breaksFrom(double strength) {
+            if (!spec.breakOnKnockback()) return false;
+            knockbackTaken += strength;
+            return (spec.breakKnockbackAddsUp() ? knockbackTaken : strength) >= spec.breakKnockbackMin();
         }
 
         public String id() { return spec.id(); }
@@ -507,7 +519,7 @@ public final class StatusEffects {
      * {@code strength} (the speed in blocks per tick the hit launches them at), without firing {@code onExpire}.
      */
     public static void onKnockbackTaken(LivingEntity victim, double strength) {
-        Predicate<ActiveEffect> broken = e -> e.spec.breakOnKnockback() && strength >= e.spec.breakKnockbackMin();
+        Predicate<ActiveEffect> broken = e -> e.breaksFrom(strength);
         Hero hero = HeroManager.getHero(victim);
         if (hero != null) {
             hero.status().endMatching(hero, broken);

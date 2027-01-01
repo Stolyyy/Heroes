@@ -180,7 +180,7 @@ public class DeckCannon extends CompositeAbility {
 
     private void tickMounted(Hero hero) {
         if (stageTicks >= mountedTicks) {
-            leaveUnused(hero);
+            fire(hero);
             return;
         }
         if (!triggerArmed) armTrigger(hero);

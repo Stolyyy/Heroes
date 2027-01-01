@@ -113,6 +113,7 @@ Every toggle and feedback key resolves in three layers — highest wins:
 - `hold` — pins the victim in place (zero gravity, ignores knockback, small drift pulled back by velocity, never by a teleport, so the victim's view is never moved); implies `block_move` and `block_jump`. A victim found more than `hold_break_distance` blocks (default `status.defaults.hold_break_distance`) from the hold's spot, which only a teleport does in one tick, loses every `hold` effect on them. The spot follows the victim for the first few ticks so a client still carrying its pre-hold momentum is not pulled back or freed.
 - `break_on_knockback` — ends the effect early when the victim takes knockback.
 - `break_knockback_min` (blocks per tick, default `0.0`) — with `break_on_knockback`, a hit that would launch the victim slower than this does not end the effect. Combined with `hold`, weak hits deal damage without moving the victim and only a hard one knocks them loose.
+- `break_knockback_adds_up` (default `false`) — with `break_knockback_min`, the knockback of every hit taken during the effect is added up, so several weak hits end it too.
 
 ### Modifiers & Hit Reduction
 

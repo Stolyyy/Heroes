@@ -157,6 +157,7 @@ status:
     hold_break_distance: 1.5    # FILL - blocks; moved further than this off the hold's spot in one tick (a teleport) ends the hold
     break_on_knockback: false   # ends when hit by something that carries knockback
     break_knockback_min: 0.0    # with break_on_knockback: knockback weaker than this (blocks per tick it would launch them at) does not end it
+    break_knockback_adds_up: false # with break_knockback_min: all knockback taken during the effect counts together, not each hit by itself
     speed_multiplier: 1.0       # movement speed multiplier while active (1.0 = no change)
     gravity_multiplier: 1.0     # gravity multiplier while active (1.0 = no change)
     knockback_taken_multiplier: 1.0 # knockback taken multiplier while active (1.0 = no change)

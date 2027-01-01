@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.kit.tinmanator;
 
+import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
@@ -20,7 +21,7 @@ import java.util.ArrayList;
 
 /**
  * Tinmanator's secondary ({@code type: chainreel}): a hook on a chain that drags the enemy it hits to him at
- * {@code pull_speed} until they are {@code stop_distance} blocks away. His {@code status:} is what holds them on the
+ * {@code pull_speed} until they are {@code stop_distance} blocks away, then keeps them there for {@code hold_time}. His {@code status:} is what holds them on the
  * hook, so whatever ends it (its duration, or knockback with {@code break_on_knockback}) lets go of them.
  */
 public class ChainReel extends Projectile {
@@ -28,18 +29,21 @@ public class ChainReel extends Projectile {
 
     private final double pullSpeed;
     private final double stopDistance;
+    private final int holdTicks;
     private final int reelSoundInterval;
     private final SoundEffect reelSound;
     private final ChainLine chain;
 
     private @Nullable LivingEntity hooked;
     private int reelTicks;
+    private int heldTicks;
 
     public ChainReel(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         if (hitStatus == null) throw new IllegalStateException("ChainReel needs a status: section, it is what holds the victim on the hook");
         this.pullSpeed = Configs.requireDouble(this.config, "pull_speed");
         this.stopDistance = Configs.requireDouble(this.config, "stop_distance");
+        this.holdTicks = (int) Math.round(Configs.requireDouble(this.config, "hold_time") * Heroes.TICKS_PER_SECOND);
         this.reelSound = SoundEffect.optional(this.config, "visuals.reel_sound");
         this.reelSoundInterval = Configs.requireInt(this.config, "visuals.reel_sound_interval");
         Material link = Material.matchMaterial(Configs.requireString(this.config, "visuals.chain_block"));
@@ -58,6 +62,7 @@ public class ChainReel extends Projectile {
         if (victim == null || !StatusEffects.hasFrom(victim, this)) return;
         hooked = victim;
         reelTicks = 0;
+        heldTicks = 0;
     }
 
     @Override
@@ -83,9 +88,10 @@ public class ChainReel extends Projectile {
         }
         Vector way = self.toVector().subtract(hooked.getLocation().toVector());
         double distance = way.length();
-        if (distance <= stopDistance) {
+        // Once they have arrived they stay put, also when he steps back from them.
+        if (heldTicks > 0 || distance <= stopDistance) {
             Interactions.applyVelocity(hooked, new Vector()); // so they don't fly on past him
-            letGo();
+            if (heldTicks++ >= holdTicks) letGo();
             return;
         }
         Interactions.applyVelocity(hooked, way.multiply(Math.min(pullSpeed, distance - stopDistance / 2) / distance));

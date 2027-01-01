@@ -21,8 +21,8 @@ abilities:
     name: Cannon
     description: Lob a heavy cannonball that explodes where it lands. The blast launches you too if you're close, and never hurts you.
     cooldown: 1.7          # FILL - seconds
-    damage: 8.5            # FILL - direct hit damage
-    knockback: 2.6         # FILL - direct hit knockback
+    damage: 8.0            # FILL - direct hit damage
+    knockback: 2.4         # FILL - direct hit knockback
     radius: 0.8            # FILL - how close it has to pass to hit someone
     range: 70.0            # FILL - blocks of flight, measured along the arc
     speed: 1.6             # FILL - blocks per tick
@@ -244,7 +244,7 @@ abilities:
     name: Deck Cannon
     description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. Sneak again to get off. A hard hit knocks you off.
     activation: SNEAK
-    cooldown: 14.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
+    cooldown: 11.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required
     miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, time ran out, knocked off, stunned)
     assemble_ticks: 10     # FILL - 0.5s

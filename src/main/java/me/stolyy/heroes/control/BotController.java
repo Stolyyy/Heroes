@@ -146,6 +146,14 @@ public class BotController implements Controller {
     }
 
     @Override
+    public boolean takeUseClick() {
+        return false;
+    }
+
+    @Override
+    public void clearUseClick() {}
+
+    @Override
     public boolean isDrawingBow() {
         return false;
     }

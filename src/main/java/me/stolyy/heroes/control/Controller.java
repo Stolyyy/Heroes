@@ -41,6 +41,10 @@ public interface Controller {
     void swingMainHand();
     void setFallDistance(float distance);
     boolean isUseHeld();
+    /** True once for each separate right-click, never for a held button. */
+    boolean takeUseClick();
+    /** Drops the click that has just been used. */
+    void clearUseClick();
     boolean isDrawingBow();
     Vector getMovementAxes();
 

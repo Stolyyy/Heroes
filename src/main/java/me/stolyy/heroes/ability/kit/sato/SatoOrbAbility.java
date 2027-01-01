@@ -40,7 +40,7 @@ import java.util.UUID;
  * <p>An orb lives until its lifespan runs out instead of expiring by distance. While steered it
  * advances along the caster's look line (or along its launch heading with perpendicular-plane
  * steering when {@code perpendicular_guiding} is true) at the speed of its {@link SatoGear},
- * times the slow if {@link SatoBrake} put it on; otherwise it keeps its last velocity. It stalls on walls
+ * times the slow if {@link SatoBrake} put it on, and back toward him while he sneaks; otherwise it keeps its last velocity. It stalls on walls
  * (peeling off when steered away) unless it pierces them, and its {@link ItemDisplay} model is scaled
  * to its radius.
  */
@@ -69,11 +69,16 @@ public abstract class SatoOrbAbility extends Projectile {
     private final Map<SatoGear, Double> gearMults = new EnumMap<>(SatoGear.class);
     private final SatoGear startGear;
     private final double slowSpeedMult;
+    private final double reverseSpeedMult;
+    private final double reverseStop;
     private final double lifespanTicks;
     private final double lifespanCapTicks;
     private final double inputLifespanTicks;
     private final SoundEffect gearUpSound;
     private final SoundEffect retakeSound;
+    private final SoundEffect topGearSound;
+    private final SoundEffect slowSound;
+    private final SoundEffect unslowSound;
     private final TextColor barColor;
 
     protected SatoOrbAbility(ConfigurationSection config, HeroSkin skin) {
@@ -95,6 +100,8 @@ public abstract class SatoOrbAbility extends Projectile {
         }
         this.startGear = SatoGear.valueOf(Configs.requireString(this.config, "start_gear").toUpperCase());
         this.slowSpeedMult = positive("slow_speed_mult");
+        this.reverseSpeedMult = positive("reverse_speed_mult");
+        this.reverseStop = Configs.requireDouble(this.config, "reverse_stop_distance");
 
         this.lifespanTicks = positive("lifespan_ms") / MS_PER_TICK * scale.lifespan();
         double cap = positive("lifespan_cap_ms") / MS_PER_TICK * scale.lifespan();
@@ -106,6 +113,9 @@ public abstract class SatoOrbAbility extends Projectile {
 
         this.gearUpSound = SoundEffect.optional(this.config, "visuals.gear_up_sound");
         this.retakeSound = SoundEffect.optional(this.config, "visuals.retake_sound");
+        this.topGearSound = SoundEffect.optional(this.config, "visuals.top_gear_sound");
+        this.slowSound = SoundEffect.optional(this.config, "visuals.slow_sound");
+        this.unslowSound = SoundEffect.optional(this.config, "visuals.unslow_sound");
         this.barColor = TextColor.color(ColorParser.parse(Configs.requireString(this.config, "visuals.bar_color")).asRGB());
     }
 
@@ -267,10 +277,13 @@ public abstract class SatoOrbAbility extends Projectile {
             retakeSound.play(currentLoc, hero.getController());
         }
 
-        /** One gear up; in the top gear nothing changes. */
+        /** One gear up; in the top gear it only says so. */
         void gearUp() {
             SatoGear next = gear.next();
-            if (next == gear) return;
+            if (next == gear) {
+                topGearSound.play(currentLoc, hero.getController());
+                return;
+            }
             gear = next;
             gearUpSound.play(currentLoc, hero.getController());
         }
@@ -278,6 +291,7 @@ public abstract class SatoOrbAbility extends Projectile {
         /** Slows the orb, or puts it back to full speed. It stays that way when he stops steering it. */
         void toggleSlowed() {
             slowed = !slowed;
+            (slowed ? slowSound : unslowSound).play(currentLoc, hero.getController());
         }
 
         /** Stops guiding and scales remaining velocity by {@code speedMult} (0 parks the orb in place). */
@@ -364,11 +378,17 @@ public abstract class SatoOrbAbility extends Projectile {
             Vector toLine = look.clone().multiply(proj).subtract(rel);
             double latDist = toLine.length();
 
-            Vector step = look.clone().multiply(fwd);
+            Vector step = look.clone().multiply(hero.getController().isSneaking() ? reverseStep(proj, fwd) : fwd);
             if (latDist > 1e-6) {
                 step.add(toLine.multiply(Math.min(latDist, lat) / latDist));
             }
             return step;
+        }
+
+        /** While he sneaks the orb comes back along his aim and waits {@code reverse_stop_distance} in front of him. */
+        private double reverseStep(double ahead, double forwardSpeed) {
+            double toStop = reverseStop - ahead;
+            return toStop > 0 ? Math.min(forwardSpeed, toStop) : Math.max(-forwardSpeed * reverseSpeedMult, toStop);
         }
 
         /**

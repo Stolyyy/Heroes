@@ -291,6 +291,12 @@ public final class Crater {
         burn(world.getUID(), center, rim, arena);
     }
 
+    /** True while {@code block} is part of a crater or scorch, so what it is now is only there for the look. */
+    public static boolean isCraterBlock(Block block) {
+        return ACTIVE_ORIGINALS.containsKey(
+                new BlockKey(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ()));
+    }
+
     private static TrackedBlock claimBlock(BlockKey key, Block block) {
         TrackedBlock tracked = ACTIVE_ORIGINALS.computeIfAbsent(key, k -> new TrackedBlock(block.getState()));
         tracked.activeClaims++;

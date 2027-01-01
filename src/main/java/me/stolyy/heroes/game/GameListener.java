@@ -2,6 +2,7 @@ package me.stolyy.heroes.game;
 
 import io.papermc.paper.event.player.PlayerPickItemEvent;
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.redpool.Crater;
 import me.stolyy.heroes.physics.Interactions;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -12,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
@@ -113,6 +115,13 @@ public class GameListener implements Listener {
         if (!(event.getEntity() instanceof Player player)) return;
 
         if (event.getCause() == EntityDamageEvent.DamageCause.FALL) {
+            event.setCancelled(true);
+            return;
+        }
+
+        // Magma a crater put down is only there for the look. Magma that is part of the map still burns.
+        if (event.getCause() == EntityDamageEvent.DamageCause.HOT_FLOOR
+                && Crater.isCraterBlock(((EntityDamageByBlockEvent) event).getDamager())) {
             event.setCancelled(true);
             return;
         }

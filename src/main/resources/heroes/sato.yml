@@ -268,7 +268,7 @@ abilities:
     blurple:
       name: Blurple
       shared_block: orbs
-      speed_mult: 1.0      # FILL - on the shared speed and lateral_speed
+      speed_mult: 1.3      # FILL - on the shared speed and lateral_speed
       radius_mult: 1.0     # FILL - on the shared radius
       lifespan_mult: 1.16  # FILL - on the shared lifespan_ms, counted from the merge (2.9s)
       extendable: false    # true = recasts, Q and F make it last longer, up to lifespan_cap_ms * lifespan_mult

@@ -1,134 +1,106 @@
 package me.stolyy.heroes.ability.kit.pochita;
 
-import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.game.GameManager;
-import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import me.stolyy.heroes.vfx.effect.VisualEffect;
-import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
- * Chainsaw Mode (SMASH, {@code type: chainsawmode}): for its duration Pokita's body is a hitbox that cuts
- * whoever touches him, every jab lands a second, weaker hit, and Chain Rush throws more chains that hit more
- * often. His body doesn't cut during a Chain Rush. Speed and knockback taken are {@code modifiers:}.
+ * Chainsaw Mode (SMASH, {@code type: chainsawmode}): for {@code active_duration} everything he lands leaves a saw in
+ * the enemy that cleaves them {@code cleave.hits} more times, {@code cleave.interval_ticks} apart and without
+ * knockback. An enemy has one saw in them at a time. Chain Rush leaves none: it ends in a full {@link ChainSlash}
+ * instead, which costs no energy. Speed and knockback come from {@code modifiers:}.
  */
 public class ChainsawMode extends ActiveAbility {
-    private final double contactRadius;
-    private final int contactInterval;
-    private final double contactDamage;
-    private final double contactKnockback;
-    private final double secondHitDamage;
-    private final int secondHitDelay;
-    private final int rushChainsPerTick;
-    private final int rushRehitTicks;
-    private final int sawInterval;
-    private final SoundEffect sawSound;
-    private final VisualEffect sawVisual;
-    private final SoundEffect contactSound;
-    private final SoundEffect secondHitSound;
+    private final double cleaveDamage;
+    private final int cleaveHits;
+    private final int cleaveInterval;
+    private final SoundEffect cleaveSound;
+    private final VisualEffect cleaveVisual;
 
-    private final Map<UUID, Integer> lastContact = new HashMap<>();
-    private final List<SecondHit> secondHits = new ArrayList<>();
+    private final List<Saw> saws = new ArrayList<>();
     private int age;
+    private boolean rushing;
 
-    private record SecondHit(LivingEntity victim, int dueAt) {}
+    private record Saw(LivingEntity victim, int hitsLeft, int nextAt) {}
 
     public ChainsawMode(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        ConfigurationSection contact = Configs.requireSection(this.config, "contact");
-        this.contactRadius = Configs.requireDouble(contact, "radius");
-        this.contactInterval = (int) Math.round(Configs.requireDouble(contact, "interval") * Heroes.TICKS_PER_SECOND);
-        this.contactDamage = Configs.requireDouble(contact, "damage");
-        this.contactKnockback = Configs.requireDouble(contact, "knockback");
-        ConfigurationSection second = Configs.requireSection(this.config, "second_hit");
-        this.secondHitDamage = Configs.requireDouble(second, "damage");
-        this.secondHitDelay = Configs.requireInt(second, "delay_ticks");
-        ConfigurationSection rush = Configs.requireSection(this.config, "chain_rush");
-        this.rushChainsPerTick = Configs.requireInt(rush, "per_tick");
-        this.rushRehitTicks = Configs.requireInt(rush, "rehit_ticks");
-        this.sawInterval = Configs.requireInt(this.config, "saw_interval");
-        this.sawSound = SoundEffect.optional(this.config, "visuals.saw_sound");
-        this.sawVisual = VisualEffect.optional(this.config, "visuals.saw_visual");
-        this.contactSound = SoundEffect.optional(this.config, "visuals.contact_sound");
-        this.secondHitSound = SoundEffect.optional(this.config, "visuals.second_hit_sound");
+        ConfigurationSection cleave = Configs.requireSection(this.config, "cleave");
+        this.cleaveDamage = Configs.requireDouble(cleave, "damage");
+        this.cleaveHits = Configs.requireInt(cleave, "hits");
+        this.cleaveInterval = Configs.requireInt(cleave, "interval_ticks");
+        if (cleaveHits < 1 || cleaveInterval < 1) {
+            throw new IllegalStateException("Chainsaw Mode cleave.hits and cleave.interval_ticks must be >= 1");
+        }
+        this.cleaveSound = SoundEffect.optional(this.config, "visuals.cleave_sound");
+        this.cleaveVisual = VisualEffect.optional(this.config, "visuals.cleave_visual");
     }
 
     @Override
     protected void onActivate(Hero hero) {
-        lastContact.clear();
-        hero.requireAbility(ChainRev.class).setChains(rushChainsPerTick, rushRehitTicks);
-    }
-
-    @Override
-    protected void onDeactivate(Hero hero) {
-        hero.requireAbility(ChainRev.class).resetChains();
+        rushing = hero.requireAbility(ChainRev.class).isActive();
     }
 
     @Override
     public void onJabHit(Hero hero, LivingEntity victim) {
-        if (isActive()) secondHits.add(new SecondHit(victim, age + secondHitDelay));
+        leaveSaw(victim);
+    }
+
+    @Override
+    public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
+        if (ability != this && !(ability instanceof ChainRev)) leaveSaw(victim);
+    }
+
+    private void leaveSaw(LivingEntity victim) {
+        if (!isActive() || saws.stream().anyMatch(saw -> saw.victim().getUniqueId().equals(victim.getUniqueId()))) return;
+        saws.add(new Saw(victim, cleaveHits, age + cleaveInterval));
     }
 
     @Override
     protected void onActiveTick(Hero hero) {
-        if (hero.isRespawning() || hero.requireAbility(ChainRev.class).isActive()) return;
-        Location center = hero.getController().getCenter();
-        if (age % sawInterval == 0) {
-            sawSound.play(center, hero.getController());
-            sawVisual.play(center);
-        }
-        LivingEntity self = hero.getController().getEntity();
-        for (LivingEntity victim : Hitbox.sphere(center, contactRadius)
-                .exclude(self)
-                .excludeTeammates(self)
-                .checkWalls(true)
-                .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
-                .get()) {
-            Integer last = lastContact.get(victim.getUniqueId());
-            if (last != null && age - last < contactInterval) continue;
-            lastContact.put(victim.getUniqueId(), age);
-            contactSound.play(victim.getEyeLocation(), hero.getController());
-            hit(hero, victim).damage(contactDamage).knockback(contactKnockback).fromLocation(center).execute();
-            if (!isActive()) return;
+        boolean wasRushing = rushing;
+        rushing = hero.requireAbility(ChainRev.class).isActive();
+        if (wasRushing && !rushing && !hero.status().blocks(StatusEffects.Restriction.ABILITIES)) {
+            hero.requireAbility(ChainSlash.class).unleash(hero);
         }
     }
 
-    // Runs past the ult's end too, so a jab that landed in time still gets its second hit.
+    // Runs past the ult's end too, so a saw left in time still does its work.
     @Override
     protected void onAlwaysTick(Hero hero) {
         age++;
-        if (secondHits.isEmpty()) return;
-        LivingEntity self = hero.getController().getEntity();
-        for (SecondHit second : List.copyOf(secondHits)) {
-            if (age < second.dueAt()) continue;
-            secondHits.remove(second);
-            LivingEntity victim = second.victim();
-            if (!victim.isValid() || !Hitbox.isAlive(victim) || !GameManager.canTarget(self, victim)) continue;
-            secondHitSound.play(victim.getEyeLocation(), hero.getController());
-            hit(hero, victim).damage(secondHitDamage).execute();
+        for (Saw saw : List.copyOf(saws)) {
+            if (age < saw.nextAt() || !saws.remove(saw)) continue;
+            LivingEntity victim = saw.victim();
+            if (!victim.isValid() || !Hitbox.isAlive(victim)
+                    || !GameManager.canTarget(hero.getController().getEntity(), victim)) continue;
+            // Put back first: this hit can end the game, which clears the list.
+            if (saw.hitsLeft() > 1) saws.add(new Saw(victim, saw.hitsLeft() - 1, age + cleaveInterval));
+            cleaveSound.play(victim.getEyeLocation(), hero.getController());
+            cleaveVisual.play(victim.getEyeLocation(), hero.getSkin().getId());
+            hit(hero, victim).damage(cleaveDamage).execute();
         }
     }
 
     @Override
     protected void onActiveDeath(Hero hero) {
-        secondHits.clear();
+        saws.clear();
     }
 
     @Override
     protected void onActiveOwnerLost(Hero hero) {
-        secondHits.clear();
+        saws.clear();
     }
 }

@@ -14,7 +14,8 @@ import org.bukkit.util.Vector;
 
 /**
  * Lightning Dash (PRIMARY, {@code type: lightningdash}): a {@link CrouchDash}, Flush's test alternative to
- * {@link LightningBlitz}. While {@link AfterimageUlt} is active, an afterimage repeats each dash.
+ * {@link LightningBlitz}. While {@link AfterimageUlt} is active, an afterimage repeats each dash;
+ * during {@link LightningStorm} each one leaves lightning.
  */
 public class LightningDash extends CrouchDash {
     private static final double MIN_ECHO_LENGTH = 0.5;
@@ -39,6 +40,7 @@ public class LightningDash extends CrouchDash {
         hero.findAbility(AfterimageUlt.class)
                 .filter(AfterimageUlt::isActive)
                 .ifPresent(ult -> ult.recordDash(hero, dashStart, end));
+        hero.findAbility(LightningStorm.class).ifPresent(storm -> storm.onDash(dashStart, end));
     }
 
     /** An afterimage repeating a dash from {@code feet} to {@code end}, both feet positions. */

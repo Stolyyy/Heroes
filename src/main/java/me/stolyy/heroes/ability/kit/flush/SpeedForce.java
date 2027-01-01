@@ -2,6 +2,7 @@ package me.stolyy.heroes.ability.kit.flush;
 
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.Ability;
+import me.stolyy.heroes.ability.template.ActiveAbility;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.util.Configs;
@@ -40,7 +41,7 @@ public class SpeedForce extends BaseAbility {
 
     @Override
     public void onAbilityUse(Hero hero, Ability ability) {
-        if (hero.findAbility(AfterimageUlt.class).filter(AfterimageUlt::isActive).isPresent()) return;
+        if (isUltActive(hero)) return;
         double gain = switch (ability.getType()) {
             case PRIMARY -> primaryGain;
             case SECONDARY -> secondaryGain;
@@ -49,6 +50,10 @@ public class SpeedForce extends BaseAbility {
         if (gain <= 0) return;
         hero.getEnergy().changeEnergy((float) gain);
         stretchCooldowns(hero);
+    }
+
+    private static boolean isUltActive(Hero hero) {
+        return hero.getSmashAbility() instanceof ActiveAbility ultimate && ultimate.isActive();
     }
 
     @Override

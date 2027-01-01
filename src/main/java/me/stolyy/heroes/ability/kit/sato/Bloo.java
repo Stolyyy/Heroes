@@ -46,9 +46,6 @@ public class Bloo extends SatoColourOrb {
         }
     }
 
-    @Override
-    protected boolean firesDuringUltimate() { return true; }
-
     /** A press of right-click may be a held button, so recasts go by separate clicks in {@link #onProjectileTick}. */
     @Override
     protected boolean isFreshPress(Hero hero) { return false; }

@@ -57,6 +57,15 @@ public class ChainSlash extends BaseAbility {
         Energy energy = hero.getEnergy();
         double charge = Math.min(1.0, energy.getCurrentEnergy() / energy.getMaxEnergy());
         energy.setEnergy(0);
+        slashAt(hero, charge);
+    }
+
+    /** The slash of a full bar, without using any energy or stopping him. */
+    void unleash(Hero hero) {
+        slashAt(hero, 1.0);
+    }
+
+    private void slashAt(Hero hero, double charge) {
         slashing = true;
         try {
             slash(hero, between(radius, fullRadius, charge), between(damage, fullDamage, charge),

@@ -105,6 +105,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("lightningdash", LightningDash::new);
         HeroBuilder.registerAbility("flurry", Flurry::new);
         HeroBuilder.registerAbility("afterimageult", AfterimageUlt::new);
+        HeroBuilder.registerAbility("lightningstorm", LightningStorm::new);
         HeroBuilder.registerAbility("speedster", SpeedsterPassive::new);
         HeroBuilder.registerAbility("speedforce", SpeedForce::new);
 

@@ -108,13 +108,31 @@ abilities:
         texture: punch
 
   smash:
-    type: afterimageult
-    name: Afterimage
-    description: For 8 seconds, every Lightning Dash and Speed Flurry you cast leaves an afterimage that repeats it 0.5s later.
+    type: lightningstorm
+    name: Lightning Storm
+    description: For 8 seconds your energy stays empty, you move and jab faster and take less knockback. Every dash and Speed Flurry leaves a line of lightning for 2 seconds. Enemies who touch it get shocked, and your afterimage appears to punch them.
     cooldown: 90.0 # FILL
-    active_duration: 8.0 # FILL
-    echo_delay: 0.5 # seconds before the afterimage repeats the cast
-    echo_damage_mult: 0.85 # FILL — damage/KB multiplier for echoed hits
+    active_duration: 8.0 # FILL - seconds
+    modifiers:
+    - target: SPEED
+      mult: 1.1 # FILL - on top of Speedster
+    - target: JAB_COOLDOWN
+      mult: 0.9 # FILL - on top of Speedster
+    - target: KNOCKBACK_TAKEN
+      mult: 0.6 # FILL - on top of Speed Flurry's own
+    line:
+      seconds: 2.0 # FILL - how long it stays
+      arm_time: 0.3 # FILL - before it can shock anyone, so a dash and its own line don't hit at once
+      radius: 0.9 # FILL
+      damage: 1.5 # FILL - each line catches the same enemy once
+      flurry_length: 8.0 # FILL - blocks ahead of him, for Speed Flurry's line
+      victim_grace: 0.6 # FILL - seconds before another line can catch the same enemy
+    strike: # the afterimage
+      delay: 0.3 # FILL - seconds after it appears
+      reach: 3.5 # FILL - blocks; they can get away from it
+      damage: 3.5 # FILL
+      knockback: 1.6 # FILL
+      vertical_knockback: 0.3 # FILL
     visuals:
       activation_sound:
         sounds:
@@ -124,10 +142,43 @@ abilities:
         - sound: block.beacon.activate
           pitch: 2.0
         scope: GLOBAL
-      echo_sound:
-        sound: entity.breeze.wind_burst
-        volume: 0.8
-        pitch: 1.8
+      line_interval_ticks: 2
+      line_visual: # at each point of the line, which jitters
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 1
+          spread: 0.05
+        - particle: DUST
+          color: "255,215,40"
+          size: 1.1
+          count: 1
+          spread: 0.05
+      touch_sound:
+        sounds:
+        - sound: entity.lightning_bolt.impact
+          volume: 0.7
+          pitch: 1.7
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+      strike_sound:
+        sounds:
+        - sound: entity.player.attack.strong
+          pitch: 1.2
+        - sound: entity.breeze.wind_burst
+          volume: 0.7
+          pitch: 1.8
+      strike_visual:
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 18
+          spread: 0.3
+          extra: 0.3
+        - particle: CRIT
+          count: 10
+          spread: 0.3
+          extra: 0.3
       aura_interval: 6
       aura_visual:
         type: PARTICLE

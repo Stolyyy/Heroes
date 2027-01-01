@@ -348,12 +348,12 @@ abilities:
       block_abilities: true
       block_jab: true
       break_on_knockback: true
-      break_knockback_min: 1.5 # FILL - see mounted_status
+      break_knockback_min: 1.25 # FILL - see mounted_status
       break_knockback_adds_up: true
     mounted_status:        # on the cannon: held in place, weak hits don't move him
       preset: pin
       break_on_knockback: true
-      break_knockback_min: 1.5 # FILL - knocked off once the hits he takes add up to this launch speed (blocks per tick): about three jabs, or one hit with 4 knockback; less the more damage he has taken
+      break_knockback_min: 1.25 # FILL - knocked off once the hits he takes add up to this launch speed (blocks per tick): about three jabs, or one hit with 4.5 knockback at full health
       break_knockback_adds_up: true # false = one single hit has to reach it
     launch:
       speed: 2.4           # FILL - blocks per tick along his aim

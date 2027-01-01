@@ -5,11 +5,8 @@ import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.ability.template.ProteanAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.util.Configs;
-import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.ItemBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -33,7 +30,6 @@ public class RedpoolPrimary extends ProteanAbility {
     private static final String FORM_DEAGLES = "deagles";
     private static final String FORM_KATANAS = "katanas";
 
-    private final String katanaTexture;
     private final SoundEffect katanaSound;
     private final SoundEffect gunsSound;
     private int syncTicks;
@@ -41,8 +37,6 @@ public class RedpoolPrimary extends ProteanAbility {
 
     public RedpoolPrimary(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        ConfigurationSection katanasSec = Configs.requireSection(this.config, "forms." + FORM_KATANAS);
-        this.katanaTexture = Configs.requireString(katanasSec, "held_texture");
         this.katanaSound = SoundEffect.optional(this.config, "visuals.katana_sound");
         this.gunsSound = SoundEffect.optional(this.config, "visuals.guns_sound");
     }
@@ -57,14 +51,6 @@ public class RedpoolPrimary extends ProteanAbility {
 
     boolean isKatanas(Hero hero) {
         return FORM_KATANAS.equals(currentFormKey(hero));
-    }
-
-    ItemStack katanaItem(Hero hero) {
-        return ItemBuilder.from(Material.STICK)
-                .name(GameConfigManager.getMessage("ability.redpool.katana-item"))
-                .unbreakable(true)
-                .modelData(hero.getName(), katanaTexture, CosmeticManager.resolvedHeldSkin(hero))
-                .build();
     }
 
     /**
@@ -122,7 +108,7 @@ public class RedpoolPrimary extends ProteanAbility {
             }
             EntityEquipment eq = c.getEntity().getEquipment();
             if (eq != null) {
-                eq.setItemInOffHand(katanaItem(hero));
+                eq.setItemInOffHand(RedpoolVfx.katanaItem(hero));
             }
         } else {
             TwinDeagles guns = deagles();

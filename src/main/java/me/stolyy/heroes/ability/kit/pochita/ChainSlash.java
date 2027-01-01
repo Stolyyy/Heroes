@@ -14,7 +14,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * Pokita's sneak ({@code type: chainslash}): stops him dead, ends a Chain Rush and cleaves everyone around him. It spends
+ * Pokita's sneak ({@code type: chainslash}): stops him dead, ends a Chain Rush or a {@link ChainBlitz} pull and cleaves everyone around him. It spends
  * all of his energy: radius, damage and knockback go from their normal values with none to the ones in
  * {@code full_energy:} with a full bar. Every point of damage he deals with anything else gives {@code energy_per_damage}.
  */
@@ -71,6 +71,7 @@ public class ChainSlash extends BaseAbility {
         hero.findAbility(ChainRev.class)
                 .filter(ChainRev::isActive)
                 .ifPresent(rev -> rev.cancelRev(hero));
+        hero.findAbility(ChainBlitz.class).ifPresent(ChainBlitz::release);
 
         activationSound.play(hero.getController().getLocation(), hero.getController());
         waveVisual.play(hero.getController().getCenter(), null, radius);

@@ -56,7 +56,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Not Dead Yet (SMASH deagles form). Primes a grenade on Redpool's chest over {@code windup}
  * seconds, then detonates in a huge blast and crater, reducing him to a bouncing head for
- * {@code active_duration}. Collecting blown-off arms restores his deagles; collecting legs boosts
+ * {@code active_duration}. Collecting blown-off arms restores his deagles, or with {@link QuickDraw} the dash
+ * (first arm) and {@link SwordThrow} (second arm); collecting legs boosts
  * bounce height and speed; collecting all four regrows him immediately with an amplified pulse.
  */
 @SuppressWarnings("UnstableApiUsage")
@@ -183,6 +184,11 @@ public class NotDeadYet extends ActiveAbility {
 
     int armsBack() {
         return headless ? armsBack : 2;
+    }
+
+    /** Arms he has right now: 2 unless he is a head. */
+    static int arms(Hero hero) {
+        return of(hero).map(NotDeadYet::armsBack).orElse(2);
     }
 
     // ------------------------------------------------------------------ windup fuse
@@ -407,7 +413,7 @@ public class NotDeadYet extends ActiveAbility {
 
         if (bounceWait > 0) bounceWait--;
         boolean jumping = self instanceof Player p && p.getCurrentInput().isJump();
-        if (bounceWait <= 0 && !jumping && WallDetection.isGrounded(self)) {
+        if (bounceWait <= 0 && !jumping && !QuickDraw.isDashing(hero) && WallDetection.isGrounded(self)) {
             Vector dir = c.isSneaking() ? new Vector() : steer(c);
             c.setVelocity(dir.multiply(hopSpeed + legHopBonus * legsBack).setY(bounceVelocity + legBounceBonus * legsBack));
             bounceWait = 5;
@@ -559,8 +565,11 @@ public class NotDeadYet extends ActiveAbility {
         Location at = limb.pos.toLocation(limb.world);
         limbSound.play(at, c);
         limb.world.spawnParticle(Particle.DUST, at, 10, 0.2, 0.2, 0.2, 0, RED);
+        boolean katanas = hero.findAbility(QuickDraw.class).isPresent();
         String key = limb.arm
-                ? (armsBack == 1 ? "ability.redpool.limb-arm-first" : "ability.redpool.limb-arm-both")
+                ? (armsBack == 1
+                        ? (katanas ? "ability.redpool.limb-arm-first-katana" : "ability.redpool.limb-arm-first")
+                        : (katanas ? "ability.redpool.limb-arm-both-katana" : "ability.redpool.limb-arm-both"))
                 : (legsBack == 1 ? "ability.redpool.limb-leg-first" : "ability.redpool.limb-leg-both");
         c.sendActionBar(GameConfigManager.getMessage(key, Map.of("got", String.valueOf(got))));
         if (limb.arm && armsBack == 1) {

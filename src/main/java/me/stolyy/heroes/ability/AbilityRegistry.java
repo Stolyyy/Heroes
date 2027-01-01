@@ -141,6 +141,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("maraudersaberthrow", MarauderSaberThrow::new);
 
         // --- Pochita ---
+        HeroBuilder.registerAbility("chainblitz", ChainBlitz::new);
         HeroBuilder.registerAbility("chainrev", ChainRev::new);
         HeroBuilder.registerAbility("chainslash", ChainSlash::new);
         HeroBuilder.registerAbility("chainhook", ChainHook::new);
@@ -168,6 +169,8 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("redpoolult", RedpoolUlt::new);
         HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
         HeroBuilder.registerAbility("katanadash", KatanaDash::new);
+        HeroBuilder.registerAbility("quickdraw", QuickDraw::new);
+        HeroBuilder.registerAbility("swordthrow", SwordThrow::new);
         HeroBuilder.registerAbility("chimichanga", Chimichanga::new);
         HeroBuilder.registerAbility("throughmyself", ThroughMyself::new);
         HeroBuilder.registerAbility("notdeadyet", NotDeadYet::new);

@@ -76,6 +76,8 @@ ability:
     regrow-full: "&cPulled myself together."
     limb-arm-first: "&cGot an arm - a gun's back ({got}/4)"
     limb-arm-both: "&cBoth arms - both guns ({got}/4)"
+    limb-arm-first-katana: "&cGot an arm - Quick Draw's back ({got}/4)"
+    limb-arm-both-katana: "&cBoth arms - both katanas ({got}/4)"
     limb-leg-first: "&cGot a leg - bouncier ({got}/4)"
     limb-leg-both: "&cBoth legs - even bouncier ({got}/4)"
   cryomancer:

@@ -11,6 +11,8 @@ disabled_heroes:
 - flush # new hero (admin-only playtest)
 - redpool # new hero (admin-only playtest)
 - gravyjones1 # test variant of gravyjones (#200)
+- redpool1 # test variant of redpool (#299)
+- pokita1 # test variant of pochita (#295)
 - gravyjones # new hero (admin-only playtest)
 
 recovery:

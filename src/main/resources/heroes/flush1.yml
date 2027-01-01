@@ -28,7 +28,7 @@ abilities:
     type: lightningdash
     name: Lightning Dash
     description: Dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance.
-    cooldown: 0.75 # FILL - with an empty Speed Force bar
+    cooldown: 1.0 # FILL - with an empty Speed Force bar
     windup: 0.0 # FILL - seconds crouching; the aim locks as it starts; 0 = no crouch
     speed: 4.5 # FILL - blocks per tick
     duration: 2 # FILL - ticks (speed x duration = about 9 blocks)

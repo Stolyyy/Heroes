@@ -26,8 +26,8 @@ abilities:
   primary:
     type: chainblitz
     name: Chain Blitz
-    description: Shoot out a chain, then get ripped along it to where it stopped. Both the chain and you hit everyone on the way. A stun lets go early.
-    cooldown: 3.5                # FILL - seconds
+    description: Shoot out a chain, then get ripped along it to where it stopped. Both the chain and you hit everyone on the way. A stun lets go early. Sneak while throwing it to only throw the chain and stay where you are.
+    cooldown: 3.25                # FILL - seconds
     chain_speed: 2.5             # FILL - blocks per tick
     chain_range: 14.0            # FILL - blocks
     chain_damage: 3.0            # FILL
@@ -80,7 +80,7 @@ abilities:
     type: chainrev
     name: Chain Rush
     description: Rush along your aim inside a swarm of chains. Each chain that hits deals damage and shoves its victim along the way it was flying.
-    cooldown: 7.5
+    cooldown: 7.0
     active_duration: 1.6         # seconds; also decides how far he can push someone
     damage: 1.5                  # per chain
     speed: 0.8                   # his speed in the air, blocks per tick

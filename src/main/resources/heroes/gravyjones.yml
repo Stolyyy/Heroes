@@ -345,7 +345,7 @@ abilities:
     cooldown: 11.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required
     miss_cooldown: 5.0     # FILL - seconds instead, when the cannon ends without a shot or a launch (got off, time ran out, knocked off, stunned)
-    assemble_ticks: 10     # FILL - 0.5s
+    assemble_ticks: 15     # FILL - 0.75s
     mounted_duration: 4.0  # FILL - seconds on the cannon before it falls apart
     air_mounted_duration: 2.0 # FILL - the same when he built it in the air, so he can't hang there for long
     post_shot_lockout_ticks: 10 # FILL - his normal Cannon can't fire for this long after the shot, so one click never fires both

@@ -1,0 +1,128 @@
+package me.stolyy.heroes.ability.kit.redpool;
+
+import me.stolyy.heroes.ability.template.BaseAbility;
+import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.PracticeManager;
+import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.physics.Hitbox;
+import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
+import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
+import me.stolyy.heroes.vfx.effect.SoundEffect;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.Vector;
+
+/**
+ * Skewer (SECONDARY, {@code type: skewer}): a long katana thrust along his aim. Sneaking, he stabs through himself
+ * instead ({@code behind:}), which only reaches what is behind him, hits much harder and costs him
+ * {@code self_damage}. That one ignores how far up or down he looks.
+ */
+public class Skewer extends BaseAbility {
+    private static final int DISPLAY_TICKS = 6;
+
+    private final Stab front;
+    private final Stab behind;
+    private final double selfDamage;
+
+    /** One of the two thrusts: {@code radius} is how far off its line it reaches. */
+    private record Stab(double range, double radius, double damage, double knockback, double verticalKnockback,
+                        SoundEffect stabSound, SoundEffect hitSound) {
+        static Stab parse(ConfigurationSection config) {
+            return new Stab(
+                    Configs.requireDouble(config, "range"),
+                    Configs.requireDouble(config, "radius"),
+                    Configs.requireDouble(config, "damage"),
+                    Configs.requireDouble(config, "knockback"),
+                    Configs.requireDouble(config, "vertical_knockback"),
+                    SoundEffect.optional(config, "stab_sound"),
+                    SoundEffect.optional(config, "hit_sound"));
+        }
+    }
+
+    public Skewer(ConfigurationSection config, HeroSkin skin) {
+        super(config, skin);
+        this.front = Stab.parse(Configs.requireSection(this.config, "front"));
+        ConfigurationSection behindConfig = Configs.requireSection(this.config, "behind");
+        this.behind = Stab.parse(behindConfig);
+        this.selfDamage = Configs.requireDouble(behindConfig, "self_damage");
+    }
+
+    @Override
+    protected boolean canUse(Hero hero) {
+        return !NotDeadYet.isHeadless(hero);
+    }
+
+    @Override
+    public void perform(Hero hero) {
+        Controller controller = hero.getController();
+        boolean backwards = controller.isSneaking();
+        Stab stab = backwards ? behind : front;
+        Location from = backwards ? controller.getCenter() : controller.getEyeLocation().subtract(0, 0.3, 0);
+        Vector direction = backwards ? backOf(controller) : controller.getLocation().getDirection().normalize();
+        controller.getEntity().swingMainHand();
+        stab.stabSound().play(from, controller);
+        if (backwards) woundSelf(controller, from);
+        thrust(hero, stab, from, direction);
+
+        boolean landed = false;
+        LivingEntity self = controller.getEntity();
+        double reach = PracticeManager.clampPracticeRange(hero, from, direction, stab.range());
+        if (reach > 0) {
+            for (LivingEntity victim : Hitbox.box(from, direction, stab.radius() * 2, stab.radius() * 2, reach)
+                    .exclude(self)
+                    .excludeTeammates(self)
+                    .filter(v -> PracticeManager.isWithinPracticeBounds(hero, v.getLocation()))
+                    .filter(v -> isOnSide(self, v, direction))
+                    .checkWalls(true)
+                    .get()) {
+                landed |= hit(hero, victim)
+                        .damage(stab.damage())
+                        .knockback(stab.knockback())
+                        .verticalKnockback(stab.verticalKnockback())
+                        .direction(direction)
+                        .execute();
+                Location chest = victim.getLocation().add(0, victim.getHeight() * 0.6, 0);
+                stab.hitSound().play(chest, controller);
+                chest.getWorld().spawnParticle(Particle.DUST, chest, backwards ? 30 : 14, 0.25, 0.35, 0.25, 0, RedpoolVfx.BLOOD_DARK);
+                chest.getWorld().spawnParticle(Particle.CRIT, chest, backwards ? 20 : 8, 0.3, 0.3, 0.3, 0.4);
+            }
+        }
+        if (landed && backwards) controller.sendActionBar(GameConfigManager.getMessage("ability.redpool.through-oneself-hit"));
+    }
+
+    /** The box reaches a little past its start, so someone touching him from the other side would be hit too. */
+    private static boolean isOnSide(LivingEntity self, LivingEntity victim, Vector direction) {
+        return victim.getBoundingBox().getCenter().subtract(self.getBoundingBox().getCenter()).dot(direction) > 0;
+    }
+
+    private static Vector backOf(Controller controller) {
+        double yaw = Math.toRadians(controller.getLocation().getYaw());
+        return new Vector(Math.sin(yaw), 0, -Math.cos(yaw));
+    }
+
+    private void woundSelf(Controller controller, Location gut) {
+        LivingEntity self = controller.getEntity();
+        if (selfDamage > 0 && self.getHealth() > 1.0) {
+            self.setHealth(Math.max(1.0, self.getHealth() - selfDamage)); // never kills him
+            RedpoolVfx.notifyHealthChanged(self);
+        }
+        self.playHurtAnimation(0);
+        gut.getWorld().spawnParticle(Particle.DUST, gut, 24, 0.2, 0.25, 0.2, 0, RedpoolVfx.BLOOD);
+    }
+
+    private void thrust(Hero hero, Stab stab, Location from, Vector direction) {
+        ItemDisplayBuilder.create(from.clone().add(direction.clone().multiply(stab.range() * 0.35)))
+                .item(RedpoolVfx.katanaItem(hero))
+                .scale(1.5f)
+                .oriented(direction, 0)
+                .lifetime(DISPLAY_TICKS)
+                .spawn();
+        for (double at = 1.0; at <= stab.range(); at += 0.5) {
+            from.getWorld().spawnParticle(Particle.CRIT, from.clone().add(direction.clone().multiply(at)), 1, 0.02, 0.02, 0.02, 0);
+        }
+    }
+}

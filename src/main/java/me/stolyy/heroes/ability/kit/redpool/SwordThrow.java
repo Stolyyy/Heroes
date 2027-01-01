@@ -1,70 +1,95 @@
 package me.stolyy.heroes.ability.kit.redpool;
 
 import me.stolyy.heroes.Heroes;
-import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.template.Projectile;
 import me.stolyy.heroes.control.Controller;
+import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
-import me.stolyy.heroes.physics.WallDetection;
+import me.stolyy.heroes.physics.BodyPath;
+import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
+import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
-import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.EntityEquipment;
-import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.UUID;
+import java.util.Map;
 
 /**
- * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in
- * Redpool's off hand, which this ability keeps there on kits whose primary doesn't. While it is out
- * (flying or stuck) {@link KatanaDash} has one dash. Hitting an enemy near a wall pins them to it with the
- * {@code pin_status:} block; otherwise it deals light damage and knockback. It comes back after
- * {@code return_seconds}, or early when he passes within {@code pickup_radius} of it or hits the pinned
- * victim. Getting it back early during a {@link QuickDraw} readies the next one ({@code pickup_readies_dash}).
+ * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in Redpool's off
+ * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits for
+ * {@code recall_window} seconds. Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
+ * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
-    private final double pinWallDistance;
-    private final int returnTicks;
-    private final double pickupRadius;
-    private final boolean pickupReadiesDash;
-    private final StatusEffects.Spec pinStatus;
-    private final SoundEffect pinSound;
-    private final SoundEffect returnSound;
-    private final VisualEffect pinVisual;
+    private static final int OFFHAND_SYNC_TICKS = 10;
+    private static final double MIN_FLIGHT = 0.5;
 
-    private boolean swordOut = false;
-    private int returnTicksLeft = 0;
-    private @Nullable Location stuckLoc;
+    private final int windowTicks;
+    private final double flySpeed;
+    private final double maxFlight;
+    private final double stopBefore;
+    private final double arrivalHop;
+    private final double strikeReach;
+    private final double strikeDamage;
+    private final double strikeKnockback;
+    private final double strikeVerticalKnockback;
+    private final SoundEffect flySound;
+    private final SoundEffect strikeSound;
+    private final SoundEffect returnSound;
+
+    private boolean swordOut;
+    private int windowLeft;
+    private @Nullable Location stuckAt;
+    private @Nullable LivingEntity stuckIn;
+    private Vector stuckDirection = new Vector(0, 0, 1);
     private @Nullable ItemDisplay stuckDisplay;
-    private @Nullable UUID pinnedVictimId;
-    private @Nullable Location lastCenter;
+    private @Nullable Flight flight;
     private int offhandSyncTick;
+
+    private static final class Flight {
+        final BodyPath path;
+        final int ticks;
+        final double perTick;
+        int elapsed;
+
+        Flight(BodyPath path, double speed) {
+            this.path = path;
+            this.ticks = path.length() < MIN_FLIGHT ? 0 : (int) Math.ceil(path.length() / speed);
+            this.perTick = ticks == 0 ? 0 : path.length() / ticks;
+        }
+    }
 
     public SwordThrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.pinWallDistance = Configs.requireDouble(this.config, "pin_wall_distance");
-        this.returnTicks = (int) Math.round(Configs.requireDouble(this.config, "return_seconds") * Heroes.TICKS_PER_SECOND);
-        this.pickupRadius = Configs.requireDouble(this.config, "pickup_radius");
-        this.pickupReadiesDash = Configs.requireBoolean(this.config, "pickup_readies_dash");
-        this.pinStatus = StatusEffects.Spec.fromConfig(this.config, "pin_status");
-        this.pinSound = SoundEffect.optional(this.config, "visuals.pin_sound");
+        this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recall_window") * Heroes.TICKS_PER_SECOND);
+        this.flySpeed = Configs.requireDouble(this.config, "fly_speed");
+        if (flySpeed <= 0) throw new IllegalStateException("Sword Throw fly_speed must be > 0, got " + flySpeed);
+        this.maxFlight = Configs.requireDouble(this.config, "max_flight");
+        this.stopBefore = Configs.requireDouble(this.config, "stop_before");
+        this.arrivalHop = Configs.requireDouble(this.config, "arrival_hop");
+        ConfigurationSection strike = Configs.requireSection(this.config, "strike");
+        this.strikeReach = Configs.requireDouble(strike, "reach");
+        this.strikeDamage = Configs.requireDouble(strike, "damage");
+        this.strikeKnockback = Configs.requireDouble(strike, "knockback");
+        this.strikeVerticalKnockback = Configs.requireDouble(strike, "vertical_knockback");
+        this.flySound = SoundEffect.optional(this.config, "visuals.fly_sound");
+        this.strikeSound = SoundEffect.optional(this.config, "visuals.strike_sound");
         this.returnSound = SoundEffect.optional(this.config, "visuals.return_sound");
-        this.pinVisual = VisualEffect.optional(this.config, "visuals.pin_visual");
     }
 
-    static boolean isOut(Hero hero) {
-        return hero.findAbility(SwordThrow.class).map(sword -> sword.swordOut).orElse(false);
+    static boolean isFlying(Hero hero) {
+        return hero.findAbility(SwordThrow.class).map(sword -> sword.flight != null).orElse(false);
     }
 
     @Override
@@ -73,11 +98,30 @@ public class SwordThrow extends Projectile {
     }
 
     @Override
+    protected boolean canRecast(Hero hero) {
+        return stuckAt != null && flight == null && !KatanaDash.isBusy(hero) && !NotDeadYet.isHeadless(hero)
+                && !hero.status().blocks(StatusEffects.Restriction.MOVE);
+    }
+
+    /** Flies to the sword. The path is fixed here: he is there within a few ticks. */
+    @Override
+    protected boolean tryRecast(Hero hero) {
+        Controller controller = hero.getController();
+        Vector from = controller.getLocation().add(0, BodyPath.HEIGHT / 2, 0).toVector();
+        Vector target = swordLocation().toVector();
+        if (stuckIn != null) {
+            Vector gap = target.clone().subtract(from);
+            double distance = gap.length();
+            target = distance <= stopBefore ? from.clone() : from.clone().add(gap.multiply((distance - stopBefore) / distance));
+        }
+        flight = new Flight(BodyPath.toward(stuckAt.getWorld(), from, target, maxFlight), flySpeed);
+        flySound.play(controller.getLocation(), controller);
+        return true;
+    }
+
+    @Override
     public void perform(Hero hero) {
         swordOut = true;
-        returnTicksLeft = returnTicks;
-        pinnedVictimId = null;
-        clearStuck();
         syncOffhand(hero);
         hero.getController().getEntity().swingOffHand();
         super.perform(hero);
@@ -85,183 +129,163 @@ public class SwordThrow extends Projectile {
 
     @Override
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
-        Vector dir = currentDirection != null && currentDirection.lengthSquared() > 1e-6
-                ? currentDirection.clone().normalize()
-                : attacker.getController().getEyeLocation().getDirection().normalize();
-
-        Location victimCenter = victim.getBoundingBox().getCenter().toLocation(victim.getWorld());
-        RayTraceResult behindWall = WallDetection.rayTraceBlock(victimCenter, dir, pinWallDistance);
-        boolean nearWall = behindWall != null && behindWall.getHitBlock() != null
-                && behindWall.getHitBlock().getType() != Material.BARRIER;
-
-        if (nearWall) {
-            // Hit with zero knockback so pin hold keeps them nailed against the wall.
-            boolean landed = hit(attacker, victim)
-                    .damage(calcDamage(attacker, victim))
-                    .knockback(0.0)
-                    .direction(dir)
-                    .execute();
-            if (landed) {
-                pinnedVictimId = victim.getUniqueId();
-                StatusEffects.applyTo(victim, pinStatus, this, attacker, () -> {
-                    if (victim.getUniqueId().equals(pinnedVictimId)) pinnedVictimId = null;
-                });
-                Location pinPos = behindWall.getHitPosition().toLocation(victim.getWorld())
-                        .subtract(dir.clone().multiply(0.35));
-                plantSwordDisplay(attacker, pinPos, dir);
-                pinSound.play(pinPos, attacker.getController());
-                pinVisual.play(pinPos, dir, attacker.getSkin().getId());
-            }
-        } else {
-            hit(attacker, victim)
-                    .damage(calcDamage(attacker, victim))
-                    .knockback(calcKnockback(attacker, victim))
-                    .direction(dir)
-                    .execute();
-            plantSwordDisplay(attacker, hitLoc, dir);
-        }
+        boolean landed = hit(attacker, victim)
+                .damage(calcDamage(attacker, victim))
+                .knockback(calcKnockback(attacker, victim))
+                .direction(flightDirection())
+                .execute();
+        // A killing hit can end the game, which has already taken the sword back.
+        if (!swordOut) return;
+        stick(attacker, hitLoc, landed ? victim : null);
     }
 
     @Override
     public void onHitWall(Hero hero, Location location) {
         super.onHitWall(hero, location);
-        if (swordOut && stuckLoc == null && PracticeManager.isWithinPracticeBounds(hero, location)) {
-            Vector dir = currentDirection != null ? currentDirection.clone().normalize() : new Vector(0, 0, 1);
-            plantSwordDisplay(hero, location, dir);
-        }
+        if (swordOut && stuckAt == null && PracticeManager.isWithinPracticeBounds(hero, location)) stick(hero, location, null);
     }
 
     @Override
     public void onExpire(Hero hero, Location location) {
         super.onExpire(hero, location);
-        if (swordOut && stuckLoc == null) {
-            returnSword(hero);
-        }
+        if (stuckAt == null) takeBack(hero);
     }
 
-    private void plantSwordDisplay(Hero hero, Location loc, Vector dir) {
-        clearStuck();
-        stuckLoc = loc.clone();
-        stuckDisplay = projVisual.spawnDisplay(stuckLoc, hero.getSkin().getId());
-        if (stuckDisplay != null) {
-            AbstractDisplayBuilder.orient(stuckDisplay, dir, projVisual.modelBackOffset());
-        }
+    private Vector flightDirection() {
+        return currentDirection.clone().normalize();
     }
 
-    private void returnSword(Hero hero) {
-        if (!swordOut) return;
-        swordOut = false;
-        returnTicksLeft = 0;
-        pinnedVictimId = null;
-        clearStuck();
-        if (hero.getController() != null) {
-            returnSound.play(hero.getController().getLocation(), hero.getController());
-        }
-        syncOffhand(hero);
+    private void stick(Hero hero, Location at, @Nullable LivingEntity victim) {
+        stuckAt = at.clone();
+        stuckIn = victim;
+        stuckDirection = flightDirection();
+        windowLeft = windowTicks;
+        stuckDisplay = projVisual.spawnDisplay(stuckAt, hero.getSkin().getId());
+        if (stuckDisplay != null) AbstractDisplayBuilder.orient(stuckDisplay, stuckDirection, projVisual.modelBackOffset());
     }
 
-    /** He got it back himself instead of waiting for it. */
-    private void pickUp(Hero hero) {
-        if (pickupReadiesDash && QuickDraw.isDashing(hero)) {
-            hero.requireAbility(QuickDraw.class).readyAgain();
-        }
-        returnSword(hero);
-    }
-
-    /** Shows the katana in his off hand, or empties the hand while the katana or the arm is gone. */
-    private void syncOffhand(Hero hero) {
-        Controller c = hero.getController();
-        EntityEquipment eq = c != null && c.getEntity() != null ? c.getEntity().getEquipment() : null;
-        if (eq == null || hero.isRespawning()) return;
-        boolean held = eq.getItemInOffHand().getType() == Material.STICK;
-        boolean wanted = !swordOut && NotDeadYet.arms(hero) >= 2;
-        if (held != wanted) eq.setItemInOffHand(wanted ? RedpoolVfx.katanaItem(hero) : null);
-    }
-
-    private static void clearOffhand(Hero hero) {
-        Controller c = hero.getController();
-        EntityEquipment eq = c != null && c.getEntity() != null ? c.getEntity().getEquipment() : null;
-        if (eq != null && eq.getItemInOffHand().getType() == Material.STICK) eq.setItemInOffHand(null);
-    }
-
-    private void clearStuck() {
-        if (stuckDisplay != null && !stuckDisplay.isDead()) {
-            stuckDisplay.remove();
-        }
-        stuckDisplay = null;
-        stuckLoc = null;
-    }
-
-    @Override
-    public void onJabHit(Hero hero, LivingEntity victim) {
-        if (swordOut && pinnedVictimId != null && pinnedVictimId.equals(victim.getUniqueId())) {
-            pickUp(hero);
-        }
-    }
-
-    @Override
-    public void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {
-        if (swordOut && ability != this && pinnedVictimId != null && pinnedVictimId.equals(victim.getUniqueId())) {
-            pickUp(hero);
-        }
+    private Location swordLocation() {
+        return stuckIn != null ? stuckIn.getLocation().add(0, stuckIn.getHeight() / 2, 0) : stuckAt;
     }
 
     @Override
     protected void onProjectileTick(Hero hero) {
         if (hero.isRespawning() || hero.isEliminated()) {
-            returnSword(hero);
+            takeBack(hero);
             return;
         }
-        if (++offhandSyncTick >= 10) {
+        if (++offhandSyncTick >= OFFHAND_SYNC_TICKS) {
             offhandSyncTick = 0;
             syncOffhand(hero);
         }
-        Location from = lastCenter;
-        lastCenter = hero.getController().getCenter();
-        if (!swordOut) return;
-        if (stuckLoc != null && passed(from, lastCenter, stuckLoc)) {
-            pickUp(hero);
+        // Over the edge of the practice arena the sword vanishes without expiring.
+        if (swordOut && stuckAt == null && activeProjectiles.isEmpty()) takeBack(hero);
+        if (stuckAt == null) return;
+        if (stuckIn != null && (!stuckIn.isValid() || !Hitbox.isAlive(stuckIn)
+                || !stuckIn.getWorld().equals(hero.getController().getLocation().getWorld()))) {
+            takeBack(hero);
             return;
         }
-        if (--returnTicksLeft <= 0) {
-            returnSword(hero);
+        if (stuckIn != null && stuckDisplay != null) {
+            AbstractDisplayBuilder.follow(stuckDisplay, swordLocation(), stuckDirection, projVisual.modelBackOffset());
+        }
+        if (flight != null) {
+            fly(hero, flight);
+            return;
+        }
+        if (--windowLeft <= 0) {
+            takeBack(hero);
+            return;
+        }
+        if (windowLeft % 4 == 0) {
+            hero.getController().showActionBarPrompt(GameConfigManager.getMessage("ability.redpool.sword-recall",
+                    Map.of("seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
         }
     }
 
-    /** Whether his last step came within pickup range. Checked along the whole step: a dash covers several blocks a tick. */
-    private boolean passed(@Nullable Location from, Location to, Location sword) {
-        if (!to.getWorld().equals(sword.getWorld())) return false;
-        Vector end = to.toVector();
-        Vector target = sword.toVector();
-        Vector nearest = end;
-        if (from != null && from.getWorld().equals(to.getWorld())) {
-            Vector start = from.toVector();
-            Vector step = end.clone().subtract(start);
-            double lengthSq = step.lengthSquared();
-            if (lengthSq > 1.0E-9) {
-                double t = Math.clamp(target.clone().subtract(start).dot(step) / lengthSq, 0.0, 1.0);
-                nearest = start.add(step.multiply(t));
-            }
+    private void fly(Hero hero, Flight active) {
+        Controller controller = hero.getController();
+        if (hero.status().blocks(StatusEffects.Restriction.MOVE)) {
+            takeBack(hero);
+            return;
         }
-        return nearest.distanceSquared(target) <= pickupRadius * pickupRadius;
+        if (active.elapsed < active.ticks) {
+            controller.setVelocity(active.path.at((active.elapsed + 1) * active.perTick)
+                    .subtract(active.path.at(active.elapsed * active.perTick)));
+            active.elapsed++;
+            return;
+        }
+        LivingEntity victim = stuckIn;
+        controller.setVelocity(new Vector(0, arrivalHop, 0));
+        takeBack(hero);
+        if (victim != null) strike(hero, controller, victim);
+    }
+
+    private void strike(Hero hero, Controller controller, LivingEntity victim) {
+        LivingEntity self = controller.getEntity();
+        if (victim.getBoundingBox().getCenter().distance(controller.getCenter().toVector()) > strikeReach
+                || !GameManager.canTarget(self, victim)) return;
+        self.swingOffHand();
+        strikeSound.play(victim.getEyeLocation(), controller);
+        hit(hero, victim)
+                .damage(strikeDamage)
+                .knockback(strikeKnockback)
+                .verticalKnockback(strikeVerticalKnockback)
+                .direction(controller.getLocation().getDirection().normalize())
+                .execute();
+    }
+
+    private void takeBack(Hero hero) {
+        if (!swordOut) return;
+        clearSword();
+        returnSound.play(hero.getController().getLocation(), hero.getController());
+        syncOffhand(hero);
+    }
+
+    private void clearSword() {
+        swordOut = false;
+        flight = null;
+        stuckAt = null;
+        stuckIn = null;
+        if (stuckDisplay != null) stuckDisplay.remove();
+        stuckDisplay = null;
+    }
+
+    /** Shows the katana in his off hand, or empties the hand while the katana or the arm is gone. */
+    private void syncOffhand(Hero hero) {
+        EntityEquipment equipment = equipment(hero);
+        if (equipment == null || hero.isRespawning()) return;
+        boolean held = equipment.getItemInOffHand().getType() == Material.STICK;
+        boolean wanted = !swordOut && NotDeadYet.arms(hero) >= 2;
+        if (held != wanted) equipment.setItemInOffHand(wanted ? RedpoolVfx.katanaItem(hero) : null);
+    }
+
+    private static void clearOffhand(Hero hero) {
+        EntityEquipment equipment = equipment(hero);
+        if (equipment != null && equipment.getItemInOffHand().getType() == Material.STICK) equipment.setItemInOffHand(null);
+    }
+
+    private static @Nullable EntityEquipment equipment(Hero hero) {
+        Controller controller = hero.getController();
+        return controller != null && controller.getEntity() != null ? controller.getEntity().getEquipment() : null;
+    }
+
+    private void drop(Hero hero) {
+        for (ProjectileInstance thrown : activeProjectiles) thrown.cleanup();
+        activeProjectiles.clear();
+        clearSword();
+        clearOffhand(hero);
     }
 
     @Override
     public void onDeath(Hero hero) {
-        StatusEffects.removeAllFrom(this);
-        returnSword(hero);
-        clearOffhand(hero);
-        lastCenter = null;
         super.onDeath(hero);
+        drop(hero);
     }
 
     @Override
     public void onOwnerLost(Hero hero) {
-        StatusEffects.removeAllFrom(this);
-        clearStuck();
-        swordOut = false;
-        pinnedVictimId = null;
-        clearOffhand(hero);
+        drop(hero);
         super.onOwnerLost(hero);
     }
 }

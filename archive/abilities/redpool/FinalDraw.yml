@@ -1,0 +1,98 @@
+# Final Draw, a giant Quick Draw. Will's stored ult idea for a blade hero; Redpool got MALEVOLENT KITCHEN. Still registered as finaldraw.
+  smash:
+    type: finaldraw
+    name: Final Draw
+    description: Crouch for a second while the line you're about to cut shows on the ground, then cross it in an instant. A moment later you sheathe your katana, and everyone who was on the line gets cut. Walls stop you. A stun while you crouch interrupts it, but you keep the ult.
+    cooldown: 100.0
+    windup: 1.0 # FILL - seconds crouching with the line showing
+    aim_lock: 0.3 # FILL - the line stops following your aim this many seconds before you go
+    crouch_speed_mult: 0.25 # FILL - walking speed while crouched
+    range: 40.0 # FILL - blocks
+    radius: 2.0 # FILL - how far either side of the line it cuts
+    cut_delay: 0.6 # FILL - seconds between crossing and the cut
+    landing_depth: 8.0 # FILL - you stop at the last point with a floor this close below; the cut still runs the whole line
+    damage: 16.0 # FILL
+    knockback: 4.0 # FILL - along the line
+    vertical_knockback: 0.6 # FILL
+    visuals:
+      windup_sound:
+        sounds:
+        - sound: item.armor.equip_netherite
+          volume: 2.0
+          pitch: 0.8
+        - sound: block.beacon.power_select
+          volume: 1.5
+          pitch: 1.6
+      lock_sound:
+        sound: item.trident.return
+        volume: 2.0
+        pitch: 1.8
+      dash_sound:
+        sounds:
+        - sound: item.trident.riptide_3
+          volume: 2.0
+          pitch: 1.5
+        - sound: entity.player.attack.sweep
+          volume: 2.0
+          pitch: 0.5
+      sheathe_sound:
+        sounds:
+        - sound: item.armor.equip_iron
+          volume: 2.0
+          pitch: 1.8
+        - sound: block.anvil.place
+          volume: 0.5
+          pitch: 2.0
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          volume: 2.0
+          pitch: 0.7
+        - sound: item.trident.hit
+          volume: 1.5
+          pitch: 0.8
+      line_interval_ticks: 2
+      line_visual: # on the ground, seen by everyone
+        type: PARTICLE
+        particle: DUST
+        color: "#96080C"
+        size: 1.2
+        count: 2
+        spread: 0.1
+        offset: {x: 0.0, y: 0.15, z: 0.0}
+      locked_line_visual: # the aim has locked
+        type: PARTICLE
+        particle: DUST
+        color: "#FFFFFF"
+        size: 1.6
+        count: 3
+        spread: 0.1
+        offset: {x: 0.0, y: 0.15, z: 0.0}
+      slash_visual: # along the whole line as he crosses it
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: DUST
+          color: "#96080C"
+          size: 1.8
+          count: 4
+          spread: 0.3
+      mark_visual: # on everyone about to be cut
+        type: PARTICLE
+        particle: DUST
+        color: "#FFFFFF"
+        size: 0.8
+        count: 2
+        spread: 0.25
+      hit_visual:
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 3
+          spread: 0.5
+        - particle: DUST
+          color: "#96080C"
+          size: 1.8
+          count: 40
+          spread: 0.5

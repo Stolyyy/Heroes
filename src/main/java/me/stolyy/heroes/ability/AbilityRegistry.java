@@ -170,7 +170,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("redpoolult", RedpoolUlt::new);
         HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
         HeroBuilder.registerAbility("katanadash", KatanaDash::new);
-        HeroBuilder.registerAbility("quickdraw", QuickDraw::new);
+        HeroBuilder.registerAbility("skewer", Skewer::new);
         HeroBuilder.registerAbility("finaldraw", FinalDraw::new);
         HeroBuilder.registerAbility("swordthrow", SwordThrow::new);
         HeroBuilder.registerAbility("chimichanga", Chimichanga::new);

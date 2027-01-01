@@ -31,7 +31,8 @@ import java.util.Map;
  * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
  * hangs in the air at the end of its range, for {@code recall_window} seconds.
  * Hitting an enemy readies his dash ({@code hit_readies_dash}), so he can follow it up.
- * Pressing its key again in that time, or his primary with {@code recall_key: PRIMARY}, flies him to it. If it is in an enemy, he rips it out
+ * Pressing its key again in that time, or his primary with {@code recall_key: PRIMARY}, flies him to it.
+ * With {@code sneak_cancels} sneaking calls it back to his hand instead, also while it is still flying. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
@@ -44,6 +45,7 @@ public class SwordThrow extends Projectile {
     private enum RecallKey { SAME, PRIMARY }
 
     private final RecallKey recallKey;
+    private final boolean sneakCancels;
     private final int windowTicks;
     private final double flySpeed;
     private final double maxFlight;
@@ -67,6 +69,7 @@ public class SwordThrow extends Projectile {
     private @Nullable ItemDisplay stuckDisplay;
     private @Nullable Flight flight;
     private boolean primaryArmed;
+    private boolean wasSneaking;
     private int offhandSyncTick;
 
     private static final class Flight {
@@ -85,6 +88,7 @@ public class SwordThrow extends Projectile {
     public SwordThrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
         this.recallKey = RecallKey.valueOf(Configs.requireString(this.config, "recall_key").toUpperCase());
+        this.sneakCancels = Configs.requireBoolean(this.config, "sneak_cancels");
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recall_window") * Heroes.TICKS_PER_SECOND);
         this.flySpeed = Configs.requireDouble(this.config, "fly_speed");
         if (flySpeed <= 0) throw new IllegalStateException("Sword Throw fly_speed must be > 0, got " + flySpeed);
@@ -212,6 +216,16 @@ public class SwordThrow extends Projectile {
             offhandSyncTick = 0;
             syncOffhand(hero);
         }
+        boolean sneaking = hero.getController().isSneaking();
+        boolean sneakPressed = sneaking && !wasSneaking;
+        wasSneaking = sneaking;
+        // Next to a wall in the air that sneak grabs the wall.
+        if (sneakCancels && sneakPressed && swordOut && flight == null && !DeadpoolParkour.isAtWall(hero)) {
+            for (ProjectileInstance thrown : activeProjectiles) thrown.cleanup();
+            activeProjectiles.clear();
+            takeBack(hero);
+            return;
+        }
         // Over the edge of the practice arena the sword vanishes without expiring.
         if (swordOut && stuckAt == null && activeProjectiles.isEmpty()) takeBack(hero);
         if (stuckAt == null) return;
@@ -235,7 +249,8 @@ public class SwordThrow extends Projectile {
         if (windowLeft % 4 == 0) {
             hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
                     stuckIn != null && hitReadiesDash ? "ability.redpool.sword-hit" : "ability.redpool.sword-recall",
-                    Map.of("key", recallKeyName(), "seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
+                    Map.of("key", recallKeyName(), "seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND),
+                    "cancel", sneakCancels ? GameConfigManager.getMessageString("ability.redpool.sword-cancel") : "")));
         }
     }
 

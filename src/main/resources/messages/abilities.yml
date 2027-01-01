@@ -65,8 +65,9 @@ ability:
     left-deagle-item: "Left Deagle"
     katana-item: "Katana"
     dash-again: "&cDash again! {seconds}s"
-    sword-recall: "&c{key}: fly to your sword! {seconds}s"
-    sword-hit: "&cDash ready! &7{key}: fly to your sword {seconds}s"
+    sword-recall: "&c{key}: fly to your sword! {seconds}s{cancel}"
+    sword-hit: "&cDash ready! &7{key}: fly to your sword {seconds}s{cancel}"
+    sword-cancel: " &8| &7Sneak: call it back" # after either of those, where sneak does that
     through-oneself-hit: "&c&lTHROUGH ONESELF!"
     through-oneself-miss: "&7...that was just stabbing myself."
     kebab-title: "&c&lKEBAB TIME"

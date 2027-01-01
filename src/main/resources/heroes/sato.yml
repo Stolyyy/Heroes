@@ -94,8 +94,8 @@ shared:
     model_scale_per_radius: 0.72 # model size = radius * this
     perpendicular_guiding: false # true = constant launch velocity + perpendicular plane steering; false = classic look-line tracking
     # Lifespan. Nothing extends an orb past the cap, which counts from the moment it was fired.
-    lifespan_ms: 2000         # FILL - how long an orb lives if nothing is pressed
-    lifespan_cap_ms: 3500     # FILL - the longest an orb can live; a full action bar
+    lifespan_ms: 2500         # FILL - how long an orb lives if nothing is pressed
+    lifespan_cap_ms: 4500     # FILL - the longest an orb can live; a full action bar
     input_lifespan_ms: 500    # FILL - added by each recast, Q and F
     # Walls.
     pierces_walls: false      # false = the orb stops at walls and slides along them
@@ -246,7 +246,7 @@ abilities:
     description: Collide your Bloo and Radd orbs to fuse them into a wall-piercing Blurple orb. You can steer, speed up, slow and stop it, but nothing makes it last longer.
     merge_radius: 5.0   # FILL — blocks between the Bloo and Radd centres that triggers the merge, whatever size the orbs are
     merge_delay_ticks: 6 # FILL — ticks after spawn before an orb can fuse (prevents instant point-blank merge)
-    bar_blocks: 10      # blocks in each action bar; a full bar is lifespan_cap_ms, so one block is 0.35s (less for a Blurple, whose full bar is its fixed life)
+    bar_blocks: 10      # blocks in each action bar; a full bar is lifespan_cap_ms, so one block is 0.45s (less for a Blurple, whose full bar is its fixed life)
     visuals:
       merge_sound:
         sound: entity.warden.sonic_boom
@@ -273,7 +273,7 @@ abilities:
       shared_block: orbs
       speed_mult: 1.0      # FILL - on the shared speed and lateral_speed
       radius_mult: 1.0     # FILL - on the shared radius
-      lifespan_mult: 1.2   # FILL - on the shared lifespan_ms, counted from the merge (2.4s)
+      lifespan_mult: 1.16  # FILL - on the shared lifespan_ms, counted from the merge (2.9s)
       extendable: false    # true = recasts, Q and F make it last longer, up to lifespan_cap_ms * lifespan_mult
       damage_mult: 1.0     # FILL - on Bloo's plus Radd's damage (3 + 6 = 9)
       knockback_mult: 0.5  # FILL - on Radd's knockback (3.0 * 0.5 = 1.5)

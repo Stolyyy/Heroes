@@ -52,6 +52,11 @@ public class KatanaDash extends CrouchDash {
         this.doubleSound = SoundEffect.optional(this.config, "visuals.double_slash_sound");
     }
 
+    /** Ends its cooldown, if it is running. */
+    void readyAgain() {
+        if (dashesUsed == 0) cooldown.forceReady();
+    }
+
     /** Crouching for a dash or dashing. */
     static boolean isBusy(Hero hero) {
         return hero.findAbility(KatanaDash.class).map(dash -> dash.isWindingUp() || dash.currentDash != null).orElse(false);

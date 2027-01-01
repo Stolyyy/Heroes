@@ -100,12 +100,12 @@ abilities:
   secondary:
     type: skewer
     name: Skewer
-    description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits much harder.
+    description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
     cooldown: 4.5 # FILL - shared
     front:
       range: 8.0 # FILL - blocks
       radius: 1.2 # FILL - how far off its line it reaches
-      damage: 8.0 # FILL
+      damage: 7.5 # FILL
       knockback: 2.6 # FILL
       vertical_knockback: 0.3 # FILL
       stab_sound:
@@ -120,11 +120,25 @@ abilities:
         - sound: entity.player.attack.crit
         - sound: item.trident.hit
           pitch: 1.5
+      hit_visual:
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: CRIT
+          count: 14
+          spread: 0.3
+          extra: 0.4
+        - particle: DUST
+          color: "#5F0408"
+          size: 1.6
+          count: 14
+          spread: 0.3
     behind: # while sneaking
       range: 6.5 # FILL
       radius: 1.9 # FILL
-      damage: 13.0 # FILL
-      knockback: 4.0 # FILL
+      damage: 9.0 # FILL
+      knockback: 3.2 # FILL
       vertical_knockback: 0.6 # FILL
       self_damage: 2.0 # never takes him below 1 HP
       stab_sound:
@@ -139,9 +153,31 @@ abilities:
           volume: 1.4
         - sound: item.trident.hit
           pitch: 1.3
-        - sound: entity.player.levelup
-          pitch: 1.9
-          volume: 0.4
+        - sound: entity.warden.attack_impact
+          pitch: 1.2
+        - sound: entity.slime.squish
+          volume: 1.4
+          pitch: 0.5
+      hit_visual: # on top of the blood that sprays out behind them
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 4
+          spread: 0.5
+        - particle: DAMAGE_INDICATOR
+          count: 8
+          spread: 0.3
+          extra: 0.3
+        - particle: BLOCK
+          material: REDSTONE_BLOCK
+          count: 35
+          spread: 0.3
+          extra: 0.2
+        - particle: DUST
+          color: "#96080C"
+          size: 2.0
+          count: 25
+          spread: 0.4
 
   smash:
     type: bladeshrine
@@ -189,7 +225,7 @@ abilities:
   passives:
   - type: swordthrow
     name: Sword Throw
-    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Press Q again to fly to it. If it's in an enemy, you rip it out and send them the way you're looking.
+    description: Press Q to throw your second katana. It sticks in the enemy or block it hits, or hangs in the air if it hits nothing. Press Q again to fly to it. Hitting an enemy also readies your dash right away. Flying to an enemy, you rip it out and send them the way you're looking.
     activation: DROP # Q
     cooldown: 7.0 # FILL - from the throw
     damage: 3.0 # FILL - the throw
@@ -202,6 +238,7 @@ abilities:
     pierces_walls: false
     spin_deg_per_tick: 0.0 # an upright_model can't spin
     recall_window: 2.5 # FILL - seconds it stays stuck; after that it comes back by itself
+    hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
     fly_speed: 3.0 # FILL - blocks per tick
     max_flight: 32.0 # FILL - blocks
     stop_before: 1.5 # FILL - blocks short of an enemy he stops
@@ -223,6 +260,11 @@ abilities:
       wall_sound:
         sound: item.trident.hit_ground
         pitch: 1.2
+      ready_sound: # the dash is ready again
+        sound: item.armor.equip_netherite
+        scope: PLAYER
+        volume: 1.4
+        pitch: 1.7
       fly_sound:
         sounds:
         - sound: item.trident.riptide_1

@@ -265,7 +265,7 @@ abilities:
       damage_mult: 1.0     # FILL - on Bloo's plus Radd's damage (3 + 6 = 9)
       knockback_mult: 0.5  # FILL - on Radd's knockback (3.0 * 0.5 = 1.5)
       cooldown_mult: 0.5   # FILL - share of the shared cooldown both colours are on when it ends (0.75s)
-      ignores_walls: true  # flies through walls, whatever the shared pierces_walls says
+      ignores_walls: false  # flies through walls, whatever the shared pierces_walls says
       hit_interval_ticks: 20 # FILL
       max_hits: 0          # FILL — 0 = unlimited (per-interval gated)
       ult_charge_ms: 2000   # FILL - per hit; Blurples fired during Four Eyes never charge it

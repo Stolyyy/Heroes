@@ -380,3 +380,5 @@ hero:
   current-random: "&7Your hero: &eRandom &7(a new one every game)"
   random-on: "&aRandom hero is on: you get a new hero every game. Pick a hero to turn it off."
   random-off: "&eRandom hero is off."
+  # picked in a waiting custom game whose settings already give this player a hero
+  selected-overridden: "&aSelected hero: {hero}. &eThis game's settings have you on {forced}, so it starts from your next game."

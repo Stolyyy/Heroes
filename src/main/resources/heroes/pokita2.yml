@@ -35,6 +35,7 @@ abilities:
     chain_radius: 0.6            # FILL
     pull_delay: 0.1              # FILL - seconds between the chain stopping and the pull
     max_pull_distance: 15.0      # FILL - blocks
+    wall_hop: 0.5                # FILL - upward speed when the pull ends at a wall, to get over its edge or jump on; 0 = none
     damage: 4.0                  # FILL - the pull
     knockback: 1.5               # FILL
     radius: 1.0                  # FILL
@@ -80,11 +81,11 @@ abilities:
     name: Chain Rush
     description: Rush along your aim inside a swarm of chains. Each chain that hits deals damage and shoves its victim along the way it was flying.
     cooldown: 8.0
-    active_duration: 1.2
+    active_duration: 1.0         # seconds; also decides how far he can push someone
     damage: 1.5                  # per chain
     speed: 0.8                   # his speed in the air, blocks per tick
     grounded_speed: 0.8          # his speed on the ground, blocks per tick
-    max_climb: 0.35              # most he and his chains can rise, blocks per tick; falling is not capped
+    max_climb: 0.7               # most he and his chains can rise, blocks per tick, so he can recover with it; falling is not capped
     airborne_pitch: 20.0         # on the ground he rushes flat unless he looks up more than this many degrees
     knockback_taken_mult: 0.5    # during the rush
     push_decay: 0.75             # share of a knockback push left each tick
@@ -98,6 +99,7 @@ abilities:
       lifetime_ticks: 12
       hit_radius: 0.25
       rehit_ticks: 4             # least time between two hits on the same enemy, from all chains together
+      hit_max_climb: 0.35        # most a hit can lift its victim, blocks per tick, so he can't carry anyone into the sky
       hit_lift: 0.12             # upward speed added to each hit, blocks per tick, so friction and gravity don't drop the victim out of the swarm; 0 = no lift
       hit_lean_deg: 20.0         # a hit turns its push up to this far toward the line straight ahead of him, most for victims at the swarm's edge; 0 = straight on
     damage_window_ms: 800        # after dealing damage with anything he takes damage_taken_mult damage for this long

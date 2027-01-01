@@ -102,6 +102,7 @@ public final class AbilityRegistry {
 
         // --- Flush ---
         HeroBuilder.registerAbility("lightningblitz", LightningBlitz::new);
+        HeroBuilder.registerAbility("lightningdash", LightningDash::new);
         HeroBuilder.registerAbility("flurry", Flurry::new);
         HeroBuilder.registerAbility("afterimageult", AfterimageUlt::new);
         HeroBuilder.registerAbility("speedster", SpeedsterPassive::new);
@@ -170,6 +171,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
         HeroBuilder.registerAbility("katanadash", KatanaDash::new);
         HeroBuilder.registerAbility("quickdraw", QuickDraw::new);
+        HeroBuilder.registerAbility("finaldraw", FinalDraw::new);
         HeroBuilder.registerAbility("swordthrow", SwordThrow::new);
         HeroBuilder.registerAbility("chimichanga", Chimichanga::new);
         HeroBuilder.registerAbility("throughmyself", ThroughMyself::new);

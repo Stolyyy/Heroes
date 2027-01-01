@@ -7,6 +7,7 @@ import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.mechanics.StatusEffects;
+import me.stolyy.heroes.physics.BodyPath;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
@@ -15,6 +16,7 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
@@ -31,11 +33,14 @@ import java.util.UUID;
 /**
  * Chain Blitz (PRIMARY, {@code type: chainblitz}), after Flush's Lightning Blitz: a chain shoots out up to
  * {@code chain_range} blocks or to the first wall, hitting everyone it passes. {@code pull_delay} later it
- * goes taut and rips Pokita along it to where it stopped, hitting everyone on the way again. Chain Slash,
- * a stun or a hold lets go early. It and Chain Rush both drive his movement, so the later one ends the other.
+ * goes taut and rips Pokita along it to where it stopped, hitting everyone on the way again. The pull follows a
+ * {@link BodyPath}, so it slides past corners and over low ledges. Reaching a wall hops him up by {@code wall_hop}.
+ * Chain Slash, a stun or a hold lets go early. It and Chain Rush both drive his movement, so the later one ends
+ * the other.
  */
 public class ChainBlitz extends Dash {
-    private static final double WALL_GAP = 0.6;
+    private static final double TIP_GAP = 0.05;
+    private static final double BODY_GAP = 0.05;
     private static final double MIN_PULL = 0.5;
 
     private final double chainSpeed;
@@ -45,6 +50,7 @@ public class ChainBlitz extends Dash {
     private final double chainRadius;
     private final int pullDelayTicks;
     private final double maxPullDistance;
+    private final double wallHop;
     private final SoundEffect fireSound;
     private final SoundEffect chainHitSound;
     private final SoundEffect latchSound;
@@ -65,6 +71,7 @@ public class ChainBlitz extends Dash {
         this.chainRadius = Configs.requireDouble(this.config, "chain_radius");
         this.pullDelayTicks = (int) Math.round(Configs.requireDouble(this.config, "pull_delay") * Heroes.TICKS_PER_SECOND);
         this.maxPullDistance = Configs.requireDouble(this.config, "max_pull_distance");
+        this.wallHop = Configs.requireDouble(this.config, "wall_hop");
         this.fireSound = SoundEffect.optional(this.config, "visuals.fire_sound");
         this.chainHitSound = SoundEffect.optional(this.config, "visuals.chain_hit_sound");
         this.latchSound = SoundEffect.optional(this.config, "visuals.latch_sound");
@@ -84,8 +91,7 @@ public class ChainBlitz extends Dash {
     public void perform(Hero hero) {
         Location eye = hero.getController().getEyeLocation();
         Vector dir = eye.getDirection().normalize();
-        Location from = eye.clone().add(dir.clone().multiply(0.5));
-        chain = new Chain(hero, from, dir, PracticeManager.clampPracticeRange(hero, from, dir, chainRange));
+        chain = new Chain(eye, dir, PracticeManager.clampPracticeRange(hero, eye, dir, chainRange));
         fireSound.play(eye, hero.getController());
     }
 
@@ -128,9 +134,15 @@ public class ChainBlitz extends Dash {
 
     private void startPull(Hero hero, Chain active) {
         Controller controller = hero.getController();
-        Vector to = active.end.clone().subtract(controller.getCenter().toVector());
-        double distance = Math.min(to.length(), maxPullDistance);
-        if (distance < MIN_PULL || shouldEndDash(hero) || !active.world.equals(controller.getLocation().getWorld())) {
+        if (shouldEndDash(hero) || !active.world.equals(controller.getLocation().getWorld())) {
+            dropChain();
+            return;
+        }
+        Vector center = controller.getLocation().add(0, BodyPath.HEIGHT / 2, 0).toVector();
+        BodyPath path = BodyPath.toward(active.world, center, active.bodyTarget(), maxPullDistance);
+        double distance = path.length();
+        if (distance < MIN_PULL) {
+            if (active.hitWall()) hop(controller);
             dropChain();
             return;
         }
@@ -138,7 +150,11 @@ public class ChainBlitz extends Dash {
         pullTicks = Math.max(1, (int) Math.ceil(distance / speed));
         pullSpeed = distance / pullTicks;
         activationSound.play(controller.getLocation(), controller);
-        currentDash = new DashInstance(hero, to.normalize());
+        currentDash = new PathPull(hero, path, active.hitWall());
+    }
+
+    private void hop(Controller controller) {
+        controller.setVelocity(new Vector(0, wallHop, 0));
     }
 
     @Override
@@ -163,6 +179,30 @@ public class ChainBlitz extends Dash {
         release();
     }
 
+    private final class PathPull extends DashInstance {
+        private final BodyPath path;
+        private final boolean hopAtEnd;
+        private boolean arrived;
+
+        PathPull(Hero hero, BodyPath path, boolean hopAtEnd) {
+            super(hero, path.end().clone().subtract(path.at(0)).normalize());
+            this.path = path;
+            this.hopAtEnd = hopAtEnd;
+        }
+
+        @Override
+        public boolean tick() {
+            boolean pulling = elapsed < pullTicks;
+            if (pulling) velocity.copy(path.at((elapsed + 1) * pullSpeed).subtract(path.at(elapsed * pullSpeed)));
+            boolean over = super.tick();
+            if (!pulling && !arrived) {
+                arrived = true;
+                if (hopAtEnd) hop(hero.getController());
+            }
+            return over;
+        }
+    }
+
     private final class Chain {
         final World world;
         final Vector dir;
@@ -172,9 +212,10 @@ public class ChainBlitz extends Dash {
         final Set<UUID> hit = new HashSet<>();
         double travelled;
         boolean stopped;
+        @Nullable BlockFace hitFace;
         int delayLeft = pullDelayTicks;
 
-        Chain(Hero hero, Location from, Vector dir, double range) {
+        Chain(Location from, Vector dir, double range) {
             this.world = from.getWorld();
             this.dir = dir;
             this.range = range;
@@ -187,8 +228,8 @@ public class ChainBlitz extends Dash {
             Location tip = end.toLocation(world);
             double step = Math.max(0.0, Math.min(chainSpeed, range - travelled));
             RayTraceResult wall = step > 1.0E-6
-                    ? world.rayTraceBlocks(tip, dir, step + WALL_GAP, FluidCollisionMode.NEVER, true) : null;
-            double move = wall != null ? Math.max(0.0, wall.getHitPosition().distance(end) - WALL_GAP) : step;
+                    ? world.rayTraceBlocks(tip, dir, step + TIP_GAP, FluidCollisionMode.NEVER, true) : null;
+            double move = wall != null ? Math.max(0.0, wall.getHitPosition().distance(end) - TIP_GAP) : step;
 
             LivingEntity self = hero.getController().getEntity();
             for (LivingEntity victim : Hitbox.box(tip, dir, chainRadius * 2, chainRadius * 2, move + chainRadius)
@@ -211,9 +252,21 @@ public class ChainBlitz extends Dash {
             travelled += move;
             if (wall != null || travelled >= range - 1.0E-6) {
                 stopped = true;
+                hitFace = wall != null ? wall.getHitBlockFace() : null;
                 latchSound.play(end.toLocation(world), hero.getController());
             }
             return false;
+        }
+
+        boolean hitWall() {
+            return hitFace != null && hitFace.getModY() == 0;
+        }
+
+        /** Where his body ends up: with its center on the tip, moved off whatever the chain hit so he fits beside it. */
+        Vector bodyTarget() {
+            if (hitFace == null) return end.clone();
+            double half = (hitFace.getModY() == 0 ? BodyPath.WIDTH : BodyPath.HEIGHT) / 2;
+            return end.clone().add(hitFace.getDirection().multiply(half + BODY_GAP));
         }
 
         /** Lays links from the tip back to him, leaving the space in front of his camera clear. */

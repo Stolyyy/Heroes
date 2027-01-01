@@ -2,6 +2,7 @@ package me.stolyy.heroes.command.general;
 
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.command.TabComplete;
+import me.stolyy.heroes.game.Game;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.vfx.ui.gui.GUIManager;
 import me.stolyy.heroes.vfx.ui.gui.SpectateGUI;
@@ -24,6 +25,12 @@ public class SpectateCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length == 0) {
+            List<Game> games = GameManager.getWatchableGames();
+            // Spectating pulls a player out of the game or lobby they are in, so from there they still have to pick it in the menu.
+            if (games.size() == 1 && GameManager.getPlayerGame(player) == null) {
+                GameManager.spectateGame(player, games.getFirst().onlinePlayers(false).iterator().next());
+                return;
+            }
             GUIManager.open(player, new SpectateGUI(player));
             return;
         }

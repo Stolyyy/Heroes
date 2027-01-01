@@ -16,7 +16,7 @@ abilities:
     type: monsterleap
     name: Rampage
     description: Leap along your aim, carrying anyone you hit up with you, then slam down into an AoE crater (midair contact pops early with a bounce). There is no slam without ground to land on, and sneaking on the way up cancels it. Sneak as you press for the same leap with no slam after it.
-    cooldown: 7.0          # FILL — seconds, starts at cast
+    cooldown: 6.0          # FILL — seconds, starts at cast
     cooldown_starts: CAST
     damage: 7.5            # FILL — descent hit damage
     knockback: 2.5         # FILL — descent hit knockback
@@ -94,26 +94,27 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: On or near the ground — Faultline, a shockwave along the floor that pops enemies up in front of you, to start a combo. Higher up, or while sneaking — Boom Clap, a shockwave along your aim that blasts enemies far away from you, through walls. In midair the clap holds you still for a moment. Both share one cooldown.
+    description: On or near the ground — Faultline, a heavy shockwave along the floor. Use it after a Rampage - press it on the way down and it goes off as you land. Higher up, while sneaking or looking up — Boom Clap, a lighter shockwave along your aim that goes through walls. In midair the clap holds you still for a moment, and during a Rampage it replaces the slam. Both share one cooldown.
     select: GROUNDED
     ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
     sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
+    look_up_forces_air_deg: 40.0 # FILL — looking up more than this does too
     cooldown_mode: PER_FORM
-    cooldown: 4.5          # FILL — one charge, shared by both forms
+    cooldown: 4.0          # FILL — one charge, shared by both forms
     forms:
       ground:
         type: faultlinewave
         name: Faultline
         cooldown: 0.0
-        block_during_primary: true # toggleable — no Faultline while a Rampage is still going
+        block_during_primary: false # true = no Faultline while a Rampage is still going
         range: 14.0         # FILL
         wave_speed: 1.4    # FILL — blocks per tick
         min_width: 1.8     # FILL — slimmer ground wave
         max_width: 4.5     # FILL — slimmer max width
         height: 5.0        # FILL
-        damage: 7.0        # FILL
-        knockback: 2.4     # FILL
-        kb_angle_deg: 68.0 # FILL — mostly upward, so victims stay in front of him
+        damage: 9.0        # FILL — the heavy one
+        knockback: 3.4     # FILL
+        kb_angle_deg: 38.0 # FILL
         max_step_up: 4
         max_step_down: 4
         start_probe_down: 4
@@ -135,15 +136,15 @@ abilities:
         type: monsterclap
         name: Boom Clap
         cooldown: 0.0
-        block_during_primary: true # no clap while a Rampage is still going
+        block_during_primary: false # true = no clap while a Rampage is still going
         momentum_kept: 0.5 # FILL — share of his midair momentum he gets back once the clap is done; 0 = drops straight down
         clap_ticks: 4      # FILL — from the press until his hands meet, which is when the shockwave leaves; he hangs still in midair until then
         range: 15.9        # FILL — ends on the first tick past this, so 10 ticks at 1.6 = 16 blocks
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
         radius: 2.0        # FILL
-        damage: 7.0        # FILL
-        knockback: 3.8     # FILL — sends them away
+        damage: 6.0        # FILL — lighter than Faultline, it works from anywhere
+        knockback: 2.8     # FILL
         pierces_players: true
         pierces_walls: true
         visuals:           # the shockwave is particles only until there is a model
@@ -324,7 +325,7 @@ abilities:
     activation: DROP
     name: Launch
     description: Press Q to launch yourself along your aim, then stop, slam your hands and drop a short way. Landing or sneaking slams early. You take no knockback until the slam is over. Landing soon after the launch sets off Seismic Echo.
-    cooldown: 5.0          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
+    cooldown: 4.5          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
     block_during_primary: true # no launch while a Rampage is still going
     aim_strength: 1.5      # FILL — blocks per tick along his aim
     up_boost: 0.2          # FILL — added upward in midair

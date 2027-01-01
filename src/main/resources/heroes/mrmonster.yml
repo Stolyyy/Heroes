@@ -20,11 +20,11 @@ abilities:
     cooldown_starts: CAST
     damage: 7.5            # FILL — descent hit damage
     knockback: 2.5         # FILL — descent hit knockback
-    radius: 1.5            # FILL — blocks, sphere around him that hits on the way down
+    radius: 1.8            # FILL — blocks, sphere around him that hits on the way down
     launch_delay_ticks: 0  # FILL
     launch_horizontal_strength: 1.1  # FILL
     launch_vertical_strength: 1.1    # FILL
-    descent_delay_ticks: 14          # FILL
+    descent_delay_ticks: 12          # FILL — ticks from the leap to the slam
     descent_horizontal_strength: 1.8 # FILL
     descent_vertical_strength: 1.9   # FILL
     contact_bounce_y: 0.55           # FILL — upward bounce when descent contacts a player midair
@@ -36,7 +36,7 @@ abilities:
     aoe:                   # pops on landing (with crater) or immediately on midair player contact; never double-hits descent victim
       damage: 6.0          # FILL
       knockback: 2.0       # FILL
-      radius: 3.5          # FILL
+      radius: 4.5          # FILL
       kb_angle_deg: -35.0  # FILL — set downward angle along descent heading so victims are driven toward the floor
       pierces_walls: true
       visuals:
@@ -94,7 +94,7 @@ abilities:
   secondary:
     type: protean
     name: Faultline
-    description: On or near the ground — send out a terrain-following shockwave. Higher up, or while sneaking — clap your hands together for a wide shockwave along your aim that goes through enemies. In midair the clap stops you in place. Both share one cooldown.
+    description: On or near the ground — Faultline, a shockwave along the floor that pops enemies up in front of you, to start a combo. Higher up, or while sneaking — Boom Clap, a shockwave along your aim that blasts enemies far away from you, through walls. In midair the clap holds you still for a moment. Both share one cooldown.
     select: GROUNDED
     ground_proximity: 2.0  # FILL — blocks above the ground that still give the wave: a normal jump does, a double jump gives the midair form
     sneak_forces_air: true # sneaking always gives the midair form, even standing on the ground
@@ -106,14 +106,14 @@ abilities:
         name: Faultline
         cooldown: 0.0
         block_during_primary: true # toggleable — no Faultline while a Rampage is still going
-        range: 10.5         # FILL
-        wave_speed: 1.1    # FILL
+        range: 14.0         # FILL
+        wave_speed: 1.4    # FILL — blocks per tick
         min_width: 1.8     # FILL — slimmer ground wave
         max_width: 4.5     # FILL — slimmer max width
         height: 5.0        # FILL
-        damage: 6.0        # FILL
-        knockback: 2.6     # FILL
-        kb_angle_deg: 32.0 # FILL — set upward angle so victims stay at combo height
+        damage: 5.0        # FILL — less than the clap, it leads into more
+        knockback: 2.4     # FILL
+        kb_angle_deg: 68.0 # FILL — mostly upward, so victims stay in front of him
         max_step_up: 4
         max_step_down: 4
         start_probe_down: 4
@@ -136,13 +136,14 @@ abilities:
         name: Boom Clap
         cooldown: 0.0
         block_during_primary: true # no clap while a Rampage is still going
+        momentum_kept: 0.5 # FILL — share of his midair momentum he gets back once the clap is done; 0 = drops straight down
         clap_ticks: 4      # FILL — from the press until his hands meet, which is when the shockwave leaves; he hangs still in midair until then
-        range: 12.7        # FILL — ends on the first tick past this, so 8 ticks at 1.6 = 12.8 blocks
+        range: 15.9        # FILL — ends on the first tick past this, so 10 ticks at 1.6 = 16 blocks
         speed: 1.6         # FILL — blocks per tick
         gravity: 0.0
         radius: 2.0        # FILL
         damage: 6.0        # FILL
-        knockback: 2.6     # FILL
+        knockback: 3.8     # FILL — sends them away
         pierces_players: true
         pierces_walls: true
         visuals:           # the shockwave is particles only until there is a model
@@ -325,8 +326,9 @@ abilities:
     description: Press Q to launch yourself along your aim, then stop, slam your hands and drop a short way. Landing or sneaking slams early. You take no knockback until the slam is over. Landing soon after the launch sets off Seismic Echo.
     cooldown: 5.0          # FILL — keep above 0.5, when a held key starts repeating, so holding Q can't launch twice
     block_during_primary: true # no launch while a Rampage is still going
-    aim_strength: 1.75     # FILL — blocks per tick along his aim
-    up_boost: 0.2          # FILL — added upward
+    aim_strength: 1.5      # FILL — blocks per tick along his aim
+    up_boost: 0.2          # FILL — added upward in midair
+    ground_up_boost: 0.42  # FILL — added upward instead when launching off the ground
     echo_window_ticks: 30  # FILL — landing within this long of the launch sets off Seismic Echo
     knockback_taken_mult: 0.0 # FILL — share of knockback he takes from the press until the hand slam is over; 0 = none, 1 = all of it
     hand_slam:             # ends the launch by slamming his hands, which stops him dead in the air

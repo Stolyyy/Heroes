@@ -12,6 +12,7 @@ import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.ItemDisplayBuilder;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -32,6 +33,7 @@ public class Skewer extends BaseAbility {
     /** Where the blade starts and ends, as shares of the range. */
     private static final double THRUST_FROM = 0.1;
     private static final double THRUST_TO = 0.6;
+    private static final double SPRAY_LENGTH = 3.0;
 
     private final Stab front;
     private final Stab behind;
@@ -39,7 +41,7 @@ public class Skewer extends BaseAbility {
 
     /** One of the two thrusts: {@code radius} is how far off its line it reaches. */
     private record Stab(double range, double radius, double damage, double knockback, double verticalKnockback,
-                        SoundEffect stabSound, SoundEffect hitSound) {
+                        SoundEffect stabSound, SoundEffect hitSound, VisualEffect hitVisual) {
         static Stab parse(ConfigurationSection config) {
             return new Stab(
                     Configs.requireDouble(config, "range"),
@@ -48,7 +50,8 @@ public class Skewer extends BaseAbility {
                     Configs.requireDouble(config, "knockback"),
                     Configs.requireDouble(config, "vertical_knockback"),
                     SoundEffect.optional(config, "stab_sound"),
-                    SoundEffect.optional(config, "hit_sound"));
+                    SoundEffect.optional(config, "hit_sound"),
+                    VisualEffect.optional(config, "hit_visual"));
         }
     }
 
@@ -96,8 +99,8 @@ public class Skewer extends BaseAbility {
                         .execute();
                 Location chest = victim.getLocation().add(0, victim.getHeight() * 0.6, 0);
                 stab.hitSound().play(chest, controller);
-                chest.getWorld().spawnParticle(Particle.DUST, chest, backwards ? 30 : 14, 0.25, 0.35, 0.25, 0, RedpoolVfx.BLOOD_DARK);
-                chest.getWorld().spawnParticle(Particle.CRIT, chest, backwards ? 20 : 8, 0.3, 0.3, 0.3, 0.4);
+                stab.hitVisual().play(chest, direction);
+                if (backwards) spray(chest, direction);
             }
         }
         if (landed && backwards) controller.sendActionBar(GameConfigManager.getMessage("ability.redpool.through-oneself-hit"));
@@ -121,6 +124,15 @@ public class Skewer extends BaseAbility {
         }
         self.playHurtAnimation(0);
         gut.getWorld().spawnParticle(Particle.DUST, gut, 24, 0.2, 0.25, 0.2, 0, RedpoolVfx.BLOOD);
+    }
+
+    /** Blood thrown out of the far side of whoever he ran through. */
+    private static void spray(Location chest, Vector direction) {
+        for (double out = 0.3; out <= SPRAY_LENGTH; out += 0.3) {
+            double spread = 0.08 + out * 0.16;
+            chest.getWorld().spawnParticle(Particle.DUST, chest.clone().add(direction.clone().multiply(out)),
+                    5, spread, spread, spread, 0, RedpoolVfx.BLOOD);
+        }
     }
 
     private void thrust(Hero hero, Stab stab, Location from, Vector direction) {

@@ -37,7 +37,6 @@ ability:
     kebabercycle-head: "&e&lHEAD MODE &7— bounce to survive until you reform!"
     kebabercycle-regrow: "&aReformed!"
   flush:
-    burnt-out: "&7Burnt out! {seconds}s"
     blitz-not-ready: "&cLightning Blitz isn't ready"
     speed-force-1: "&#FFE680&lSpeed Force I"
     speed-force-2: "&#FFD728&lSPEED FORCE II"
@@ -64,6 +63,7 @@ ability:
     katana-item: "Katana"
     dash-again: "&cDash again! {seconds}s"
     sword-recall: "&cQ: fly to your sword! {seconds}s"
+    sword-hit: "&cDash ready! &7Q: fly to your sword {seconds}s"
     through-oneself-hit: "&c&lTHROUGH ONESELF!"
     through-oneself-miss: "&7...that was just stabbing myself."
     kebab-title: "&c&lKEBAB TIME"

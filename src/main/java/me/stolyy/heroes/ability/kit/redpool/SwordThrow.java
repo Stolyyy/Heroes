@@ -28,7 +28,9 @@ import java.util.Map;
 /**
  * Sword Throw (Q passive, {@code type: swordthrow}, {@code activation: DROP}): throws the katana in Redpool's off
  * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
- * hangs in the air at the end of its range, for {@code recall_window} seconds. Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
+ * hangs in the air at the end of its range, for {@code recall_window} seconds.
+ * Hitting an enemy readies his dash ({@code hit_readies_dash}), so he can follow it up.
+ * Pressing Q again in that time flies him to it. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */
 public class SwordThrow extends Projectile {
@@ -44,6 +46,8 @@ public class SwordThrow extends Projectile {
     private final double strikeDamage;
     private final double strikeKnockback;
     private final double strikeVerticalKnockback;
+    private final boolean hitReadiesDash;
+    private final SoundEffect readySound;
     private final SoundEffect flySound;
     private final SoundEffect strikeSound;
     private final SoundEffect returnSound;
@@ -83,6 +87,8 @@ public class SwordThrow extends Projectile {
         this.strikeDamage = Configs.requireDouble(strike, "damage");
         this.strikeKnockback = Configs.requireDouble(strike, "knockback");
         this.strikeVerticalKnockback = Configs.requireDouble(strike, "vertical_knockback");
+        this.hitReadiesDash = Configs.requireBoolean(this.config, "hit_readies_dash");
+        this.readySound = SoundEffect.optional(this.config, "visuals.ready_sound");
         this.flySound = SoundEffect.optional(this.config, "visuals.fly_sound");
         this.strikeSound = SoundEffect.optional(this.config, "visuals.strike_sound");
         this.returnSound = SoundEffect.optional(this.config, "visuals.return_sound");
@@ -137,6 +143,10 @@ public class SwordThrow extends Projectile {
         // A killing hit can end the game, which has already taken the sword back.
         if (!swordOut) return;
         stick(attacker, hitLoc, landed ? victim : null);
+        if (landed && hitReadiesDash) {
+            attacker.findAbility(KatanaDash.class).ifPresent(KatanaDash::readyAgain);
+            readySound.play(attacker.getController().getLocation(), attacker.getController());
+        }
     }
 
     @Override
@@ -199,7 +209,8 @@ public class SwordThrow extends Projectile {
             return;
         }
         if (windowLeft % 4 == 0) {
-            hero.getController().showActionBarPrompt(GameConfigManager.getMessage("ability.redpool.sword-recall",
+            hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
+                    stuckIn != null && hitReadiesDash ? "ability.redpool.sword-hit" : "ability.redpool.sword-recall",
                     Map.of("seconds", String.format("%.1f", windowLeft / (double) Heroes.TICKS_PER_SECOND))));
         }
     }

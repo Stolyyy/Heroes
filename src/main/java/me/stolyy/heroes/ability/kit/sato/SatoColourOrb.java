@@ -28,7 +28,13 @@ abstract class SatoColourOrb extends SatoOrbAbility {
     protected abstract boolean firesDuringUltimate();
 
     /** Called when a press fired or recast something. */
-    protected void onPressUsed() {}
+    protected void onPressUsed(Hero hero) {}
+
+    /** A click that didn't fire anything: recasts the orb this key controls, if there is one. */
+    protected final void recastByClick(Hero hero) {
+        OrbInstance orb = recastTarget(hero);
+        if (orb != null) combinatorics(hero).recast(orb);
+    }
 
     /** Out in the world, or locked by the Blurple it merged into. */
     private boolean isColourOut(Hero hero) {
@@ -70,14 +76,14 @@ abstract class SatoColourOrb extends SatoOrbAbility {
         } else {
             combinatorics(hero).recast(recastTarget(hero));
         }
-        onPressUsed();
+        onPressUsed(hero);
         return true;
     }
 
     @Override
     public void perform(Hero hero) {
         super.perform(hero);
-        onPressUsed();
+        onPressUsed(hero);
     }
 
     /** The orb this key controls right now, or {@code null} when a press should cast instead. */

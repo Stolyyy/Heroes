@@ -138,7 +138,7 @@ abilities:
     name: Chainsaw Mode
     description: Chainsaws tear out of you. Touching you cuts, every jab hits a second time, and Chain Rush throws far more chains. You are faster and take less knockback. Your body doesn't cut during Chain Rush.
     cooldown: 85.0
-    active_duration: 10.0        # FILL - seconds
+    active_duration: 7.0         # FILL - seconds
     active_skin: hell
     modifiers:
     - target: SPEED
@@ -146,7 +146,7 @@ abilities:
     - target: KNOCKBACK_TAKEN
       mult: 0.6                  # FILL - on top of Chain Rush's own knockback_taken_mult
     contact:                     # his body, except during Chain Rush
-      radius: 1.8                # FILL - blocks from his middle
+      radius: 4.0                # FILL - blocks from his middle
       interval: 0.5              # FILL - seconds between cuts on the same enemy
       damage: 2.0                # FILL
       knockback: 0.5             # FILL

@@ -29,7 +29,7 @@ abilities:
         sound: item.firecharge.use
         pitch: 0.6
     damage: 5.0            # FILL — direct hit damage
-    knockback: 1.2         # FILL — direct hit knockback
+    knockback: 1.4         # FILL — direct hit knockback
     radius: 0.9            # FILL — how close it has to pass to hit someone
     range: 70.0            # FILL — blocks of flight, measured along the arc
     speed: 2.0             # FILL — blocks per tick

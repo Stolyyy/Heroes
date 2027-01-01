@@ -48,6 +48,9 @@ public class SwordThrow extends Projectile {
     private final boolean sneakCancels;
     private final int windowTicks;
     private final double flySpeed;
+    private final int easeInTicks;
+    private final int easeOutTicks;
+    private final double arrivalCarry;
     private final double maxFlight;
     private final double stopBefore;
     private final double arrivalHop;
@@ -68,22 +71,49 @@ public class SwordThrow extends Projectile {
     private Vector stuckDirection = new Vector(0, 0, 1);
     private @Nullable ItemDisplay stuckDisplay;
     private @Nullable Flight flight;
+    private Vector lastStep = new Vector();
     private boolean primaryArmed;
     private boolean wasSneaking;
     private int offhandSyncTick;
 
+    /** The way to the sword, with how far along it he is after each tick: it speeds up, then slows down again. */
     private static final class Flight {
         final BodyPath path;
-        final int ticks;
-        final double perTick;
+        final double[] distanceAfter;
         int elapsed;
 
-        Flight(BodyPath path, double speed) {
+        Flight(BodyPath path, double speed, int easeInTicks, int easeOutTicks) {
             this.path = path;
-            this.ticks = path.length() < MIN_FLIGHT ? 0 : (int) Math.ceil(path.length() / speed);
-            this.perTick = ticks == 0 ? 0 : path.length() / ticks;
+            this.distanceAfter = path.length() < MIN_FLIGHT ? new double[0]
+                    : schedule(path.length(), speed, easeInTicks, easeOutTicks);
+        }
+
+        private static double[] schedule(double length, double speed, int easeInTicks, int easeOutTicks) {
+            for (int ticks = 1; ; ticks++) {
+                double[] after = new double[ticks];
+                double total = 0;
+                for (int tick = 0; tick < ticks; tick++) {
+                    double in = (tick + 1.0) / (easeInTicks + 1);
+                    double out = (double) (ticks - tick) / (easeOutTicks + 1);
+                    total += speed * Math.min(1, Math.min(in, out));
+                    after[tick] = total;
+                }
+                if (total < length) continue;
+                for (int tick = 0; tick < ticks; tick++) after[tick] *= length / total;
+                return after;
+            }
+        }
+
+        boolean arrived() {
+            return elapsed >= distanceAfter.length;
+        }
+
+        Vector nextStep() {
+            double from = elapsed == 0 ? 0 : distanceAfter[elapsed - 1];
+            return path.at(distanceAfter[elapsed++]).subtract(path.at(from));
         }
     }
+
 
     public SwordThrow(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -92,6 +122,9 @@ public class SwordThrow extends Projectile {
         this.windowTicks = (int) Math.round(Configs.requireDouble(this.config, "recall_window") * Heroes.TICKS_PER_SECOND);
         this.flySpeed = Configs.requireDouble(this.config, "fly_speed");
         if (flySpeed <= 0) throw new IllegalStateException("Sword Throw fly_speed must be > 0, got " + flySpeed);
+        this.easeInTicks = (int) Math.round(Configs.requireDouble(this.config, "ease_in") * Heroes.TICKS_PER_SECOND);
+        this.easeOutTicks = (int) Math.round(Configs.requireDouble(this.config, "ease_out") * Heroes.TICKS_PER_SECOND);
+        this.arrivalCarry = Configs.requireDouble(this.config, "arrival_carry");
         this.maxFlight = Configs.requireDouble(this.config, "max_flight");
         this.stopBefore = Configs.requireDouble(this.config, "stop_before");
         this.arrivalHop = Configs.requireDouble(this.config, "arrival_hop");
@@ -143,7 +176,9 @@ public class SwordThrow extends Projectile {
             double distance = gap.length();
             target = distance <= stopBefore ? from.clone() : from.clone().add(gap.multiply((distance - stopBefore) / distance));
         }
-        flight = new Flight(BodyPath.toward(stuckAt.getWorld(), from, target, maxFlight), flySpeed);
+        lastStep = new Vector();
+        flight = new Flight(BodyPath.toward(stuckAt.getWorld(), from, target, maxFlight), flySpeed,
+                easeInTicks, easeOutTicks);
         flySound.play(controller.getLocation(), controller);
     }
 
@@ -285,14 +320,15 @@ public class SwordThrow extends Projectile {
             takeBack(hero);
             return;
         }
-        if (active.elapsed < active.ticks) {
-            controller.setVelocity(active.path.at((active.elapsed + 1) * active.perTick)
-                    .subtract(active.path.at(active.elapsed * active.perTick)));
-            active.elapsed++;
+        if (!active.arrived()) {
+            lastStep = active.nextStep();
+            controller.setVelocity(lastStep);
             return;
         }
         LivingEntity victim = stuckIn;
-        controller.setVelocity(new Vector(0, arrivalHop, 0));
+        // He keeps drifting the way he came instead of stopping dead.
+        Vector carry = lastStep.lengthSquared() == 0 ? new Vector() : lastStep.clone().normalize().multiply(arrivalCarry);
+        controller.setVelocity(carry.setY(Math.max(carry.getY(), arrivalHop)));
         takeBack(hero);
         if (victim != null) strike(hero, controller, victim);
     }

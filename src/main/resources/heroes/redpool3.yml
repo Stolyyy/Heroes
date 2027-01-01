@@ -107,10 +107,13 @@ abilities:
     recall_key: SAME # what he presses to fly to it: SAME = the key that threw it, PRIMARY = right-click, which can't dash meanwhile
     sneak_cancels: false # true = sneaking calls it back to his hand
     hit_readies_dash: true # FILL - hitting an enemy ends the dash's cooldown
-    fly_speed: 3.0 # FILL - blocks per tick
+    fly_speed: 3.0 # FILL - blocks per tick at full speed
+    ease_in: 0.1 # FILL - seconds to get up to that speed
+    ease_out: 0.15 # FILL - seconds to slow down before he arrives
     max_flight: 32.0 # FILL - blocks
     stop_before: 1.5 # FILL - blocks short of an enemy he stops
     arrival_hop: 0.35 # FILL - upward speed when he gets there
+    arrival_carry: 0.45 # FILL - blocks per tick he keeps going the way he flew; 0 = he stops dead
     strike: # ripping it out of an enemy, along his aim
       reach: 4.0 # FILL - blocks; they can get out of it while he flies
       damage: 5.0 # FILL

@@ -36,6 +36,9 @@ import java.util.UUID;
  * double jumps. A slam that has not landed after {@code jumps_return_ticks} gives the jumps back too.
  * Sneaking at the press gives the same leap with no slam after it, and never locks his jumps.
  *
+ * <p>His secondary works during a Rampage: on the way up the clap replaces the slam, and a Faultline pressed on the
+ * way down goes off where he lands.
+ *
  * <p>Pressed during a {@link MonsterLaunch}, it takes over the flight and calls off the hand slam at the end of it.
  */
 public class MonsterLeap extends LeapSlam {
@@ -58,6 +61,8 @@ public class MonsterLeap extends LeapSlam {
     private final Map<UUID, Long> riseHitHistory = new HashMap<>();
     private Vector carryVelocity = new Vector();
     private boolean launchOnly = false;
+    /** Faultline was pressed on the way down and waits for the landing. */
+    private boolean faultlineQueued = false;
 
     public MonsterLeap(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -95,8 +100,17 @@ public class MonsterLeap extends LeapSlam {
     }
 
     /** Ends the leap where he is, with no slam. */
-    private void cancel(Hero hero) {
+    void cancel(Hero hero) {
+        boolean queued = faultlineQueued;
         finishLeapEarly(hero);
+        if (queued) MonsterKit.releaseFaultline(hero, false);
+    }
+
+    /** Keeps a Faultline for the landing. False unless he is slamming down. */
+    boolean queueFaultline() {
+        if (!isActive() || !isDescending()) return false;
+        faultlineQueued = true;
+        return true;
     }
 
     @Override
@@ -163,7 +177,7 @@ public class MonsterLeap extends LeapSlam {
         bounce.setY(contactBounceY);
         hero.getController().setVelocity(bounce);
 
-        finishLeapEarly(hero);
+        cancel(hero);
         return true;
     }
 
@@ -199,6 +213,8 @@ public class MonsterLeap extends LeapSlam {
                                    Map<UUID, Long> descentHits) {
         popSlamAoe(hero, landingLoc, descentDirection, descentHits, true);
         MonsterKit.plantEcho(hero, landingLoc);
+        // Not queued any more if one of those hits ended the match.
+        if (faultlineQueued) MonsterKit.releaseFaultline(hero, true);
     }
 
     private void popSlamAoe(Hero hero, Location center, Vector descentDirection,
@@ -257,6 +273,7 @@ public class MonsterLeap extends LeapSlam {
     protected void onLeapEnd(Hero hero) {
         riseHitHistory.clear();
         launchOnly = false;
+        faultlineQueued = false;
         hero.getMobility().unblockJumps(hero, this);
     }
 }

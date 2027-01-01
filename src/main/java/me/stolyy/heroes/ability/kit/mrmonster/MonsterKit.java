@@ -40,6 +40,26 @@ final class MonsterKit {
                 .flatMap(faultline -> faultline.findForm(type)));
     }
 
+    /** A clap starts: a Rampage he is in the middle of is over, with no slam. */
+    static void cancelLeap(Hero hero) {
+        hero.findAbility(MonsterLeap.class).filter(MonsterLeap::isActive).ifPresent(leap -> leap.cancel(hero));
+    }
+
+    /**
+     * Faultline pressed on the way down in a Rampage waits for the slam to land. False when there is no slam coming,
+     * or he is asking for the clap by sneaking or looking up.
+     */
+    static boolean waitForSlam(Hero hero) {
+        if (hero.findAbility(ProteanAbility.class).map(faultline -> faultline.asksForAir(hero)).orElse(false)) return false;
+        return hero.findAbility(MonsterLeap.class).map(MonsterLeap::queueFaultline).orElse(false);
+    }
+
+    /** The Faultline that waited for the slam: the wave where he landed, or the clap if he never did. */
+    static void releaseFaultline(Hero hero, boolean landed) {
+        if (landed) find(hero, FaultlineWave.class).ifPresent(wave -> wave.perform(hero));
+        else find(hero, MonsterClap.class).ifPresent(clap -> clap.startClap(hero));
+    }
+
     static void plantEcho(Hero hero, Location location) {
         hero.findAbility(SeismicEcho.class).ifPresent(echo -> echo.plantFracture(hero, location));
     }

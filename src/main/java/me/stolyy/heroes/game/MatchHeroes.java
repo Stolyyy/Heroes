@@ -137,9 +137,9 @@ final class MatchHeroes {
     void reloadAll() {
         List<GamePlayer> active = game.getGamePlayers().values().stream()
                 .filter(gamePlayer -> !gamePlayer.leftGame() && HeroManager.getHero(gamePlayer.uuid()) != null).toList();
-        // A bad value must not leave someone without a hero halfway through.
+        // A bad value must not take away someone's ability, or their hero, in the middle of the game.
         active.stream().map(GamePlayer::currentHeroName).distinct()
-                .forEach(name -> HeroBuilder.buildHero(HeroConfig.getConfig(name)));
+                .forEach(name -> HeroBuilder.requireBuildable(HeroConfig.getConfig(name)));
         for (GamePlayer gamePlayer : active) {
             if (HeroManager.getHero(gamePlayer.uuid()).isRespawning()) gamePlayer.setHeroOutdated();
             else rebuild(gamePlayer);

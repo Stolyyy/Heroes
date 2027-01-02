@@ -173,6 +173,7 @@ skins:
       legs: 72,84,0
       boots: 72,84,0
   masterskin:
+    name: "Cake Chef"
     armor:
       chest: 255,255,255
       legs: 172,84,0

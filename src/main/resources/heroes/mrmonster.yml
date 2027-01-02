@@ -285,6 +285,7 @@ skins:
       boots:
         equipment: "minecraft:mrmonster_sully"
   masterskin:
+    name: "Wazokki"
     armor:
       chest: 136,178,53
       legs: 86,122,33

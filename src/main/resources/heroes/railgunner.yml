@@ -189,10 +189,24 @@ skins:
       legs: 29,29,33
       boots: 29,29,33
   masterskin:
+    name: Soldier
     armor:
-      chest: 0,0,0
-      legs: 0,0,0
-      boots: 0,0,0
+      chest:
+        equipment: minecraft:railgunner_soldier
+      legs:
+        equipment: minecraft:railgunner_soldier
+      boots:
+        equipment: minecraft:railgunner_soldier
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 240,70,50
+      smash:
+        visuals:
+          trail_visual:
+            particle: FLAME
 
   pheasant:
     name: "Pheasant"

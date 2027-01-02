@@ -107,6 +107,7 @@ public class CosmeticManager {
             if (section == null || section.getBoolean("hidden", false)) continue;
             result.add(new HeroSkin(skinId.toLowerCase(Locale.ROOT), section));
         }
+        result.sort(HeroSkin.TIER_ORDER);
         return result;
     }
 

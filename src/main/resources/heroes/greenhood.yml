@@ -303,6 +303,7 @@ skins:
       legs: 25,60,30
       boots: 30,110,45
   masterskin:
+    name: Red Hood
     hand:
       material: BOW
       hero: greenhood
@@ -312,6 +313,14 @@ skins:
       chest: 30,110,45
       legs: 25,60,30
       boots: 30,110,45
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
 
   bluehood:
     name: "Bluehood"

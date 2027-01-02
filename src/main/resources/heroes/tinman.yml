@@ -165,6 +165,7 @@ skins:
       legs: 169,199,163
       boots: 195,128,41
   masterskin:
+    name: "Bulkbuster"
     armor:
       chest: 255,71,57
       legs: 255,213,61

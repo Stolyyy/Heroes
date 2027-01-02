@@ -10,6 +10,7 @@ import me.stolyy.heroes.progression.ProgressionConfig;
 import me.stolyy.heroes.progression.ShardKind;
 import me.stolyy.heroes.progression.SkinShards;
 import me.stolyy.heroes.util.GameConfigManager;
+import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.SoundBuilder;
 import me.stolyy.heroes.vfx.ui.visual.BoardDisplay;
@@ -279,11 +280,15 @@ final class MatchRewards {
             player.sendMessage(Component.text(heroDisplay + " reached level " + level + "!",
                     NamedTextColor.AQUA));
             if (level == ProgressionConfig.getMasterSkinLevel()) {
+                // Granted even when the hero has no Master Skin yet, so it is already owned once one is added.
                 stats.grantSkin(heroName, MASTER_SKIN_ID);
-                stats.setSkinForHero(heroName, MASTER_SKIN_ID);
-                HeroNpcSkins.refresh(player, heroName);
+                boolean hasMasterSkin = CosmeticManager.findSkin(heroName, MASTER_SKIN_ID) != null;
+                if (hasMasterSkin) {
+                    stats.setSkinForHero(heroName, MASTER_SKIN_ID);
+                    HeroNpcSkins.refresh(player, heroName);
+                }
                 player.sendMessage(Component.text("You mastered " + heroDisplay
-                        + " — Master Skin unlocked!", NamedTextColor.LIGHT_PURPLE));
+                        + (hasMasterSkin ? " — Master Skin unlocked!" : "!"), NamedTextColor.LIGHT_PURPLE));
                 Broadcast.chat(GameConfigManager.getMessage("progression.master-skin-broadcast", Map.of(
                         "player", player.getName(),
                         "hero", heroDisplay,

@@ -165,11 +165,6 @@ skins:
       chest: 160,20,20
       legs: 20,20,20
       boots: 160,20,20
-  masterskin:
-    armor:
-      chest: 230,120,30
-      legs: 25,25,25
-      boots: 25,25,25
 
 bot:
   strategy_type: AGGRESSIVE

@@ -152,6 +152,7 @@ skins:
       legs: 30,30,30
       boots: 30,30,30
   masterskin:
+    name: "Angelfire"
     armor:
       chest: 30,30,30
       legs: 30,30,30

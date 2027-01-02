@@ -169,6 +169,7 @@ skins:
       legs: 27,43,150
       boots: 150,27,27
   masterskin:
+    name: "Vanoom"
     armor:
       chest: 34,34,34
       legs: 34,34,34

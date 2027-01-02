@@ -182,6 +182,7 @@ skins:
       legs: 26,42,52
       boots: 26,42,52
   masterskin:
+    name: "Rooban"
     armor:
       chest: 202,22,22
       legs: 26,42,52

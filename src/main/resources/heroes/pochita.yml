@@ -263,6 +263,17 @@ skins:
       chest: 160,20,20
       legs: 20,20,20
       boots: 160,20,20
+  chef:
+    name: Butter Knife Devil
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        equipment: minecraft:pokita_chef
+      legs:
+        equipment: minecraft:pokita_chef
+      boots:
+        equipment: minecraft:pokita_chef
 
 bot:
   strategy_type: AGGRESSIVE

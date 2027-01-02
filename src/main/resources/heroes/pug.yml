@@ -2,7 +2,7 @@ name: Pug
 
 stats:
   type: MELEE
-  weight: 2.5
+  weight: 2.0
 
 combat:
   jab_damage: 5.0
@@ -22,7 +22,7 @@ abilities:
     damage: 6.0
     knockback: 2.0
     radius: 1.5
-    speed: 3.3
+    speed: 3.0
     duration: 3
     visuals:
       activation_sound:
@@ -40,14 +40,14 @@ abilities:
     name: Sonic Bork
     description: Unleash a wall-piercing cone of sonic waves in front of you.
     cooldown: 5.0
-    windup: 0.05 # FILL
+    windup: 0 # FILL
     fire_from_press: true   # after the windup the bork comes out where he stood and aimed when he pressed it, and stays there
-    stages: 3               # expands over 3 successive ticks (1/3, 2/3, 3/3 of range) with decreasing knockback
+    stages: 4               # expands over 3 successive ticks (1/3, 2/3, 3/3 of range) with decreasing knockback
     damage: 8
     knockback: 5.0
     radius: 2.5
     min_radius: 0.75   # FILL - cone starts this wide at the caster (frustum) instead of a point
-    range: 6.7
+    range: 7.0
     min_knockback: 1.5
     pierces_walls: true
     visuals:
@@ -271,6 +271,54 @@ skins:
       chest: 25,25,25
       legs: 25,25,25
       boots: 131,84,50
+  luchador:
+    name: Luchador Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Undefeated in every ring and banned from every sofa. He never takes the mask
+      off, and nobody at home has worked out why the dog is out every Friday night.
+    cape: luchador
+    armor:
+      chest:
+        equipment: minecraft:pug_luchador
+      legs:
+        equipment: minecraft:pug_luchador
+      boots:
+        equipment: minecraft:pug_luchador
+    ability_visuals:
+      smash:
+        basher:
+          skin:
+            head:
+              skin: luchador
+            body:
+              skin: luchador
+        princess:
+          skin:
+            head:
+              skin: luchador
+            body:
+              skin: luchador
+  hellhound:
+    name: Hellhound Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Pug dug too deep chasing a bone and came out the other side of the underworld.
+      Now his eyes burn red and his fist is covered in spikes.
+    armor:
+      chest: 68,2,0
+      legs: 68,2,0
+      boots: 26,0,0
+  ghosthound:
+    name: Ghosthound Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Even death could not stop Pug from guarding his yard. He still barks at the
+      mailman every night, though now the mailman can walk right through him.
+    armor:
+      chest: 243,233,248
+      legs: 243,233,248
+      boots: 65,82,115
 
 # Unlock economy (B25)
 unlock:

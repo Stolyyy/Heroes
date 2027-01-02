@@ -494,12 +494,13 @@ abilities:
         - sound: block.anvil.place
           volume: 0.4
           pitch: 1.5
-      assemble_visual:
+      assemble_visual:     # wood chips: small, dark and they fall, so they stay out of his view
         type: PARTICLE
-        particle: CLOUD
-        count: 5
-        spread: 0.4
-        extra: 0.03
+        particle: BLOCK
+        material: SPRUCE_PLANKS
+        count: 4
+        spread: 0.3
+        extra: 0.0
       ready_sound:
         sounds:
         - sound: block.iron_trapdoor.close

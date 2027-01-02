@@ -31,6 +31,7 @@ Heroes use a component-based composition around `Hero`:
   - `LeapSlam` — leap along the aim, automatic descent with a hitbox, child `Shockwave` on landing, with kit hooks (Bulk Smash, Rampage)
   - `Tether` — minion leash to owner (paused while owner is respawning/eliminated)
   - `Aoe` — reusable explosion helper
+  - `Meteors` — reusable meteors with a ground warning, called down by an owning ability
 - **Kits** (`ability/kit/<hero>/`) — hero-specific subclasses registered by lowercase key in `AbilityRegistry.registerAll()`.
 
 ### Controller Abstraction (`control/`)

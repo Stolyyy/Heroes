@@ -111,7 +111,7 @@ public class Cone extends BaseAbility {
                 .checkWalls(!piercesWalls)
                 .onHit((victim) -> onHit(hero, victim, lingerDirection));
         if (hitIntervalMs > 0) {
-            hitbox.trackHits(hitIntervalMs);
+            hitbox.trackHits(rehitDelayMs());
         } else {
             hitbox.trackHits();
         }
@@ -130,6 +130,11 @@ public class Cone extends BaseAbility {
                     : (replayDelayTicks < 0 ? totalTicks - (totalTicks / 2) : replayDelayTicks);
             onLingerStart(hero);
         }
+    }
+
+    /** How long a victim is safe after a hit, when {@code hit_interval_ticks} is above 0. */
+    protected long rehitDelayMs() {
+        return hitIntervalMs;
     }
 
     @Override

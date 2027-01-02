@@ -10,6 +10,7 @@ import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.Targeting;
+import me.stolyy.heroes.physics.VectorUtil;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
 import me.stolyy.heroes.vfx.effect.AbstractDisplayBuilder;
@@ -576,7 +577,7 @@ public class Kraken extends ActiveAbility {
                 Vector c = center(e);
                 Vector a = prev;
                 for (Vector b : pts) {
-                    if (distanceToSegment(c, a, b) <= bodyWidth) {
+                    if (VectorUtil.distanceToSegment(c, a, b) <= bodyWidth) {
                         swiped.put(e.getUniqueId(), now);
                         hit(hero, e).damage(swipeDamage).knockback(swipeKnockback).fromLocation(b.toLocation(world)).execute();
                         world.spawnParticle(Particle.SPLASH, c.toLocation(world), 15, 0.3, 0.4, 0.3, 0);
@@ -603,13 +604,5 @@ public class Kraken extends ActiveAbility {
             skin.remove();
             dropHeldKeg();
         }
-    }
-
-    private static double distanceToSegment(Vector p, Vector a, Vector b) {
-        Vector ab = b.clone().subtract(a);
-        double len2 = ab.lengthSquared();
-        if (len2 < 1.0E-9) return p.distance(a);
-        double t = Math.max(0, Math.min(1, p.clone().subtract(a).dot(ab) / len2));
-        return p.distance(a.clone().add(ab.multiply(t)));
     }
 }

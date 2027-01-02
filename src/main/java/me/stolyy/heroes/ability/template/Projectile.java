@@ -30,6 +30,8 @@ import java.util.Set;
 public class Projectile extends RangedAbility {
     protected double speed;
     protected double gravity;
+    /** Upward speed added to every shot as it is fired, whatever the aim. */
+    protected double launchLift;
     protected boolean returns;
     protected boolean resetHitsOnReturn;
     protected double catchRadius;
@@ -62,6 +64,7 @@ public class Projectile extends RangedAbility {
         super(config, skin, explicitType);
         this.speed = Configs.orTemplate(this.config, "speed", "projectile.speed");
         this.gravity = Configs.orTemplate(this.config, "gravity", "projectile.gravity");
+        this.launchLift = Configs.orTemplate(this.config, "launch_lift", "projectile.launch_lift");
         this.returns = Configs.orTemplateBoolean(this.config, "returns", "projectile.returns");
         this.resetHitsOnReturn = Configs.orTemplateBoolean(this.config, "reset_hits_on_return", "projectile.reset_hits_on_return");
         this.catchRadius = Configs.orTemplate(this.config, "catch_radius", "projectile.catch_radius");
@@ -161,7 +164,8 @@ public class Projectile extends RangedAbility {
             this.hero = hero;
             this.shot = shot;
             this.currentLoc = start.clone();
-            this.velocity = direction.clone().normalize().multiply(shot.speed());
+            this.velocity = direction.clone().normalize().multiply(shot.speed())
+                    .add(new Vector(0, launchLift, 0));
             this.hitbox = Hitbox.cylinder(start, velocity, radius, velocity.length())
                     .exclude(hero.getController().getEntity())
                     .excludeTeammates(hero.getController().getEntity())

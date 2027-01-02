@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability;
 
+import me.stolyy.heroes.util.ModifierStack;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 
 public class Ammo {
@@ -13,7 +14,9 @@ public class Ammo {
     private int max;
     private int current;
     private int lastConsumed;
-    private final long regenDuration;
+    private final long baseRegenDuration;
+    private long regenDuration;
+    private final ModifierStack regenMods = new ModifierStack();
     private long lastRegenTime;
     private SoundEffect reloadSound;
 
@@ -21,12 +24,18 @@ public class Ammo {
         this.mode = mode;
         this.max = max;
         this.current = (mode == Mode.POWER) ? 0 : max;
+        this.baseRegenDuration = regenDuration;
         this.regenDuration = regenDuration;
         this.lastRegenTime = System.currentTimeMillis();
         this.reloadSound = reloadSound;
     }
 
     public SoundEffect getReloadSound() { return reloadSound; }
+
+    /** Scales the reload or recharge time, including one already running. */
+    public void addRegenMultiplier(Object key, double mult) { regenMods.putMult(key, mult); recomputeRegen(); }
+    public void removeRegenModifier(Object key) { regenMods.remove(key); recomputeRegen(); }
+    private void recomputeRegen() { regenDuration = Math.round(regenMods.evaluate(baseRegenDuration, 0.0)); }
 
     public boolean tryConsume() {
         if (!canConsume()) {

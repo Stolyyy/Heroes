@@ -25,7 +25,8 @@ import java.util.Map;
  * front of him ({@code assemble_ticks}) and mans it for up to {@code mounted_duration} seconds, or
  * {@code air_mounted_duration} when he started it in the air, held in place but free to aim. His next primary press fires {@code shot:}, his next secondary press shoots him out along his
  * aim ({@code launch:}); either uses the cannon up. Sneaking again, running out of time, a hard hit, or any other
- * status that stops him moving or using abilities ends it unused, at the shorter {@code miss_cooldown}.
+ * status that stops him moving or using abilities ends it unused, at the shorter {@code miss_cooldown}. If he
+ * fires or gets off in midair with no double jump left, he gets one back.
  *
  * <p>What holds him are two statuses of his own ({@code assemble_status}, then {@code mounted_status}). They are the
  * only record of it: whatever ends them ends the cannon.
@@ -126,6 +127,7 @@ public class DeckCannon extends CompositeAbility {
     @Override
     protected boolean tryRecast(Hero hero) {
         leaveUnused(hero);
+        restoreJumpInAir(hero);
         return true;
     }
 
@@ -200,6 +202,12 @@ public class DeckCannon extends CompositeAbility {
         resolveCooldown(hero);
         hero.suppressPrimary(postShotLockoutTicks);
         shot.execute(hero);
+        restoreJumpInAir(hero);
+    }
+
+    /** Getting off in midair without a launch leaves him a way back. Being knocked off or launched does not. */
+    private static void restoreJumpInAir(Hero hero) {
+        if (!WallDetection.isGrounded(hero.getController().getEntity())) hero.getMobility().restoreJumpIfSpent(hero);
     }
 
     private void launch(Hero hero) {

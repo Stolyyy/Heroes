@@ -334,7 +334,7 @@ abilities:
   passives:
   - type: deckcannon
     name: Deck Cannon
-    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. When the time runs out it fires by itself. Sneak again to get off. One hard hit or a few weak ones knock you off.
+    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. When the time runs out it fires by itself. Sneak again to get off. Firing it or getting off in the air gives you a jump back if you have none left. One hard hit or a few weak ones knock you off.
     activation: SNEAK
     cooldown: 11.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required

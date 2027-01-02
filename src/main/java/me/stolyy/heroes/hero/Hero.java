@@ -17,6 +17,7 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.SpawnProtection;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -81,6 +82,14 @@ public class Hero {
     // A held Q repeats the drop every tick or two once the client's key repeat starts, faster than anyone taps it.
     private static final int DROP_REPEAT_TICKS = 3;
     private boolean dropHeld;
+
+    /** The values this hero was built from. A reload makes new ones, so these stay what they were. */
+    public record Source(String heroName, ConfigurationSection config, ConfigurationSection templates) {}
+
+    private Source source;
+
+    public Source source() { return source; }
+    void setSource(Source source) { this.source = source; }
 
     public Hero(String name, HeroStats stats, DoubleJump mobility,
                 Ability primary, Ability secondary, Ability smash, List<Ability> passives) {

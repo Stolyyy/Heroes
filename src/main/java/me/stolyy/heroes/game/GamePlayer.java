@@ -43,6 +43,7 @@ public class GamePlayer {
     private String currentHeroName;
     // Mode-specific per-player state (settings().setHealth is the authoritative start-time HP source).
     private String pendingHero;        // TDM: picked during the respawn countdown, applied at respawn
+    private boolean heroOutdated;      // /bal reload during the respawn countdown, applied at respawn
     private List<String> heroOrder;    // Evolution: per-player hero sequence
     private boolean evolutionComplete; // Evolution: got a kill on the final hero
     private int heroIndex;             // Evolution: position in heroOrder
@@ -147,6 +148,15 @@ public class GamePlayer {
         String picked = pendingHero;
         pendingHero = null;
         return picked;
+    }
+
+    public void setHeroOutdated() { this.heroOutdated = true; }
+
+    /** Whether the heroes were reloaded while this player waited to respawn. Clears it. */
+    public boolean consumeHeroOutdated() {
+        boolean outdated = heroOutdated;
+        heroOutdated = false;
+        return outdated;
     }
 
     public List<String> heroOrder() { return heroOrder; }

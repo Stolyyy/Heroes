@@ -1,5 +1,6 @@
 package me.stolyy.heroes.hero;
 
+import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.Heroes;
 import me.stolyy.heroes.ability.kit.bug.CharmConfig;
 import me.stolyy.heroes.ability.kit.bug.Charms;
@@ -113,6 +114,7 @@ public class HeroManager {
             if (chosen != null) skinId = chosen.getId();
         }
         Hero hero = HeroBuilder.buildHero(config, skinId);
+        hero.setSource(new Hero.Source(heroName.toLowerCase(Locale.ROOT), config, TemplateConfig.loaded()));
         hero.setController(controller);
         hero.resetStats(controller);
         hero.applyAttributes(controller);

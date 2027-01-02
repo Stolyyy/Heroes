@@ -31,6 +31,12 @@ public final class TemplateConfig {
         return new File(Heroes.getInstance().getDataFolder(), "templates.yml");
     }
 
+    /** The values in use. */
+    public static FileConfiguration loaded() { return config; }
+
+    /** What templates.yml says right now, without loading it. */
+    public static YamlConfiguration readFile() { return Configs.readFile(getFile()); }
+
     public static void reload() {
         Heroes plugin = Heroes.getInstance();
         File file = getFile();

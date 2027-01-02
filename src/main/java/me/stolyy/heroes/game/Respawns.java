@@ -84,8 +84,11 @@ final class Respawns {
         if (Interactions.isRealPlayer(player)) player.setAllowFlight(true);
 
         String pendingHero = gamePlayer.consumePendingHero();
+        boolean outdated = gamePlayer.consumeHeroOutdated();
         if (pendingHero != null && !pendingHero.equals(gamePlayer.currentHeroName())) {
             game.swapHero(gamePlayer, pendingHero);
+        } else if (outdated) {
+            game.rebuildHero(gamePlayer);
         }
 
         GameEffects.applyEffects(player, gamePlayer.settings());

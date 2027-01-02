@@ -129,7 +129,7 @@ abilities:
     type: whirlpool
     name: Whirlpool
     description: Open a whirlpool that drags enemies into it, then erupts as a geyser that launches everyone inside - you included.
-    cooldown: 9.0 # FILL
+    cooldown: 10.0 # FILL
     range: 22.0 # FILL
     pool_radius: 5.0 # FILL
     pull_duration: 1.5 # FILL - seconds of dragging before the geyser

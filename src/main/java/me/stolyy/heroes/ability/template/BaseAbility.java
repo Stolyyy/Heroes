@@ -1,5 +1,7 @@
 package me.stolyy.heroes.ability.template;
 
+import java.util.List;
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ammo;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.Ability;
@@ -360,6 +362,18 @@ public abstract class BaseAbility implements Ability {
     @Override public int getEnergyCost() { return cooldown.getEnergyCost(); }
     @Override public Cooldown getCooldownObject() { return cooldown; }
     public Ammo getAmmo() { return ammo; }
+
+    @Override
+    public AbilityProgress progress(Hero hero) {
+        AbilityProgress own = Ability.super.progress(hero);
+        return new AbilityProgress(own.type(), own.cooldown(), own.charges(), ammo == null ? null : ammo.progress(), List.of());
+    }
+
+    @Override
+    public void resume(AbilityProgress progress) {
+        Ability.super.resume(progress);
+        if (ammo != null && progress.ammo() != null) ammo.resume(progress.ammo());
+    }
 
     protected void setBaseDamage(double baseDamage) {
         this.baseDamage = baseDamage;

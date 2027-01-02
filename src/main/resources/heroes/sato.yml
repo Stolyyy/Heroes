@@ -139,6 +139,7 @@ abilities:
     pull_radius: 5.0       # FILL
     pull_strength_centre: 0.13    # FILL — per-tick additive pull at centre (before weight)
     pull_strength_edge: 0.02     # FILL — per-tick additive pull at outer edge (before weight)
+    pull_vertical_mult: 0.5      # FILL - share of the pull that works up and down; 1.0 = as strong as sideways, 0 = none. Above about 0.6 it can hold people up in the air
     max_pull_speed: 0.5    # FILL — inward speed cap so targets aren't slung out the far side
     pull_interval_ticks: 1
     pull_weight_scale: 0.125     # matches Interactions weight scaling (0.125 * weight + 0.875)

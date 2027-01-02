@@ -49,6 +49,7 @@ ranged:
 projectile:
   speed: 1.0
   gravity: 0.0
+  launch_lift: 0.0         # upward speed added as a shot is fired, in blocks per tick; with gravity it flies in an arc
   trail_spacing: 2.0
   returns: false           # true for boomerangs / returning shields
   reset_hits_on_return: true # true = a returning projectile can hit again on its way back; false = one hit per victim per throw
@@ -149,11 +150,13 @@ status:
   defaults:                     # the generic effect: restricts nothing
     block_move: false           # cannot walk or ground-jump; still falls, still takes knockback
     block_jump: false           # no double jumps
-    block_abilities: false      # no primary / secondary / smash / passive inputs (primary override still fires)
+    block_abilities: false      # no primary / secondary / smash / passive inputs (a primary or secondary override still fires)
     block_jab: false
     hold: false                 # pinned in place: no gravity, no knockback, small drift pulled back
     hold_break_distance: 1.5    # FILL - blocks; moved further than this off the hold's spot in one tick (a teleport) ends the hold
     break_on_knockback: false   # ends when hit by something that carries knockback
+    break_knockback_min: 0.0    # with break_on_knockback: knockback weaker than this (blocks per tick it would launch them at) does not end it
+    break_knockback_adds_up: false # with break_knockback_min: all knockback taken during the effect counts together, not each hit by itself
     speed_multiplier: 1.0       # movement speed multiplier while active (1.0 = no change)
     gravity_multiplier: 1.0     # gravity multiplier while active (1.0 = no change)
     knockback_taken_multiplier: 1.0 # knockback taken multiplier while active (1.0 = no change)

@@ -87,7 +87,7 @@ public class CooldownManager {
                 if (slot > 0) {
                     String type = (slot == 1) ? "Secondary" : "Ultimate";
                     boolean showsReady = ready && (ammo == null || ammo.getCurrent() > 0);
-                    ItemBuilder.applyModelData(item, hero.getName(), type, showsReady ? "Ready" : "NotReady");
+                    ItemBuilder.applyModelData(item, CosmeticManager.heldModelHero(hero), type, showsReady ? "Ready" : "NotReady");
                 }
 
                 // 4. Primary Action Bar — reload state wins over the (green-looking)
@@ -151,7 +151,7 @@ public class CooldownManager {
                 // Non-STICK primaries (e.g. Green Hood's BOW) skip the cooldown bar above; still show
                 // active opponent-applied status labels so those heroes receive the same indicator.
                 Component label = statusIndicator(hero);
-                if (label != null) controller.sendActionBar(label);
+                if (label != null) controller.showPrimaryBar(label);
             }
         }
 
@@ -225,7 +225,7 @@ public class CooldownManager {
                     ammoColor(ammo.getCurrent(), ammo.getMax())));
         }
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     // Primary mid-active-phase: the trigger is dead, so the bar stays fully red and carries the
@@ -245,7 +245,7 @@ public class CooldownManager {
                     ammoColor(ammo.getCurrent(), ammo.getMax())));
         }
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     // CLIP reload: the bar fills red→green with reload progress instead of showing cooldown.
@@ -259,7 +259,7 @@ public class CooldownManager {
                 .append(Component.text(String.format(" Reloading (%.1fs)", seconds), NamedTextColor.YELLOW))
                 .append(Component.text(" 0/" + ammo.getMax(), NamedTextColor.RED));
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     private static Component withStatusPrefix(Hero hero, Component bar) {

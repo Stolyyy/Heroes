@@ -284,7 +284,7 @@ public class GreenHoodBow extends BaseAbility {
             if (heldMs > GreenHoodListener.FULL_DRAW_MS) {
                 double fraction = maxOverchargeTicks > 0
                         ? Math.min(1.0, (heldMs - GreenHoodListener.FULL_DRAW_MS) / (maxOverchargeTicks * 50.0)) : 0;
-                hero.getController().sendActionBar(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
+                hero.getController().showActionBarPrompt(ProgressBar.actionBar("Overcharge", NamedTextColor.GOLD, fraction));
             }
         }
     }

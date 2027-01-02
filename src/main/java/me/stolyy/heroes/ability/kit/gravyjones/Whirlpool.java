@@ -24,13 +24,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 
 /**
  * Whirlpool (SECONDARY). Opens a whirlpool where you aim (up to {@code range} blocks). For
- * {@code pull_duration} it drags enemies ({@code pull_strength}) and Gravy's powder kegs
- * ({@code keg_pull_speed}) toward its centre, spinning faster as it builds. Then it erupts as a
- * geyser: enemies inside are launched straight up ({@code geyser_*}), kegs inside take
- * {@code geyser_keg_damage}, and Gravy himself is launched ({@code self_launch}) if standing in it.
+ * {@code pull_duration} it drags enemies ({@code pull_strength}) toward its centre, spinning faster
+ * as it builds. Then it erupts as a geyser: enemies inside are launched straight up
+ * ({@code geyser_*}), and Gravy himself is launched ({@code self_launch}) if standing in it.
+ *
+ * <p>On a hero with {@link PowderKegs} it also drags his kegs in ({@code keg_pull_speed}) and the
+ * geyser hits them for {@code geyser_keg_damage}; both keys are read for such a hero only.
  */
 public class Whirlpool extends BaseAbility {
     private static final Particle.DustOptions DEEP = new Particle.DustOptions(Color.fromRGB(20, 80, 190), 1.5f);
@@ -41,15 +44,17 @@ public class Whirlpool extends BaseAbility {
     private final double poolRadius;
     private final int pullTicks;
     private final double pullStrength;
-    private final double kegPullSpeed;
     private final double geyserHeight;
     private final double geyserVertical;
-    private final int geyserKegDamage;
     private final double selfLaunch;
     private final SoundEffect openSound, swirlSound, geyserSound;
+    private final SoundEffect hitSound;
+    private final VisualEffect hitVisual;
 
     private final List<Pool> pools = new ArrayList<>();
-    private PowderKegs kegs;
+    private @Nullable PowderKegs kegs;
+    private double kegPullSpeed;
+    private int geyserKegDamage;
 
     public Whirlpool(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -57,19 +62,22 @@ public class Whirlpool extends BaseAbility {
         this.poolRadius = Configs.requireDouble(this.config, "pool_radius");
         this.pullTicks = (int) Math.round(Configs.requireDouble(this.config, "pull_duration") * Heroes.TICKS_PER_SECOND);
         this.pullStrength = Configs.requireDouble(this.config, "pull_strength");
-        this.kegPullSpeed = Configs.requireDouble(this.config, "keg_pull_speed");
         this.geyserHeight = Configs.requireDouble(this.config, "geyser_height");
         this.geyserVertical = Configs.requireDouble(this.config, "geyser_vertical_knockback");
-        this.geyserKegDamage = Configs.requireInt(this.config, "geyser_keg_damage");
         this.selfLaunch = Configs.requireDouble(this.config, "self_launch");
         this.openSound = SoundEffect.optional(this.config, "visuals.open_sound");
         this.swirlSound = SoundEffect.optional(this.config, "visuals.swirl_sound");
         this.geyserSound = SoundEffect.optional(this.config, "visuals.geyser_sound");
+        this.hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
+        this.hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
     }
 
-    private PowderKegs kegs(Hero hero) {
-        if (kegs == null) kegs = hero.requireAbility(PowderKegs.class);
-        return kegs;
+    @Override
+    public void initialize(Hero hero) {
+        kegs = hero.findAbility(PowderKegs.class).orElse(null);
+        if (kegs == null) return;
+        kegPullSpeed = Configs.requireDouble(this.config, "keg_pull_speed");
+        geyserKegDamage = Configs.requireInt(this.config, "geyser_keg_damage");
     }
 
     @Override
@@ -194,7 +202,7 @@ public class Whirlpool extends BaseAbility {
                     Interactions.applyVelocity(enemy, v);
                 }
             }
-            kegs(hero).pullKegs(center, poolRadius, kegPullSpeed * 2);
+            if (kegs != null) kegs.pullKegs(center, poolRadius, kegPullSpeed * 2);
         }
 
         private void erupt(Hero hero) {
@@ -209,18 +217,21 @@ public class Whirlpool extends BaseAbility {
                     double dy = to.getY();
                     to.setY(0);
                     if (to.length() > poolRadius + 0.5 || dy < -2 || dy > 4) continue;
-                    hit(hero, enemy)
+                    boolean landed = hit(hero, enemy)
                             .damage(damage)
                             .knockback(knockback)
                             .verticalKnockback(geyserVertical)
                             .fromLocation(center)
                             .execute();
+                    if (!landed) continue;
+                    hitSound.play(enemy.getEyeLocation(), controller);
+                    hitVisual.play(enemy.getEyeLocation());
                 }
             }
-            kegs(hero).damageKegsNear(hero, center, poolRadius + 0.5, geyserKegDamage);
+            if (kegs != null) kegs.damageKegsNear(hero, center, poolRadius + 0.5, geyserKegDamage);
 
-            // Gravy rides his own geyser only while alive and active.
-            if (self != null && !hero.isEliminated() && !hero.isRespawning()) {
+            // Gravy rides his own geyser only while alive and active, and not while his own deck cannon holds him.
+            if (self != null && !hero.isEliminated() && !hero.isRespawning() && !DeckCannon.isManning(hero)) {
                 Location me = self.getLocation();
                 if (me.getWorld().equals(world)) {
                     Vector off = me.toVector().subtract(center.toVector());

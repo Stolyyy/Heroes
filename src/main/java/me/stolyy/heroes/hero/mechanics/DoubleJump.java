@@ -117,6 +117,13 @@ public class DoubleJump {
         this.jumpsUsed = 0;
     }
 
+    /** Gives him one jump if he has none left. */
+    public void restoreJumpIfSpent(Hero hero) {
+        if (jumpsUsed < maxJumps) return;
+        jumpsUsed = maxJumps - 1;
+        if (jumpBlockers.isEmpty()) hero.getController().setAllowFlight(true);
+    }
+
     // Launch parameters, exposed for the bot jump-safety projection (reach = x * airtime).
     public double getXStrength() { return xStrength; }
     public double getYStrength() { return yStrength; }

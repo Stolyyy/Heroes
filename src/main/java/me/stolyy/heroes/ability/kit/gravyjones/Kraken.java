@@ -6,7 +6,6 @@ import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
-import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.physics.Targeting;
@@ -34,36 +33,49 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import me.stolyy.heroes.vfx.effect.VisualEffect;
 
 /**
  * Let Loose the Kraken (SMASH). Up to {@code tentacles} giant tentacles raised one at a time where
- * Gravy is looking (first on activation, subsequent ones on recast spaced by {@code place_interval}).
- * Each tentacle hunts the nearest enemy in reach, grabs and restricts them via its YAML
- * {@code status:} block, lifts them high, and slams them down. Its body swipes anyone it swings
- * through, and with {@code barrel_throw} enabled it lobs powder kegs at enemies outside grab reach.
+ * Gravy is looking, spaced by {@code place_interval}: the first on activation and the rest on recast, or
+ * with {@code primary_raises} every one on his primary button while the ult key only arms it. The active
+ * time then starts over with the first one.
+ * Each tentacle rears back at the nearest enemy in reach and slaps down where they are, hitting everyone its end
+ * passes. Its body swipes anyone it swings through, and at enemies out of slapping reach it lobs powder kegs
+ * ({@code barrel_throw}) or TNT ({@code tnt:}).
  */
 public class Kraken extends ActiveAbility {
     private static final int SWIPE_SEGMENTS = 12;
+    private static final int SLAP_TICKS = 5;
     private static final Particle.DustOptions TIP_DUST = new Particle.DustOptions(Color.fromRGB(120, 230, 210), 1.2f);
 
-    private enum State { RISING, IDLE, REACH, LIFT, SLAM, RECOVER, WINDUP, SINKING }
+    private enum State { RISING, IDLE, COIL, SLAP, RECOVER, WINDUP, SINKING }
+
+    /** His cannon stays quiet this long after a tentacle, so the click that raised the last one doesn't fire it too. */
+    private static final int POST_RAISE_LOCKOUT_TICKS = 10;
 
     private final int tentacleCount, placeIntervalTicks;
-    private final double length, range, bodyWidth, grabRadius;
-    private final double grabDamage, slamDamage, slamKnockback, slamLift, slamSplash, swipeDamage, swipeKnockback;
-    private final int reachTicks, liftTicks, recoverTicks, riseTicks;
+    private final boolean primaryRaises;
+    private final double length, range, bodyWidth, slapRadius;
+    private final double slapDamage, slapKnockback, slapLift, swipeDamage, swipeKnockback;
+    private final int coilTicks, recoverTicks, riseTicks, slapGraceTicks;
     private final long swipeGraceMs;
+    private final @Nullable KrakenTnt tnt;
     private final boolean barrelThrow, barrelContact;
-    private final double barrelRange, barrelSpeed;
-    private final int barrelIntervalTicks, barrelWindupTicks, barrelHp;
-    private final StatusEffects.Spec grabStatus;
-    private final SoundEffect emergeSound, grabSound, slamSound, sinkSound, barrelSound;
+    private final double throwRange, barrelSpeed;
+    private final int throwIntervalTicks, throwWindupTicks, barrelHp;
+    private final SoundEffect emergeSound, coilSound, slapSound, sinkSound, barrelSound, hitSound;
+    private final VisualEffect hitVisual;
 
     private final List<Tentacle> tentacles = new ArrayList<>();
+    /** Until which {@link #age} a slapped enemy can't be slapped again, by any tentacle. */
+    private final Map<UUID, Integer> safeUntil = new HashMap<>();
     private World world;
     private int placed, sincePlace;
     private int age;
@@ -76,32 +88,36 @@ public class Kraken extends ActiveAbility {
         length = Configs.requireDouble(this.config, "length");
         range = Configs.requireDouble(this.config, "range");
         bodyWidth = Configs.requireDouble(this.config, "body_width");
-        grabRadius = Configs.requireDouble(this.config, "grab_radius");
-        grabDamage = Configs.requireDouble(this.config, "grab_damage");
-        slamDamage = Configs.requireDouble(this.config, "slam_damage");
-        slamKnockback = Configs.requireDouble(this.config, "slam_knockback");
-        slamLift = Configs.requireDouble(this.config, "slam_vertical_knockback");
-        slamSplash = Configs.requireDouble(this.config, "slam_splash_radius");
+        slapRadius = Configs.requireDouble(this.config, "slap_radius");
+        slapDamage = Configs.requireDouble(this.config, "slap_damage");
+        slapKnockback = Configs.requireDouble(this.config, "slap_knockback");
+        slapLift = Configs.requireDouble(this.config, "slap_vertical_knockback");
         swipeDamage = Configs.requireDouble(this.config, "swipe_damage");
         swipeKnockback = Configs.requireDouble(this.config, "swipe_knockback");
         swipeGraceMs = (long) (Configs.requireDouble(this.config, "swipe_grace") * 1000);
-        reachTicks = (int) Math.round(Configs.requireDouble(this.config, "reach_time") * Heroes.TICKS_PER_SECOND);
-        liftTicks = (int) Math.round(Configs.requireDouble(this.config, "lift_time") * Heroes.TICKS_PER_SECOND);
+        coilTicks = Math.max(1, (int) Math.round(Configs.requireDouble(this.config, "coil_time") * Heroes.TICKS_PER_SECOND));
         recoverTicks = (int) Math.round(Configs.requireDouble(this.config, "recover_time") * Heroes.TICKS_PER_SECOND);
+        slapGraceTicks = (int) Math.round(Configs.requireDouble(this.config, "slap_grace") * Heroes.TICKS_PER_SECOND);
         riseTicks = Math.max(1, (int) Math.round(Configs.requireDouble(this.config, "rise_time") * Heroes.TICKS_PER_SECOND));
+        primaryRaises = Configs.requireBoolean(this.config, "primary_raises");
         barrelThrow = this.config.getBoolean("barrel_throw", false);
-        barrelRange = barrelThrow ? Configs.requireDouble(this.config, "barrel_range") : 0;
+        tnt = this.config.contains("tnt") ? new KrakenTnt(Configs.requireSection(this.config, "tnt"), skin, type) : null;
+        if (tnt != null && barrelThrow) throw new IllegalStateException("Kraken can throw kegs (barrel_throw) or TNT (tnt:), not both");
+        String thrown = tnt != null ? "tnt.throw" : "barrel";
+        boolean throwing = tnt != null || barrelThrow;
+        throwRange = throwing ? Configs.requireDouble(this.config, thrown + "_range") : 0;
+        throwIntervalTicks = throwing ? (int) Math.round(Configs.requireDouble(this.config, thrown + "_interval") * Heroes.TICKS_PER_SECOND) : 0;
+        throwWindupTicks = throwing ? Math.max(1, (int) Math.round(Configs.requireDouble(this.config, thrown + "_windup") * Heroes.TICKS_PER_SECOND)) : 1;
         barrelSpeed = barrelThrow ? Configs.requireDouble(this.config, "barrel_speed") : 1;
-        barrelIntervalTicks = barrelThrow ? (int) Math.round(Configs.requireDouble(this.config, "barrel_interval") * Heroes.TICKS_PER_SECOND) : 0;
-        barrelWindupTicks = barrelThrow ? Math.max(1, (int) Math.round(Configs.requireDouble(this.config, "barrel_windup") * Heroes.TICKS_PER_SECOND)) : 1;
         barrelHp = barrelThrow ? Configs.requireInt(this.config, "barrel_hp") : 1;
         barrelContact = barrelThrow && Configs.requireBoolean(this.config, "barrel_explode_on_contact");
-        grabStatus = StatusEffects.Spec.fromConfigIndefinite(this.config);
         emergeSound = SoundEffect.optional(this.config, "visuals.emerge_sound");
-        grabSound = SoundEffect.optional(this.config, "visuals.grab_sound");
-        slamSound = SoundEffect.optional(this.config, "visuals.slam_sound");
+        coilSound = SoundEffect.optional(this.config, "visuals.coil_sound");
+        slapSound = SoundEffect.optional(this.config, "visuals.slap_sound");
         sinkSound = SoundEffect.optional(this.config, "visuals.sink_sound");
         barrelSound = SoundEffect.optional(this.config, "visuals.barrel_sound");
+        hitSound = SoundEffect.optional(this.config, "visuals.hit_sound");
+        hitVisual = VisualEffect.optional(this.config, "visuals.hit_visual");
     }
 
     // ------------------------------------------------------------------ cast / end
@@ -114,15 +130,16 @@ public class Kraken extends ActiveAbility {
         LivingEntity self = c.getEntity();
         world = self.getWorld();
         age = 0;
+        safeUntil.clear();
         placed = 0;
         sincePlace = 0;
-        place(hero);
+        if (!primaryRaises) place(hero);
     }
 
     /** Ult key again while active: raise the next tentacle where Gravy is looking. */
     @Override
     protected boolean canRecast(Hero hero) {
-        return isActive() && placed < tentacleCount;
+        return !primaryRaises && isActive() && placed < tentacleCount;
     }
 
     @Override
@@ -138,14 +155,33 @@ public class Kraken extends ActiveAbility {
         if (base == null) return false;
         emergeSound.play(base, c);
         tentacles.add(new Tentacle(base, placed * 1.7 + ThreadLocalRandom.current().nextDouble(0, 1)));
+        if (primaryRaises && placed == 0) cooldown.start(activeDurationFor(hero));
         placed++;
         sincePlace = 0;
         int left = tentacleCount - placed;
+        if (primaryRaises && left > 0) return true; // armPrimary keeps the count on his action bar
         String key = left > 1 ? "ability.gravyjones.tentacles-left"
                 : left == 1 ? "ability.gravyjones.tentacle-left"
                 : "ability.gravyjones.tentacles-all-up";
         c.sendActionBar(GameConfigManager.getMessage(key, Map.of("count", String.valueOf(left))));
         return true;
+    }
+
+    /** Hands his primary button to the next tentacle. A button still held down has to be let go of first. */
+    private void armPrimary(Hero hero) {
+        if (DeckCannon.isManning(hero)) return; // the cannon's own trigger
+        Controller c = hero.getController();
+        c.showActionBarPrompt(GameConfigManager.getMessage("ability.gravyjones.tentacles-armed",
+                Map.of("count", String.valueOf(tentacleCount - placed))));
+        if (sincePlace < placeIntervalTicks || c.isUseHeld()) {
+            hero.suppressPrimary(2);
+            return;
+        }
+        hero.setPrimaryOverride(() -> {
+            if (DeckCannon.isManning(hero)) return;
+            place(hero);
+            hero.suppressPrimary(POST_RAISE_LOCKOUT_TICKS);
+        });
     }
 
     /** Where Gravy is aiming (clamped to practice bounds), dropped to the ground beneath it. */
@@ -183,6 +219,7 @@ public class Kraken extends ActiveAbility {
         if (placed < tentacleCount && !Interactions.isRealPlayer(self) && sincePlace >= 20) {
             place(hero);
         }
+        if (primaryRaises && placed < tentacleCount && Interactions.isRealPlayer(self)) armPrimary(hero);
         List<LivingEntity> enemies = enemies(hero, self);
         for (Tentacle t : new ArrayList<>(tentacles)) {
             if (!isActive()) break;
@@ -192,6 +229,7 @@ public class Kraken extends ActiveAbility {
 
     @Override
     protected void onAlwaysTick(Hero hero) {
+        if (tnt != null) tnt.tick(hero);
         if (!ending) return;
         boolean any = false;
         for (Tentacle t : new ArrayList<>(tentacles)) {
@@ -205,7 +243,7 @@ public class Kraken extends ActiveAbility {
 
     @Override
     protected void onDeactivate(Hero hero) {
-        StatusEffects.removeAllFrom(this);
+        if (primaryRaises && !DeckCannon.isManning(hero)) hero.clearPrimaryOverride();
         if (tentacles.isEmpty()) return;
         for (Tentacle t : new ArrayList<>(tentacles)) t.beginSink();
         ending = true;
@@ -215,16 +253,17 @@ public class Kraken extends ActiveAbility {
 
     @Override
     protected void onActiveDeath(Hero hero) {
+        if (tnt != null) tnt.onOwnerLost(hero);
         removeAll();
     }
 
     @Override
     protected void onActiveOwnerLost(Hero hero) {
+        if (tnt != null) tnt.onOwnerLost(hero);
         removeAll();
     }
 
     private void removeAll() {
-        StatusEffects.removeAllFrom(this);
         for (Tentacle t : new ArrayList<>(tentacles)) t.remove();
         tentacles.clear();
         ending = false;
@@ -250,6 +289,16 @@ public class Kraken extends ActiveAbility {
         return out;
     }
 
+    private boolean isSafe(LivingEntity enemy) {
+        return safeUntil.getOrDefault(enemy.getUniqueId(), 0) > age;
+    }
+
+    /** What tells Jones, from across the map, that a tentacle got someone. */
+    private void feedback(Hero hero, LivingEntity victim) {
+        hitSound.play(victim.getEyeLocation(), hero.getController());
+        hitVisual.play(victim.getEyeLocation());
+    }
+
     // ------------------------------------------------------------------ one tentacle
 
     private final class Tentacle {
@@ -263,10 +312,12 @@ public class Kraken extends ActiveAbility {
         Vector tip;
         Vector tipGoal;
         LivingEntity target;
-        Vector slamPoint;
+        Vector slapFrom;
+        Vector slapPoint;
+        final Set<UUID> slapped = new HashSet<>();
         double grown;
-        int barrelWait;
-        ItemDisplay heldKeg;
+        int throwWait;
+        ItemDisplay heldCharge; // the keg or TNT it is about to throw
 
         Tentacle(Location base, double phase) {
             this.base = base;
@@ -298,7 +349,7 @@ public class Kraken extends ActiveAbility {
 
         void tick(Hero hero, LivingEntity self, List<LivingEntity> enemies) {
             stateAge++;
-            if (barrelWait > 0) barrelWait--;
+            if (throwWait > 0) throwWait--;
             switch (state) {
                 case RISING -> {
                     grown = Math.min(1.0, stateAge / (double) riseTicks);
@@ -311,59 +362,43 @@ public class Kraken extends ActiveAbility {
                     LivingEntity prey = nearest(hero, self, enemies);
                     if (prey != null) {
                         target = prey;
-                        set(State.REACH);
-                    } else if (barrelThrow && barrelWait <= 0) {
-                        LivingEntity far = barrelTarget(hero, self, enemies);
+                        coilSound.play(tip.toLocation(world), hero.getController());
+                        set(State.COIL);
+                    } else if ((tnt != null || barrelThrow) && throwWait <= 0) {
+                        LivingEntity far = throwTarget(hero, self, enemies);
                         if (far != null) startWindup(hero, far);
                     }
                 }
                 case WINDUP -> {
                     if (!valid(hero, self, target)) {
-                        dropHeldKeg();
+                        dropHeldCharge();
                         target = null;
                         set(State.RECOVER);
                         break;
                     }
                     tipGoal = baseV.clone().add(up().multiply(length * 0.9)).subtract(horizontalAway(target).multiply(length * 0.35));
-                    if (heldKeg != null && heldKeg.isValid()) {
-                        heldKeg.teleport(AbstractDisplayBuilder.canonical(tip.toLocation(world).add(0, -0.4, 0)));
+                    if (heldCharge != null && heldCharge.isValid()) {
+                        heldCharge.teleport(AbstractDisplayBuilder.canonical(tip.toLocation(world).add(0, -0.4, 0)));
                     }
-                    if (stateAge >= barrelWindupTicks) throwBarrel(hero, self);
+                    if (stateAge >= throwWindupTicks) throwCharge(hero, self);
                 }
-                case REACH -> {
-                    if (!valid(hero, self, target) || StatusEffects.hasFrom(target, Kraken.this) || stateAge > reachTicks
-                            || target.getLocation().toVector().distance(baseV) > length + 1.5) {
+                case COIL -> {
+                    if (!valid(hero, self, target)) {
                         target = null;
                         set(State.RECOVER);
                         break;
                     }
-                    tipGoal = center(target);
-                    if (tip.distance(center(target)) <= grabRadius) grab(hero);
+                    // Rears back over its base, away from them: the warning to get out of the way.
+                    tipGoal = baseV.clone().add(up().multiply(length * 0.85)).subtract(horizontalAway(target).multiply(length * 0.45));
+                    if (stateAge >= coilTicks) startSlap();
                 }
-                case LIFT -> {
-                    if (!valid(hero, self, target)) {
-                        release();
+                case SLAP -> {
+                    // Aimed where they were when it came down, so moving in time dodges it.
+                    tipGoal = slapPoint;
+                    if (stateAge > SLAP_TICKS) {
+                        target = null;
                         set(State.RECOVER);
-                        break;
                     }
-                    Vector away = horizontalAway(target);
-                    tipGoal = baseV.clone().add(up().multiply(length * 0.95)).add(away.clone().multiply(1.2));
-                    carry();
-                    if (stateAge >= liftTicks) {
-                        Location candidate = ground(baseV.clone().add(away.multiply(length * 0.6)).toLocation(world));
-                        slamPoint = PracticeManager.isWithinPracticeBounds(hero, candidate) ? candidate.toVector() : baseV.clone();
-                        set(State.SLAM);
-                    }
-                }
-                case SLAM -> {
-                    if (!valid(hero, self, target)) {
-                        release();
-                        set(State.RECOVER);
-                        break;
-                    }
-                    tipGoal = slamPoint.clone().add(new Vector(0, 0.6, 0));
-                    carry();
-                    if (tip.distance(tipGoal) < 1.2 || stateAge > 8) slam(hero, self, enemies);
                 }
                 case RECOVER -> {
                     tipGoal = idleTip();
@@ -371,8 +406,15 @@ public class Kraken extends ActiveAbility {
                 }
                 default -> { }
             }
-            double follow = state == State.SLAM ? 0.5 : state == State.REACH ? 0.35 : 0.2;
-            tip.add(tipGoal.clone().subtract(tip).multiply(follow));
+            if (state == State.SLAP && stateAge > 0) {
+                Vector before = tip.clone();
+                tip = slapArc(Math.min(1.0, stateAge / (double) SLAP_TICKS));
+                slap(hero, self, enemies, before);
+                if (!isActive()) return; // that hit ended the game
+            } else {
+                double follow = state == State.COIL ? 0.3 : 0.2;
+                tip.add(tipGoal.clone().subtract(tip).multiply(follow));
+            }
             Vector[] pts = render();
             swipe(hero, self, enemies, pts);
             ambience(pts);
@@ -394,17 +436,17 @@ public class Kraken extends ActiveAbility {
         }
 
         void beginSink() {
-            release();
-            dropHeldKeg();
+            target = null;
+            dropHeldCharge();
             set(State.SINKING);
         }
 
-        private @Nullable LivingEntity barrelTarget(Hero hero, LivingEntity self, List<LivingEntity> enemies) {
+        private @Nullable LivingEntity throwTarget(Hero hero, LivingEntity self, List<LivingEntity> enemies) {
             LivingEntity best = null;
-            double bestD = barrelRange * barrelRange;
+            double bestD = throwRange * throwRange;
             double reach2 = (length + 0.5) * (length + 0.5);
             for (LivingEntity e : enemies) {
-                if (!valid(hero, self, e) || StatusEffects.hasFrom(e, Kraken.this)) continue;
+                if (!valid(hero, self, e)) continue;
                 double d = e.getLocation().toVector().distanceSquared(baseV);
                 if (d <= reach2 || d >= bestD) continue;
                 bestD = d;
@@ -415,25 +457,30 @@ public class Kraken extends ActiveAbility {
 
         private void startWindup(Hero hero, LivingEntity at) {
             PowderKegs kegs = hero.findAbility(PowderKegs.class).orElse(null);
-            if (kegs == null) {
-                barrelWait = barrelIntervalTicks;
+            if (tnt == null && kegs == null) {
+                throwWait = throwIntervalTicks;
                 return;
             }
             target = at;
             set(State.WINDUP);
-            heldKeg = ItemDisplayBuilder.create(tip.toLocation(world))
-                    .modelData(kegs.kegModel(), hero.getSkin().getId())
-                    .scale(0.8f)
-                    .teleportDuration(1)
-                    .spawn();
+            heldCharge = tnt != null
+                    ? tnt.spawnDisplay(tip.toLocation(world))
+                    : ItemDisplayBuilder.create(tip.toLocation(world))
+                            .modelData(kegs.kegModel(), hero.getSkin().getId())
+                            .scale(0.8f)
+                            .teleportDuration(1)
+                            .spawn();
             world.spawnParticle(Particle.SPLASH, tip.toLocation(world), 20, 0.4, 0.4, 0.4, 0);
         }
 
-        private void throwBarrel(Hero hero, LivingEntity self) {
+        private void throwCharge(Hero hero, LivingEntity self) {
             PowderKegs kegs = hero.findAbility(PowderKegs.class).orElse(null);
             Location from = tip.toLocation(world);
-            dropHeldKeg();
-            if (kegs != null && valid(hero, self, target)) {
+            dropHeldCharge();
+            if (tnt != null && valid(hero, self, target)) {
+                tnt.lob(hero, from, center(target).toLocation(world));
+                followThrough();
+            } else if (kegs != null && valid(hero, self, target)) {
                 Vector d = target.getLocation().toVector().subtract(from.toVector());
                 double horizontal = Math.sqrt(d.getX() * d.getX() + d.getZ() * d.getZ());
                 double ticks = Math.max(8, horizontal / Math.max(0.1, barrelSpeed));
@@ -442,23 +489,28 @@ public class Kraken extends ActiveAbility {
                 Vector v = new Vector(d.getX() / ticks, d.getY() / ticks + g * (ticks + 1) / 2, d.getZ() / ticks);
                 kegs.lob(hero, from, v, barrelHp, barrelContact);
                 barrelSound.play(from, hero.getController());
-                tipGoal = baseV.clone().add(up().multiply(length * 0.7)).add(horizontalAway(target).multiply(length * 0.5));
+                followThrough();
             }
-            barrelWait = barrelIntervalTicks;
+            throwWait = throwIntervalTicks;
             target = null;
             set(State.RECOVER);
         }
 
-        private void dropHeldKeg() {
-            if (heldKeg != null && heldKeg.isValid()) heldKeg.remove();
-            heldKeg = null;
+        /** Whips the tip out after what it threw. */
+        private void followThrough() {
+            tipGoal = baseV.clone().add(up().multiply(length * 0.7)).add(horizontalAway(target).multiply(length * 0.5));
+        }
+
+        private void dropHeldCharge() {
+            if (heldCharge != null && heldCharge.isValid()) heldCharge.remove();
+            heldCharge = null;
         }
 
         private @Nullable LivingEntity nearest(Hero hero, LivingEntity self, List<LivingEntity> enemies) {
             LivingEntity best = null;
             double bestD = (length + 0.5) * (length + 0.5);
             for (LivingEntity e : enemies) {
-                if (!valid(hero, self, e) || StatusEffects.hasFrom(e, Kraken.this)) continue;
+                if (!valid(hero, self, e) || isSafe(e)) continue;
                 double d = e.getLocation().toVector().distanceSquared(baseV);
                 if (d < bestD) {
                     bestD = d;
@@ -484,51 +536,37 @@ public class Kraken extends ActiveAbility {
             return v.normalize();
         }
 
-        private void grab(Hero hero) {
-            boolean accepted = hit(hero, target).damage(grabDamage).execute();
-            if (!accepted) {
-                target = null;
-                set(State.RECOVER);
-                return;
-            }
-            StatusEffects.applyTo(target, grabStatus, Kraken.this, hero, null);
-            grabSound.play(target.getLocation(), hero.getController());
-            world.spawnParticle(Particle.SPLASH, target.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0);
-            set(State.LIFT);
+        private void startSlap() {
+            Vector toTarget = center(target).subtract(baseV);
+            double reach = Math.min(length, toTarget.length() + 1.0);
+            slapFrom = tip.clone();
+            slapPoint = baseV.clone().add(toTarget.normalize().multiply(reach));
+            slapped.clear();
+            set(State.SLAP);
         }
 
-        /** Pulls the grabbed enemy along with the tentacle tip. */
-        private void carry() {
-            Vector to = tip.clone().subtract(center(target));
-            Interactions.applyVelocity(target, to.multiply(0.6));
-            target.setFallDistance(0);
+        /** Over the top and down onto {@link #slapPoint}, speeding up all the way. */
+        private Vector slapArc(double share) {
+            double t = share * share;
+            Vector top = slapFrom.clone().add(slapPoint).multiply(0.5).setY(Math.max(slapFrom.getY(), slapPoint.getY()) + length * 0.2);
+            double u = 1 - t;
+            return slapFrom.clone().multiply(u * u).add(top.multiply(2 * u * t)).add(slapPoint.clone().multiply(t * t));
         }
 
-        private void slam(Hero hero, LivingEntity self, List<LivingEntity> enemies) {
-            LivingEntity slammed = target;
-            release();
-            Location at = slamPoint.toLocation(world);
-            slamSound.play(at, hero.getController());
-            Block under = at.clone().add(0, -0.3, 0).getBlock();
-            Material groundMat = under.getType().isAir() ? Material.STONE : under.getType();
-            world.spawnParticle(Particle.EXPLOSION, at, 1, 0, 0, 0, 0);
-            world.spawnParticle(Particle.BLOCK, at.clone().add(0, 0.3, 0), 50, 1.0, 0.2, 1.0, 0.3, groundMat.createBlockData());
-            world.spawnParticle(Particle.SPLASH, at.clone().add(0, 0.5, 0), 60, 1.2, 0.4, 1.2, 0);
-            if (slammed != null && valid(hero, self, slammed)) {
-                hit(hero, slammed).damage(slamDamage).knockback(slamKnockback).verticalKnockback(slamLift)
-                        .fromLocation(baseV.toLocation(world)).execute();
-            }
+        /** Hits everyone the end of the tentacle passed since {@code before}, each once per slap. */
+        private void slap(Hero hero, LivingEntity self, List<LivingEntity> enemies, Vector before) {
             for (LivingEntity e : enemies) {
-                if (e == slammed || !valid(hero, self, e) || e.getLocation().distanceSquared(at) > slamSplash * slamSplash) continue;
-                hit(hero, e).damage(slamDamage * 0.4).knockback(slamKnockback * 0.5).fromLocation(at).execute();
-            }
-            set(State.RECOVER);
-        }
-
-        private void release() {
-            if (target != null) {
-                StatusEffects.removeFrom(target, Kraken.this);
-                target = null;
+                if (!valid(hero, self, e) || isSafe(e) || slapped.contains(e.getUniqueId())) continue;
+                if (distanceToSegment(center(e), before, tip) > slapRadius) continue;
+                slapped.add(e.getUniqueId());
+                safeUntil.put(e.getUniqueId(), age + slapGraceTicks);
+                swiped.put(e.getUniqueId(), System.currentTimeMillis());
+                Location at = center(e).toLocation(world);
+                slapSound.play(at, hero.getController());
+                world.spawnParticle(Particle.SPLASH, at, 35, 0.5, 0.4, 0.5, 0);
+                hit(hero, e).damage(slapDamage).knockback(slapKnockback).verticalKnockback(slapLift)
+                        .direction(horizontalAway(e)).execute();
+                feedback(hero, e);
             }
         }
 
@@ -570,7 +608,7 @@ public class Kraken extends ActiveAbility {
             long now = System.currentTimeMillis();
             Vector prev = baseV;
             for (LivingEntity e : enemies) {
-                if (!valid(hero, self, e) || StatusEffects.hasFrom(e, Kraken.this)) continue;
+                if (!valid(hero, self, e)) continue;
                 Long last = swiped.get(e.getUniqueId());
                 if (last != null && now - last < swipeGraceMs) continue;
                 Vector c = center(e);
@@ -579,6 +617,7 @@ public class Kraken extends ActiveAbility {
                     if (distanceToSegment(c, a, b) <= bodyWidth) {
                         swiped.put(e.getUniqueId(), now);
                         hit(hero, e).damage(swipeDamage).knockback(swipeKnockback).fromLocation(b.toLocation(world)).execute();
+                        feedback(hero, e);
                         world.spawnParticle(Particle.SPLASH, c.toLocation(world), 15, 0.3, 0.4, 0.3, 0);
                         break;
                     }
@@ -599,9 +638,8 @@ public class Kraken extends ActiveAbility {
         }
 
         void remove() {
-            release();
             skin.remove();
-            dropHeldKeg();
+            dropHeldCharge();
         }
     }
 

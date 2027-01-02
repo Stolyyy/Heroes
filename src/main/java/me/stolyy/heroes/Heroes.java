@@ -79,6 +79,7 @@ import me.stolyy.heroes.vfx.ui.visual.DiscordStatus;
 import me.stolyy.heroes.vfx.ui.visual.EloBoardSource;
 import me.stolyy.heroes.vfx.ui.visual.HeroNpcLevelTags;
 import me.stolyy.heroes.vfx.ui.visual.HeroNpcSkins;
+import me.stolyy.heroes.vfx.ui.visual.HiddenBodyNametags;
 import me.stolyy.heroes.vfx.ui.visual.LevelBoardSource;
 import me.stolyy.heroes.vfx.ui.visual.LobbyScoreboard;
 import me.stolyy.heroes.vfx.ui.visual.MemorialDisplays;
@@ -172,6 +173,7 @@ public final class Heroes extends JavaPlugin {
 
         NpcManager.initialize();
         HeroNpcLevelTags.initialize();
+        HiddenBodyNametags.initialize();
         HeroNpcSkins.initialize();
         SkinMuseum.initialize();
         PracticeManager.initialize();
@@ -217,6 +219,7 @@ public final class Heroes extends JavaPlugin {
             if (memorialDisplays != null) memorialDisplays.despawn();
             if (skinMuseum != null) skinMuseum.despawn();
             HeroNpcLevelTags.clearAll();
+            HiddenBodyNametags.shutdown();
             NpcManager.clear();
             TeamGlow.shutdown();
         } finally {

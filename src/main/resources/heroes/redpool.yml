@@ -93,7 +93,7 @@ abilities:
   secondary:
     type: skewer
     name: Skewer
-    description: Thrust a katana straight ahead, further than you can jab. Sneak to stab through yourself instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
+    description: Lunge forward and thrust a katana straight ahead. Sneak to stab through yourself and lunge backward instead - it only reaches enemies behind you and costs 2 HP, but hits harder.
     cooldown: 4.5 # FILL - shared
     sneak_stabs_behind: true # sneaking as he presses it gives the stab behind him
     front:
@@ -102,6 +102,7 @@ abilities:
       damage: 7.5 # FILL
       knockback: 2.6 # FILL
       vertical_knockback: 0.3 # FILL
+      lunge: 3.0 # FILL - blocks he moves forward with it; 0 = none
       stab_sound:
         sounds:
         - sound: item.trident.throw
@@ -134,6 +135,7 @@ abilities:
       damage: 9.0 # FILL
       knockback: 3.2 # FILL
       vertical_knockback: 0.6 # FILL
+      lunge: 3.0 # FILL - blocks he moves backward with it; 0 = none
       self_damage: 2.0 # never takes him below 1 HP
       stab_sound:
         sounds:

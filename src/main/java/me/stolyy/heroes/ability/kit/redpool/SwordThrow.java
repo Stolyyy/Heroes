@@ -20,6 +20,7 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -387,7 +388,10 @@ public class SwordThrow extends Projectile {
         if (equipment == null || hero.isRespawning()) return;
         boolean held = equipment.getItemInOffHand().getType() == Material.STICK;
         boolean wanted = !swordOut && NotDeadYet.arms(hero) >= 2;
-        if (held != wanted) equipment.setItemInOffHand(wanted ? RedpoolVfx.katanaItem(hero) : null);
+        if (held == wanted) return;
+        equipment.setItemInOffHand(wanted ? RedpoolVfx.katanaItem(hero) : null);
+        // Pressing Q has just sent him his whole inventory with the katana still in it; this makes sure the last word is this one.
+        if (hero.getController().getEntity() instanceof Player player) player.updateInventory();
     }
 
     private static void clearOffhand(Hero hero) {

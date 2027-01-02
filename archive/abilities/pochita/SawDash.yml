@@ -1,0 +1,40 @@
+# Saw Dash on two charges, tested as Pokita1's primary. Will kept the double dash (2026-12-31).
+# To bring it back: SawDash.java and DoubleSlashDash.java, and the STOCK action bar changes in Ammo and CooldownManager, see commit 48c87a8 (PR #321).
+abilities:
+  primary:
+    type: sawdash
+    name: Saw Dash
+    description: Dash along your aim, ripping through everyone in your path. You hold two charges. Hit the same enemy with two dashes in a row for a Double Slash.
+    cooldown: 0.1                # seconds between the end of a dash and the next one
+    cooldown_starts: RESOLVE
+    ammo:
+      mode: STOCK
+      max: 2
+      regen: 2.25                # FILL - seconds per charge, one at a time
+    double_slash_window: 2.0     # FILL - seconds between two hits on the same enemy for the second to be a double slash
+    damage: 5.0
+    knockback: 1.6
+    vertical_knockback: 0.3
+    double_slash_bonus: 3.0
+    double_slash_knockback_bonus: 1.0
+    radius: 1.6
+    speed: 2.6
+    duration: 4
+    exit_velocity_factor: 0.2
+    hitbox_grace_ticks: 5
+    visuals:
+      activation_sound:
+        sound: entity.player.attack.sweep
+        pitch: 1.35
+      hit_sound:
+        sound: entity.player.attack.strong
+        pitch: 1.15
+      double_slash_sound:
+        sound: entity.player.attack.crit
+        pitch: 1.4
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SWEEP_ATTACK
+        count: 1
+

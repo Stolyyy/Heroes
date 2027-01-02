@@ -119,6 +119,7 @@ public class Dash extends BaseAbility {
         protected final Vector direction;
         protected final Vector velocity;
         protected int elapsed = 0;
+        private final int durationTicks = dashTicks();
         protected int trailTickCounter = 0;
         // Swept collision. Bukkit velocity is BLOCKS PER TICK, so a dash covers several blocks
         // between consecutive ability ticks — far more than any sane hitbox is wide. A hitbox
@@ -155,7 +156,7 @@ public class Dash extends BaseAbility {
             // Initial visual if needed
             dashVisual.play(hero.getController().getCenter(), direction, hero.getSkin().getId());
 
-            if (ticks <= 0) {
+            if (durationTicks <= 0) {
                 hero.getController().setVelocity(velocity.clone().multiply(exitVelocityFactor));
                 if (hitboxGraceTicks > 0) {
                     this.inGracePhase = true;
@@ -184,7 +185,7 @@ public class Dash extends BaseAbility {
                 return false;
             }
 
-            if (elapsed >= ticks) {
+            if (elapsed >= durationTicks) {
                 if (hitboxGraceTicks > 0) {
                     checkCollisions(center);
                     inGracePhase = true;
@@ -271,6 +272,9 @@ public class Dash extends BaseAbility {
      * {@link #addSpeedMultiplier(Object, double)} for persistent ones (e.g. Bug's Sharp Shadow charm).
      */
     protected double dashSpeed() { return speed; }
+
+    /** Length in ticks of the dash about to start, read once like {@link #dashSpeed()}. Override for dashes to a target. */
+    protected int dashTicks() { return ticks; }
 
     public double getSpeed() { return speed; }
 

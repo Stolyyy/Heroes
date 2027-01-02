@@ -39,8 +39,14 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     private final int triggerDelayTicks;
     private final double forceMultiplier;
     private final SoundEffect armSound;
+    private final DrawSounds drawSounds;
+    private final SoundEffect plantSound;
+    private final SoundEffect stickSound;
     private final SoundEffect triggerSound;
+    private final SoundEffect beepSound;
+    private final int beepIntervalTicks;
     private final SoundEffect explosionSound;
+    private final SoundEffect hitSound;
     private final VisualEffect markerVisual;
     private final VisualEffect explosionVisual;
 
@@ -60,8 +66,17 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
         this.triggerDelayTicks = Configs.requireInt(this.config, "trigger_delay_ticks");
         this.forceMultiplier = Configs.requireDouble(this.config, "force_multiplier");
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
+        this.drawSounds = DrawSounds.fromConfig(Configs.requireSection(this.config, "visuals"));
+        this.plantSound = new SoundEffect(Configs.requireSection(this.config, "visuals.plant_sound"));
+        this.stickSound = new SoundEffect(Configs.requireSection(this.config, "visuals.stick_sound"));
         this.triggerSound = new SoundEffect(Configs.requireSection(this.config, "visuals.trigger_sound"));
+        this.beepSound = new SoundEffect(Configs.requireSection(this.config, "visuals.beep_sound"));
+        this.beepIntervalTicks = Configs.requireInt(this.config, "visuals.beep_interval_ticks");
+        if (beepIntervalTicks < 1) {
+            throw new IllegalStateException("TripmineArrow beep_interval_ticks must be at least 1, got " + beepIntervalTicks);
+        }
         this.explosionSound = new SoundEffect(Configs.requireSection(this.config, "visuals.explosion_sound"));
+        this.hitSound = new SoundEffect(Configs.requireSection(this.config, "visuals.hit_sound"));
         this.markerVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.tripmine_display"));
         this.explosionVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.explosion_visual"));
     }
@@ -85,6 +100,11 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
     }
 
     @Override
+    public DrawSounds drawSounds(DrawSounds barrage) {
+        return drawSounds;
+    }
+
+    @Override
     public void perform(Hero hero) {
         armed = true;
         Armable.disarmOthers(hero, this);
@@ -104,6 +124,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
                 a.remove();
                 if (!PracticeManager.isWithinPracticeBounds(h, contact)) return;
                 addMine(h, contact, victim);
+                stickSound.play(contact, h.getController());
                 notifyTarget(h, "ability.greenhood.tripmine-stuck", victim);
             }
 
@@ -113,6 +134,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
                 a.remove();
                 if (!PracticeManager.isWithinPracticeBounds(h, contact)) return;
                 addMine(h, contact, null);
+                plantSound.play(contact, h.getController());
             }
         });
         return true;
@@ -190,6 +212,7 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
 
             if (fuseTicksLeft >= 0) {
                 markerVisual.play(loc);
+                if ((triggerDelayTicks - fuseTicksLeft) % beepIntervalTicks == 0) beepSound.play(loc, owner.getController());
                 if (--fuseTicksLeft < 0) {
                     detonate(self, loc);
                     return true;
@@ -227,15 +250,21 @@ public class TripmineArrow extends BaseAbility implements ArmedShot {
             planted.cleanup();
             explosionSound.play(loc, owner.getController());
             explosionVisual.play(loc);
+            List<LivingEntity> struck = new ArrayList<>();
             Hitbox.sphere(loc, mineRadius)
                     .exclude(self)
                     .excludeTeammates(self)
-                    .onHit(victim -> TripmineArrow.this.hit(owner, victim)
-                            .damage(mineDamage)
-                            .knockback(mineKnockback)
-                            .fromLocation(loc)
-                            .execute())
+                    .onHit(victim -> {
+                        boolean accepted = TripmineArrow.this.hit(owner, victim)
+                                .damage(mineDamage)
+                                .knockback(mineKnockback)
+                                .fromLocation(loc)
+                                .execute();
+                        if (accepted) struck.add(victim);
+                    })
                     .check();
+            // Once per explosion however many it hit: identical sounds on one tick only add up to a louder one.
+            if (!struck.isEmpty()) hitSound.play(loc, owner.getController());
         }
     }
 }

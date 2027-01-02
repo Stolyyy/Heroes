@@ -19,6 +19,7 @@ public class Ballista extends Hitscan implements ArmedShot {
     private final int maxOverchargeTicks;
 
     private final SoundEffect armSound;
+    private final DrawSounds drawSounds;
     private final SoundEffect overchargedFireSound;
     private final VisualEffect overchargedTrailVisual;
     private final VisualEffect overchargedHitVisual;
@@ -37,6 +38,7 @@ public class Ballista extends Hitscan implements ArmedShot {
         this.maxOverchargeTicks = Configs.requireInt(this.config, "max_overcharge_ticks");
 
         this.armSound = new SoundEffect(Configs.requireSection(this.config, "visuals.arm_sound"));
+        this.drawSounds = DrawSounds.fromConfig(Configs.requireSection(this.config, "visuals"));
         this.overchargedFireSound = new SoundEffect(Configs.requireSection(this.config, "visuals.overcharged_fire_sound"));
         this.overchargedTrailVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.overcharged_trail_visual"));
         this.overchargedHitVisual = new VisualEffect(Configs.requireSection(this.config, "visuals.overcharged_hit_visual"));
@@ -65,6 +67,16 @@ public class Ballista extends Hitscan implements ArmedShot {
     }
 
     @Override
+    public int maxOverchargeTicks() {
+        return maxOverchargeTicks;
+    }
+
+    @Override
+    public DrawSounds drawSounds(DrawSounds barrage) {
+        return drawSounds;
+    }
+
+    @Override
     public void perform(Hero hero) {
         armed = true;
         armedTicks = 0;
@@ -86,8 +98,10 @@ public class Ballista extends Hitscan implements ArmedShot {
 
     @Override
     protected ShotParams shotParamsFor(Hero hero) {
-        double dmg = GreenHoodBow.overchargeDamage(
-                minDamage, maxDamage, shotCharge, shotOverchargeTicks, maxOverchargeTicks, overchargeDamageMultiplier);
+        double overchargeFraction = maxOverchargeTicks > 0
+                ? Math.min(1.0, shotOverchargeTicks / (double) maxOverchargeTicks) : 0;
+        double dmg = (minDamage + (maxDamage - minDamage) * shotCharge)
+                * (1.0 + overchargeFraction * (overchargeDamageMultiplier - 1.0));
         boolean overcharged = shotOverchargeTicks > 0;
         return new ShotParams(
                 dmg,

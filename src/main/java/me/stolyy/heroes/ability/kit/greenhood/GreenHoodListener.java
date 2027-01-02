@@ -26,6 +26,8 @@ import java.util.UUID;
 /** Routes Bukkit bow draw/shoot/arrow-hit events to the shooter's {@link GreenHoodBow}. */
 public class GreenHoodListener implements Listener {
     public static final long FULL_DRAW_MS = 1000;
+    /** Vanilla fires nothing on a shorter draw. */
+    static final long MIN_DRAW_MS = 150;
 
     private static final Map<UUID, Long> drawStart = new HashMap<>();
 
@@ -36,6 +38,16 @@ public class GreenHoodListener implements Listener {
     public static long drawHeldMs(UUID playerId) {
         Long start = drawStart.get(playerId);
         return start == null ? 0 : System.currentTimeMillis() - start;
+    }
+
+    /** 0 to 1 over the vanilla draw. */
+    static double charge(long heldMs) {
+        return Math.min(1.0, heldMs / (double) FULL_DRAW_MS);
+    }
+
+    /** Ticks held past full draw. */
+    static int overchargeTicks(long heldMs) {
+        return (int) Math.max(0, (heldMs - FULL_DRAW_MS) / 50);
     }
 
     @EventHandler
@@ -64,15 +76,13 @@ public class GreenHoodListener implements Listener {
             return;
         }
 
-        double charge = Math.min(1.0, heldMs / (double) FULL_DRAW_MS);
-        int overchargeTicks = (int) Math.max(0, (heldMs - FULL_DRAW_MS) / 50);
         double force = event.getForce();
 
         AbstractArrow arrow = (AbstractArrow) event.getProjectile();
         // The arrow leaves along the aim at the bow's own speed: none of the shooter's movement is added.
         Vector aim = p.getEyeLocation().getDirection();
 
-        bow.handleShoot(hero, event, aim, charge, overchargeTicks, force);
+        bow.handleShoot(hero, event, aim, charge(heldMs), overchargeTicks(heldMs), force);
     }
 
     @EventHandler

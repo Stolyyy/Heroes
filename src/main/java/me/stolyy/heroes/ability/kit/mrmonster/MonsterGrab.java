@@ -189,7 +189,7 @@ public class MonsterGrab extends BaseAbility {
                 resolveCooldown(hero);
             } else if (armDurationTicks > 0 && hero.getController() != null) {
                 String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, armTicksLeft) / 20.0);
-                hero.getController().sendActionBar(GameConfigManager.getMessage(
+                hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
                         "ability.monster-grab.armed-timer", Map.of("seconds", seconds)));
             }
         }
@@ -204,7 +204,7 @@ public class MonsterGrab extends BaseAbility {
 
         throwTicksLeft--;
         String seconds = String.format(Locale.ROOT, "%.1f", Math.max(0, throwTicksLeft) / 20.0);
-        hero.getController().sendActionBar(GameConfigManager.getMessage(
+        hero.getController().showActionBarPrompt(GameConfigManager.getMessage(
                 canThrow(hero) ? "ability.monster-grab.throw-timer" : "ability.monster-grab.throw-timer-no-ground",
                 Map.of("seconds", seconds)));
         if (throwTicksLeft <= 0) {

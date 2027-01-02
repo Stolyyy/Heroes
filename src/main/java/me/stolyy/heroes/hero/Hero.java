@@ -1,5 +1,6 @@
 package me.stolyy.heroes.hero;
 
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.CooldownManager;
@@ -244,6 +245,22 @@ public class Hero {
     public void resetMeasuredVelocity() {
         measuredVelocity.zero();
         prevPosition = null;
+    }
+
+    /** Where every ability stands: the three slots, then the passives. Take it before {@link #cleanup}. */
+    public List<AbilityProgress> progress() {
+        return allAbilities().stream().map(ability -> ability.progress(this)).toList();
+    }
+
+    /** Puts every ability where {@code progress} of an older build of this hero left off. New ones start fresh. */
+    public void resume(List<AbilityProgress> progress) {
+        List<AbilityProgress> left = new ArrayList<>(progress);
+        for (Ability ability : allAbilities()) {
+            left.stream().filter(old -> old.type() == ability.getClass()).findFirst().ifPresent(old -> {
+                left.remove(old);
+                ability.resume(old);
+            });
+        }
     }
 
     private List<Ability> allAbilities() {

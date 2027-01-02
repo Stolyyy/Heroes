@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.ability.Ammo;
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Cooldown;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.BotController;
@@ -152,11 +153,15 @@ final class MatchHeroes {
         }
     }
 
-    /** The same hero from the loaded values. Keeps health, energy and ultimate charge; other cooldowns start over. */
+    /** The same hero from the loaded values. Health and energy stay, and cooldowns and ammo carry on by share. */
     void rebuild(GamePlayer gamePlayer) {
-        float energy = HeroManager.getHero(gamePlayer.uuid()).getEnergy().getCurrentEnergy();
-        swapHero(gamePlayer, gamePlayer.currentHeroName(), true);
-        HeroManager.getHero(gamePlayer.uuid()).getEnergy().setEnergy(energy);
+        Hero old = HeroManager.getHero(gamePlayer.uuid());
+        float energy = old.getEnergy().getCurrentEnergy();
+        List<AbilityProgress> progress = old.progress();
+        swapHero(gamePlayer, gamePlayer.currentHeroName(), false);
+        Hero rebuilt = HeroManager.getHero(gamePlayer.uuid());
+        rebuilt.getEnergy().setEnergy(energy);
+        rebuilt.resume(progress);
     }
 
     void swapHero(GamePlayer gamePlayer, String heroName) {

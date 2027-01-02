@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.template;
 
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.Ammo;
 import me.stolyy.heroes.ability.Cooldown;
@@ -79,6 +80,21 @@ public abstract class CompositeAbility extends BaseAbility {
             if (child.isIndependent()) return true;
         }
         return false;
+    }
+
+    @Override
+    public AbilityProgress progress(Hero hero) {
+        AbilityProgress own = super.progress(hero);
+        return new AbilityProgress(own.type(), own.cooldown(), own.charges(), own.ammo(),
+                children.stream().map(child -> child.progress(hero)).toList());
+    }
+
+    @Override
+    public void resume(AbilityProgress progress) {
+        super.resume(progress);
+        for (int i = 0; i < Math.min(children.size(), progress.children().size()); i++) {
+            children.get(i).resume(progress.children().get(i));
+        }
     }
 
     @Override

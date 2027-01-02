@@ -235,6 +235,35 @@ skins:
                   color: 0,229,255
                 - particle: DUST
                   color: 0,229,255
+  shoopzilla:
+    name: Shoopzilla
+    rarity: legendary
+    added_by_command: true
+    lore: He rose from the sea, took one look at the city and opened his mouth. Nobody
+      has finished evacuating since. The train was the 8:15 and everyone on it is going
+      to be very late.
+    armor:
+      chest: 104,122,116
+      legs: 88,102,98
+      boots: 104,122,116
+    ability_visuals:
+      secondary:
+        charge_levels:
+          '1':
+            trail_visual:
+              color: 20,70,180
+          '2':
+            trail_visual:
+              color: 30,110,220
+          '3':
+            trail_visual:
+              color: 30,150,245
+          '4':
+            trail_visual:
+              color: 90,210,255
+      smash:
+        visuals:
+          trail_spacing: 1.2
 
 # Unlock economy (B25): starting-roster hero
 unlock:

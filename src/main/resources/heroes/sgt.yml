@@ -200,6 +200,36 @@ skins:
       chest: 255,255,255
       legs: 25,25,25
       boots: 245,245,245
+  spartan:
+    name: Spartan Sgt
+    rarity: legendary
+    added_by_command: true
+    lore: He held a mountain pass so long that the other army went home for dinner.
+      His mother told him to come back with his shield or on it, so he throws it and
+      waits.
+    cape: spartan
+    armor:
+      chest:
+        equipment: minecraft:sgt_spartan
+      legs:
+        equipment: minecraft:sgt_spartan
+      boots:
+        equipment: minecraft:sgt_spartan
+  viking:
+    name: Viking Sgt
+    rarity: legendary
+    added_by_command: true
+    lore: He sailed through nine storms to settle one argument and forgot what it was
+      about. The shield has seen more axes than dinners, and he still throws it first
+      and talks later.
+    cape: viking
+    armor:
+      chest:
+        equipment: minecraft:sgt_viking
+      legs:
+        equipment: minecraft:sgt_viking
+      boots:
+        equipment: minecraft:sgt_viking
 
 # Bot config (B28.4) — placeholder values; tune for feel. Parry is reactive — bots won't
 # parry well without a custom per-hero AI hook (stretch goal, see B28.7 note).

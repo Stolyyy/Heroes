@@ -617,6 +617,9 @@ skins:
           particle: SMOKE
         aura_visual:
           particle: ASH
+    lore: Once a Cryomancer, now a mad surgeon who stitches the dead together and wakes
+      them with blood magic. His hammer was his first creation, and its brain still
+      obeys only him.
   cryomas:
     name: Cryomas
     rarity: legendary
@@ -680,6 +683,37 @@ skins:
           particle: SNOWFLAKE
         aura_visual:
           particle: WHITE_ASH
+    lore: When the longest night comes, the Cryomancer trades his blues for holly and
+      pine. His evergreen blade hums with frost, and every foe he freezes ends up wrapped
+      and ready for the season.
+  lavamancer:
+    name: Lavamancer
+    rarity: legendary
+    added_by_command: true
+    lore: Born in the heart of a volcano, the Lavamancer wears a hood of cooled obsidian
+      that still glows at every crack. His hammer was forged in the same fire, and it
+      never cools.
+    armor:
+      chest: 40,34,48
+      legs: 28,24,34
+      boots: 232,84,10
+    ability_visuals:
+      primary:
+        aoe:
+          center_visual:
+            particle: LAVA
+        visuals:
+          projectile_visual:
+            particle: DRIPPING_LAVA
+      smash:
+        visuals:
+          aura_visual:
+            particle: LAVA
+      passive_sneak:
+        anchor_visual:
+          particle: FALLING_LAVA
+        aura_visual:
+          particle: SMOKE
 
 # Unlock economy (B25): starting-roster hero
 unlock:

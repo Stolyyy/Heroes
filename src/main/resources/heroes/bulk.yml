@@ -187,6 +187,34 @@ skins:
       chest: 255,137,28
       legs: 58,179,218
       boots: 255,137,28
+  fixit:
+    name: Moe Fixit
+    rarity: legendary
+    added_by_command: true
+    lore: He runs the casino, the docks and most of the police. If you owe Moe Fixit
+      money he sends one polite letter. The second thing he sends is a car, and he throws
+      it himself.
+    armor:
+      chest:
+        equipment: minecraft:bulk_fixit
+      legs:
+        equipment: minecraft:bulk_fixit
+      boots:
+        equipment: minecraft:bulk_fixit
+  frank:
+    name: Bulkenstein
+    rarity: legendary
+    added_by_command: true
+    lore: Stitched together one stormy night from the two strongest men in the graveyard.
+      Bulkenstein never asked to be alive, so now he throws a carriage at anyone who
+      wakes him up.
+    armor:
+      chest:
+        equipment: minecraft:bulk_frank
+      legs:
+        equipment: minecraft:bulk_frank
+      boots:
+        equipment: minecraft:bulk_frank
 
 # Unlock economy (B25): starting-roster hero
 unlock:

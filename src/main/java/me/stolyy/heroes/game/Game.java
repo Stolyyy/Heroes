@@ -913,6 +913,10 @@ public class Game {
         return respawns.getRespawnLocation(player, killer, deathLocation);
     }
     public void swapHero(GamePlayer gamePlayer, String heroName) { heroes.swapHero(gamePlayer, heroName); }
+    void rebuildHero(GamePlayer gamePlayer) { heroes.rebuild(gamePlayer); }
+
+    /** Rebuilds everyone's hero from the loaded values. Throws, and changes nothing, when one of them can't be built. */
+    public void reloadHeroes() { heroes.reloadAll(); }
 
     public void onHealthChanged(Player player) { visuals.updateHealthScore(player, (int) player.getHealth()); }
     private void onHealthChanged(Player player, int hp) { visuals.updateHealthScore(player, hp); }

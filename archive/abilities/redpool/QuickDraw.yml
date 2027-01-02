@@ -1,0 +1,57 @@
+# Quick Draw: crouch, then one extremely fast dash. It was Redpool1's primary until the testers settled on Double Dash (Will, 2027-01-02).
+# Kept for a future sword hero. Its type is still registered (Redpool's Double Dash uses it too).
+  primary:
+    type: katanadash
+    name: Quick Draw
+    description: Crouch for a moment, hanging still if you are in the air, then dash extremely fast, cutting everyone on the way. It always goes the full distance, and your aim locks when you crouch.
+    cooldown: 3.5 # FILL
+    dashes: 1 # 2 = a second one within recast_window before the cooldown starts
+    cooldown_starts: RESOLVE # after the second dash, or once the window runs out
+    recast_window: 1.5 # FILL - seconds to dash again
+    recast_delay: 0.15 # FILL - seconds before the second crouch can start
+    windup: 0.25 # FILL - seconds crouching before each dash; the aim locks as it starts
+    windup_air_stall: true # crouching in midair he hangs still until the dash; knockback ends it
+    speed: 5.0 # FILL - blocks per tick
+    duration: 3 # FILL - ticks (speed x duration = about 15 blocks)
+    exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
+    hitbox_grace_ticks: 1
+    damage: 7.0 # FILL - each dash
+    knockback: 1.0 # FILL - light, along the dash
+    vertical_knockback: 0.2 # FILL
+    double_slash_bonus: 3.0 # FILL - extra damage when the second dash cuts someone the first one did
+    double_slash_knockback_bonus: 1.0 # FILL
+    radius: 1.2 # FILL - how far either side of the dash line it cuts
+    visuals:
+      windup_sound:
+        sounds:
+        - sound: item.armor.equip_iron
+          pitch: 1.6
+        - sound: item.trident.return
+          pitch: 1.6
+          volume: 0.6
+      activation_sound:
+        sounds:
+        - sound: entity.player.attack.sweep
+          pitch: 0.7
+          volume: 1.4
+        - sound: item.trident.riptide_1
+          pitch: 1.7
+          volume: 0.7
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+      double_slash_sound:
+        sounds:
+        - sound: block.note_block.bell
+          pitch: 1.8
+          volume: 1.2
+        - sound: item.trident.hit
+          pitch: 1.4
+        - sound: entity.player.attack.crit
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: SWEEP_ATTACK
+

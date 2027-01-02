@@ -8,6 +8,7 @@ import me.stolyy.heroes.control.BotLoadout;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.control.PlayerController;
 import me.stolyy.heroes.game.rules.OnKillAction;
+import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
@@ -133,7 +134,30 @@ final class MatchHeroes {
         }
     }
 
+    void reloadAll() {
+        List<GamePlayer> active = game.getGamePlayers().values().stream()
+                .filter(gamePlayer -> !gamePlayer.leftGame() && HeroManager.getHero(gamePlayer.uuid()) != null).toList();
+        // A bad value must not leave someone without a hero halfway through.
+        active.stream().map(GamePlayer::currentHeroName).distinct()
+                .forEach(name -> HeroBuilder.buildHero(HeroConfig.getConfig(name)));
+        for (GamePlayer gamePlayer : active) {
+            if (HeroManager.getHero(gamePlayer.uuid()).isRespawning()) gamePlayer.setHeroOutdated();
+            else rebuild(gamePlayer);
+        }
+    }
+
+    /** The same hero from the loaded values. Keeps health, energy and ultimate charge; other cooldowns start over. */
+    void rebuild(GamePlayer gamePlayer) {
+        float energy = HeroManager.getHero(gamePlayer.uuid()).getEnergy().getCurrentEnergy();
+        swapHero(gamePlayer, gamePlayer.currentHeroName(), true);
+        HeroManager.getHero(gamePlayer.uuid()).getEnergy().setEnergy(energy);
+    }
+
     void swapHero(GamePlayer gamePlayer, String heroName) {
+        swapHero(gamePlayer, heroName, game.modeConfig().ultChargeCarryover());
+    }
+
+    private void swapHero(GamePlayer gamePlayer, String heroName, boolean keepUltCharge) {
         Hero oldHero = HeroManager.getHero(gamePlayer.uuid());
         if (oldHero == null) {
             throw new IllegalStateException("Cannot swap hero for participant " + gamePlayer.uuid() + ": no active hero");
@@ -141,7 +165,7 @@ final class MatchHeroes {
         Controller controller = oldHero.getController();
 
         double ultCharge = 0;
-        if (game.modeConfig().ultChargeCarryover() && oldHero.getSmashAbility() != null) {
+        if (keepUltCharge && oldHero.getSmashAbility() != null) {
             Cooldown oldCd = oldHero.getSmashAbility().getCooldownObject();
             long duration = oldCd.getCooldownDuration();
             if (duration > 0) {

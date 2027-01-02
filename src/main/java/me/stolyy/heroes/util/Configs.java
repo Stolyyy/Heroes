@@ -1,5 +1,9 @@
 package me.stolyy.heroes.util;
 
+import java.io.IOException;
+import java.io.File;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
@@ -20,6 +24,17 @@ import org.bukkit.configuration.ConfigurationSection;
  */
 public final class Configs {
     private Configs() {}
+
+    /** Parses {@code file}, and fails with the reason when it is not valid YAML. */
+    public static YamlConfiguration readFile(File file) {
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException e) {
+            throw new IllegalStateException("Could not read " + file.getName() + ": " + e.getMessage(), e);
+        }
+        return yaml;
+    }
 
     public static double requireDouble(ConfigurationSection config, String key) {
         check(config, key);

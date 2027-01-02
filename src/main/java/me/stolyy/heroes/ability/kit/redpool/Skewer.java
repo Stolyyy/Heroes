@@ -5,6 +5,7 @@ import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.game.PracticeManager;
 import me.stolyy.heroes.hero.Hero;
+import me.stolyy.heroes.hero.mechanics.StatusEffects;
 import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.util.GameConfigManager;
@@ -17,6 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
@@ -35,14 +37,20 @@ public class Skewer extends BaseAbility {
     private static final double THRUST_FROM = 0.1;
     private static final double THRUST_TO = 0.6;
     private static final double SPRAY_LENGTH = 3.0;
+    private static final int LUNGE_TICKS = 3;
+    /** Share of the lunge's speed he keeps when it is over. */
+    private static final double LUNGE_EXIT = 0.25;
 
     private final Stab front;
     private final Stab behind;
     private final double selfDamage;
     private final boolean sneakStabsBehind;
 
+    private Vector lungeStep = new Vector();
+    private int lungeTicksLeft;
+
     /** One of the two thrusts: {@code radius} is how far off its line it reaches. */
-    private record Stab(double range, double radius, double damage, double knockback, double verticalKnockback,
+    private record Stab(double range, double radius, double damage, double knockback, double verticalKnockback, double lunge,
                         SoundEffect stabSound, SoundEffect hitSound, VisualEffect hitVisual) {
         static Stab parse(ConfigurationSection config) {
             return new Stab(
@@ -51,6 +59,7 @@ public class Skewer extends BaseAbility {
                     Configs.requireDouble(config, "damage"),
                     Configs.requireDouble(config, "knockback"),
                     Configs.requireDouble(config, "vertical_knockback"),
+                    Configs.requireDouble(config, "lunge"),
                     SoundEffect.optional(config, "stab_sound"),
                     SoundEffect.optional(config, "hit_sound"),
                     VisualEffect.optional(config, "hit_visual"));
@@ -85,6 +94,7 @@ public class Skewer extends BaseAbility {
         stab.stabSound().play(from, controller);
         if (backwards) woundSelf(controller, from);
         thrust(hero, stab, from, direction);
+        startLunge(hero, direction, stab.lunge());
 
         boolean landed = false;
         LivingEntity self = controller.getEntity();
@@ -110,6 +120,38 @@ public class Skewer extends BaseAbility {
             }
         }
         if (landed && backwards) controller.sendActionBar(GameConfigManager.getMessage("ability.redpool.through-oneself-hit"));
+    }
+
+    /** He goes with the blade: {@code distance} blocks over the ground or through the air, along the stab but level. */
+    private void startLunge(Hero hero, Vector direction, double distance) {
+        Vector level = direction.clone().setY(0);
+        if (distance <= 0 || level.lengthSquared() < 1.0E-4 || hero.status().blocks(StatusEffects.Restriction.MOVE)) return;
+        lungeStep = level.normalize().multiply(distance / LUNGE_TICKS);
+        lungeTicksLeft = LUNGE_TICKS;
+        hero.getController().setVelocity(lungeStep);
+    }
+
+    @Override
+    protected void onTick(Hero hero) {
+        if (lungeTicksLeft == 0) return;
+        if (KatanaDash.isBusy(hero) || SwordThrow.isFlying(hero) || hero.status().blocks(StatusEffects.Restriction.MOVE)) {
+            lungeTicksLeft = 0;
+            return;
+        }
+        lungeTicksLeft--;
+        hero.getController().setVelocity(lungeTicksLeft > 0 ? lungeStep : lungeStep.clone().multiply(LUNGE_EXIT));
+    }
+
+    @Override
+    public void onKnockbackTaken(Hero hero, Entity source, Vector knockback) {
+        super.onKnockbackTaken(hero, source, knockback);
+        lungeTicksLeft = 0;
+    }
+
+    @Override
+    public void onDeath(Hero hero) {
+        super.onDeath(hero);
+        lungeTicksLeft = 0;
     }
 
     /** The box reaches a little past its start, so someone touching him from the other side would be hit too. */

@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.ability.Ammo;
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Cooldown;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.BotController;
@@ -8,6 +9,7 @@ import me.stolyy.heroes.control.BotLoadout;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.control.PlayerController;
 import me.stolyy.heroes.game.rules.OnKillAction;
+import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
@@ -139,7 +141,34 @@ final class MatchHeroes {
         }
     }
 
+    void reloadAll() {
+        List<GamePlayer> active = game.getGamePlayers().values().stream()
+                .filter(gamePlayer -> !gamePlayer.leftGame() && HeroManager.getHero(gamePlayer.uuid()) != null).toList();
+        // A bad value must not take away someone's ability, or their hero, in the middle of the game.
+        active.stream().map(GamePlayer::currentHeroName).distinct()
+                .forEach(name -> HeroBuilder.requireBuildable(HeroConfig.getConfig(name)));
+        for (GamePlayer gamePlayer : active) {
+            if (HeroManager.getHero(gamePlayer.uuid()).isRespawning()) gamePlayer.setHeroOutdated();
+            else rebuild(gamePlayer);
+        }
+    }
+
+    /** The same hero from the loaded values. Health and energy stay, and cooldowns and ammo carry on by share. */
+    void rebuild(GamePlayer gamePlayer) {
+        Hero old = HeroManager.getHero(gamePlayer.uuid());
+        float energy = old.getEnergy().getCurrentEnergy();
+        List<AbilityProgress> progress = old.progress();
+        swapHero(gamePlayer, gamePlayer.currentHeroName(), false);
+        Hero rebuilt = HeroManager.getHero(gamePlayer.uuid());
+        rebuilt.getEnergy().setEnergy(energy);
+        rebuilt.resume(progress);
+    }
+
     void swapHero(GamePlayer gamePlayer, String heroName) {
+        swapHero(gamePlayer, heroName, game.modeConfig().ultChargeCarryover());
+    }
+
+    private void swapHero(GamePlayer gamePlayer, String heroName, boolean keepUltCharge) {
         Hero oldHero = HeroManager.getHero(gamePlayer.uuid());
         if (oldHero == null) {
             throw new IllegalStateException("Cannot swap hero for participant " + gamePlayer.uuid() + ": no active hero");
@@ -147,7 +176,7 @@ final class MatchHeroes {
         Controller controller = oldHero.getController();
 
         double ultCharge = 0;
-        if (game.modeConfig().ultChargeCarryover() && oldHero.getSmashAbility() != null) {
+        if (keepUltCharge && oldHero.getSmashAbility() != null) {
             Cooldown oldCd = oldHero.getSmashAbility().getCooldownObject();
             long duration = oldCd.getCooldownDuration();
             if (duration > 0) {

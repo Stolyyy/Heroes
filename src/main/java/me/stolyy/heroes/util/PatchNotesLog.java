@@ -7,6 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -20,6 +21,32 @@ public final class PatchNotesLog {
     private static final String BY = " (by ";
 
     private PatchNotesLog() {}
+
+    /** One logged change. {@code editors} is empty on lines from before names were kept. */
+    public record Entry(String date, String target, String path, String before, String now, List<String> editors) {}
+
+    /** Every logged change, the newest day first. */
+    public static List<Entry> entries() {
+        File f = file();
+        if (!f.exists()) return List.of();
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(f);
+        List<Entry> entries = new ArrayList<>();
+        for (String date : yaml.getKeys(false).stream().sorted(Comparator.reverseOrder()).toList()) {
+            for (String line : yaml.getStringList(date).reversed()) {
+                int pathStart = line.indexOf(' ') + 1;
+                int pathEnd = line.indexOf(' ', pathStart);
+                int arrow = line.indexOf(ARROW, pathEnd);
+                if (pathStart == 0 || pathEnd < 0 || arrow < 0) {
+                    throw new IllegalStateException("Unreadable line in patch-notes.yml under " + date + ": " + line);
+                }
+                List<String> editors = editorsOf(line, arrow);
+                int end = editors.isEmpty() ? line.length() : line.lastIndexOf(BY);
+                entries.add(new Entry(date, line.substring(0, pathStart - 1), line.substring(pathStart, pathEnd),
+                        line.substring(pathEnd + 1, arrow), line.substring(arrow + ARROW.length(), end), editors));
+            }
+        }
+        return entries;
+    }
 
     private static File file() {
         return new File(Heroes.getInstance().getDataFolder(), "patch-notes.yml");

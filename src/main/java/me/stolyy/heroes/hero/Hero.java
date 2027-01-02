@@ -1,5 +1,6 @@
 package me.stolyy.heroes.hero;
 
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.CooldownManager;
@@ -17,6 +18,7 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.SpawnProtection;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -78,6 +80,14 @@ public class Hero {
     // Tick the Q-drop key was last handled: vanilla clients send an arm-swing packet alongside
     // DROP_ITEM, so onJabSwing skips any swing on the same tick as a handled drop.
     private int lastDropTick = Integer.MIN_VALUE;
+
+    /** The values this hero was built from. A reload makes new ones, so these stay what they were. */
+    public record Source(String heroName, ConfigurationSection config, ConfigurationSection templates) {}
+
+    private Source source;
+
+    public Source source() { return source; }
+    void setSource(Source source) { this.source = source; }
 
     public Hero(String name, HeroStats stats, DoubleJump mobility,
                 Ability primary, Ability secondary, Ability smash, List<Ability> passives) {
@@ -235,6 +245,22 @@ public class Hero {
     public void resetMeasuredVelocity() {
         measuredVelocity.zero();
         prevPosition = null;
+    }
+
+    /** Where every ability stands: the three slots, then the passives. Take it before {@link #cleanup}. */
+    public List<AbilityProgress> progress() {
+        return allAbilities().stream().map(ability -> ability.progress(this)).toList();
+    }
+
+    /** Puts every ability where {@code progress} of an older build of this hero left off. New ones start fresh. */
+    public void resume(List<AbilityProgress> progress) {
+        List<AbilityProgress> left = new ArrayList<>(progress);
+        for (Ability ability : allAbilities()) {
+            left.stream().filter(old -> old.type() == ability.getClass()).findFirst().ifPresent(old -> {
+                left.remove(old);
+                ability.resume(old);
+            });
+        }
     }
 
     private List<Ability> allAbilities() {

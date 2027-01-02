@@ -20,7 +20,7 @@ abilities:
     type: cannonshot
     name: Cannon
     description: Lob a heavy cannonball that explodes where it lands. The blast launches you too if you're close, and never hurts you.
-    cooldown: 1.7          # FILL - seconds
+    cooldown: 1.8          # FILL - seconds
     damage: 8.0            # FILL - direct hit damage
     knockback: 2.2         # FILL - direct hit knockback
     radius: 0.8            # FILL - how close it has to pass to hit someone

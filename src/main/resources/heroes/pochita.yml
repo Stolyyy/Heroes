@@ -26,7 +26,7 @@ abilities:
   primary:
     type: chainblitz
     name: Chain Blitz
-    description: Shoot out a chain, then get ripped along it to where it stopped. Both the chain and you hit everyone on the way. A stun lets go early. Sneak while throwing it to only throw the chain and stay where you are.
+    description: Shoot out a chain, then get ripped along it to where it stopped. Both the chain and you hit everyone on the way. Hits can't knock you off course, but a stun lets go early. Sneak while throwing it to only throw the chain and stay where you are.
     cooldown: 3.25                # FILL - seconds
     chain_speed: 2.5             # FILL - blocks per tick
     chain_range: 14.0            # FILL - blocks
@@ -34,7 +34,7 @@ abilities:
     chain_knockback: 0.75        # FILL
     chain_radius: 0.8            # FILL
     pull_delay: 0.1              # FILL - seconds between the chain stopping and the pull
-    max_pull_distance: 15.0      # FILL - blocks
+    max_pull_distance: 60.0      # FILL - blocks; far more than chain_range, so falling or getting knocked away while the chain flies never leaves him short of its end
     wall_hop: 0.5                # FILL - upward speed when the pull ends at a wall, to get over its edge or jump on; 0 = none
     damage: 6.0                  # FILL - the pull
     knockback: 1.5               # FILL

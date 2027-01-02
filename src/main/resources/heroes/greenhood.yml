@@ -26,7 +26,7 @@ abilities:
     knockback: 1.44
     speed_max: 3.5
     speed_min: 1.5
-    hit_radius: 1.42
+    hit_radius: 1.5
     damage: 4.5                  # FILL - per arrow, however long he draws
     force_multiplier: 1.0
     max_overcharge_ticks: 40
@@ -34,7 +34,7 @@ abilities:
     max_draw_arrows: 3           # total arrows at full draw
     overcharge_bonus_arrows: 2   # up to +2 extra arrows when overcharged (5 total)
     burst_delay_ticks: 2
-    spread_deg: 5.0              # spread on follow-up arrows (arrow 1 fires along aim)
+    spread_deg: 3.0              # spread on follow-up arrows (arrow 1 fires along aim)
     damage_decay: 0.75           # per-hit damage multiplier on the same victim in one volley (hit 1 = 1x, hit 2 = decay, hit 3 = decay^2...)
     kb_decay: 0.75               # per-hit KB multiplier on the same victim in one volley (hit 1 = 1x, hit 2 = decay, hit 3 = decay^2...)
     followup_additive_kb: true   # hit 1 on a victim = standard KB; hit 2+ on that victim = additive KB when true
@@ -312,7 +312,7 @@ abilities:
     cooldown: 6.5 # FILL
     max_mines: 3 # FILL
     tripmine_timer_ticks: 240
-    tripmine_radius: 3.0 # FILL
+    tripmine_radius: 3.5 # FILL
     tripmine_damage: 7.0
     tripmine_knockback: 3.25
     trigger_delay_ticks: 10 # FILL - 0.5s from being set off to exploding
@@ -391,8 +391,16 @@ skins:
       chest: 30,110,45
       legs: 25,60,30
       boots: 30,110,45
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
   masterskin:
-    name: "Red Hood"
+    name: Red Hood
     hand:
       material: BOW
       hero: greenhood
@@ -402,9 +410,17 @@ skins:
       chest: 30,110,45
       legs: 25,60,30
       boots: 30,110,45
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
 
   bluehood:
-    name: "Bluehood"
+    name: Bluehood
     rarity: rare
     hand:
       material: BOW
@@ -415,8 +431,16 @@ skins:
       chest: 40,70,170
       legs: 25,35,80
       boots: 40,70,170
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
   darkarcher:
-    name: "Dark Archer"
+    name: Dark Archer
     rarity: rare
     hand:
       material: BOW
@@ -432,40 +456,98 @@ skins:
         visuals:
           arm_visual:
             particles:
-              - particle: SMOKE
-                count: 1
-              - particle: DUST
-                color: "#A0282A"
-                size: 0.9
+            - particle: SMOKE
+              count: 1
+            - particle: DUST
+              color: '#A0282A'
+              size: 0.9
           armed_visual:
             particles:
-              - particle: SMOKE
-                count: 2
-                spread: 0.25
-              - particle: DUST
-                color: "#A0282A"
-                size: 0.6
-                spread: 0.15
+            - particle: SMOKE
+              count: 2
+              spread: 0.25
+            - particle: DUST
+              color: '#A0282A'
+              size: 0.6
+              spread: 0.15
           trail_visual:
             particles:
-              - particle: SMOKE
-                count: 1
-              - particle: DUST
-                color: "#1F1C24"
-                size: 0.8
-                spread: 0.05
-              - particle: DUST
-                color: "#A0282A"
-                size: 0.5
-                spread: 0.05
+            - particle: SMOKE
+              count: 1
+            - particle: DUST
+              color: '#1F1C24'
+              size: 0.8
+              spread: 0.05
+            - particle: DUST
+              color: '#A0282A'
+              size: 0.5
+              spread: 0.05
           hit_visual:
             particles:
-              - particle: LARGE_SMOKE
-                count: 1
-                speed: 0.05
-              - particle: DUST
-                color: "#A0282A"
-                size: 1.0
+            - particle: LARGE_SMOKE
+              count: 1
+              speed: 0.05
+            - particle: DUST
+              color: '#A0282A'
+              size: 1.0
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
+  ronin:
+    name: Ronin Hood
+    rarity: legendary
+    added_by_command: true
+    lore: He served a lord once, and now he serves whoever is standing in the way of
+      his next arrow. Ronin Hood steals from the rich, gives to nobody and lets the
+      dragon do the talking.
+    hand:
+      material: BOW
+      hero: greenhood
+      texture: item
+      skin: ronin
+    armor:
+      chest: 52,52,66
+      legs: 150,36,28
+      boots: 52,52,66
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
+      secondary:
+        visuals:
+          trail_spacing: 1.5
+  hawkguy:
+    name: Hawkguy
+    rarity: rare
+    added_by_command: true
+    lore: A sharpshooter in purple who never misses and never stops talking about it.
+      Hawkguy keeps a joke ready for every shot and a spare arrow for every joke that
+      lands badly.
+    hand:
+      material: BOW
+      hero: greenhood
+      texture: item
+      skin: hawkguy
+    armor:
+      chest: 84,52,150
+      legs: 40,36,50
+      boots: 84,52,150
+    ability_visuals:
+      primary:
+        visuals:
+          arrow_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: greenhood
+              texture: arrow
 
 # Bot config (B28.5) — placeholder values; tune for feel. NOTE: bow charging is a custom
 # input path — the generic bot AI can't draw a bow without a per-hero hook (stretch goal).

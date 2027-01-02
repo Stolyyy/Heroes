@@ -1,5 +1,6 @@
 package me.stolyy.heroes.hero;
 
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.AbilityType;
 import me.stolyy.heroes.ability.CooldownManager;
@@ -17,6 +18,7 @@ import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.TemplateConfig;
 import me.stolyy.heroes.game.GameManager;
 import me.stolyy.heroes.game.SpawnProtection;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
@@ -78,6 +80,17 @@ public class Hero {
     // Tick the Q-drop key was last handled: vanilla clients send an arm-swing packet alongside
     // DROP_ITEM, so onJabSwing skips any swing on the same tick as a handled drop.
     private int lastDropTick = Integer.MIN_VALUE;
+    // A held Q repeats the drop every tick or two once the client's key repeat starts, faster than anyone taps it.
+    private static final int DROP_REPEAT_TICKS = 3;
+    private boolean dropHeld;
+
+    /** The values this hero was built from. A reload makes new ones, so these stay what they were. */
+    public record Source(String heroName, ConfigurationSection config, ConfigurationSection templates) {}
+
+    private Source source;
+
+    public Source source() { return source; }
+    void setSource(Source source) { this.source = source; }
 
     public Hero(String name, HeroStats stats, DoubleJump mobility,
                 Ability primary, Ability secondary, Ability smash, List<Ability> passives) {
@@ -126,6 +139,7 @@ public class Hero {
         eventBus.onAbilityHit((source, victim) -> ability.onAbilityHit(this, source, victim));
         eventBus.onAbilityUse(source -> ability.onAbilityUse(this, source));
         eventBus.onDamageTaken((source, amount) -> ability.onDamageTaken(this, source, amount));
+        eventBus.onDamageDealt((victim, amount) -> ability.onDamageDealt(this, victim, amount));
         eventBus.onKnockbackTaken((source, kb) -> ability.onKnockbackTaken(this, source, kb));
         eventBus.onLand(h -> ability.onLand(this));
         eventBus.onDoubleJump(h -> ability.onDoubleJump(this));
@@ -237,6 +251,22 @@ public class Hero {
         prevPosition = null;
     }
 
+    /** Where every ability stands: the three slots, then the passives. Take it before {@link #cleanup}. */
+    public List<AbilityProgress> progress() {
+        return allAbilities().stream().map(ability -> ability.progress(this)).toList();
+    }
+
+    /** Puts every ability where {@code progress} of an older build of this hero left off. New ones start fresh. */
+    public void resume(List<AbilityProgress> progress) {
+        List<AbilityProgress> left = new ArrayList<>(progress);
+        for (Ability ability : allAbilities()) {
+            left.stream().filter(old -> old.type() == ability.getClass()).findFirst().ifPresent(old -> {
+                left.remove(old);
+                ability.resume(old);
+            });
+        }
+    }
+
     private List<Ability> allAbilities() {
         List<Ability> all = new ArrayList<>(passiveAbilities.size() + 3);
         if (primaryAbility != null) all.add(primaryAbility);
@@ -259,9 +289,12 @@ public class Hero {
         if (wasDropThisTick()) return;
         eventBus.triggerJabSwing();
     }
+    /** Whether the latest Q press came from holding the key down rather than from a fresh press. */
+    public boolean isDropHeld() { return dropHeld; }
     public boolean wasDropThisTick() { return Bukkit.getCurrentTick() == lastDropTick; }
     public void triggerAbilityHit(Ability ability, LivingEntity victim) { eventBus.triggerAbilityHit(ability, victim); }
     public void triggerDamageTaken(Entity source, double amount) { eventBus.triggerDamageTaken(source, amount); }
+    public void triggerDamageDealt(LivingEntity victim, double amount) { eventBus.triggerDamageDealt(victim, amount); }
 
     public void configureHurtSound(SoundEffect sound, long cooldownMs, double minDamage, double chance) {
         this.hurtSound = sound;
@@ -435,7 +468,9 @@ public class Hero {
 
     public void onSneak() { if (!isRespawning() && !status.blocks(StatusEffects.Restriction.ABILITIES)) triggerPassives(AbilityType.PASSIVE_SNEAK); }
     public void onDrop() {
-        lastDropTick = Bukkit.getCurrentTick();
+        int tick = Bukkit.getCurrentTick();
+        dropHeld = (long) tick - lastDropTick <= DROP_REPEAT_TICKS;
+        lastDropTick = tick;
         if (isRespawning() || status.blocks(StatusEffects.Restriction.ABILITIES)) return;
         // Q-reload: a partially spent CLIP primary dumps its rounds and starts the timed
         // reload (startReload no-ops for full clips, in-progress reloads, and non-CLIP

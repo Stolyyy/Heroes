@@ -2,13 +2,11 @@ package me.stolyy.heroes.ability;
 
 import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.ability.kit.blade.*;
-import me.stolyy.heroes.ability.kit.blud.*;
 import me.stolyy.heroes.ability.kit.botmon.*;
 import me.stolyy.heroes.ability.kit.bug.*;
 import me.stolyy.heroes.ability.kit.bulk.*;
 import me.stolyy.heroes.ability.kit.cakemonster.*;
 import me.stolyy.heroes.ability.kit.charkole.*;
-import me.stolyy.heroes.ability.kit.crossbone.*;
 import me.stolyy.heroes.ability.kit.cryomancer.*;
 import me.stolyy.heroes.ability.kit.flush.*;
 import me.stolyy.heroes.ability.kit.gravyjones.*;
@@ -71,16 +69,9 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("protean", ProteanAbility::new);
         HeroBuilder.registerAbility("formswap", FormSwap::new);
 
-        // --- Blade (shared by New Pokita) ---
+        // --- Blade (Pokita) ---
         HeroBuilder.registerAbility("bladedash", BladeDash::new);
         HeroBuilder.registerAbility("bladeshrine", BladeShrine::new);
-
-        // --- Blud ---
-        HeroBuilder.registerAbility("bludstream", BludStream::new);
-        HeroBuilder.registerAbility("bludsplash", BludSplash::new);
-        HeroBuilder.registerAbility("evilkitchen", EvilKitchen::new);
-        HeroBuilder.registerAbility("bluddoping", BludDoping::new);
-        HeroBuilder.registerAbility("bluddopingdrop", BludDopingDrop::new);
 
         // --- Botmon ---
         HeroBuilder.registerAbility("botclaw", Botclaw::new);
@@ -99,17 +90,10 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("goodbaker", GoodBaker::new);
 
         // --- Charkole ---
-        HeroBuilder.registerAbility("fireball", Fireball::new);
         HeroBuilder.registerAbility("flamethrower", Flamethrower::new);
-        HeroBuilder.registerAbility("blastfurnace", BlastFurnace::new);
+        HeroBuilder.registerAbility("meteorrain", MeteorRain::new);
         HeroBuilder.registerAbility("flamedash", FlameDash::new);
-
-        // --- Crossbone ---
-        HeroBuilder.registerAbility("barrage", CrossboneCrossbow::new);
-        HeroBuilder.registerAbility("fireworkshot", FireworkShot::new);
-        HeroBuilder.registerAbility("thundershot", Thundershot::new);
-        HeroBuilder.registerAbility("ropedarrow", RopedArrow::new);
-        HeroBuilder.registerAbility("quiver", Quiver::new);
+        HeroBuilder.registerAbility("fireballclip", FireballClip::new);
 
         // --- Cryomancer ---
         HeroBuilder.registerAbility("cryomancerfrostbolt", CryomancerFrostbolt::new);
@@ -139,8 +123,9 @@ public final class AbilityRegistry {
         // Mr. Monster
         HeroBuilder.registerAbility("monsterleap", MonsterLeap::new);
         HeroBuilder.registerAbility("faultlinewave", FaultlineWave::new);
-        HeroBuilder.registerAbility("faultlinedunk", FaultlineDunk::new);
         HeroBuilder.registerAbility("monstergrab", MonsterGrab::new);
+        HeroBuilder.registerAbility("monsterlaunch", MonsterLaunch::new);
+        HeroBuilder.registerAbility("monsterclap", MonsterClap::new);
         HeroBuilder.registerAbility("monsterrage", MonsterRage::new);
         HeroBuilder.registerAbility("seismicecho", SeismicEcho::new);
 
@@ -154,8 +139,10 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("maraudersaberthrow", MarauderSaberThrow::new);
 
         // --- Pochita ---
+        HeroBuilder.registerAbility("chainblitz", ChainBlitz::new);
         HeroBuilder.registerAbility("chainrev", ChainRev::new);
         HeroBuilder.registerAbility("chainslash", ChainSlash::new);
+        HeroBuilder.registerAbility("chainsawmode", ChainsawMode::new);
         HeroBuilder.registerAbility("chainhook", ChainHook::new);
 
         // --- Pug ---
@@ -190,8 +177,8 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("bloo", Bloo::new);
         HeroBuilder.registerAbility("radd", Radd::new);
         HeroBuilder.registerAbility("combinatorics", Combinatorics::new);
-        HeroBuilder.registerAbility("satoblink", SatoBlink::new);
         HeroBuilder.registerAbility("satorelease", SatoRelease::new);
+        HeroBuilder.registerAbility("satobrake", SatoBrake::new);
         HeroBuilder.registerAbility("foureyes", FourEyes::new);
 
         // --- Sgt Shield ---
@@ -239,10 +226,10 @@ public final class AbilityRegistry {
         HeroBuilder.registerMobility("botglide", (stats, config, skin) -> new Botglide(stats, config));
         HeroBuilder.registerMobility("defecake", Defecake::new);
         HeroBuilder.registerMobility("marauderdarkjump", (stats, config, skin) -> new MarauderDarkJump(stats, config));
+        HeroBuilder.registerMobility("satomobility", (stats, config, skin) -> new SatoMobility(stats, config));
         HeroBuilder.registerMobility("deadpoolparkour", (stats, config, skin) -> new DeadpoolParkour(stats, config));
 
         GreenHoodListener.initialize();
-        CrossboneListener.initialize();
         MonsterGrab.initialize();
         TinmanatorListener.initialize();
         GravyListener.initialize();

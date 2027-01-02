@@ -18,10 +18,10 @@ abilities:
     type: projectile
     name: Railgun
     description: Fire a fast piercing shot.
-    cooldown: 1.4
+    cooldown: 1.35
     damage: 7.5
     knockback: 2.33
-    radius: 0.7
+    radius: 0.8
     range: 100
     speed: 5.0
     pierces_players: true
@@ -49,7 +49,7 @@ abilities:
     ammo:
       mode: STOCK
       max: 2
-      regen: 4.0 # one charge back every N seconds — FILL/tune
+      regen: 5.0 # one charge back every N seconds — FILL/tune
     damage: 3
     knockback: 1.33
     radius: 1.0
@@ -59,9 +59,10 @@ abilities:
     kb_type: HIT_LOCATION
     satchel:
       min_velocity: 0.8
-      max_velocity: 1.75
+      max_velocity: 1.5        # FILL — launch speed anywhere within full_launch_radius
       duration: 30
-      radius: 4.0
+      full_launch_radius: 1.5  # FILL — blocks from the blast to his feet; inside it he always gets max_velocity
+      radius: 4.0              # the launch fades to min_velocity out to here, and nothing past it is hit
     visuals:
       pop_sound:
         sound: entity.generic.explode
@@ -189,25 +190,152 @@ skins:
       legs: 29,29,33
       boots: 29,29,33
   masterskin:
+    name: Soldier
     armor:
-      chest: 0,0,0
-      legs: 0,0,0
-      boots: 0,0,0
+      chest:
+        equipment: minecraft:railgunner_soldier
+      legs:
+        equipment: minecraft:railgunner_soldier
+      boots:
+        equipment: minecraft:railgunner_soldier
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 240,70,50
+      smash:
+        visuals:
+          trail_visual:
+            particle: FLAME
 
   pheasant:
-    name: "Pheasant"
+    name: Pheasant
     rarity: rare
     armor:
       chest: 249,214,87
       legs: 141,167,194
       boots: 141,167,194
+    lore: He was the plumpest bird on the farm, so he was first on the truck to the
+      butcher. He slipped his cage on the road, and now he is back with a railgun for
+      every farmer.
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 60,160,255
+      smash:
+        visuals:
+          trail_visual:
+            particle: END_ROD
   babychick:
-    name: "Baby Chick"
+    name: Baby Chick
     rarity: rare
     armor:
       chest: 250,212,72
       legs: 244,176,58
       boots: 236,140,40
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 255,216,78
+      smash:
+        visuals:
+          trail_visual:
+            particle: CLOUD
+  baldeagle:
+    name: Bald Eagle
+    rarity: legendary
+    added_by_command: true
+    lore: He screams at sunrise, salutes his own reflection and paints every railgun
+      red, silver and blue. One eye sees for two miles. The other one is bolted on and
+      it never blinks.
+    armor:
+      chest: 146,94,64
+      legs: 130,84,57
+      boots: 255,210,56
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 230,50,50
+      smash:
+        visuals:
+          trail_visual:
+            particle: FIREWORK
+  nightowl:
+    name: Night Owl
+    rarity: legendary
+    added_by_command: true
+    lore: You will not hear him. You will hear the ground. He has sat in the same tree
+      since Tuesday with one eye wide open, waiting for a certain chicken who owes him
+      money.
+    armor:
+      chest: 152,114,80
+      legs: 121,132,84
+      boots: 90,77,63
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 110,230,70
+      smash:
+        visuals:
+          trail_visual:
+            particle: END_ROD
+  parrot:
+    name: Captain Macaw
+    rarity: legendary
+    added_by_command: true
+    lore: He stole a ship, a hat and a very loud gun in the same afternoon. He repeats
+      everything you say right before he fires, and he has never once shared a cracker
+      with the crew.
+    armor:
+      chest:
+        equipment: minecraft:railgunner_parrot
+      legs:
+        equipment: minecraft:railgunner_parrot
+      boots:
+        equipment: minecraft:railgunner_parrot
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 90,90,96
+      smash:
+        visuals:
+          trail_visual:
+            particle: LARGE_SMOKE
+  crow:
+    name: Doctor Caw
+    rarity: legendary
+    added_by_command: true
+    lore: The doctor is in, and he has never lost a patient he bothered to count. Hold
+      still, breathe slowly and please ignore the smell. The green one is probably the
+      medicine.
+    armor:
+      chest:
+        equipment: minecraft:railgunner_crow
+      legs:
+        equipment: minecraft:railgunner_crow
+      boots:
+        equipment: minecraft:railgunner_crow
+    ability_visuals:
+      passive_sneak:
+        visuals:
+          trail_visual:
+            particle: DUST
+            color: 110,220,60
+      smash:
+        visuals:
+          trail_visual:
+            particle: WITCH
 
 # Unlock economy (B25)
 unlock:

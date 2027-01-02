@@ -1,0 +1,77 @@
+# Arcing fireball, tested as Charkole3 primary: one lobbed shot at a time, meant for Gravy Jones. Needs the launch_lift key on projectiles.
+type: projectile
+name: Flame Arc
+description: Lob a bolt of fire that flies in an arc and bursts where it lands.
+cooldown: 1.4          # FILL — seconds
+damage: 8.0            # FILL — direct hit damage
+knockback: 2.2         # FILL — direct hit knockback
+radius: 0.9            # FILL — how close it has to pass to hit someone
+range: 70.0            # FILL — blocks of flight, measured along the arc
+speed: 1.4             # FILL — blocks per tick
+gravity: 0.07          # FILL — drop per tick
+launch_lift: 0.3       # FILL — upward speed added as it is fired; aimed level it peaks about 0.6 blocks up and is back at eye height 12 blocks out
+pierces_players: false
+pierces_walls: false
+aoe:
+  damage: 6.8          # FILL — splash damage; a direct hit takes only the direct damage
+  knockback: 2.2       # FILL
+  radius: 1.8          # FILL
+  pierces_walls: false
+  kb_type: HIT_LOCATION
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  center_visual:
+    type: PARTICLE
+    particles:
+      - particle: EXPLOSION
+      - particle: FLAME
+        count: 16
+        spread: 0.3
+        extra: 0.08
+  center_sound:
+    sound: entity.generic.explode
+    volume: 1.0
+    pitch: 1.1
+visuals:
+  fire_sound:
+    sound: entity.blaze.shoot
+    volume: 1.0
+    pitch: 0.9
+  hit_sound:
+    sound: entity.experience_orb.pickup
+    scope: PLAYER
+  projectile_visual:
+    type: PARTICLE
+    particles:
+      - particle: LAVA
+        count: 2
+        spread: 0.1
+      - particle: DUST_COLOR_TRANSITION
+        color: "#FFE27A"
+        to_color: "#FF6B00"
+        size: 1.6
+        count: 3
+        spread: 0.12
+  # The flames hang in the air for about a second, so the whole arc stays visible behind the shot.
+  # Drawn once a tick, not by distance, so the first ones are a block and a half from his eyes.
+  trail_spacing: 1
+  trail_visual:
+    type: PARTICLE
+    particles:
+      - particle: FLAME
+        count: 8
+        spread: 0.22
+        extra: 0.01
+      - particle: DUST_COLOR_TRANSITION
+        color: "#FFC02E"
+        to_color: "#FF3B00"
+        size: 1.3
+        count: 4
+        spread: 0.22
+  hit_visual:
+    type: PARTICLE
+    offset: {x: 0.0, y: -0.8, z: 0.0} # from the eyes down to the body
+    particle: FLAME
+    count: 6
+    spread: 0.25

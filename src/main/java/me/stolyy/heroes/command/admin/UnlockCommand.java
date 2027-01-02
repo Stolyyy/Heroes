@@ -25,11 +25,11 @@ public class UnlockCommand extends HeroesCommand {
     @Override
     protected void execute(CommandSender sender, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.YELLOW));
+            sendUsage(sender);
             return;
         }
 
-        String heroName = args[0].toLowerCase(Locale.ROOT);
+        String heroName = HeroConfig.resolve(args[0]);
         if (!HeroConfig.exists(heroName)) {
             sender.sendMessage(Component.text("Hero not found: " + args[0], NamedTextColor.RED));
             return;
@@ -67,7 +67,7 @@ public class UnlockCommand extends HeroesCommand {
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            return TabComplete.startsWith(HeroConfig.getAvailableNames(), args[0]);
+            return TabComplete.startsWith(HeroConfig.getAvailableNames().stream().map(HeroConfig::commandName), args[0]);
         }
         if (args.length == 2) {
             return TabComplete.onlinePlayers(args[1]);

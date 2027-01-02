@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability.template;
 
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ability;
 import me.stolyy.heroes.ability.Ammo;
 import me.stolyy.heroes.ability.Cooldown;
@@ -82,6 +83,21 @@ public abstract class CompositeAbility extends BaseAbility {
     }
 
     @Override
+    public AbilityProgress progress(Hero hero) {
+        AbilityProgress own = super.progress(hero);
+        return new AbilityProgress(own.type(), own.cooldown(), own.charges(), own.ammo(),
+                children.stream().map(child -> child.progress(hero)).toList());
+    }
+
+    @Override
+    public void resume(AbilityProgress progress) {
+        super.resume(progress);
+        for (int i = 0; i < Math.min(children.size(), progress.children().size()); i++) {
+            children.get(i).resume(progress.children().get(i));
+        }
+    }
+
+    @Override
     public List<Cooldown> getAllCooldowns() {
         List<Cooldown> all = new ArrayList<>();
         all.add(getCooldownObject());
@@ -137,6 +153,12 @@ public abstract class CompositeAbility extends BaseAbility {
     public void onDamageTaken(Hero hero, Entity source, double amount) {
         super.onDamageTaken(hero, source, amount);
         for (BaseAbility child : children) child.onDamageTaken(hero, source, amount);
+    }
+
+    @Override
+    public void onDamageDealt(Hero hero, LivingEntity victim, double amount) {
+        super.onDamageDealt(hero, victim, amount);
+        for (BaseAbility child : children) child.onDamageDealt(hero, victim, amount);
     }
 
     @Override

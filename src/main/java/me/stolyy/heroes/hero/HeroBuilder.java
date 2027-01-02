@@ -36,8 +36,6 @@ public class HeroBuilder {
     private static final Map<String, MobilityFactory> mobilityRegistry = new HashMap<>();
     private static final Map<String, String> REMOVED_ABILITY_KEYS = Map.ofEntries(
             Map.entry("bash", "dash"),
-            Map.entry("bludprimary", "protean"),
-            Map.entry("bludswap", "formswap"),
             Map.entry("botrang", "projectile"),
             Map.entry("bugdash", "dash"),
             Map.entry("bulkdash", "dash"),
@@ -45,6 +43,7 @@ public class HeroBuilder {
             Map.entry("cryomancerfrostbreath", "cone"),
             Map.entry("cryomancerultimate", "buff"),
             Map.entry("deathsgrasp", "dash"),
+            Map.entry("fireball", "projectile"),
             Map.entry("kamedo", "projectile"),
             Map.entry("karakotultimate", "buff"),
             Map.entry("marauderultimate", "buff"),
@@ -82,6 +81,13 @@ public class HeroBuilder {
 
     public static Hero buildHero(ConfigurationSection config, String skinId) {
         return buildHero(config, skinId, null);
+    }
+
+    /** Throws with the reason when {@code config} can't be built whole. {@link #buildHero} only leaves a broken ability out. */
+    public static void requireBuildable(ConfigurationSection config) {
+        List<String> errors = new ArrayList<>();
+        buildHero(config, "default", errors);
+        if (!errors.isEmpty()) throw new IllegalStateException(String.join("; ", errors));
     }
 
     private static Hero buildHero(ConfigurationSection config, String skinId, List<String> abilityErrors) {
@@ -299,7 +305,7 @@ public class HeroBuilder {
             Object obj = rawList.get(i);
             String label = "abilities.passives[" + i + "]";
             try {
-                passives.add(parseAbilityObject(obj, skin));
+                passives.add(parseAbilityObject(obj, config, skin));
             } catch (Exception e) {
                 recordAbilityFailure(heroName, label, e, abilityErrors);
             }
@@ -315,6 +321,7 @@ public class HeroBuilder {
             ConfigurationSection section = Configs.requireSection(config, path);
             String registryKey = Configs.requireString(section, "type");
             ConfigurationSection copy = copySection(section);
+            SharedBlocks.mergeInto(copy, config);
             if (slotType != null) {
                 if (skin != null) {
                     ConfigurationSection override = skin.getAbilityOverride(slotType.name());
@@ -344,12 +351,13 @@ public class HeroBuilder {
         return null;
     }
 
-    private static Ability parseAbilityObject(Object obj, HeroSkin skin) {
+    private static Ability parseAbilityObject(Object obj, ConfigurationSection heroConfig, HeroSkin skin) {
         if (!(obj instanceof Map<?, ?> map)) {
             throw new IllegalStateException("Passive ability entry must be a YAML map, got: " + obj);
         }
         MemoryConfiguration section = new MemoryConfiguration();
         populateSection(section, map);
+        SharedBlocks.mergeInto(section, heroConfig);
         String registryKey = Configs.requireString(section, "type");
         AbilityType passiveType;
         if (!section.contains("activation")) {

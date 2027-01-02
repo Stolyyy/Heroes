@@ -148,8 +148,8 @@ public class KillEffectGUI extends GUI {
             if (listed) lore.add(GuiText.component("gui.kill-effects.description-lore", "description",
                     GameConfigManager.getMessageString("kill-effects.effects." + e.id() + ".description")));
             lore.add(Component.empty());
-            if (!unlocked) lore.add(GuiText.component("gui.kill-effects.locked-lore", "requirement", KillEffects.requirement(e)));
-            else lore.add(GuiText.component(on ? "gui.kill-effects.equipped-lore" : "gui.kill-effects.equip-lore"));
+            lore.add(unlockLine(player, e));
+            if (unlocked) lore.add(GuiText.component(on ? "gui.kill-effects.equipped-lore" : "gui.kill-effects.equip-lore"));
             lore.add(GuiText.component("gui.kill-effects.preview-lore"));
             String nameKey = on ? "gui.kill-effects.item-name-equipped"
                     : unlocked ? "gui.kill-effects.item-name-unlocked" : "gui.kill-effects.item-name-locked";
@@ -180,10 +180,10 @@ public class KillEffectGUI extends GUI {
         if (auto) highlightItem(autoItem);
         inventoryItems.put(SLOT_AUTO, autoItem);
         inventoryItems.put(SLOT_CLOSE, closeItem());
-        if (page > 0) inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW)
+        if (page > 0) inventoryItems.put(SLOT_PREV, arrowItem("prev")
                 .name(GuiText.component("gui.kill-effects.prev-page"))
                 .lore(List.of(GuiText.component("gui.kill-effects.page-lore", "page", page, "pages", pages))).build());
-        if (page < pages - 1) inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW)
+        if (page < pages - 1) inventoryItems.put(SLOT_NEXT, arrowItem("next")
                 .name(GuiText.component("gui.kill-effects.next-page"))
                 .lore(List.of(GuiText.component("gui.kill-effects.page-lore", "page", page + 2, "pages", pages))).build());
         KillEffects.KillEffect current = KillEffects.get(equipped);
@@ -256,6 +256,16 @@ public class KillEffectGUI extends GUI {
         if (on) playClick();
         else playConfirm();
         refresh();
+    }
+
+    /** What unlocks {@code effect}, ticked off once the player has done it ("Free" when nothing is needed). */
+    private static Component unlockLine(Player player, KillEffects.KillEffect effect) {
+        String requirement = KillEffects.requirement(effect);
+        if (!KillEffects.hasEarned(player, effect)) {
+            return GuiText.component("gui.kill-effects.locked-lore", "requirement", requirement);
+        }
+        return requirement == null ? GuiText.component("gui.kill-effects.free-lore")
+                : GuiText.component("gui.kill-effects.earned-lore", "requirement", requirement);
     }
 
     private void refresh() {

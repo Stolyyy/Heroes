@@ -54,6 +54,7 @@ public class MatchSeries {
     private final Set<UUID> eliminatedSpectators = new LinkedHashSet<>();
     private final Map<UUID, TeamColor> seriesTeams = new HashMap<>();
     private final Map<UUID, SeriesPlayerState> playerStates = new HashMap<>();
+    /** Never admin-only: regular players cannot pick those, so they could not lose them either. */
     private final List<String> heroPool;
     private final int heroTarget;
 
@@ -84,7 +85,9 @@ public class MatchSeries {
         this.gameMode = setupGame.gameMode();
         this.currentMap = setupGame.settings().map();
         this.currentGame = setupGame;
-        this.heroPool = List.copyOf(HeroConfig.getAvailableNames());
+        this.heroPool = HeroConfig.getAvailableNames().stream()
+                .filter(name -> !HeroConfig.isAdminOnly(name))
+                .toList();
         this.heroTarget = resolveHeroTarget(config.heroesToEliminate());
         this.pickTimeout = Configs.requireInt(GameConfigManager.getGameConfig(), "series.pick-timeout");
         this.waitingTitleDelay = Configs.requireInt(GameConfigManager.getGameConfig(), "series.waiting-title-delay");
@@ -112,6 +115,11 @@ public class MatchSeries {
     private int resolveHeroTarget(String configured) {
         if (configured == null || configured.equalsIgnoreCase("all")) return heroPool.size();
         return Math.max(1, Math.min(heroPool.size(), Integer.parseInt(configured)));
+    }
+
+    /** An op can also play admin-only heroes; losing one of those does not count toward the target. */
+    private boolean hasReachedTarget(UUID uuid) {
+        return playerStates.get(uuid).deadHeroes().stream().filter(heroPool::contains).count() >= heroTarget;
     }
 
     private void onRoundEnd(Team winner) {
@@ -142,8 +150,10 @@ public class MatchSeries {
                 if (config.repickBetweenRounds()) {
                     beginPicks();
                 } else {
+                    picks.clear();
                     for (UUID uuid : participants) {
-                        picks.put(uuid, currentGame.getGamePlayer(uuid).currentHeroName());
+                        String forced = currentGame.getGamePlayer(uuid).heroForNextRound();
+                        if (forced != null) picks.put(uuid, forced);
                     }
                     startNextRound();
                 }
@@ -175,7 +185,7 @@ public class MatchSeries {
                 }
                 for (Map.Entry<TeamColor, List<UUID>> entry : byTeam.entrySet()) {
                     boolean allCleared = !entry.getValue().isEmpty() && entry.getValue().stream()
-                            .allMatch(uuid -> playerStates.get(uuid).deadHeroes().size() >= heroTarget);
+                            .allMatch(uuid -> hasReachedTarget(uuid));
                     if (allCleared) {
                         endSeries(entry.getKey());
                         return;
@@ -183,7 +193,7 @@ public class MatchSeries {
                 }
             } else {
                 for (UUID uuid : participants) {
-                    if (playerStates.get(uuid).deadHeroes().size() >= heroTarget) {
+                    if (hasReachedTarget(uuid)) {
                         endSeries(seriesTeams.get(uuid));
                         return;
                     }
@@ -193,7 +203,7 @@ public class MatchSeries {
 
         if (preset == GameModePreset.NUZLOCKE) {
             List<UUID> outOfHeroes = new ArrayList<>(participants.stream()
-                    .filter(uuid -> playerStates.get(uuid).deadHeroes().size() >= heroTarget)
+                    .filter(uuid -> hasReachedTarget(uuid))
                     .toList());
             if (config.seriesTeamScope() && !outOfHeroes.isEmpty()) {
                 Set<TeamColor> deadTeams = new HashSet<>();

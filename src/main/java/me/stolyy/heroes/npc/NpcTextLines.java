@@ -18,13 +18,20 @@ public final class NpcTextLines {
     /** Height of row 0 above the NPC's feet. */
     private static final double TOP_HEIGHT = 2.9;
     private static final double SPACING = 0.3;
+    private static final int DEFAULT_WIDTH = 200;
 
     private NpcTextLines() {}
 
     /** Spawns the line for {@code row} above an NPC standing at {@code feet}. */
     public static TextDisplay spawn(Location feet, int row, Component text, NamespacedKey tag) {
+        return spawn(feet, row, text, tag, DEFAULT_WIDTH);
+    }
+
+    /** Like the other, but text wider than {@code width} pixels wraps. Extra lines stack upward from {@code row}. */
+    public static TextDisplay spawn(Location feet, int row, Component text, NamespacedKey tag, int width) {
         return TextDisplayBuilder.create(feet.clone().add(0, TOP_HEIGHT - SPACING * row, 0))
                 .text(text)
+                .lineWidth(width)
                 .billboard(Display.Billboard.CENTER)
                 .transparentBackground()
                 .tag(tag)

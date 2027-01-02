@@ -5,8 +5,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * Shared velocity-replacement explosion self-launch math used by Railgunner's {@code Satchel} and
- * Charkole's {@code Fireball}.
+ * Velocity-replacement explosion self-launch math used by Railgunner's {@code Satchel}.
  */
 public final class ExplosionBoost {
 
@@ -30,6 +29,18 @@ public final class ExplosionBoost {
         Vector finalVel = direction.multiply(velocityStrength);
         if (finalVel.getY() < 0.2) finalVel.setY(finalVel.getY() + 0.2);
         return finalVel;
+    }
+
+    /**
+     * Like {@link #launch(Location, LivingEntity, double, double, double)}, but everyone within {@code innerRadius}
+     * gets the full {@code maxVelocity}; it only fades to {@code minVelocity} between the two radii.
+     */
+    public static void launch(Location center, LivingEntity target, double innerRadius, double radius,
+                              double minVelocity, double maxVelocity) {
+        double outside = Math.max(0.0, target.getLocation().distance(center) - innerRadius);
+        double fade = Math.min(1.0, outside / (radius - innerRadius));
+        double strength = maxVelocity - (maxVelocity - minVelocity) * fade;
+        Interactions.applyVelocity(target, computeVelocity(center, target, radius, strength, strength));
     }
 
     /** Replaces {@code target}'s velocity with {@link #computeVelocity}. */

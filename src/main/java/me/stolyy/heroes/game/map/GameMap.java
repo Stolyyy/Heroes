@@ -52,7 +52,7 @@ public record GameMap(String name, ItemStack displayItem, @Nullable String iconM
         return applyOffset(base, playerIndex, offsets);
     }
 
-    /** Applies the indexed roster spawn offset to a cloned spawn point, when present. */
+    /** Applies the indexed spawn offset to a cloned spawn point, when present. */
     public static Location applyOffset(Location base, int playerIndex, List<Vector> offsets) {
         if (playerIndex >= 0 && playerIndex < offsets.size()) {
             base.add(offsets.get(playerIndex));

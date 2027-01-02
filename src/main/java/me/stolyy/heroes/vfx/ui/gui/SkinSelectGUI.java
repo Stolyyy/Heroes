@@ -149,16 +149,15 @@ public class SkinSelectGUI extends GUI {
             boolean isPreviewed = previewed != null && skinId.equalsIgnoreCase(previewed);
 
             List<Component> lore = new ArrayList<>();
-            if (skin.getRarity() != null) {
-                lore.add(GuiText.component("gui.skins.rarity." + skin.getRarity().name().toLowerCase(Locale.ROOT)));
-            }
+            String tierKey = skin.tierKey();
+            if (tierKey != null) lore.add(GuiText.component(tierKey));
             if (isPreviewed) {
                 lore.add(GuiText.component("gui.skins.previewing-lore"));
             } else if (isSelected) {
                 lore.add(GuiText.component("gui.skins.selected-lore"));
             } else if (owned) {
                 lore.add(GuiText.component("gui.skins.select-lore"));
-            } else if (skinId.equalsIgnoreCase("masterskin")) {
+            } else if (skin.isMasterSkin()) {
                 lore.add(GuiText.component("gui.skins.locked-lore", "level", masterLevel));
             } else {
                 lore.add(GuiText.component("gui.skins.locked-unowned-lore"));
@@ -189,13 +188,13 @@ public class SkinSelectGUI extends GUI {
         ItemStack filler = fillerItem();
         for (int i = navRow; i < size; i++) inventoryItems.put(i, filler);
         if (pager.hasPrev()) {
-            inventoryItems.put(slotPrev, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(slotPrev, arrowItem("prev")
                     .name(GuiText.component("gui.nav.prev-page"))
                     .build());
         }
         inventoryItems.put(slotBack, backItem());
         if (pager.hasNext(totalSkins)) {
-            inventoryItems.put(slotNext, ItemBuilder.from(Material.ARROW)
+            inventoryItems.put(slotNext, arrowItem("next")
                     .name(GuiText.component("gui.nav.next-page"))
                     .build());
         }

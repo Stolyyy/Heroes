@@ -1,5 +1,6 @@
 package me.stolyy.heroes.ability;
 
+import me.stolyy.heroes.util.ModifierStack;
 import me.stolyy.heroes.vfx.effect.SoundEffect;
 
 public class Ammo {
@@ -13,7 +14,9 @@ public class Ammo {
     private int max;
     private int current;
     private int lastConsumed;
-    private final long regenDuration;
+    private final long baseRegenDuration;
+    private long regenDuration;
+    private final ModifierStack regenMods = new ModifierStack();
     private long lastRegenTime;
     private SoundEffect reloadSound;
 
@@ -21,12 +24,18 @@ public class Ammo {
         this.mode = mode;
         this.max = max;
         this.current = (mode == Mode.POWER) ? 0 : max;
+        this.baseRegenDuration = regenDuration;
         this.regenDuration = regenDuration;
         this.lastRegenTime = System.currentTimeMillis();
         this.reloadSound = reloadSound;
     }
 
     public SoundEffect getReloadSound() { return reloadSound; }
+
+    /** Scales the reload or recharge time, including one already running. */
+    public void addRegenMultiplier(Object key, double mult) { regenMods.putMult(key, mult); recomputeRegen(); }
+    public void removeRegenModifier(Object key) { regenMods.remove(key); recomputeRegen(); }
+    private void recomputeRegen() { regenDuration = Math.round(regenMods.evaluate(baseRegenDuration, 0.0)); }
 
     public boolean tryConsume() {
         if (!canConsume()) {
@@ -111,6 +120,18 @@ public class Ammo {
         current = 0;
         lastRegenTime = System.currentTimeMillis();
         return true;
+    }
+
+    public AbilityProgress.AmmoProgress progress() {
+        double waited = regenDuration <= 0 ? 1 : Math.min(1.0, (System.currentTimeMillis() - lastRegenTime) / (double) regenDuration);
+        return new AbilityProgress.AmmoProgress(max <= 0 ? 0 : current / (double) max, waited);
+    }
+
+    /** Carries on from {@code progress}. Someone who had a shot left still has one, however small the clip is now. */
+    public void resume(AbilityProgress.AmmoProgress progress) {
+        int shots = (int) Math.round(progress.loaded() * max);
+        this.current = progress.loaded() > 0 ? Math.max(1, shots) : 0;
+        this.lastRegenTime = System.currentTimeMillis() - Math.round(progress.regen() * regenDuration);
     }
 
     public void tick() {

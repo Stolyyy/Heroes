@@ -1,5 +1,7 @@
 package me.stolyy.heroes.ability.template;
 
+import java.util.List;
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Ammo;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.ability.Ability;
@@ -52,6 +54,7 @@ public abstract class BaseAbility implements Ability {
     private boolean pendingCooldownStart;
     private boolean awaitingCooldownResolve;
     private Long ultChargeMsOverride;
+    private final int hurtTiltTicks;
     private final SoundEffect windupSound;
     private final VisualEffect windupVisual;
 
@@ -108,6 +111,8 @@ public abstract class BaseAbility implements Ability {
                 this.config, "charge_on_primary_hit", "ability.charge_on_primary_hit");
         this.ultChargeMsOverride = this.config.contains("ult_charge_ms")
                 ? Configs.requireLong(this.config, "ult_charge_ms") : null;
+        this.hurtTiltTicks = Configs.orTemplateInt(
+                this.config, "visuals.hurt_tilt_ticks", "ability.hurt_tilt_ticks");
         this.windupSound = SoundEffect.optional(this.config, "visuals.windup_sound");
         this.windupVisual = VisualEffect.optional(this.config, "visuals.windup_visual");
 
@@ -172,6 +177,12 @@ public abstract class BaseAbility implements Ability {
 
     public boolean isWindingUp() { return windupEndsAt > 0; }
 
+    /** Drops a pending windup: the ability is not performed, and its cooldown does not start. */
+    protected final void cancelWindup() {
+        windupEndsAt = 0;
+        pendingCooldownStart = false;
+    }
+
     protected boolean canUse(Hero hero) { return true; }
 
     protected boolean canRecast(Hero hero) { return false; }
@@ -199,6 +210,11 @@ public abstract class BaseAbility implements Ability {
         if (deferCooldown && !awaitingCooldownResolve) return;
         awaitingCooldownResolve = false;
         cooldown.start(activeDurationFor(hero));
+    }
+
+    /** True from a {@code cooldown_starts: RESOLVE} cast until its cooldown starts or is cancelled. */
+    protected final boolean isAwaitingCooldownResolve() {
+        return awaitingCooldownResolve;
     }
 
     /** Cancels a pending {@code cooldown_starts: RESOLVE} window without starting cooldown (e.g. disarm). */
@@ -321,8 +337,13 @@ public abstract class BaseAbility implements Ability {
      */
     protected Interactions.InteractionBuilder hit(Hero attacker, LivingEntity victim) {
         attacker.triggerAbilityHit(this, victim);
-        return Interactions.on(attacker.getController().getEntity(), victim).abilityName(getName());
+        return Interactions.on(attacker.getController().getEntity(), victim)
+                .abilityName(getName())
+                .hurtTiltTicks(hurtTiltTicks);
     }
+
+    /** Shortest gap in ticks between hurt animations this ability plays on one victim ({@code visuals.hurt_tilt_ticks}). */
+    public int hurtTiltTicks() { return hurtTiltTicks; }
 
     protected double calcDamage(Hero hero, LivingEntity victim) { return damage; }
     protected double calcKnockback(Hero hero, LivingEntity victim) { return knockback; }
@@ -336,6 +357,18 @@ public abstract class BaseAbility implements Ability {
     @Override public int getEnergyCost() { return cooldown.getEnergyCost(); }
     @Override public Cooldown getCooldownObject() { return cooldown; }
     public Ammo getAmmo() { return ammo; }
+
+    @Override
+    public AbilityProgress progress(Hero hero) {
+        AbilityProgress own = Ability.super.progress(hero);
+        return new AbilityProgress(own.type(), own.cooldown(), own.charges(), ammo == null ? null : ammo.progress(), List.of());
+    }
+
+    @Override
+    public void resume(AbilityProgress progress) {
+        Ability.super.resume(progress);
+        if (ammo != null && progress.ammo() != null) ammo.resume(progress.ammo());
+    }
 
     protected void setBaseDamage(double baseDamage) {
         this.baseDamage = baseDamage;

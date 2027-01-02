@@ -14,8 +14,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MarauderGrip extends Hitscan {
-    /** Everyone the cast in progress has seized (a hit that was refused does not count), so its trail can run to each of them. */
-    private final List<LivingEntity> seized = new ArrayList<>();
+    /**
+     * Where the cast in progress seized each enemy (a hit that was refused does not count), so its trail can run
+     * to each of them. Positions, not entities: a killing hit has moved the victim away before the trail is drawn.
+     */
+    private final List<Vector> seizedAt = new ArrayList<>();
 
     public MarauderGrip(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -33,18 +36,18 @@ public class MarauderGrip extends Hitscan {
     /** One trail from the caster to each enemy seized; a Grip that caught nobody still shows where it reached. */
     @Override
     protected void displayTrail(Hero hero, Location start, Vector direction, double distance) {
-        if (seized.isEmpty()) {
+        if (seizedAt.isEmpty()) {
             super.displayTrail(hero, start, direction, distance);
             return;
         }
-        for (LivingEntity victim : seized) {
-            Vector toVictim = victim.getBoundingBox().getCenter().subtract(start.toVector());
+        for (Vector centre : seizedAt) {
+            Vector toVictim = centre.clone().subtract(start.toVector());
             double reach = toVictim.length();
             // No direction to draw along when the victim's centre is the start point itself.
             if (reach < 1.0e-6) continue;
             trailVisual.playAlong(start, toVictim, reach, trailSpacing, hero.getSkin().getId());
         }
-        seized.clear();
+        seizedAt.clear();
     }
 
     @Override
@@ -54,11 +57,12 @@ public class MarauderGrip extends Hitscan {
 
     @Override
     protected void applyInteraction(Hero attacker, LivingEntity victim, Location hitLoc) {
+        Vector centre = victim.getBoundingBox().getCenter();
         if (hit(attacker, victim)
                 .damage(calcDamage(attacker, victim))
                 .execute()) {
             applyHitStatus(attacker, victim);
-            seized.add(victim);
+            seizedAt.add(centre);
         }
     }
 

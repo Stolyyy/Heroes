@@ -11,6 +11,7 @@ import me.stolyy.heroes.progression.PlayerStats;
 import me.stolyy.heroes.progression.PlayerStatsManager;
 import me.stolyy.heroes.util.ColorParser;
 import me.stolyy.heroes.vfx.effect.ItemBuilder;
+import me.stolyy.heroes.vfx.ui.visual.HiddenBodyNametags;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -107,6 +108,7 @@ public class CosmeticManager {
             if (section == null || section.getBoolean("hidden", false)) continue;
             result.add(new HeroSkin(skinId.toLowerCase(Locale.ROOT), section));
         }
+        result.sort(HeroSkin.TIER_ORDER);
         return result;
     }
 
@@ -207,7 +209,7 @@ public class CosmeticManager {
 
     /**
      * An {@code /addskin} weapon ({@code hand.item}): puts the stored item's look (its item model, and its custom model
-     * data if it has any) on the hero's own weapon item, so the material - and with it bows and crossbows - stays the hero's.
+     * data if it has any) on the hero's own weapon item, so the material - and with it Green Hood's bow - stays the hero's.
      */
     private static void copyLook(ItemStack target, @Nullable ConfigurationSection hand) {
         ItemStack stored = hand != null ? hand.getItemStack("item") : null;
@@ -252,6 +254,7 @@ public class CosmeticManager {
     /**
      * A {@code hide_body} skin (Donut Monster) makes the wearer invisible under their armor - the head model, armor and
      * held items still show, so you see straight through gaps in the model. Only invisibility this put on is removed.
+     * {@link HiddenBodyNametags} stands in for the nametag the invisibility hides.
      */
     private static void applyHiddenBody(Controller controller, HeroSkin skin) {
         org.bukkit.entity.LivingEntity e = controller.getEntity();
@@ -260,6 +263,7 @@ public class CosmeticManager {
             e.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
                     org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
             HIDDEN_BODY.add(e.getUniqueId());
+            if (e instanceof Player player) HiddenBodyNametags.track(player);
         } else if (HIDDEN_BODY.remove(e.getUniqueId())) {
             e.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
         }
@@ -278,7 +282,7 @@ public class CosmeticManager {
                 .build());
 
         // Bow-wielding heroes need an arrow in the inventory for the bow to draw (never consumed).
-        // Placed before setupAbilitySlot so abilities that manage slot 9 dynamically (Crossbone) can
+        // Placed before setupAbilitySlot so abilities that manage slot 9 dynamically can
         // populate or clear it inside onCosmeticsApplied without being overwritten right after.
         ConfigurationSection handOverride = skin.getHandOverride();
         if (handOverride != null && "BOW".equalsIgnoreCase(handOverride.getString("material"))) {
@@ -502,8 +506,6 @@ public class CosmeticManager {
 
         if (material == Material.BOW) {
             builder.enchant(Enchantment.INFINITY, 1).enchantGlint(false).unbreakable(true);
-        } else if (material == Material.CROSSBOW) {
-            builder.enchantGlint(false).unbreakable(true);
         }
 
         if (ability.getDescription() != null && !ability.getDescription().isEmpty()) {

@@ -66,12 +66,10 @@ public class SpectateGUI extends GUI {
         currentPlayerIndex.clear();
 
         int slot = 0;
-        for (Game game : GameManager.getActiveGames()) {
-            if (game.gameState() != GameState.IN_PROGRESS && game.gameState() != GameState.STARTING) continue;
+        for (Game game : GameManager.getWatchableGames()) {
             if (slot >= MAX_CONTENT_SLOTS) break;
 
             List<Player> players = new ArrayList<>(game.onlinePlayers(false));
-            if (players.isEmpty()) continue;
 
             slotToGame.put(slot, game);
             gamePlayers.put(slot, players);

@@ -37,14 +37,14 @@ abilities:
     cooldown: 0.35 # per-shot interval (cooldown now gates primaries) — FILL/tune
     active_duration: 0.0
     damage: 3
-    knockback: 0.9
-    radius: 0.8
+    knockback: 0.7
+    radius: 0.77
     range: 66
     pierces_players: false
     shots_while_sneaking: 3
     burst_delay_ms: 150
-    min_damage: 2
-    dropoff_distance: 30
+    min_damage: 1.5
+    dropoff_distance: 25
     ammo:
       mode: CLIP
       max: 7
@@ -69,15 +69,15 @@ abilities:
     description: Hurl a grenade that explodes on contact, blasting enemies back.
     cooldown: 9.0
     damage: 7.0
-    knockback: 4.0
-    radius: 0.66
+    knockback: 2.0
+    radius: 0.55
     range: 75
     speed: 2.0
     gravity: 0.08
     aoe:
       damage: 7.0
       knockback: 3.5
-      radius: 3.5
+      radius: 3.0
       # Blast ignores line of sight. Independent of the projectile's own pierces_walls, which
       # only decides whether the grenade stops on the wall. True because a grenade lands flat on
       # the stage by design, and the wall check then eats everyone recovering below the ledge.
@@ -152,6 +152,7 @@ skins:
       legs: 30,30,30
       boots: 30,30,30
   masterskin:
+    name: "Angelfire"
     armor:
       chest: 30,30,30
       legs: 30,30,30
@@ -194,6 +195,106 @@ skins:
             sound: skullfire.rattlemebonesshot
       smash: # Blazing Deagle: the red-hot flintlock
         ult_item_skin: crossbones_ult
+  rider:
+    name: Rider
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:equippable: '{asset_id:"minecraft:skullfire_rider",slot:"chest"}'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1973790'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1973790'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["skullfire_item_rider"]}'
+        schema_version: 1
+    ability_visuals:
+      smash:
+        ult_item_skin: rider_ult
+    lore: A stunt rider traded his cops and crims KD to save someone he loved. Now his
+      skull ignites whenever the guilty are near, and no sinner has ever outrun the
+      Rider.
+  cosmic:
+    name: Cosmic Skullfire
+    rarity: legendary
+    added_by_command: true
+    lore: His dome was meant to hold a dying star. The star woke up angry, grew a skull,
+      and learned to shoot. Now he carries its little brother in a pistol and calls
+      it a night light.
+    armor:
+      chest: 30,30,30
+      legs: 30,30,30
+      boots: 30,30,30
+    ability_visuals:
+      smash:
+        ult_item_skin: cosmic_ult
+  phantom:
+    name: Phantom Wrangler
+    rarity: legendary
+    added_by_command: true
+    cape: phantom
+    lore: Buried under a town that no longer exists, the Phantom Wrangler rides back
+      every full moon. His revolver never runs dry, because the bullets are as dead
+      as the man who fires them.
+    armor:
+      chest:
+        equipment: minecraft:skullfire_phantom
+      legs:
+        equipment: minecraft:skullfire_phantom
+      boots:
+        equipment: minecraft:skullfire_phantom
+    ability_visuals:
+      smash:
+        ult_item_skin: phantom_ult
+  crimson:
+    name: Crimson Cranium
+    rarity: legendary
+    added_by_command: true
+    lore: He wanted to be the perfect soldier and burned away his own face to get there.
+      The Crimson Cranium now carries a pistol fed by a stolen cube, and it has never
+      once run out of power.
+    armor:
+      chest:
+        equipment: minecraft:skullfire_crimson
+      legs:
+        equipment: minecraft:skullfire_crimson
+      boots:
+        equipment: minecraft:skullfire_crimson
+    ability_visuals:
+      primary:
+        visuals:
+          fire_sound:
+            sound: skullfire.rayshot
+      smash:
+        ult_item_skin: crimson_ult
 
 # Unlock economy (B25)
 unlock:

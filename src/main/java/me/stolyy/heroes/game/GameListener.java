@@ -2,6 +2,7 @@ package me.stolyy.heroes.game;
 
 import io.papermc.paper.event.player.PlayerPickItemEvent;
 import me.stolyy.heroes.Heroes;
+import me.stolyy.heroes.ability.kit.redpool.Crater;
 import me.stolyy.heroes.physics.Interactions;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -12,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
@@ -117,6 +119,13 @@ public class GameListener implements Listener {
             return;
         }
 
+        // Magma a crater put down is only there for the look. Magma that is part of the map still burns.
+        if (event.getCause() == EntityDamageEvent.DamageCause.HOT_FLOOR
+                && Crater.isCraterBlock(((EntityDamageByBlockEvent) event).getDamager())) {
+            event.setCancelled(true);
+            return;
+        }
+
         if (event.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION) {
             event.setCancelled(true);
             UUID uid = player.getUniqueId();
@@ -135,9 +144,10 @@ public class GameListener implements Listener {
         Game game = GameManager.getPlayerGame(player);
         if (isValidGame(game)) {
             game.handleEnvironmentalDamage(player, event);
-        } else if (Interactions.isRealPlayer(player) && !KEPT_OUTSIDE_A_MATCH.contains(event.getCause())) {
+        } else if ((Interactions.isRealPlayer(player) || (game != null && game.isBotParticipant(player.getUniqueId())))
+                && !KEPT_OUTSIDE_A_MATCH.contains(event.getCause())) {
             // Lobby, practice, and a game that has not started or has ended: nothing in the world
-            // hurts a player there (drowning, fire, cactus...). Ability damage never reaches this
+            // hurts a player or a match's bot there (drowning, fire, cactus...). Ability damage never reaches this
             // line, and the void and /kill still work so nobody is stranded under the map.
             event.setCancelled(true);
         }

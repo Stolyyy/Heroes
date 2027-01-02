@@ -8,6 +8,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -40,6 +41,10 @@ public class HeroSkin {
         }
     }
 
+    /** Menu order of the skin tiers: Default, Rare, Legendary, Master Skin. */
+    public static final Comparator<HeroSkin> TIER_ORDER = Comparator.comparingInt(HeroSkin::tier);
+    private static final String MASTER_SKIN_ID = "masterskin";
+
     private final String id;
     private final ConfigurationSection config;
     private final boolean hidden;
@@ -60,7 +65,7 @@ public class HeroSkin {
         this.lore = l == null || l.isBlank() ? null : l.trim();
 
         boolean exemptFromRarity = id.equalsIgnoreCase("default")
-                || id.equalsIgnoreCase("masterskin")
+                || isMasterSkin()
                 || hidden;
         if (exemptFromRarity) {
             if (config.contains("rarity")) {
@@ -97,12 +102,31 @@ public class HeroSkin {
 
     public @Nullable Rarity getRarity() { return rarity; }
 
+    /** The skin a hero's mastery level grants. Its tier is its own: it never comes from Skin Shards, so it has no {@link Rarity}. */
+    public boolean isMasterSkin() { return id.equalsIgnoreCase(MASTER_SKIN_ID); }
+
+    /** Message key of the tier name shown with the skin, or null for skins without one. */
+    public @Nullable String tierKey() {
+        if (isMasterSkin()) return "gui.skins.rarity.master";
+        return rarity == null ? null : "gui.skins.rarity." + rarity.name().toLowerCase(Locale.ROOT);
+    }
+
+    private int tier() {
+        if (id.equalsIgnoreCase("default")) return 0;
+        if (isMasterSkin()) return 4;
+        if (rarity == null) return 1;
+        return switch (rarity) {
+            case RARE -> 2;
+            case LEGENDARY -> 3;
+        };
+    }
+
     /** Configured display name ({@code skins.<id>.name}), or the prettified id (with master-name for masterskin). */
     public @Nullable String getLore() { return lore; }
 
     public String getDisplayName() {
         if (configuredName != null && !configuredName.isEmpty()) return configuredName;
-        if (id.equalsIgnoreCase("masterskin")) return GuiText.raw("gui.skins.master-name");
+        if (isMasterSkin()) return GuiText.raw("gui.skins.master-name");
         return Arrays.stream(id.split("_"))
                 .filter(part -> !part.isEmpty())
                 .map(part -> part.substring(0, 1).toUpperCase(Locale.ROOT)

@@ -22,7 +22,7 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 
 | `type:` key | Template class | Use for |
 |---|---|---|
-| `projectile` | `Projectile` | Standard projectiles, bursts, boomerangs, homing, AoE explosions (`aoe:`), optional `visuals.activation_sound`, optional on-hit `status:` |
+| `projectile` | `Projectile` | Standard projectiles, bursts, boomerangs, homing, arcs (`gravity:` plus `launch_lift:`, the upward speed added as a shot is fired), AoE explosions (`aoe:`), optional `visuals.activation_sound`, optional on-hit `status:` |
 | `hitscan` | `Hitscan` | Instant ray shots/beams, optional `aoe:`, optional `visuals.activation_sound`, optional on-hit `status:` |
 | `dash` | `Dash` | Linear dashes with swept hitboxes and exit velocity, optional on-hit `status:` |
 | `cone` | `Cone` | Frustum cone blasts with optional linger, optional on-hit `status:` |
@@ -35,13 +35,14 @@ Many abilities need **no custom Java at all** — use the built-in generic templ
 Composable utilities in `ability/template/` (owned by custom abilities, not registered as standalone `type:` keys):
 - `Aoe` (`aoe:`): spherical detonation with optional `status:`.
 - `Hazard` (`hazard:`): timed ground DoT/status area with per-victim hit interval, disc particle redraws, and practice-arena clamping.
+- `Meteors` (`meteor:`): telegraphed meteors that land on roofs and stay inside the map.
 - `Planted`: world- or entity-attached display tracking.
 - `Armable` (`ability/Armable.java`): shared priority-aware weapon-arming contract (`isArmed`, `disarm`, `hasPriority`, `disarmOthers`).
 
 #### Multi-Form (`type: protean`) Rules
 - Forms live under `forms:` and always execute through `execute()`, so `cooldown`, `energy_cost`, `ammo`, `windup`, `active_duration`, and `cooldown_starts: RESOLVE` work identically inside a form and at the top level.
 - **Root + form costs add up:** if both root and the active form set `energy_cost`, both are checked up front and consumed on cast.
-- **Fixed form keys by `select:`:** `GROUNDED` requires `ground`/`air` (+ `ground_proximity:`); `AIM_PITCH` requires `up`/`neutral`/`down` (+ `up_pitch_max:`, `down_pitch_min:`); `SNEAKING` requires `sneaking`/`standing`; `FOLLOW` requires `follow: primary|secondary|smash` and `follows: <target_form>` on every form; `SELECTED` takes ≥2 custom keys in YML cycle order (+ optional `default_form:`, `bot.form:`, `reset_on_respawn:`, `swap_ticks:`, per-form `held_texture:`).
+- **Fixed form keys by `select:`:** `GROUNDED` requires `ground`/`air` (+ `ground_proximity:`, optional `sneak_forces_air: true` to always give `air` while sneaking, and `look_up_forces_air_deg:` to give it when looking up further than that); `AIM_PITCH` requires `up`/`neutral`/`down` (+ `up_pitch_max:`, `down_pitch_min:`); `SNEAKING` requires `sneaking`/`standing`; `FOLLOW` requires `follow: primary|secondary|smash` and `follows: <target_form>` on every form; `SELECTED` takes ≥2 custom keys in YML cycle order (+ optional `default_form:`, `bot.form:`, `reset_on_respawn:`, `swap_ticks:`, per-form `held_texture:`).
 - **`cooldown_mode:`** `PER_FORM` (default; each form runs its own timer plus optional root lockout floor) or `SHARED` (slot is ready only when every form's timer is ready).
 - **Hotbar & stats:** Discrete selectors (`SELECTED`, `FOLLOW`) update the hotbar item's display name to the active form's `name:`; cast-time contextual selectors keep the root `name:`. Stats file under the form's `name:` when set, or inherit the root `name:` when omitted.
 
@@ -70,6 +71,7 @@ Copy `src/main/resources/example-hero.yml` to `src/main/resources/heroes/<id>.ym
 - `heroes/default.yml` supplies hero-level defaults (`stats`, `mobility`, `combat`, `energy`, `unlock`, death/kill sounds). Only override what differs.
 - `abilities.primary`, `abilities.secondary`, `abilities.smash`: each requires `type:` matching a key in `AbilityRegistry`.
 - `abilities.passives`: YAML list; each entry needs `type:` and `activation:` (`TICK`, `SNEAK`, `DROP`, or `SWAP`).
+- `shared.<name>:` (optional, at the root of the hero file): values several of this hero's abilities have in common. An ability section, or a section nested in one, with `shared_block: <name>` reads them as its own, so one edit (`/balance <hero> shared.<name>.<key> <value>`) changes every ability that uses the block. A key set both in the block and on the ability is a `SEVERE` at hero load. `heroes/sato.yml` is the worked example.
 - `lore_values:` (optional, on any of the three slots or a passive entry): which of that ability's own values the hero info menu lists under its description, in order. Pick the few that matter for that ability; there is no default list. Each entry is a key path relative to the ability (`damage`, `shockwave.radius`) or `{key: <path>, label: "<text>"}` to name it. Without an inline label the label is `messages.yml` `gui.hero-info.lore-values.labels.<last path segment>`. A top-level key the ability does not set shows its `templates.yml` `ability.<key>` default; a nested path must be set in the hero file. `cooldown`, `active_duration`, `windup` and `miss_cooldown` show as seconds (`5.0s`), `*_ticks` keys are divided by 20 and `*_ms` keys by 1000 and also show as seconds, booleans show as Yes/No, and everything else as written. A missing label, a path that resolves to nothing, or a path to a section is a `SEVERE` at hero load naming hero, slot and entry, and that slot then shows no values. `heroes/bulk.yml` is the worked example:
   ```yaml
   abilities:
@@ -134,7 +136,7 @@ All sound and visual blocks use the same `SoundEffect` / `VisualEffect` formats 
 - **Lobby NPC:** Add an entry under `heroes:` in `src/main/resources/lobby.yml` if you want a physical lobby display NPC for the hero (`HeroSelectGUI` lists all heroes dynamically without this).
 - **Resource pack models & sounds:**
   - Models use string-keyed custom model data in the resource pack repository ([Heroes4Pack](https://github.com/Stolyyy/Heroes4Pack)), under `assets/minecraft/items/`: `sponge.json` (`<asset>_head_<skin>`), `stick.json` (`<asset>_item_<skin>`), and `stone.json` (`<asset>_<texture>_default`). Missing keys safely fall back to the base vanilla item during development.
-  - Document new keys in [docs/MODELS.md](MODELS.md).
+  - Document new keys in the pack repo's [MODELS.md](https://github.com/Stolyyy/Heroes4Pack/blob/main/MODELS.md).
   - `hurt_sound.sound` (and default `<asset>.pain`) can point to a custom pack sound (an event in the pack's `assets/minecraft/sounds.json`) or a vanilla Minecraft sound event.
 
 ---

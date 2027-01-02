@@ -2,6 +2,7 @@ package me.stolyy.heroes.command.general;
 
 import me.stolyy.heroes.command.HeroesCommand;
 import me.stolyy.heroes.party.PartyManager;
+import me.stolyy.heroes.vfx.ui.ChatPanel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
@@ -18,7 +19,7 @@ public class PartyChatCommand extends HeroesCommand {
     @Override
     protected void execute(Player player, String[] args) {
         if (args.length == 0) {
-            player.sendMessage(Component.text("Usage: /partychat <message>", NamedTextColor.RED));
+            player.sendMessage(ChatPanel.usage("/partychat <message>"));
             return;
         }
 

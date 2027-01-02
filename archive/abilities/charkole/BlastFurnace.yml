@@ -1,0 +1,133 @@
+# The Blast Furnace (BlastFurnace.java, type: blastfurnace), Charkole's ultimate until Meteor Rain replaced it (#201).
+abilities:
+  smash:
+    type: blastfurnace
+    name: The Blast Furnace
+    description: Draw and loose a searing arrow that calls a meteor down on the spot it lands.
+    cooldown: 80        # FILL
+    windup: 0.0            # FILL — dramatic Fuga wind-up
+    damage: 0.0            # the arrow deals no hit of its own; the meteor does the damage
+    knockback: 0.0
+    radius: 1            # FILL
+    range: 250.0           # effectively unlimited; expiring in void fizzles silently
+    speed: 3.0             # fully charged vanilla bow speed (blocks/tick)
+    gravity: 0.05          # vanilla arrow gravity
+    pierces_players: false
+    pierces_walls: false
+    visuals:
+      windup_sound:
+        sound: entity.blaze.ambient
+        scope: GLOBAL
+        volume: 2.0
+        pitch: 0.7
+      windup_visual:
+        type: PARTICLE
+        shape: RING
+        particle: FLAME
+        radius: 1.4
+        points: 16
+      fire_sound:
+        sound: entity.arrow.shoot
+        volume: 1.5
+        pitch: 0.7
+      projectile_visual:
+        type: PARTICLE
+        particle: FLAME
+        count: 6
+        spread: 0.15
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particle: LAVA
+        count: 2
+        spread: 0.1
+    meteor:
+      delay_ticks: 15      # 1.25s from arrow impact to meteor landing
+      fall_ticks: 10       # FILL — visible fall duration (purely visual; hits only on landing)
+      spawn_height: 40.0   # FILL — roof-scan start height above impact (capped at map inner ceiling)
+      warning_interval_ticks: 3
+      warning_visual:
+        type: PARTICLE
+        shape: RING
+        radius: 6.0
+        points: 32
+        particles:
+          - particle: FLAME
+            count: 1
+            extra: 0.02
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FF6B00"
+            to_color: "#8B0000"
+            size: 1.4
+            count: 1
+      fall_sound:
+        sound: entity.ghast.fireball
+        volume: 2.0
+        pitch: 0.55
+      meteor_visual:
+        type: PARTICLE
+        shape: SPHERE
+        radius: 2.2
+        points: 36
+        particles:
+          - particle: FLAME
+            count: 2
+            spread: 0.25
+            extra: 0.04
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFF176"
+            to_color: "#FF3D00"
+            size: 1.8
+            count: 1
+            spread: 0.2
+          - particle: LAVA
+            count: 1
+            spread: 0.3
+      trail_visual:
+        type: PARTICLE
+        shape: SPHERE
+        radius: 1.2
+        points: 12
+        particles:
+          - particle: CAMPFIRE_COSY_SMOKE
+            count: 2
+            spread: 0.35
+            extra: 0.03
+          - particle: FLAME
+            count: 2
+            spread: 0.4
+            extra: 0.05
+      explosion:
+        damage: 13.0       # FILL — heavy meteor blast
+        knockback: 5.5     # FILL — strong outward KB
+        radius: 6.0        # FILL — larger AoE than initial explosion
+        pierces_walls: false   # roofs shield players underneath unless blast reaches around
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        center_sound:
+          sound: entity.dragon_fireball.explode
+          scope: GLOBAL
+          volume: 2.5
+          pitch: 0.65
+        center_visual:
+          type: PARTICLE
+          shape: RING
+          radius: 5.5
+          points: 36
+          particles:
+            - particle: EXPLOSION_EMITTER
+              count: 1
+              spread: 0.8
+            - particle: FLAME
+              count: 4
+              spread: 0.6
+              extra: 0.25
+            - particle: LAVA
+              count: 3
+              spread: 0.5
+            - particle: CAMPFIRE_COSY_SMOKE
+              count: 2
+              spread: 0.5
+              extra: 0.08

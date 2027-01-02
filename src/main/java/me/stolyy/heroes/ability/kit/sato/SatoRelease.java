@@ -8,9 +8,9 @@ import me.stolyy.heroes.vfx.effect.SoundEffect;
 import org.bukkit.configuration.ConfigurationSection;
 
 /**
- * Sato's drop passive ({@code type: satorelease}, {@code activation: DROP}): releases guiding on
- * the currently guided orb, multiplying its remaining velocity by {@code release_speed_mult}
- * ({@code 0.0} parks the orb in place; {@code 1.0} lets it coast in its last direction).
+ * Sato's drop passive ({@code type: satorelease}, {@code activation: DROP}): lets go of the orb he
+ * steers, multiplying its remaining velocity by {@code release_speed_mult} ({@code 0.0} parks the orb
+ * in place; {@code 1.0} lets it coast in its last direction). A recast takes it back.
  */
 public class SatoRelease extends BaseAbility {
     private final double releaseSpeedMult;
@@ -26,11 +26,13 @@ public class SatoRelease extends BaseAbility {
     }
 
     @Override
+    protected boolean canUse(Hero hero) {
+        return hero.requireAbility(Combinatorics.class).steeredOrb() != null;
+    }
+
+    @Override
     public void perform(Hero hero) {
-        Combinatorics combo = hero.findAbility(Combinatorics.class).orElse(null);
-        if (combo == null) return;
-        if (combo.releaseGuidedOrb(releaseSpeedMult)) {
-            releaseSound.play(hero.getController().getLocation(), hero.getController());
-        }
+        hero.requireAbility(Combinatorics.class).releaseSteeredOrb(releaseSpeedMult);
+        releaseSound.play(hero.getController().getLocation(), hero.getController());
     }
 }

@@ -28,6 +28,10 @@ public class PlayerStats {
     private String lastKnownName;
     private long lastSeen;
     private String selectedHero;
+    private boolean randomHero;
+    private HeroSort heroSort = HeroSort.NAME;
+    private final Set<String> favoriteHeroes = new HashSet<>();
+    private final Set<String> randomExcludedHeroes = new HashSet<>();
 
     private final Map<GameMode, Integer> elo;
     private final Map<GameMode, ModeStats> modeStats;
@@ -51,6 +55,7 @@ public class PlayerStats {
     // Read by the async chat renderer, hence volatile.
     private volatile boolean seasonChampion;
     private volatile boolean chatPingsEnabled = true;
+    private boolean walkInPracticeEnabled = true;
     // Null until the player picks one in the preferences menu; the server default applies until then.
     private volatile @Nullable StatusDisplay statusDisplay;
 
@@ -183,10 +188,10 @@ public class PlayerStats {
         return modeStats.values().stream().mapToDouble(ModeStats::totalVoidDamage).sum();
     }
 
-    /** Smash Level = sum of every non-admin-only hero's global level. Pure computation. */
+    /** Smash Level = sum of the global levels of every hero in the game that isn't admin-only. Levels kept from removed heroes don't count. */
     public int smashLevel() {
         return heroLevels.entrySet().stream()
-                .filter(entry -> !HeroConfig.isAdminOnly(entry.getKey()))
+                .filter(entry -> HeroConfig.exists(entry.getKey()) && !HeroConfig.isAdminOnly(entry.getKey()))
                 .mapToInt(entry -> entry.getValue().level())
                 .sum();
     }
@@ -209,6 +214,10 @@ public class PlayerStats {
 
     public boolean isChatPingsEnabled() { return chatPingsEnabled; }
     public void setChatPingsEnabled(boolean chatPingsEnabled) { this.chatPingsEnabled = chatPingsEnabled; }
+
+    /** Whether walking into the practice arena starts practice ({@code /practice} always works). */
+    public boolean isWalkInPracticeEnabled() { return walkInPracticeEnabled; }
+    public void setWalkInPracticeEnabled(boolean walkInPracticeEnabled) { this.walkInPracticeEnabled = walkInPracticeEnabled; }
 
     /** The player's own status-effect display choice, or {@code null} if they never chose one. */
     public @Nullable StatusDisplay statusDisplay() { return statusDisplay; }
@@ -397,16 +406,12 @@ public class PlayerStats {
         }
     }
 
-    public void recordWin() {
-        if (currentMode != null && currentHero != null) {
-            getHeroStats(currentMode, currentHero).addWin();
-        }
+    public void recordWin(GameMode mode, String heroName) {
+        getHeroStats(mode, heroName).addWin();
     }
 
-    public void recordLoss() {
-        if (currentMode != null && currentHero != null) {
-            getHeroStats(currentMode, currentHero).addLoss();
-        }
+    public void recordLoss(GameMode mode, String heroName) {
+        getHeroStats(mode, heroName).addLoss();
     }
 
     public UUID playerId() { return playerId; }
@@ -416,6 +421,30 @@ public class PlayerStats {
     public void setLastSeen(long time) { this.lastSeen = time; }
     public String selectedHero() { return selectedHero; }
     public void setSelectedHero(String heroName) { this.selectedHero = heroName; }
+
+    /** Random mode: each game rolls a new {@link #selectedHero()} until the player picks one themselves. */
+    public boolean isRandomHero() { return randomHero; }
+    public void setRandomHero(boolean randomHero) { this.randomHero = randomHero; }
+
+    public HeroSort heroSort() { return heroSort; }
+    public void setHeroSort(HeroSort heroSort) { this.heroSort = heroSort; }
+
+    /** Hero ids pinned to the top of the hero menu. */
+    public Set<String> favoriteHeroes() { return favoriteHeroes; }
+
+    public void toggleFavoriteHero(String heroName) {
+        String id = heroName.toLowerCase(Locale.ROOT);
+        if (!favoriteHeroes.remove(id)) favoriteHeroes.add(id);
+    }
+
+    /** Heroes the player doesn't want from Random Hero. Kept as exclusions so a newly unlocked hero is in by default. */
+    public Set<String> randomExcludedHeroes() { return randomExcludedHeroes; }
+
+    public void toggleRandomExcludedHero(String heroName) {
+        String id = heroName.toLowerCase(Locale.ROOT);
+        if (!randomExcludedHeroes.remove(id)) randomExcludedHeroes.add(id);
+    }
+
     public Map<GameMode, Integer> elo() { return elo; }
     public Map<GameMode, ModeStats> modeStats() { return modeStats; }
     public GameMode currentMode() { return currentMode; }

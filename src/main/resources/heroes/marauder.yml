@@ -25,7 +25,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.6
+  energy_per_tick: 0.85
   can_increase_energy: true
 
 mobility:
@@ -49,12 +49,12 @@ abilities:
     name: Lightning
     description: Spend energy to blast a short-range arc of dark lightning; landing jabs restores energy.
     energy_cost: 40
-    damage: 8.0
+    damage: 7
     knockback: 2.0
     radius: 1.1
-    range: 7.7
+    range: 7.5
     pierces_players: true
-    energy_per_jab: 15 # FILL - energy a landed jab feeds back into the lightning
+    energy_per_jab: 10 # FILL - energy a landed jab feeds back into the lightning
     visuals:
       fire_sound:
         sound: marauder.forcelightning.activation
@@ -112,14 +112,31 @@ abilities:
     - target: ENERGY_REGEN_PER_SECOND
       mult: 2.5
     visuals:
-      # Sparse follow-aura while the ult is active.
+      # Follow-aura while the ult is active: smoke circling the feet, dark red dust and souls on the body.
       aura_visual:
-        type: PARTICLE
-        particle: SOUL
-        count: 2
-        spread: 0.4
-        speed: 0.02
-      aura_interval: 10       # FILL - ticks between aura puffs
+        effects:
+        - type: PARTICLE
+          shape: RING
+          radius: 0.7
+          points: 8
+          offset:
+            y: -0.9            # the aura plays 1 block above the feet
+          particle: SMOKE
+          speed: 0.01
+        - type: PARTICLE
+          offset:
+            y: -0.2            # keeps most of it below the eyes in first person
+          particles:
+          - particle: DUST
+            color: "150,0,0"
+            size: 1.2
+            count: 4
+            spread: 0.35
+          - particle: SOUL
+            count: 1
+            spread: 0.35
+            speed: 0.02
+      aura_interval: 3         # FILL - ticks between aura puffs
       activation_sound:
         sound: marauder.forceunleashed
         scope: GLOBAL # ult announcement - audible map-wide (sound-scope rework)
@@ -133,7 +150,7 @@ abilities:
     energy_cost: 75
     damage: 7.5
     knockback: 2.0
-    radius: 1.6
+    radius: 1.33
     range: 30
     speed: 1.5
     pierces_players: true
@@ -160,6 +177,7 @@ skins:
       legs: 34,34,34
       boots: 34,34,34
   masterskin:
+    name: "Kyolo Ran"
     armor:
       chest: 34,34,34
       legs: 34,34,34
@@ -214,6 +232,319 @@ skins:
       chest: 25,25,25
       legs: 25,25,25
       boots: 25,25,25
+  darth_bader:
+    name: Darth Bader
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_chestplate
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+      legs:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_leggings
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+      boots:
+        item:
+          ==: org.bukkit.inventory.ItemStack
+          DataVersion: 4671
+          id: minecraft:leather_boots
+          count: 1
+          components:
+            minecraft:dyed_color: '1644825'
+          schema_version: 1
+    hand:
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        DataVersion: 4671
+        id: minecraft:stick
+        count: 1
+        components:
+          minecraft:custom_model_data: '{strings:["marauder_item_darth_bader"]}'
+        schema_version: 1
+    cape: bader
+    lore: Once the brightest hope of his order, he fell to the dark side and lost nearly
+      everything in the fire. Now he breathes through a black mask and hunts for the
+      son he never knew.
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: darth_bader
+  maul_unchained:
+    name: Unchained Mall
+    rarity: legendary
+    added_by_command: true
+    lore: Cut down and left on the scrap heap, Mall crawled back with nothing but rage.
+      He threw away his robes, wrapped his fists, and forged a black blade as dark as
+      his grudge.
+    armor:
+      chest:
+        equipment: minecraft:marauder_mall_unchained
+      legs: 25,25,25
+      boots:
+        equipment: minecraft:marauder_mall_unchained
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: maul_unchained
+  goof:
+    name: Master Goof
+    rarity: legendary
+    added_by_command: true
+    lore: Master Goof can see every fight coming from three rooms away. His neck is
+      longer than his saber, his patience is shorter than both, and nobody wants to
+      sit behind him.
+    hide_body: true
+    armor:
+      chest:
+        equipment: minecraft:marauder_goof
+      legs:
+        equipment: minecraft:marauder_goof
+      boots:
+        equipment: minecraft:marauder_goof
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: goof
+  kip:
+    name: Kip Fister
+    rarity: legendary
+    added_by_command: true
+    lore: Kip Fister smiles through every duel, and nobody knows what is so funny. He
+      learned the saber at the bottom of the sea, so fighting on dry land feels like
+      cheating to him.
+    hide_body: true
+    armor:
+      chest:
+        equipment: minecraft:marauder_kip
+      legs:
+        equipment: minecraft:marauder_kip
+      boots:
+        equipment: minecraft:marauder_kip
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: kip
+  windu:
+    name: Mace Window
+    rarity: legendary
+    added_by_command: true
+    lore: Mace Window asked for the only purple saber in the temple and nobody dared
+      to say no. He has never smiled, never lost his temper, and never once been caught
+      near an open window.
+    armor:
+      chest:
+        equipment: minecraft:marauder_windu
+      legs:
+        equipment: minecraft:marauder_windu
+      boots:
+        equipment: minecraft:marauder_windu
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: windu
+  grievance:
+    name: General Grievance
+    rarity: legendary
+    added_by_command: true
+    lore: A warlord rebuilt in bone and steel until only his eyes and his temper were
+      left. Every saber he carries once belonged to a Jedi, and he grew two more arms
+      just to hold the collection.
+    hide_body: true
+    cape: grievance
+    offhand:
+      skin: grievance_green
+    armor:
+      chest:
+        equipment: minecraft:marauder_grievance
+      legs:
+        equipment: minecraft:marauder_grievance
+      boots:
+        equipment: minecraft:marauder_grievance
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: grievance
+  obi:
+    name: Obi Juan
+    rarity: legendary
+    added_by_command: true
+    lore: The calmest Jedi alive. Obi Juan will offer you one chance to walk away, one
+      piece of wisdom, and then the high ground. Most people only remember the part
+      with the high ground.
+    armor:
+      chest:
+        equipment: minecraft:marauder_obi
+      legs:
+        equipment: minecraft:marauder_obi
+      boots:
+        equipment: minecraft:marauder_obi
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: obi
+  anakin:
+    name: Mannequin Skywalker
+    rarity: legendary
+    added_by_command: true
+    lore: They called him the chosen one, and he never let anyone forget it. Mannequin
+      Skywalker fights with more anger than patience, and the sand on his boots has
+      not helped his mood.
+    armor:
+      chest:
+        equipment: minecraft:marauder_anakin
+      legs:
+        equipment: minecraft:marauder_anakin
+      boots:
+        equipment: minecraft:marauder_anakin
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: anakin
+  ragnos:
+    name: Parka Ragnos
+    rarity: legendary
+    added_by_command: true
+    lore: He ruled the Sith for a century and did not let dying get in the way. Parka
+      Ragnos rose from his tomb in chains and antlers, and he is very cold, very old,
+      and not done with the throne.
+    cape: ragnos
+    armor:
+      chest:
+        equipment: minecraft:marauder_ragnos
+      legs:
+        equipment: minecraft:marauder_ragnos
+      boots:
+        equipment: minecraft:marauder_ragnos
+    ability_visuals:
+      passive_drop:
+        visuals:
+          fire_sound:
+            sound: melee.marauder.meleemiss
+          hit_sound:
+            sound: entity.experience_orb.pickup
+            scope: PLAYER
+          projectile_visual:
+            type: ITEM_DISPLAY
+            model:
+              hero: marauder
+              texture: item
+              skin: ragnos
+  darth_hideous:
+    name: Darth Hideous
+    rarity: legendary
+    added_by_command: true
+    lore: He never needed a saber. The old master rules from the shadow of his hood,
+      and when he raises a bare hand, blue lightning answers. Every apprentice he ever
+      trained learned to fear that hand.
+    armor:
+      chest: 22,20,26
+      legs: 22,20,26
+      boots: 22,20,26
+  yodel:
+    name: Yodel
+    rarity: legendary
+    added_by_command: true
+    lore: Small and old he is, but nine hundred years of training show. When the green
+      saber lights, Yodel flips around the arena and lectures every opponent on the
+      way down.
+    armor:
+      chest:
+        color: 210,204,178
+        equipment: minecraft:marauder_yodel
+      legs: 70,48,34
+      boots: 70,48,34
 
 # Unlock economy (B25)
 unlock:

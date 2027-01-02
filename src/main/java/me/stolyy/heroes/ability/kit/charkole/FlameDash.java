@@ -17,15 +17,14 @@ import org.bukkit.util.Vector;
 
 /**
  * Charkole's passive ({@code type: flamedash}, {@code activation: SNEAK}): straight-line flame dash
- * with pitch halved and clamped to {@code ±max_pitch_deg}, early detonation on second Sneak press,
- * wall-stall detonation, distance-scaled end explosion, and post-grace interruption fizzle (steam
- * sound + smoke particles, no explosion) on taking damage, knockback, or movement-blocking status.
+ * with pitch divided by {@code pitch_divisor} and clamped to {@code ±max_pitch_deg}, early detonation on second Sneak press,
+ * and a distance-scaled end explosion. Walls don't end it, so he can climb them. A movement-blocking status, or knockback
+ * from {@code interrupt_grace_ticks} on, makes it fizzle: smoke and a sound instead of the explosion.
  */
 public class FlameDash extends Dash {
     private final double pitchDivisor;
     private final double maxPitchDeg;
     private final int interruptGraceTicks;
-    private final double wallStallSpeed;
 
     private final double explosionRadius;
     private final double minDamage;
@@ -51,7 +50,6 @@ public class FlameDash extends Dash {
         this.pitchDivisor = Configs.requireDouble(this.config, "pitch_divisor");
         this.maxPitchDeg = Configs.requireDouble(this.config, "max_pitch_deg");
         this.interruptGraceTicks = Configs.requireInt(this.config, "interrupt_grace_ticks");
-        this.wallStallSpeed = Configs.requireDouble(this.config, "wall_stall_speed");
         if (this.pitchDivisor <= 0) {
             throw new IllegalStateException("FlameDash pitch_divisor must be > 0, got " + pitchDivisor);
         }
@@ -70,10 +68,6 @@ public class FlameDash extends Dash {
 
         this.fizzleSound = SoundEffect.optional(this.config, "visuals.fizzle_sound");
         this.fizzleVisual = VisualEffect.optional(this.config, "visuals.fizzle_visual");
-    }
-
-    public boolean isDashing() {
-        return currentDash != null;
     }
 
     @Override
@@ -131,14 +125,8 @@ public class FlameDash extends Dash {
         if (hero.isRespawning() || hero.isEliminated()
                 || hero.status().blocks(StatusEffects.Restriction.MOVE)) {
             fizzled = true;
-            return true;
         }
-
-        // Wall stall detection (ignoring the first 2 ticks while the dash accelerates).
-        if (dashTicks > 2 && hero.getMeasuredVelocity().length() < wallStallSpeed) {
-            return true;
-        }
-        return false;
+        return fizzled;
     }
 
     @Override
@@ -148,13 +136,6 @@ public class FlameDash extends Dash {
             return;
         }
         detonateEnd(hero);
-    }
-
-    @Override
-    public void onDamageTaken(Hero hero, Entity source, double amount) {
-        if (currentDash != null && amount > 0 && dashTicks >= interruptGraceTicks) {
-            fizzleInterrupt(hero);
-        }
     }
 
     @Override

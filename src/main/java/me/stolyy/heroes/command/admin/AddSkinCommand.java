@@ -48,7 +48,7 @@ public class AddSkinCommand extends HeroesCommand {
             return;
         }
         if (args.length < 3) {
-            fail(player, "Usage: " + getUsage());
+            sendUsage(player);
             return;
         }
         String hero = HeroConfig.resolve(args[0]);
@@ -146,15 +146,15 @@ public class AddSkinCommand extends HeroesCommand {
         if (hand != null) took.add("weapon");
         player.sendMessage(Component.text("Saved: " + String.join(", ", took)
                 + ". The rest is the default skin's. It's in the skin picker and shard pools now.", NamedTextColor.GRAY));
-        player.sendMessage(Component.text("Wear it in games: /skin " + hero + " " + id
+        player.sendMessage(Component.text("Wear it in games: /skin " + HeroConfig.commandName(hero) + " " + id
                 + " (or shift + right-click it in the skin menu; /skin preview clear to stop)"
-                + "   Undo: /addskin remove " + hero + " " + id, NamedTextColor.GRAY));
+                + "   Undo: /addskin remove " + HeroConfig.commandName(hero) + " " + id, NamedTextColor.GRAY));
     }
 
     private void remove(Player player, String hero, String id) {
         YamlConfiguration live = HeroConfig.getConfig(hero);
         if (live == null || !live.isConfigurationSection("skins." + id)) {
-            fail(player, "No skin '" + id + "' on " + hero + ".");
+            fail(player, "No skin '" + id + "' on " + HeroConfig.formatName(hero) + ".");
             return;
         }
         if (!live.getBoolean("skins." + id + ".added_by_command", false)) {
@@ -214,7 +214,7 @@ public class AddSkinCommand extends HeroesCommand {
 
     @Override
     protected List<String> complete(CommandSender sender, String[] args) {
-        List<String> heroes = HeroConfig.getAvailableNames().stream().filter(h -> !h.equals("default")).sorted().toList();
+        List<String> heroes = HeroConfig.getAvailableNames().stream().filter(h -> !h.equals("default")).map(HeroConfig::commandName).sorted().toList();
         String last = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
         List<String> out;
         if (args.length == 1) {

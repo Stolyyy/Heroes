@@ -146,6 +146,14 @@ public class BotController implements Controller {
     }
 
     @Override
+    public boolean takeUseClick() {
+        return false;
+    }
+
+    @Override
+    public void clearUseClick() {}
+
+    @Override
     public boolean isDrawingBow() {
         return false;
     }
@@ -311,6 +319,8 @@ public class BotController implements Controller {
 
     @Override public void sendMessage(Component message) {}
     @Override public void sendActionBar(Component message) {}
+    @Override public void showActionBarPrompt(Component prompt) {}
+    @Override public void showPrimaryBar(Component bar) {}
     @Override public void sendTitle(Component title, Component subtitle) {}
     @Override public void sendTitle(Component title, Component subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks) {}
     @Override public void showStatusSubtitle(Object key, Component subtitle, int stayTicks) {}

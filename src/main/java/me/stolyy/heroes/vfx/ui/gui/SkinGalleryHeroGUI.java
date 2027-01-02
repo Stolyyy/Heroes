@@ -65,13 +65,13 @@ public class SkinGalleryHeroGUI extends GUI {
         }
 
         if (pager.hasPrev()) {
-            inventoryItems.put(SLOT_PREV, ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.prev-page")).build());
+            inventoryItems.put(SLOT_PREV, arrowItem("prev").name(GuiText.component("gui.nav.prev-page")).build());
         }
         inventoryItems.put(SLOT_ALL, ItemBuilder.from(Material.BOOK)
                 .name(GuiText.component("gui.skin-gallery.hero-all-name"))
                 .build());
         if (pager.hasNext(heroes.size())) {
-            inventoryItems.put(SLOT_NEXT, ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.next-page")).build());
+            inventoryItems.put(SLOT_NEXT, arrowItem("next").name(GuiText.component("gui.nav.next-page")).build());
         }
     }
 

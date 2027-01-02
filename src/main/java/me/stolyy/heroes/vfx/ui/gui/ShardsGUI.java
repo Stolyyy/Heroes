@@ -112,7 +112,7 @@ public class ShardsGUI extends GUI {
         inventoryItems.put(SLOT_OWNED_SKINS, ownedSkinsItem(stats));
         inventoryItems.put(SLOT_BACK, returnTo != null
                 ? backItem()
-                : ItemBuilder.from(Material.ARROW).name(GuiText.component("gui.nav.close")).build());
+                : closeItem());
     }
 
     private ItemStack brokenItem(PlayerStats stats) {

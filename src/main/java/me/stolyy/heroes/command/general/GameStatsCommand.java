@@ -40,6 +40,7 @@ public class GameStatsCommand extends HeroesCommand {
         }
 
         long seconds = snapshot.durationMs() / 1000;
+        player.sendMessage(Component.empty());
         player.sendMessage(GameConfigManager.getMessage("end.breakdown.header", Map.of(
                 "mode", snapshot.mode(),
                 "map", snapshot.map(),

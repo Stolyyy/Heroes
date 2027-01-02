@@ -11,7 +11,7 @@ import me.stolyy.heroes.physics.Hitbox;
 import me.stolyy.heroes.physics.Interactions;
 import me.stolyy.heroes.util.Configs;
 import me.stolyy.heroes.vfx.cosmetic.HeroSkin;
-import me.stolyy.heroes.vfx.effect.SoundEffect;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -20,43 +20,26 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
-
 /**
  * Sato's primary ({@code type: bloo}): a large guided orb that continuously pulls nearby enemies
  * toward its center (stronger closer to center, additive onto measured velocity, weight-reduced,
- * capped by {@code max_pull_speed}) and deals zero-knockback multi-hits. A fresh right-click
- * while on cooldown and still guiding the orb speeds it up by {@code boost_multiplier} for the
- * rest of its flight, up to {@code max_boosts} times per orb; a held button is not a fresh click.
+ * capped by {@code max_pull_speed}) while it hits them. Up and down it only pulls at {@code pull_vertical_mult} of that.
  */
-public class Bloo extends SatoOrbAbility {
-    private final double boostMultiplier;
-    private final int maxBoosts;
-    private final SoundEffect boostSound;
+public class Bloo extends SatoColourOrb {
     private final double pullRadius;
     private final double pullStrengthCentre;
     private final double pullStrengthEdge;
+    private final double pullVerticalMult;
     private final double maxPullSpeed;
     private final int pullIntervalTicks;
     private final double pullWeightScale;
 
-    private final Map<OrbInstance, Integer> boostsByOrb = new IdentityHashMap<>();
-    // A boost needs a fresh click: the button has to come up after the launch (or the last boost)
-    // first, otherwise holding right-click would boost on the very next held-fire sample.
-    private boolean useReleased = false;
-
     public Bloo(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
-        this.boostMultiplier = Configs.requireDouble(this.config, "boost_multiplier");
-        this.maxBoosts = Configs.requireInt(this.config, "max_boosts");
-        if (this.maxBoosts < 0) {
-            throw new IllegalStateException("Bloo max_boosts must be >= 0, got " + maxBoosts);
-        }
-        this.boostSound = SoundEffect.optional(this.config, "visuals.boost_sound");
         this.pullRadius = Configs.requireDouble(this.config, "pull_radius");
         this.pullStrengthCentre = Configs.requireDouble(this.config, "pull_strength_centre");
         this.pullStrengthEdge = Configs.requireDouble(this.config, "pull_strength_edge");
+        this.pullVerticalMult = Configs.requireDouble(this.config, "pull_vertical_mult");
         this.maxPullSpeed = Configs.requireDouble(this.config, "max_pull_speed");
         this.pullIntervalTicks = Configs.requireInt(this.config, "pull_interval_ticks");
         this.pullWeightScale = Configs.requireDouble(this.config, "pull_weight_scale");
@@ -65,44 +48,27 @@ public class Bloo extends SatoOrbAbility {
         }
     }
 
+    /** A press of right-click may be a held button, so recasts go by separate clicks in {@link #onProjectileTick}. */
     @Override
-    protected double speedMultiplierFor(Hero hero, OrbInstance orb) {
-        return Math.pow(boostMultiplier, boostsByOrb.getOrDefault(orb, 0));
-    }
+    protected boolean isFreshPress(Hero hero) { return false; }
 
     @Override
-    protected boolean canRecast(Hero hero) {
-        if (!deferCooldown && cooldown.isReady((int) hero.getEnergy().getCurrentEnergy())) return false;
-        OrbInstance orb = guidedOrb();
-        return orb != null && useReleased && boostsByOrb.getOrDefault(orb, 0) < maxBoosts;
-    }
+    protected void onPressUsed(Hero hero) { hero.getController().clearUseClick(); }
 
     @Override
-    protected boolean tryRecast(Hero hero) {
-        OrbInstance orb = guidedOrb();
-        if (orb == null) return false;
-        boostsByOrb.merge(orb, 1, Integer::sum);
-        useReleased = false;
-        boostSound.play(orb.getLocation(), hero.getController());
-        return true;
+    protected void onProjectileTick(Hero hero) {
+        if (hero.isRespawning() || hero.isEliminated() || !hero.getController().takeUseClick()) return;
+        if (!hero.status().blocks(StatusEffects.Restriction.ABILITIES)) recastByClick(hero);
     }
 
+    /** The primary's action bar line, which Sato uses for all of his orbs. */
     @Override
-    protected void onOrbSpawned(Hero hero, OrbInstance orb) {
-        super.onOrbSpawned(hero, orb);
-        boostsByOrb.put(orb, 0);
-        useReleased = false;
-    }
-
-    @Override
-    protected void onOrbEnded(Hero hero, OrbInstance orb) {
-        super.onOrbEnded(hero, orb);
-        boostsByOrb.remove(orb);
+    public Component getActionBar(Hero hero) {
+        return SatoOrbBar.render(hero);
     }
 
     @Override
     protected void onOrbPostMove(Hero hero, OrbInstance orb) {
-        if (orb.isGuided() && !hero.getController().isUseHeld()) useReleased = true;
         if (orb.ticksAlive() % pullIntervalTicks != 0) return;
         applyPullField(hero, orb);
     }
@@ -113,14 +79,8 @@ public class Bloo extends SatoOrbAbility {
         World world = center.getWorld();
         if (self == null || world == null) return;
 
-        // Scale the pull radius proportionally if Four Eyes enlarged the orb at spawn.
-        double effectivePullRadius = radius > 0
-                ? pullRadius * (orb.effectiveRadius() / radius)
-                : pullRadius;
-        if (effectivePullRadius <= 0) return;
-
         Vector centerVec = center.toVector();
-        BoundingBox box = BoundingBox.of(center, effectivePullRadius, effectivePullRadius, effectivePullRadius);
+        BoundingBox box = BoundingBox.of(center, pullRadius, pullRadius, pullRadius);
         for (Entity entity : world.getNearbyEntities(box)) {
             if (!(entity instanceof LivingEntity victim)) continue;
             if (victim.getUniqueId().equals(self.getUniqueId())) continue;
@@ -133,10 +93,10 @@ public class Bloo extends SatoOrbAbility {
             Vector victimCenter = victim.getBoundingBox().getCenter();
             Vector toCenter = centerVec.clone().subtract(victimCenter);
             double dist = toCenter.length();
-            if (dist > effectivePullRadius || dist < 1e-4) continue;
+            if (dist > pullRadius || dist < 1e-4) continue;
 
             Vector dir = toCenter.multiply(1.0 / dist);
-            double closeness = 1.0 - (dist / effectivePullRadius);
+            double closeness = 1.0 - (dist / pullRadius);
             double rawStrength = pullStrengthEdge + (pullStrengthCentre - pullStrengthEdge) * closeness;
 
             Hero victimHero = HeroManager.getHero(victim);
@@ -149,15 +109,14 @@ public class Bloo extends SatoOrbAbility {
 
             // Real players use measured movement so adding velocity never overwrites player motion.
             Vector currentVel = victimHero != null ? victimHero.getMeasuredVelocity() : victim.getVelocity();
-            Vector nextVel = currentVel.clone().add(dir.clone().multiply(pullMag));
+            Vector pull = dir.clone().multiply(pullMag);
+            pull.setY(pull.getY() * pullVerticalMult);
 
             // Ceiling on resulting inward speed so targets are not slung through the far side.
-            double currentAlong = currentVel.dot(dir);
-            double nextAlong = nextVel.dot(dir);
-            double speedCap = Math.max(maxPullSpeed, currentAlong);
-            if (nextAlong > speedCap) {
-                nextVel.add(dir.clone().multiply(speedCap - nextAlong));
-            }
+            double room = Math.max(0, maxPullSpeed - currentVel.dot(dir));
+            double inward = pull.dot(dir);
+            if (inward > room) pull.multiply(room / inward);
+            Vector nextVel = currentVel.clone().add(pull);
 
             if (nextVel.distanceSquared(currentVel) > 1e-12) {
                 Interactions.applyVelocity(victim, nextVel);
@@ -168,19 +127,5 @@ public class Bloo extends SatoOrbAbility {
                 victimGame.credit().recordHit(victim.getUniqueId(), self.getUniqueId(), getName());
             }
         }
-    }
-
-    @Override
-    protected boolean applyOrbHit(Hero hero, LivingEntity victim, OrbInstance orb) {
-        boolean accepted = hit(hero, victim)
-                .damage(calcDamage(hero, victim))
-                .knockback(0.0)
-                .execute();
-        if (accepted) {
-            hitSound.play(victim.getEyeLocation(), hero.getController());
-            hitVisual.play(victim.getEyeLocation());
-            applyHitStatus(hero, victim);
-        }
-        return accepted;
     }
 }

@@ -40,6 +40,19 @@ public interface Ability {
      */
     default List<Cooldown> getAllCooldowns() { return List.of(getCooldownObject()); }
     
+    /** Where this ability stands with its cooldown and ammo. Take it before the hero is cleaned up. */
+    default AbilityProgress progress(Hero hero) {
+        Cooldown cooldown = getCooldownObject();
+        // Out in the world with its cooldown yet to start: it ends with the old hero, so the whole cooldown is due.
+        double remaining = isDeployed(hero) ? 1 : cooldown.remainingShare();
+        return new AbilityProgress(getClass(), remaining, cooldown.chargesShare(), null, List.of());
+    }
+
+    /** Puts a freshly built ability where {@code progress} left off. */
+    default void resume(AbilityProgress progress) {
+        getCooldownObject().resume(progress.cooldown(), progress.charges());
+    }
+
     // Returns true if ability was successfully used (triggering cooldown)
     boolean execute(Hero hero);
     boolean canExecute(Hero hero);
@@ -98,6 +111,8 @@ public interface Ability {
     default void onAbilityHit(Hero hero, Ability ability, LivingEntity victim) {}
     default void onAbilityUse(Hero hero, Ability ability) {}
     default void onDamageTaken(Hero hero, Entity source, double amount) {}
+    /** Fired for every hit of this hero's that did damage, jabs included; {@code amount} is after every multiplier. */
+    default void onDamageDealt(Hero hero, LivingEntity victim, double amount) {}
     /**
      * {@code knockback} is the velocity the hit adds, before Interactions merges it with the
      * hero's current velocity; a zero vector means the hit's knockback was fully mitigated.
@@ -121,6 +136,12 @@ public interface Ability {
      * Example: Bulk's ult returns "3 smashes left" instead of seconds.
      */
     default String getActiveStatusText() { return null; }
+
+    /**
+     * A primary's own action bar line, drawn in place of the standard "Primary:" bar for as long as it is
+     * non-null. Status effect labels are still put in front of it.
+     */
+    default Component getActionBar(Hero hero) { return null; }
 
     /** Extra lore lines appended to this passive's hotbar reference card. */
     default List<Component> passiveCardExtras(Controller controller) { return List.of(); }

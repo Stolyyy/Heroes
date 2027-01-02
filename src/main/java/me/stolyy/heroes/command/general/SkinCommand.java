@@ -243,12 +243,7 @@ public class SkinCommand extends HeroesCommand {
             List<String> options = new ArrayList<>();
             for (String name : HeroConfig.getAvailableNames()) {
                 if (!HeroConfig.isAdminOnly(name) || isOp) {
-                    options.add(name);
-                }
-            }
-            for (Map.Entry<String, String> entry : HeroConfig.aliases().entrySet()) {
-                if (!HeroConfig.isAdminOnly(entry.getValue()) || isOp) {
-                    options.add(entry.getKey());
+                    options.add(HeroConfig.commandName(name));
                 }
             }
             if (isAdmin) {
@@ -271,7 +266,7 @@ public class SkinCommand extends HeroesCommand {
                 return TabComplete.onlinePlayers(args[1]);
             }
             if (args.length == 3) {
-                return TabComplete.startsWith(HeroConfig.getAvailableNames(), args[2]);
+                return TabComplete.startsWith(HeroConfig.getAvailableNames().stream().map(HeroConfig::commandName), args[2]);
             }
             if (args.length == 4) {
                 String heroName = HeroConfig.resolve(args[2]);

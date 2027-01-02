@@ -41,6 +41,7 @@ public class AbilityListener implements Listener {
     // disengages as soon as packets stop arriving inside the window.
     private static final long HELD_WINDOW_MS = 210;
     private static final Map<UUID, Long> lastUseMs = new HashMap<>();
+    private static final Map<UUID, UseClicks> useClicks = new HashMap<>();
     private static final Set<UUID> heldFiring = new HashSet<>();
     private static final Map<UUID, Integer> lastPrimaryFireTick = new HashMap<>();
     private static BukkitTask heldFireTask;
@@ -79,6 +80,7 @@ public class AbilityListener implements Listener {
             heldFireTask = null;
         }
         lastUseMs.clear();
+        useClicks.clear();
         heldFiring.clear();
         lastPrimaryFireTick.clear();
     }
@@ -86,11 +88,23 @@ public class AbilityListener implements Listener {
     /**
      * True while the use button is considered down: a use packet arrived within the last
      * {@link #HELD_WINDOW_MS}. True from the FIRST click (unlike the held-firing state,
-     * which needs two consecutive packets) — hold-sustained abilities (BludStream) key off this.
+     * which needs two consecutive packets) — hold-sustained abilities (Sato's guided orbs) key off this.
      */
     public static boolean isUseHeld(UUID uuid) {
         Long last = lastUseMs.get(uuid);
         return last != null && System.currentTimeMillis() - last <= HELD_WINDOW_MS;
+    }
+
+    /** True once for each separate right-click, however fast they come; never for a held button. */
+    public static boolean takeUseClick(UUID uuid) {
+        UseClicks clicks = useClicks.get(uuid);
+        return clicks != null && clicks.take(Bukkit.getCurrentTick());
+    }
+
+    /** Drops the click that has just been used, so {@link #takeUseClick} doesn't return it as well. */
+    public static void clearUseClick(UUID uuid) {
+        UseClicks clicks = useClicks.get(uuid);
+        if (clicks != null) clicks.clear();
     }
 
     private static void tryFirePrimary(Player p) {
@@ -107,10 +121,11 @@ public class AbilityListener implements Listener {
     private static void onUsePacket(Player p) {
         if (p.getInventory().getHeldItemSlot() != 0) return;
         ItemStack held = p.getInventory().getItemInMainHand();
-        if (held.getType() == Material.BOW || held.getType() == Material.CROSSBOW || held.getType() == Material.SPYGLASS) return; // vanilla item use (bow / crossbow / spyglass)
+        if (held.getType() == Material.BOW || held.getType() == Material.SPYGLASS) return; // vanilla item use
         UUID uuid = p.getUniqueId();
         long now = System.currentTimeMillis();
         Long prev = lastUseMs.put(uuid, now);
+        useClicks.computeIfAbsent(uuid, id -> new UseClicks()).onPacket(Bukkit.getCurrentTick());
         if (prev != null && now - prev <= HELD_WINDOW_MS) {
             heldFiring.add(uuid); // consecutive packets: the sampler owns firing from here
             ensureHeldFireTask();
@@ -123,6 +138,7 @@ public class AbilityListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
         lastUseMs.remove(uuid);
+        useClicks.remove(uuid);
         heldFiring.remove(uuid);
         lastPrimaryFireTick.remove(uuid);
     }

@@ -43,7 +43,9 @@ public final class SkinShards {
     public record ConsumeResult(@Nullable PoolEntry won, Failure failure) {}
 
     public enum CombineRecipe {
-        UPGRADE_RARITY,
+        UPGRADE_RANDOM,
+        UPGRADE_HERO_SELECT,
+        UPGRADE_SKIN_SELECT,
         TO_HERO_SELECT,
         TO_SKIN_SELECT
     }
@@ -84,16 +86,21 @@ public final class SkinShards {
         return grouped;
     }
 
-    /** Resolves a combine recipe for {@code rarity}, or {@code null} when not offered (Legendary upgrade). */
+    /** Resolves a combine recipe for {@code rarity}, or {@code null} when not offered (Legendary upgrades). */
     public static @Nullable CombineSpec resolveCombine(CombineRecipe recipe, Rarity rarity) {
         return switch (recipe) {
-            case UPGRADE_RARITY -> {
-                Rarity next = rarity.next();
-                yield next == null ? null : new CombineSpec(ShardKind.RANDOM, rarity, ShardKind.RANDOM, next);
-            }
+            case UPGRADE_RANDOM -> upgradeSpec(ShardKind.RANDOM, rarity);
+            case UPGRADE_HERO_SELECT -> upgradeSpec(ShardKind.HERO_SELECT, rarity);
+            case UPGRADE_SKIN_SELECT -> upgradeSpec(ShardKind.SKIN_SELECT, rarity);
             case TO_HERO_SELECT -> new CombineSpec(ShardKind.RANDOM, rarity, ShardKind.HERO_SELECT, rarity);
             case TO_SKIN_SELECT -> new CombineSpec(ShardKind.HERO_SELECT, rarity, ShardKind.SKIN_SELECT, rarity);
         };
+    }
+
+    // Same kind, next rarity up.
+    private static @Nullable CombineSpec upgradeSpec(ShardKind kind, Rarity rarity) {
+        Rarity next = rarity.next();
+        return next == null ? null : new CombineSpec(kind, rarity, kind, next);
     }
 
     /** Performs an atomic 2 -> 1 shard combine on {@code player}'s stats and persists immediately. */

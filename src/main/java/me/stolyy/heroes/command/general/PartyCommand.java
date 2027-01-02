@@ -116,7 +116,7 @@ public class PartyCommand extends HeroesCommand {
     }
 
     private void usage(Player player) {
-        player.sendMessage(Component.text("Usage: " + getUsage(), NamedTextColor.RED));
+        sendUsage(player);
     }
 
     @Override

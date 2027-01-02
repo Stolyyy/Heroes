@@ -133,6 +133,16 @@ public class HeroConfig {
     // Lookup
     // -----------------------------------------------------------------------
 
+    /** What {@code heroName}'s file says right now, on top of default.yml, without loading either. */
+    public static YamlConfiguration readFile(String heroName) {
+        YamlConfiguration defaults = Configs.readFile(getFile("default"));
+        if (heroName.equalsIgnoreCase("default")) return defaults;
+        YamlConfiguration yaml = Configs.readFile(getFile(heroName));
+        yaml.setDefaults(defaults);
+        yaml.options().copyDefaults(true);
+        return yaml;
+    }
+
     public static YamlConfiguration getConfig(String heroName) {
         if (heroName.equalsIgnoreCase("default")) return defaultConfig;
         return heroConfigs.get(heroName.toLowerCase());
@@ -146,14 +156,20 @@ public class HeroConfig {
         return new ArrayList<>(heroConfigs.keySet());
     }
 
-    /** Resolves an optional command alias to its canonical lowercase hero id. */
+    /**
+     * The hero id for what someone typed: an id, a {@link #commandName} or an alias. Anything else comes back in
+     * lowercase, for {@link #exists} to turn down.
+     */
     public static String resolve(String input) {
         String lower = input.toLowerCase(Locale.ROOT);
-        return HERO_ALIASES.getOrDefault(lower, lower);
+        String heroId = HERO_ALIASES.getOrDefault(lower, lower);
+        if (heroConfigs.containsKey(heroId)) return heroId;
+        return heroConfigs.keySet().stream().filter(id -> commandName(id).equals(heroId)).findFirst().orElse(heroId);
     }
 
-    public static Map<String, String> aliases() {
-        return HERO_ALIASES;
+    /** What a hero is called in commands: the display name as one lowercase word, which can differ from the id (pokita). */
+    public static String commandName(String heroId) {
+        return assetKey(heroId);
     }
 
     /** Underscore-escaped ability display names configured on {@code heroName}, plus {@code Jab}. */
@@ -327,7 +343,7 @@ public class HeroConfig {
     }
 
     /**
-     * Handles the balance command logic for get/set operations.
+     * Handles the balance command logic for get/set operations. Returns true only when a value was changed.
      */
     public static boolean handleConfigCommand(Player player, String heroName, String[] pathArgs) {
         String fullPath = String.join(".", expandShorthand(heroName, pathArgs));
@@ -338,33 +354,34 @@ public class HeroConfig {
         Object node = YmlPaths.resolve(getConfig(heroName), fullPath.split("\\."));
         if (YmlPaths.isScalar(node)) {
             player.sendMessage(Component.text(fullPath + " = " + node, NamedTextColor.GREEN));
-            return true;
+            return false;
         }
 
         // A section: show everything under it
         if (node != null) {
-            BalanceTree.send(player, heroName, Arrays.asList(pathArgs), node,
+            BalanceTree.send(player, commandName(heroName), Arrays.asList(pathArgs), node,
                     heroName.equalsIgnoreCase("default") ? null : "default");
-            return true;
+            return false;
         }
 
         // Try as SET (last arg is value)
         if (pathArgs.length >= 2) {
             String value = pathArgs[pathArgs.length - 1];
+            String previous = getValue(heroName, pathWithoutLast);
             try {
                 if (setValue(heroName, pathWithoutLast, value, player.getName())) {
-                    player.sendMessage(Component.text("Set " + pathWithoutLast + " = " + value, NamedTextColor.GREEN));
+                    player.sendMessage(BalanceTree.changed(pathWithoutLast, previous, value));
                     return true;
                 }
             } catch (IllegalStateException e) {
                 // Surgery failures carry the exact reason (path not found / not a scalar /
                 // would corrupt the file) — show it rather than the generic path error.
                 player.sendMessage(Component.text(e.getMessage(), NamedTextColor.RED));
-                return true;
+                return false;
             }
         }
 
         player.sendMessage(Component.text("Path not found: " + fullPath, NamedTextColor.RED));
-        return true;
+        return false;
     }
 }

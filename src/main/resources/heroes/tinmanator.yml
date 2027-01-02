@@ -1,4 +1,4 @@
-admin-only: false
+admin-only: true
 name: Tinmanator
 hurt_sound:
   sound: entity.iron_golem.hurt
@@ -9,7 +9,7 @@ hurt_sound:
 
 stats:
   type: RANGED
-  weight: 5.0 # FILL - heavy machine
+  weight: 4.0 # FILL - heavy machine
 
 # Energy is the motorcycle's fuel (Kamikaze Bike burns the whole tank, so no riding until it refills to mount_min_energy).
 energy:
@@ -274,7 +274,8 @@ skins:
       chest: 25,22,22
       legs: 30,30,40
       boots: 20,18,18
-  masterskin: # Liquid metal
+  masterskin:
+    name: "Liquid Metal"
     armor:
       chest: 175,180,190
       legs: 150,155,165

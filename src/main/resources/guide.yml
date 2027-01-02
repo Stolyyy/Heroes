@@ -102,6 +102,7 @@ topics:
       - "<gray>Every game you play to the end gives a Broken Shard; 10 of them forge a Random Rare Skin Shard."
       - "<gray>Using a shard grants a skin you do not own yet."
       - "<gray>Combine two shards into a better one: a random skin, then a hero of your choice, then the exact skin."
+      - "<gray>Two Rare shards of the same kind also upgrade into one Legendary shard of that kind."
       - "<gray>Open <yellow>/shards<gray> in the lobby."
     actions:
       - label: "Open shards"
@@ -147,6 +148,7 @@ topics:
     summary: "Try a hero on target dummies."
     lines:
       - "<gray><yellow>/practice<gray> puts you in the nearest practice arena with target dummies. Pick a hero first."
+      - "<gray><yellow>/practice \\<hero><gray> lets you try any hero, even one you haven't unlocked."
       - "<gray>Your ultimate starts ready, so you can try every ability."
       - "<gray>Leave with <yellow>/practice<gray> again, or walk out of the arena."
     actions:

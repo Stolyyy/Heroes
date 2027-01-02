@@ -1,0 +1,51 @@
+# Sticky Bomb Arrow, tested as GreenHood1's sneak passive against the Tripmine (Tripmine won). To bring it back: register "stickybombarrow",
+# put DamageWatch back in physics/ and call DamageWatch.onDamageTaken(victim) from Interactions, and add these to messages/abilities.yml:
+#   sticky-bomb-loaded: "&cSticky Bomb loaded &7- your next shot fires it (&f{bombs}&7 left)"
+#   sticky-bomb-stuck: "&cSticky Bomb stuck to &f{target}"
+#   sticky-bomb-ready: "&aSticky Bomb ready &7(&f{bombs}&7/&f{max}&7)"
+  - type: stickybombarrow
+    name: Sticky Bomb
+    description: Sneak to load a bomb onto your next shot. It sticks to whatever it hits and explodes shortly after, or early if the enemy carrying it gets hit.
+    activation: SNEAK
+    cooldown: 0.0 # the bombs' recharge below is the limit
+    ammo:
+      mode: STOCK
+      max: 2 # FILL - bombs held
+      regen: 6.5 # FILL - seconds per bomb, one at a time; runs from loading, not from firing
+    fuse_ticks: 30 # FILL - from sticking to exploding
+    explode_on_hit: true # a damaging hit on the player carrying a bomb, from anyone, sets it off on the next tick
+    radius: 3.0 # FILL
+    damage: 7.0 # FILL
+    knockback: 3.25 # FILL
+    force_multiplier: 0.66 # FILL
+    visuals: # the Tripmine's own visuals and sounds
+      mine_display_material: TNT # textured block display on stuck bombs
+      mine_display_scale: 0.35
+      marker_interval_ticks: 6 # FILL - gap between blinks on a fresh fuse; shrinks to every tick as it runs down
+      arm_sound:
+        sound: block.tripwire.click_on
+      trigger_sound: # when the bomb sticks and its fuse starts
+        sound: entity.tnt.primed
+      beep_sound: # with every blink, so it speeds up as the fuse runs down; everyone near hears it
+        sound: block.note_block.bit
+        volume: 1.2
+        pitch: 2.0
+      explosion_sound:
+        sound: entity.generic.explode
+      hit_sound: # the explosion hit at least one enemy; the same as the Tripmine's
+        sounds:
+        - sound: entity.arrow.hit_player
+          scope: PLAYER
+        - sound: entity.player.attack.crit
+          pitch: 0.7
+        - sound: entity.zombie.attack_iron_door
+          volume: 0.6
+          pitch: 1.3
+      tripmine_display: # the blinking marker
+        type: PARTICLE
+        particle: DUST
+        color: 255,40,40
+      explosion_visual:
+        type: PARTICLE
+        particle: EXPLOSION_EMITTER
+

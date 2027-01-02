@@ -1,6 +1,7 @@
 package me.stolyy.heroes.game;
 
 import me.stolyy.heroes.ability.Ammo;
+import me.stolyy.heroes.ability.AbilityProgress;
 import me.stolyy.heroes.ability.Cooldown;
 import me.stolyy.heroes.ability.template.BaseAbility;
 import me.stolyy.heroes.control.BotController;
@@ -8,6 +9,7 @@ import me.stolyy.heroes.control.BotLoadout;
 import me.stolyy.heroes.control.Controller;
 import me.stolyy.heroes.control.PlayerController;
 import me.stolyy.heroes.game.rules.OnKillAction;
+import me.stolyy.heroes.hero.HeroBuilder;
 import me.stolyy.heroes.hero.Hero;
 import me.stolyy.heroes.hero.HeroConfig;
 import me.stolyy.heroes.hero.HeroManager;
@@ -19,6 +21,7 @@ import me.stolyy.heroes.util.ErrorReporter;
 import me.stolyy.heroes.util.GameConfigManager;
 import me.stolyy.heroes.util.GameModeConfigManager;
 import me.stolyy.heroes.vfx.cosmetic.CosmeticManager;
+import net.kyori.adventure.text.Component;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -44,14 +47,6 @@ final class MatchHeroes {
         this.rewards = rewards;
     }
 
-    /** Eligible pool for randomized hero picks: never admin-only, and unlocked when a real player is given. */
-    static List<String> eligibleRandomHeroes(@Nullable Player player) {
-        return HeroConfig.getAvailableNames().stream()
-                .filter(name -> !HeroConfig.isAdminOnly(name))
-                .filter(name -> player == null || HeroManager.isHeroUnlockedFor(player, name))
-                .toList();
-    }
-
     void initPlayers() {
         for (Player p : game.onlinePlayers(false)) {
             GamePlayer gamePlayer = game.getGamePlayer(p.getUniqueId());
@@ -64,7 +59,7 @@ final class MatchHeroes {
                 heroName = gamePlayer.resolveHeroName();
             }
             if (heroName == null || !HeroConfig.exists(heroName)) {
-                List<String> available = eligibleRandomHeroes(p);
+                List<String> available = HeroManager.eligibleRandomHeroes(p);
                 if (available.isEmpty()) {
                     throw new IllegalStateException("Player " + p.getName() + " has no unlocked or valid hero available");
                 }
@@ -120,8 +115,9 @@ final class MatchHeroes {
                 ErrorReporter.report(game, "Failed to initialize bot " + bot.getName() + " (" + botUUID
                         + ") — removing it from the game", e);
                 game.detachBot(botUUID);
-                NpcServiceProvider.get().remove(bot.getNpcHandle().id());
                 removedAny = true;
+                Component notice = GameConfigManager.getMessage("game.bot-load-failed", Map.of("bot", bot.getName()));
+                for (Player p : game.onlinePlayers()) p.sendMessage(notice);
             }
         }
         // One end check after the whole roster is initialised, not one per failed bot: see Game#detachBot.
@@ -139,7 +135,34 @@ final class MatchHeroes {
         }
     }
 
+    void reloadAll() {
+        List<GamePlayer> active = game.getGamePlayers().values().stream()
+                .filter(gamePlayer -> !gamePlayer.leftGame() && HeroManager.getHero(gamePlayer.uuid()) != null).toList();
+        // A bad value must not take away someone's ability, or their hero, in the middle of the game.
+        active.stream().map(GamePlayer::currentHeroName).distinct()
+                .forEach(name -> HeroBuilder.requireBuildable(HeroConfig.getConfig(name)));
+        for (GamePlayer gamePlayer : active) {
+            if (HeroManager.getHero(gamePlayer.uuid()).isRespawning()) gamePlayer.setHeroOutdated();
+            else rebuild(gamePlayer);
+        }
+    }
+
+    /** The same hero from the loaded values. Health and energy stay, and cooldowns and ammo carry on by share. */
+    void rebuild(GamePlayer gamePlayer) {
+        Hero old = HeroManager.getHero(gamePlayer.uuid());
+        float energy = old.getEnergy().getCurrentEnergy();
+        List<AbilityProgress> progress = old.progress();
+        swapHero(gamePlayer, gamePlayer.currentHeroName(), false);
+        Hero rebuilt = HeroManager.getHero(gamePlayer.uuid());
+        rebuilt.getEnergy().setEnergy(energy);
+        rebuilt.resume(progress);
+    }
+
     void swapHero(GamePlayer gamePlayer, String heroName) {
+        swapHero(gamePlayer, heroName, game.modeConfig().ultChargeCarryover());
+    }
+
+    private void swapHero(GamePlayer gamePlayer, String heroName, boolean keepUltCharge) {
         Hero oldHero = HeroManager.getHero(gamePlayer.uuid());
         if (oldHero == null) {
             throw new IllegalStateException("Cannot swap hero for participant " + gamePlayer.uuid() + ": no active hero");
@@ -147,7 +170,7 @@ final class MatchHeroes {
         Controller controller = oldHero.getController();
 
         double ultCharge = 0;
-        if (game.modeConfig().ultChargeCarryover() && oldHero.getSmashAbility() != null) {
+        if (keepUltCharge && oldHero.getSmashAbility() != null) {
             Cooldown oldCd = oldHero.getSmashAbility().getCooldownObject();
             long duration = oldCd.getCooldownDuration();
             if (duration > 0) {

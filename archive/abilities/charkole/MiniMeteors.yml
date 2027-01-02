@@ -1,0 +1,89 @@
+# Mini Meteors (MiniMeteors.java, type: minimeteors), the ultimate of the test heroes Charkole1 and Charkole4
+# until Meteor Rain replaced it (#201). The values are Charkole1's; Charkole4 used the same.
+# To bring it back: it also needs code that was removed with it, see commit b443726 (PR #297):
+# ShotSource and ShotLandings (Projectile reported where its shots land), Meteors.callDown and
+# Meteors.withBlastSizedWarning, and the PRIMARY_RELOAD stat target with its Ammo reload modifiers.
+abilities:
+  smash:
+    type: minimeteors
+    name: Mini Meteors
+    description: For 8 seconds your primary recharges twice as fast, and every shot calls down a small meteor where it lands.
+    cooldown: 80           # FILL — seconds, starts when the ult ends
+    active_duration: 8.0   # FILL — seconds
+    modifiers:
+    - target: PRIMARY_COOLDOWN
+      mult: 0.5            # FILL
+    - target: PRIMARY_RELOAD # only matters for a primary with ammo
+      mult: 0.5            # FILL
+    visuals:
+      activation_sound:
+        sound: entity.blaze.ambient
+        scope: GLOBAL
+        volume: 2.0
+        pitch: 0.7
+    meteor:
+      delay_ticks: 12      # FILL — ticks from the shot landing to the meteor landing (0.6s)
+      fall_ticks: 10       # FILL — ticks the falling meteor can be seen
+      fall_height: 20.0    # FILL — blocks above the spot where it appears; looks only
+      spawn_height: 40.0   # FILL — how far above the spot to look for a roof to land on
+      ground_snap: 2.0     # FILL — a spot this close above the ground moves down onto it; higher ones stay in the air
+      warning_interval_ticks: 3
+      warning_visual:      # always drawn as wide as explosion.radius, so it takes no radius of its own
+        type: PARTICLE
+        shape: RING
+        offset: {x: 0.0, y: 0.15, z: 0.0}
+        points: 26
+        particles:         # these take turns around the ring; flames would stay behind after the landing
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FF6B00"
+            to_color: "#8B0000"
+            size: 1.0
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFD23A"
+            to_color: "#FF3B00"
+            size: 1.0
+      fall_sound:
+        sound: entity.ghast.fireball
+        volume: 1.0
+        pitch: 0.8
+      meteor_visual:
+        type: PARTICLE
+        shape: SPHERE
+        radius: 0.7
+        points: 8
+        particles:
+          - particle: FLAME
+          - particle: DUST_COLOR_TRANSITION
+            color: "#FFF176"
+            to_color: "#FF3D00"
+            size: 1.4
+      trail_visual:
+        type: PARTICLE
+        particle: LARGE_SMOKE
+        count: 2
+        spread: 0.3
+        extra: 0.02
+      explosion:
+        damage: 6.0        # FILL
+        knockback: 3.0     # FILL
+        radius: 3.0        # FILL
+        pierces_walls: false # a roof shields whoever is under it
+        kb_type: HIT_LOCATION
+        hit_sound:
+          sound: entity.experience_orb.pickup
+          scope: PLAYER
+        center_sound:
+          sound: entity.generic.explode
+          volume: 1.2
+          pitch: 0.9
+        center_visual:
+          type: PARTICLE
+          shape: SPHERE
+          radius: 1.8
+          points: 16
+          particles:
+            - particle: EXPLOSION
+            - particle: FLAME
+              count: 2
+              spread: 0.3
+              extra: 0.08

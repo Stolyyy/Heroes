@@ -23,12 +23,13 @@ import org.bukkit.util.Vector;
 /**
  * Sato's primary ({@code type: bloo}): a large guided orb that continuously pulls nearby enemies
  * toward its center (stronger closer to center, additive onto measured velocity, weight-reduced,
- * capped by {@code max_pull_speed}) while it hits them.
+ * capped by {@code max_pull_speed}) while it hits them. Up and down it only pulls at {@code pull_vertical_mult} of that.
  */
 public class Bloo extends SatoColourOrb {
     private final double pullRadius;
     private final double pullStrengthCentre;
     private final double pullStrengthEdge;
+    private final double pullVerticalMult;
     private final double maxPullSpeed;
     private final int pullIntervalTicks;
     private final double pullWeightScale;
@@ -38,6 +39,7 @@ public class Bloo extends SatoColourOrb {
         this.pullRadius = Configs.requireDouble(this.config, "pull_radius");
         this.pullStrengthCentre = Configs.requireDouble(this.config, "pull_strength_centre");
         this.pullStrengthEdge = Configs.requireDouble(this.config, "pull_strength_edge");
+        this.pullVerticalMult = Configs.requireDouble(this.config, "pull_vertical_mult");
         this.maxPullSpeed = Configs.requireDouble(this.config, "max_pull_speed");
         this.pullIntervalTicks = Configs.requireInt(this.config, "pull_interval_ticks");
         this.pullWeightScale = Configs.requireDouble(this.config, "pull_weight_scale");
@@ -107,15 +109,14 @@ public class Bloo extends SatoColourOrb {
 
             // Real players use measured movement so adding velocity never overwrites player motion.
             Vector currentVel = victimHero != null ? victimHero.getMeasuredVelocity() : victim.getVelocity();
-            Vector nextVel = currentVel.clone().add(dir.clone().multiply(pullMag));
+            Vector pull = dir.clone().multiply(pullMag);
+            pull.setY(pull.getY() * pullVerticalMult);
 
             // Ceiling on resulting inward speed so targets are not slung through the far side.
-            double currentAlong = currentVel.dot(dir);
-            double nextAlong = nextVel.dot(dir);
-            double speedCap = Math.max(maxPullSpeed, currentAlong);
-            if (nextAlong > speedCap) {
-                nextVel.add(dir.clone().multiply(speedCap - nextAlong));
-            }
+            double room = Math.max(0, maxPullSpeed - currentVel.dot(dir));
+            double inward = pull.dot(dir);
+            if (inward > room) pull.multiply(room / inward);
+            Vector nextVel = currentVel.clone().add(pull);
 
             if (nextVel.distanceSquared(currentVel) > 1e-12) {
                 Interactions.applyVelocity(victim, nextVel);

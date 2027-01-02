@@ -171,6 +171,63 @@ skins:
         equipment: "minecraft:voidcrawler_classy"
       boots:
         equipment: "minecraft:voidcrawler_classy"
+  oni:
+    name: Oni Void
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        equipment: minecraft:voidcrawler_oni
+      legs:
+        equipment: minecraft:voidcrawler_oni
+      boots:
+        equipment: minecraft:voidcrawler_oni
+    ability_visuals:
+      secondary:
+        boom_visual:
+          particle: DUST
+          color: '#C8342A'
+          size: 1.4
+  astronaut:
+    name: Lost Astronaut
+    rarity: legendary
+    added_by_command: true
+    armor:
+      chest:
+        equipment: minecraft:voidcrawler_astronaut
+      legs:
+        equipment: minecraft:voidcrawler_astronaut
+      boots:
+        equipment: minecraft:voidcrawler_astronaut
+    ability_visuals:
+      secondary:
+        boom_visual:
+          particle: DUST
+          color: '#C23BD8'
+          size: 1.4
+  yuletide:
+    name: Yuletide Void
+    rarity: legendary
+    added_by_command: true
+    lore: Every winter Void slips into a dimension where it is always Christmas Eve.
+      He comes back in festive green, his blade wrapped like a candy cane, and nobody
+      dares ask what he did there.
+    armor:
+      chest: 30,120,59
+      legs: 30,120,59
+      boots: 178,24,34
+  traffic:
+    name: Roadwork
+    rarity: rare
+    added_by_command: true
+    lore: Void took a day job directing traffic between dimensions. Nobody runs his
+      stop sign twice, mostly because he teleports behind them and hits them with it.
+    armor:
+      chest:
+        color: 199,219,236
+        equipment: minecraft:voidcrawler_traffic
+      legs: 4,4,43
+      boots: 202,22,22
 
 # Unlock economy (B25)
 unlock:

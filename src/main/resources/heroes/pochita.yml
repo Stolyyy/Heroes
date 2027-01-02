@@ -91,7 +91,7 @@ abilities:
     push_decay: 0.75             # share of a knockback push left each tick
     chains:
       per_tick: 4
-      box_width: 3.2             # chains start at a random spot in a box this wide and deep around him
+      box_width: 4.0             # chains start at a random spot in a box this wide and deep around him
       box_height: 2.5
       forward_offset: 1.0        # blocks the box is shifted along his aim
       speed_min: 0.95            # each chain flies at a random speed in this range, blocks per tick
@@ -136,9 +136,9 @@ abilities:
   smash:
     type: chainsawmode
     name: Chainsaw Mode
-    description: Chainsaws tear out of you. For 7 seconds everything you land leaves a saw behind that cleaves twice more, and you are faster and take less knockback. Chain Rush ends in a full Chain Slash instead.
+    description: Chainsaws tear out of you. For 9 seconds everything you land leaves a saw behind that cleaves twice more, and you are faster and take less knockback. Chain Rush ends in a full Chain Slash instead.
     cooldown: 85.0
-    active_duration: 7.0         # FILL - seconds
+    active_duration: 9.0         # FILL - seconds
     active_skin: hell
     modifiers:
     - target: SPEED

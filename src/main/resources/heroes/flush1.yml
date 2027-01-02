@@ -37,7 +37,7 @@ abilities:
     damage: 5.0 # FILL
     knockback: 1.0 # FILL - light, along the dash
     vertical_knockback: 0.2 # FILL
-    radius: 1.2 # FILL - how far either side of the dash line it hits
+    radius: 1.35 # FILL - how far either side of the dash line it hits
     visuals:
       windup_sound:
         sound: block.beacon.power_select

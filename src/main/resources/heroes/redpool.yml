@@ -191,7 +191,7 @@ abilities:
     slash:
       cooldown: 0.0
       damage: 4.0
-      knockback: 1.0
+      knockback: 0.75
       range: 18.0
       speed: 2.0
       gravity: 0.0
@@ -324,6 +324,57 @@ skins:
       chest: 211,211,211 # D3D3D3
       legs: 211,211,211
       boots: 211,211,211
+  mutant_pool:
+    name: Mutant Pool
+    rarity: rare
+    added_by_command: true
+    lore: For one short summer he talked his way onto a team of mutant heroes. They
+      gave him a gold suit, a blue X and a single rule about shooting. He kept the suit
+      and lost the team in a week.
+    armor:
+      chest:
+        color: 227,165,47
+        equipment: minecraft:mutant_pool
+      legs:
+        color: 22,58,140
+        equipment: minecraft:mutant_pool
+      boots:
+        color: 227,165,47
+        equipment: minecraft:mutant_pool
+  ultimate_redpool:
+    name: Ultimate Redpool
+    rarity: rare
+    added_by_command: true
+    lore: In another world he is younger, meaner and paid by the hour to hunt mutants
+      on live television. Same mouth, darker suit, and the audience at home cheers every
+      time he misses.
+    armor:
+      chest:
+        color: 140,24,32
+        equipment: minecraft:ultimate_redpool
+      legs:
+        color: 20,20,24
+        equipment: minecraft:ultimate_redpool
+      boots:
+        color: 140,24,32
+        equipment: minecraft:ultimate_redpool
+  tinpool:
+    name: Tinpool
+    rarity: legendary
+    added_by_command: true
+    lore: Redpool broke into the Tinman workshop, stole a spare suit and repainted it
+      in one afternoon. The flight system never worked again, but the guns still do,
+      and so does his mouth.
+    armor:
+      chest:
+        color: 52,66,95
+        equipment: minecraft:redpool_tinpool
+      legs:
+        color: 174,33,40
+        equipment: minecraft:redpool_tinpool
+      boots:
+        color: 52,66,95
+        equipment: minecraft:redpool_tinpool
 
 unlock:
   default-unlocked: false

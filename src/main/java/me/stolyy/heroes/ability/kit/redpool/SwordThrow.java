@@ -32,7 +32,8 @@ import java.util.Map;
  * hand, which this ability keeps there on kits whose primary doesn't. It sticks in the enemy or block it hits, or
  * hangs in the air at the end of its range, for {@code recall_window} seconds.
  * Hitting an enemy readies his dash ({@code hit_readies_dash}), so he can follow it up.
- * Pressing its key again in that time, or his primary with {@code recall_key: PRIMARY}, flies him to it.
+ * Pressing its key again in that time, or his primary with {@code recall_key: PRIMARY}, flies him to it, up to
+ * {@code max_flight} blocks.
  * With {@code sneak_cancels} sneaking calls it back to his hand instead, also while it is still flying. If it is in an enemy, he rips it out
  * and the {@code strike:} sends them the way he is looking.
  */

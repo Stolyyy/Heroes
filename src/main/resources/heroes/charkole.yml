@@ -12,7 +12,7 @@ combat:
 energy:
   starting_energy: 100
   max_energy: 100
-  energy_per_tick: 0.66 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
+  energy_per_tick: 0.7 # FILL — 100 / (recharge seconds x 20), rounded up so a full bar lands on the tick
   can_increase_energy: true
 
 abilities:
@@ -24,12 +24,12 @@ abilities:
     ammo:
       mode: CLIP
       max: 3               # FILL — shots per clip; one flame circles him per shot left
-      regen: 3.0           # FILL — reload, in seconds
+      regen: 2.75           # FILL — reload, in seconds
       reload_sound:
         sound: item.firecharge.use
         pitch: 0.6
     damage: 5.0            # FILL — direct hit damage
-    knockback: 1.4         # FILL — direct hit knockback
+    knockback: 1.55         # FILL — direct hit knockback
     radius: 0.9            # FILL — how close it has to pass to hit someone
     range: 70.0            # FILL — blocks of flight, measured along the arc
     speed: 2.0             # FILL — blocks per tick

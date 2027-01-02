@@ -123,6 +123,26 @@ public class Cooldown {
         return Math.max(timeProg, Math.max(chargeProg, energyProg));
     }
 
+    /** Share of the cooldown still to wait, 0..1. In use counts as all of it: that is what follows. */
+    double remainingShare() {
+        if (isInUse()) return 1;
+        long effective = effectiveDuration();
+        return effective <= 0 ? 0 : Math.min(1, getTimeRemaining() / (double) effective);
+    }
+
+    double chargesShare() {
+        return chargesRequired <= 0 ? 0 : chargesCurrent / (double) chargesRequired;
+    }
+
+    /** Carries on from the given shares, whatever the duration and the charges are now. */
+    void resume(double remaining, double charges) {
+        long effective = effectiveDuration();
+        this.activeUntil = 0;
+        this.lastUsed = remaining <= 0 || effective <= 0 ? 0
+                : System.currentTimeMillis() - Math.round((1 - remaining) * effective);
+        if (chargesRequired > 0) this.chargesCurrent = (int) Math.ceil(charges * chargesRequired);
+    }
+
     public void reset() {
         this.lastUsed = System.currentTimeMillis();
         this.activeUntil = 0;

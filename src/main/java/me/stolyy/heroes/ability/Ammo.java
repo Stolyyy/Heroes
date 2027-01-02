@@ -122,6 +122,18 @@ public class Ammo {
         return true;
     }
 
+    public AbilityProgress.AmmoProgress progress() {
+        double waited = regenDuration <= 0 ? 1 : Math.min(1.0, (System.currentTimeMillis() - lastRegenTime) / (double) regenDuration);
+        return new AbilityProgress.AmmoProgress(max <= 0 ? 0 : current / (double) max, waited);
+    }
+
+    /** Carries on from {@code progress}. Someone who had a shot left still has one, however small the clip is now. */
+    public void resume(AbilityProgress.AmmoProgress progress) {
+        int shots = (int) Math.round(progress.loaded() * max);
+        this.current = progress.loaded() > 0 ? Math.max(1, shots) : 0;
+        this.lastRegenTime = System.currentTimeMillis() - Math.round(progress.regen() * regenDuration);
+    }
+
     public void tick() {
         if (mode == Mode.POWER) return;
         if (current >= max) return;

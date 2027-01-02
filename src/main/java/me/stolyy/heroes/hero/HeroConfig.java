@@ -133,6 +133,16 @@ public class HeroConfig {
     // Lookup
     // -----------------------------------------------------------------------
 
+    /** What {@code heroName}'s file says right now, on top of default.yml, without loading either. */
+    public static YamlConfiguration readFile(String heroName) {
+        YamlConfiguration defaults = Configs.readFile(getFile("default"));
+        if (heroName.equalsIgnoreCase("default")) return defaults;
+        YamlConfiguration yaml = Configs.readFile(getFile(heroName));
+        yaml.setDefaults(defaults);
+        yaml.options().copyDefaults(true);
+        return yaml;
+    }
+
     public static YamlConfiguration getConfig(String heroName) {
         if (heroName.equalsIgnoreCase("default")) return defaultConfig;
         return heroConfigs.get(heroName.toLowerCase());

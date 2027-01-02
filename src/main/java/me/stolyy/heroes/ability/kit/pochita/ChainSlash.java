@@ -118,7 +118,7 @@ public class ChainSlash extends BaseAbility {
         hero.findAbility(ChainRev.class)
                 .filter(ChainRev::isActive)
                 .ifPresent(rev -> rev.cancelRev(hero));
-        hero.findAbility(ChainBlitz.class).ifPresent(ChainBlitz::release);
+        hero.findAbility(ChainBlitz.class).ifPresent(chain -> chain.release(hero));
     }
 
     private void slash(Hero hero, double radius, double damage, double knockback) {

@@ -19,15 +19,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Sato's passive ({@code type: combinatorics}): tracks the single currently guided orb across Bloo,
- * Radd, and Blurple, merges overlapping own Bloo + Radd orbs into a guided wall-piercing Blurple
- * child ability, and supports releasing the guided orb via {@link SatoRelease}.
+ * Sato's passive ({@code type: combinatorics}): tracks the single orb he steers across Bloo, Radd and
+ * Blurple, carries out the controls that act on it (recast, {@link SatoRelease}, {@link SatoBrake}),
+ * and owns Blurple, which comes from merging his Bloo and Radd.
  */
 public class Combinatorics extends BaseAbility {
     private enum IndicatorDisplay { ACTION_BAR, SUBTITLE }
 
     private final double mergeRadius;
     private final int mergeDelayTicks;
+    private final int barBlocks;
     private final SoundEffect mergeSound;
     private final VisualEffect mergeVisual;
     private final @Nullable IndicatorDisplay mergeDisplay;
@@ -37,7 +38,7 @@ public class Combinatorics extends BaseAbility {
     private final int mergeFadeOut;
     private final BlurpleAbility blurple;
 
-    private @Nullable SatoOrbAbility.OrbInstance guidedOrb;
+    private @Nullable SatoOrbAbility.OrbInstance steeredOrb;
 
     public Combinatorics(ConfigurationSection config, HeroSkin skin) {
         super(config, skin);
@@ -48,6 +49,10 @@ public class Combinatorics extends BaseAbility {
         this.mergeDelayTicks = Configs.requireInt(this.config, "merge_delay_ticks");
         if (this.mergeDelayTicks < 0) {
             throw new IllegalStateException("Combinatorics merge_delay_ticks must be >= 0, got " + mergeDelayTicks);
+        }
+        this.barBlocks = Configs.requireInt(this.config, "bar_blocks");
+        if (this.barBlocks <= 0) {
+            throw new IllegalStateException("Combinatorics bar_blocks must be > 0, got " + barBlocks);
         }
         this.mergeSound = SoundEffect.optional(this.config, "visuals.merge_sound");
         this.mergeVisual = VisualEffect.optional(this.config, "visuals.merge_visual");
@@ -68,34 +73,50 @@ public class Combinatorics extends BaseAbility {
         this.blurple = new BlurpleAbility(Configs.requireSection(this.config, "blurple"), skin, getType());
     }
 
-    /** Transfers guiding authority to {@code orb}; the previously guided orb keeps its last velocity. */
-    void onOrbGuided(SatoOrbAbility.OrbInstance orb) {
-        if (guidedOrb != null && guidedOrb != orb) {
-            guidedOrb.setGuided(false);
+    @Nullable SatoOrbAbility.OrbInstance steeredOrb() {
+        return steeredOrb;
+    }
+
+    /** Takes control of {@code orb}; the one steered before keeps its last velocity. */
+    void steer(SatoOrbAbility.OrbInstance orb) {
+        if (steeredOrb != null && steeredOrb != orb) {
+            steeredOrb.setGuided(false);
         }
-        guidedOrb = orb;
+        steeredOrb = orb;
         orb.setGuided(true);
     }
 
-    /** Releases the currently guided orb, scaling its velocity by {@code speedMult} (0 parks it). */
-    boolean releaseGuidedOrb(double speedMult) {
-        if (guidedOrb == null || guidedOrb.expired()) {
-            guidedOrb = null;
-            return false;
+    /** One gear up for the orb he steers; any other orb he takes control of, in the gear it was last in. */
+    void recast(SatoOrbAbility.OrbInstance orb) {
+        if (orb == steeredOrb) {
+            orb.gearUp();
+        } else {
+            steer(orb);
+            orb.playRetakeSound();
         }
-        guidedOrb.releaseGuiding(speedMult);
-        guidedOrb = null;
-        return true;
+        orb.addInputLifespan();
+    }
+
+    /** Lets go of the orb he steers, scaling its velocity by {@code speedMult} (0 parks it). */
+    void releaseSteeredOrb(double speedMult) {
+        steeredOrb.releaseGuiding(speedMult);
+        steeredOrb.addInputLifespan();
+        steeredOrb = null;
     }
 
     void onOrbEnded(SatoOrbAbility.OrbInstance orb) {
-        if (guidedOrb == orb) {
-            guidedOrb = null;
+        if (steeredOrb == orb) {
+            steeredOrb = null;
         }
     }
 
-    boolean isBlurpleActive() {
-        return blurple.activeOrb() != null;
+    /** The Blurple that is out, which locks both colours, or {@code null}. */
+    @Nullable SatoOrbAbility.OrbInstance activeBlurple() {
+        return blurple.activeOrb();
+    }
+
+    int barBlocks() {
+        return barBlocks;
     }
 
     @Override
@@ -110,12 +131,8 @@ public class Combinatorics extends BaseAbility {
     }
 
     private void checkMerge(Hero hero) {
-        Bloo bloo = hero.findAbility(Bloo.class).orElse(null);
-        Radd radd = hero.findAbility(Radd.class).orElse(null);
-        if (bloo == null || radd == null) return;
-
-        List<SatoOrbAbility.OrbInstance> blooOrbs = bloo.activeOrbs();
-        List<SatoOrbAbility.OrbInstance> raddOrbs = radd.activeOrbs();
+        List<SatoOrbAbility.OrbInstance> blooOrbs = hero.requireAbility(Bloo.class).activeOrbs();
+        List<SatoOrbAbility.OrbInstance> raddOrbs = hero.requireAbility(Radd.class).activeOrbs();
         if (blooOrbs.isEmpty() || raddOrbs.isEmpty()) return;
 
         double maxDistSq = mergeRadius * mergeRadius;
@@ -130,13 +147,10 @@ public class Combinatorics extends BaseAbility {
                 if (blooLoc.distanceSquared(raddLoc) > maxDistSq) continue;
 
                 Location midpoint = blooLoc.clone().add(raddLoc).multiply(0.5);
-                boolean ultActive = hero.findAbility(FourEyes.class).map(FourEyes::isActive).orElse(false);
-                boolean empowered = ultActive || blooOrb.isEmpowered() || raddOrb.isEmpowered();
-
                 Vector dir = resolveMergeDirection(hero, blooOrb);
 
-                bloo.consumeForMerge(blooOrb);
-                radd.consumeForMerge(raddOrb);
+                blooOrb.consumeForMerge();
+                raddOrb.consumeForMerge();
 
                 mergeSound.play(midpoint, hero.getController());
                 mergeVisual.play(midpoint, dir, hero.getSkin().getId());
@@ -149,8 +163,7 @@ public class Combinatorics extends BaseAbility {
                     }
                 }
 
-                SatoOrbAbility.OrbInstance blurpleOrb = blurple.spawnMerged(hero, midpoint, dir, empowered);
-                onOrbGuided(blurpleOrb);
+                blurple.spawnMerged(hero, midpoint, dir);
                 return;
             }
         }
@@ -164,15 +177,7 @@ public class Combinatorics extends BaseAbility {
                 return eye.getDirection().normalize();
             }
         }
-        return guidedOrb != null ? guidedOrb.lastHeading() : fallbackOrb.lastHeading();
-    }
-
-    private void onBlurpleEnded(Hero hero, SatoOrbAbility.OrbInstance orb) {
-        onOrbEnded(orb);
-        if (!orb.isOwnerLost()) {
-            hero.findAbility(Bloo.class).ifPresent(b -> b.resolveOrbCooldown(hero));
-            hero.findAbility(Radd.class).ifPresent(r -> r.resolveOrbCooldown(hero));
-        }
+        return steeredOrb != null ? steeredOrb.lastHeading() : fallbackOrb.lastHeading();
     }
 
     @Override
@@ -184,7 +189,7 @@ public class Combinatorics extends BaseAbility {
     @Override
     public void onOwnerLost(Hero hero) {
         super.onOwnerLost(hero);
-        guidedOrb = null;
+        steeredOrb = null;
         blurple.onOwnerLost(hero);
     }
 
@@ -193,45 +198,52 @@ public class Combinatorics extends BaseAbility {
 
     /**
      * Child ability owning Blurple's hits and {@code ult_charge_ms} so stats and the kill feed
-     * report {@code "Blurple"} instead of {@code "Combinatorics"}.
+     * report {@code "Blurple"} instead of {@code "Combinatorics"}. Its numbers are multipliers:
+     * speed, radius and lifespan on the shared orb block, damage on Bloo's plus Radd's, and
+     * knockback on Radd's.
      */
-    private class BlurpleAbility extends SatoOrbAbility {
+    private static final class BlurpleAbility extends SatoOrbAbility {
+        private final double damageMult;
+        private final double knockbackMult;
+        private final double cooldownMult;
 
         BlurpleAbility(ConfigurationSection config, HeroSkin skin, AbilityType slotType) {
-            super(config, skin, slotType);
+            super(config, skin, slotType, new OrbScale(
+                    Configs.requireDouble(config, "speed_mult"),
+                    Configs.requireDouble(config, "radius_mult"),
+                    Configs.requireDouble(config, "lifespan_mult"),
+                    Configs.requireBoolean(config, "extendable")));
+            this.damageMult = Configs.requireDouble(this.config, "damage_mult");
+            this.knockbackMult = Configs.requireDouble(this.config, "knockback_mult");
+            this.cooldownMult = Configs.requireDouble(this.config, "cooldown_mult");
+            if (!(cooldownMult >= 0 && cooldownMult <= 1)) {
+                throw new IllegalStateException("Blurple cooldown_mult must be 0 to 1, got " + cooldownMult);
+            }
+            this.piercesWalls = Configs.requireBoolean(this.config, "ignores_walls");
         }
 
-        OrbInstance spawnMerged(Hero hero, Location midpoint, Vector direction, boolean empowered) {
-            double effectiveRadius = snapshotRadius(hero, empowered);
+        void spawnMerged(Hero hero, Location midpoint, Vector direction) {
             ShotParams shot = shotParamsFor(hero);
             shot.fireSound().play(midpoint, hero.getController());
-            OrbInstance orb = new OrbInstance(hero, midpoint, direction, shot, empowered, effectiveRadius, true);
+            OrbInstance orb = new OrbInstance(hero, midpoint, direction, shot);
             activeProjectiles.add(orb);
-            return orb;
+            combinatorics(hero).steer(orb);
         }
 
         @Override
-        protected void onOrbEnded(Hero hero, OrbInstance orb) {
-            Combinatorics.this.onBlurpleEnded(hero, orb);
+        protected void onOrbExpired(Hero hero, OrbInstance orb) {
+            hero.requireAbility(Bloo.class).resolveAfterMerge(hero, cooldownMult);
+            hero.requireAbility(Radd.class).resolveAfterMerge(hero, cooldownMult);
         }
 
         @Override
-        protected void resolveOrbCooldown(Hero hero) {
-            // Blurple has no cooldown of its own; Bloo & Radd resolve when Blurple ends.
+        protected double calcDamage(Hero hero, LivingEntity victim) {
+            return (hero.requireAbility(Bloo.class).getDamage() + hero.requireAbility(Radd.class).getDamage()) * damageMult;
         }
 
         @Override
-        protected boolean applyOrbHit(Hero hero, LivingEntity victim, OrbInstance orb) {
-            boolean accepted = hit(hero, victim)
-                    .damage(calcDamage(hero, victim))
-                    .knockback(0.0)
-                    .execute();
-            if (accepted) {
-                hitSound.play(victim.getEyeLocation(), hero.getController());
-                hitVisual.play(victim.getEyeLocation());
-                applyHitStatus(hero, victim);
-            }
-            return accepted;
+        protected double calcKnockback(Hero hero, LivingEntity victim) {
+            return hero.requireAbility(Radd.class).getKnockback() * knockbackMult;
         }
     }
 }

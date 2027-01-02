@@ -106,6 +106,7 @@ public class HeroInfoGUI extends GUI {
             if (slot > PASSIVE_ROW_END) break;
             Object name = passive.get("name");
             if (name == null || name.toString().isEmpty()) continue;
+            if (Boolean.FALSE.equals(passive.get("listed"))) continue; // another passive's description covers it
 
             List<Component> passiveLore = new ArrayList<>();
             Object desc = passive.get("description");

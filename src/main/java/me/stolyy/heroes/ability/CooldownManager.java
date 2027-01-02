@@ -93,7 +93,10 @@ public class CooldownManager {
                 // 4. Primary Action Bar — reload state wins over the (green-looking)
                 // cooldown bar while a CLIP refills; otherwise cooldown + ammo count.
                 if (slot == 0) {
-                    if (ability.getCooldownObject().isInUse()) {
+                    Component ownBar = ability.getActionBar(hero);
+                    if (ownBar != null) {
+                        controller.showPrimaryBar(withStatusPrefix(hero, ownBar));
+                    } else if (ability.getCooldownObject().isInUse()) {
                         // Active window on a primary means the weapon isn't usable yet (Punishgers'
                         // draw after a swap). The ammo count is already full at this point, so
                         // without this branch the bar would read "30/30" next to a dead trigger.
@@ -151,7 +154,7 @@ public class CooldownManager {
                 // Non-STICK primaries (e.g. Green Hood's BOW) skip the cooldown bar above; still show
                 // active opponent-applied status labels so those heroes receive the same indicator.
                 Component label = statusIndicator(hero);
-                if (label != null) controller.sendActionBar(label);
+                if (label != null) controller.showPrimaryBar(label);
             }
         }
 
@@ -225,7 +228,7 @@ public class CooldownManager {
                     ammoColor(ammo.getCurrent(), ammo.getMax())));
         }
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     // Primary mid-active-phase: the trigger is dead, so the bar stays fully red and carries the
@@ -245,7 +248,7 @@ public class CooldownManager {
                     ammoColor(ammo.getCurrent(), ammo.getMax())));
         }
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     // CLIP reload: the bar fills red→green with reload progress instead of showing cooldown.
@@ -259,7 +262,7 @@ public class CooldownManager {
                 .append(Component.text(String.format(" Reloading (%.1fs)", seconds), NamedTextColor.YELLOW))
                 .append(Component.text(" 0/" + ammo.getMax(), NamedTextColor.RED));
 
-        controller.sendActionBar(withStatusPrefix(hero, bar));
+        controller.showPrimaryBar(withStatusPrefix(hero, bar));
     }
 
     private static Component withStatusPrefix(Hero hero, Component bar) {

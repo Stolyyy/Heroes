@@ -6,6 +6,7 @@ import me.stolyy.heroes.hero.HeroManager;
 import me.stolyy.heroes.vfx.ui.visual.StatusSubtitle;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Input;
 import org.bukkit.Location;
@@ -27,8 +28,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 public class PlayerController implements Controller {
+    private static final int ACTION_BAR_MESSAGE_TICKS = 30;
+    private static final int ACTION_BAR_PROMPT_TICKS = 5; // prompts refresh at least every 4
+
     private final Player player;
     private final StatusSubtitle statusSubtitle;
+    private int actionBarTakenUntilTick = Integer.MIN_VALUE;
 
     public PlayerController(Player player) {
         this.player = player;
@@ -121,6 +126,16 @@ public class PlayerController implements Controller {
     }
 
     @Override
+    public boolean takeUseClick() {
+        return AbilityListener.takeUseClick(player.getUniqueId());
+    }
+
+    @Override
+    public void clearUseClick() {
+        AbilityListener.clearUseClick(player.getUniqueId());
+    }
+
+    @Override
     public boolean isDrawingBow() {
         return player.isHandRaised()
                 && player.getInventory().getItemInMainHand().getType() == Material.BOW;
@@ -150,7 +165,22 @@ public class PlayerController implements Controller {
 
     @Override
     public void sendActionBar(Component message) {
-        player.sendActionBar(message);
+        takeActionBar(message, ACTION_BAR_MESSAGE_TICKS);
+    }
+
+    @Override
+    public void showActionBarPrompt(Component prompt) {
+        takeActionBar(prompt, ACTION_BAR_PROMPT_TICKS);
+    }
+
+    @Override
+    public void showPrimaryBar(Component bar) {
+        if (Bukkit.getCurrentTick() >= actionBarTakenUntilTick) player.sendActionBar(bar);
+    }
+
+    private void takeActionBar(Component text, int ticks) {
+        actionBarTakenUntilTick = Bukkit.getCurrentTick() + ticks;
+        player.sendActionBar(text);
     }
 
     @Override

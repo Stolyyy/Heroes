@@ -41,6 +41,10 @@ public interface Controller {
     void swingMainHand();
     void setFallDistance(float distance);
     boolean isUseHeld();
+    /** True once for each separate right-click, never for a held button. */
+    boolean takeUseClick();
+    /** Drops the click that has just been used. */
+    void clearUseClick();
     boolean isDrawingBow();
     Vector getMovementAxes();
 
@@ -55,7 +59,12 @@ public interface Controller {
 
     // Player-facing notifications and HUD updates; intentional no-ops on bot controllers.
     void sendMessage(Component message);
+    /** A one-off action bar message. It hides the primary's bar long enough to be read. */
     void sendActionBar(Component message);
+    /** An action bar prompt that is sent again at least every 4 ticks while it lasts. It hides the primary's bar until then. */
+    void showActionBarPrompt(Component prompt);
+    /** The primary's own bar, sent every tick. Not drawn while a message or prompt has the action bar. */
+    void showPrimaryBar(Component bar);
     void sendTitle(Component title, Component subtitle);
     void sendTitle(Component title, Component subtitle, int fadeInTicks, int stayTicks, int fadeOutTicks);
 

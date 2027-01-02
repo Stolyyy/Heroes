@@ -1,0 +1,15 @@
+# Railgunner's energy flaps, tried in the 4.0.2b playtests in place of the normal two double jumps. Goes at the top level of a hero file.
+# Not registered: needs EnergyFlaps.java and HeroBuilder.registerMobility("energyflaps", ...) in AbilityRegistry.
+energy:
+  starting_energy: 100 # FILL - every life starts with this
+  max_energy: 100 # FILL
+  energy_per_tick: 0 # keep at 0: this regen would also run in the air
+
+# Double jumps cost energy, which only comes back on the ground.
+mobility:
+  type: energyflaps
+  flap_energy_cost: 25 # FILL
+  landing_energy: 50 # FILL - gained on landing, only if he flapped since he last stood on the ground
+  ground_energy_per_tick: 1.67 # FILL - while on the ground; empty to full in 3s
+  x_strength: 0.9 # FILL - push along his look
+  y_strength: 0.42 # FILL - upward speed of each flap

@@ -4,6 +4,9 @@ stats:
   type: RANGED
   weight: 4.0
 
+combat:
+  jab_damage: 2.0
+
 energy:
   starting_energy: 0
   max_energy: 0

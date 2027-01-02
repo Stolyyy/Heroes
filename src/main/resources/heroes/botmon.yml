@@ -250,6 +250,9 @@ skins:
         components:
           minecraft:custom_model_data: '{strings:["botmon_item_nightswing"]}'
         schema_version: 1
+    lore: Rooban outgrew the cape and the shadow of the Botmon. He left for a city of
+      his own, traded the bright colours for black and a blue wing, and the botarangs
+      for birdarangs.
 
 # Unlock economy (B25)
 unlock:

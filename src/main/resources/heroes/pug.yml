@@ -271,6 +271,54 @@ skins:
       chest: 25,25,25
       legs: 25,25,25
       boots: 131,84,50
+  luchador:
+    name: Luchador Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Undefeated in every ring and banned from every sofa. He never takes the mask
+      off, and nobody at home has worked out why the dog is out every Friday night.
+    cape: luchador
+    armor:
+      chest:
+        equipment: minecraft:pug_luchador
+      legs:
+        equipment: minecraft:pug_luchador
+      boots:
+        equipment: minecraft:pug_luchador
+    ability_visuals:
+      smash:
+        basher:
+          skin:
+            head:
+              skin: luchador
+            body:
+              skin: luchador
+        princess:
+          skin:
+            head:
+              skin: luchador
+            body:
+              skin: luchador
+  hellhound:
+    name: Hellhound Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Pug dug too deep chasing a bone and came out the other side of the underworld.
+      Now his eyes burn red and his fist is covered in spikes.
+    armor:
+      chest: 68,2,0
+      legs: 68,2,0
+      boots: 26,0,0
+  ghosthound:
+    name: Ghosthound Pug
+    rarity: legendary
+    added_by_command: true
+    lore: Even death could not stop Pug from guarding his yard. He still barks at the
+      mailman every night, though now the mailman can walk right through him.
+    armor:
+      chest: 243,233,248
+      legs: 243,233,248
+      boots: 65,82,115
 
 # Unlock economy (B25)
 unlock:

@@ -279,6 +279,68 @@ skins:
     lore: Every December the workshop hires Tinman for deliveries. His suit is painted
       holly and gold. His gifts come wrapped with a bow and fly off on their own, though
       nobody enjoys what is inside.
+  warcan:
+    name: War Can
+    rarity: legendary
+    added_by_command: true
+    lore: Tinman's oldest friend built a suit of his own and bolted a cannon to the
+      shoulder. Where Tinman brings style, War Can brings ammunition, and he has never
+      once run dry.
+    armor:
+      chest: 42,45,51
+      legs: 58,62,70
+      boots: 42,45,51
+  prototype:
+    name: Tin Prototype
+    rarity: rare
+    added_by_command: true
+    lore: Before the paint, before the gold, there was this. Tinman's first working
+      suit was bare steel, riveted by hand in a locked garage, and it still runs colder
+      and louder than anything since.
+    armor:
+      chest:
+        color: 192,198,206
+        equipment: minecraft:tinman_prototype
+      legs:
+        color: 150,156,166
+        equipment: minecraft:tinman_prototype
+      boots:
+        color: 192,198,206
+        equipment: minecraft:tinman_prototype
+  scrapsuit:
+    name: Tin Scrapsuit
+    rarity: rare
+    added_by_command: true
+    lore: Tinman built this suit in a cave with a box of scraps, held prisoner and out
+      of time. It is slow, loud and held together by rivets, but it carried him out
+      into the sunlight.
+    armor:
+      chest:
+        color: 113,118,125
+        equipment: minecraft:tinman_scrapsuit
+      legs:
+        color: 87,91,97
+        equipment: minecraft:tinman_scrapsuit
+      boots:
+        color: 113,118,125
+        equipment: minecraft:tinman_scrapsuit
+  cobalt:
+    name: Tin Cobalt
+    rarity: rare
+    added_by_command: true
+    lore: When the gold paint started drawing too much fire, Tinman tried cobalt instead.
+      The new plating cuts through the air faster, and he swears it makes every laser
+      hit a little harder.
+    armor:
+      chest:
+        color: 37,99,191
+        equipment: minecraft:tinman_cobalt
+      legs:
+        color: 37,99,191
+        equipment: minecraft:tinman_cobalt
+      boots:
+        color: 37,99,191
+        equipment: minecraft:tinman_cobalt
 # Unlock economy (B25): starting-roster hero
 unlock:
   default-unlocked: true

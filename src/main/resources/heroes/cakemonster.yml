@@ -232,6 +232,53 @@ skins:
       chest: 38,92,214
       legs: 30,72,184
       boots: 38,92,214
+  pinata:
+    name: Piñata Monster
+    rarity: legendary
+    added_by_command: true
+    lore: He hung over a birthday party until the rope snapped. Now he carries the stick
+      they hit him with, and every guest gets their sweets back at full speed.
+    armor:
+      chest:
+        equipment: minecraft:cakemonster_pinata
+      legs:
+        equipment: minecraft:cakemonster_pinata
+      boots:
+        equipment: minecraft:cakemonster_pinata
+    ability_visuals:
+      secondary:
+        visuals:
+          wall_sound:
+            sound: block.wool.break
+            pitch: 1.4
+          wall_visual:
+            type: PARTICLE
+            particle: BLOCK
+            material: PINK_WOOL
+            count: 12
+      smash:
+        visuals:
+          projectile_visual:
+            model:
+              texture: lolly
+          wall_sound:
+            sound: block.wool.break
+            pitch: 1.4
+          wall_visual:
+            type: PARTICLE
+            particle: BLOCK
+            material: YELLOW_WOOL
+            count: 12
+  grouchy:
+    name: Grouchy
+    rarity: rare
+    added_by_command: true
+    lore: A sour green monster who complains about everything and enjoys none of it.
+      Grouchy keeps a dented tin bin handy for anyone who wakes him before noon.
+    armor:
+      chest: 100,132,40
+      legs: 70,96,28
+      boots: 96,96,100
 
 # Unlock economy (B25)
 unlock:

@@ -62,6 +62,12 @@ public class DeadpoolParkour extends DoubleJump {
         this.wallJumpSound = SoundEffect.optional(config, "wall_jump_sound");
     }
 
+    /** Holding on to a wall, or in the air next to one, where sneaking grabs it. */
+    static boolean isAtWall(Hero hero) {
+        LivingEntity self = hero.getController().getEntity();
+        return hero.getMobility() instanceof DeadpoolParkour && !WallDetection.isGrounded(self) && touchingWall(self) != null;
+    }
+
     private static boolean headless(Hero hero) {
         return NotDeadYet.isHeadless(hero);
     }

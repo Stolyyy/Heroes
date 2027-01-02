@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Flush's Ultimate ({@code type: afterimageult}): for {@code active_duration}, every
- * {@link LightningBlitz} or {@link Flurry} Flush casts spawns a visible speed-clone at the cast
+ * {@link LightningBlitz}, {@link LightningDash} or {@link Flurry} Flush casts spawns a visible speed-clone at the cast
  * position that repeats that exact ability {@code echo_delay_ticks} (default 10 = 0.5s) later.
  */
 public class AfterimageUlt extends ActiveAbility {
@@ -53,6 +53,17 @@ public class AfterimageUlt extends ActiveAbility {
             echoSound.play(savedEye);
             hero.findAbility(LightningBlitz.class).ifPresent(blitz ->
                     blitz.fireEcho(hero, savedFeet, savedEye, savedDir, range, dashAfter, echoDamageMult));
+        }));
+    }
+
+    /** Repeats a {@link LightningDash} from {@code feet} to {@code end}, both feet positions, once it is over. */
+    void recordDash(Hero hero, Location feet, Location end) {
+        mirror = !mirror;
+        Afterimage.spawnAt(hero, feet, echoDelayTicks + 6, mirror, 12);
+        pending.add(new PendingEcho(echoDelayTicks, () -> {
+            if (hero.getController() == null || hero.isEliminated()) return;
+            echoSound.play(feet);
+            hero.requireAbility(LightningDash.class).fireEcho(hero, feet, end, echoDamageMult);
         }));
     }
 

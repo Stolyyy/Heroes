@@ -177,6 +177,11 @@ public abstract class BaseAbility implements Ability {
 
     public boolean isWindingUp() { return windupEndsAt > 0; }
 
+    /** Winds up once more for a recast and then performs again. Starts no cooldown: {@code cooldown_starts: RESOLVE} abilities. */
+    protected final void windUpAgain(Hero hero) {
+        beginWindup(hero, windupMs(hero), false);
+    }
+
     /** Drops a pending windup: the ability is not performed, and its cooldown does not start. */
     protected final void cancelWindup() {
         windupEndsAt = 0;

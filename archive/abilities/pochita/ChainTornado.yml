@@ -1,0 +1,74 @@
+# Chain Tornado, tested as Pokita1's ult. Chainsaw Mode won (2027-01-01). Still registered as chaintornado.
+  smash:
+    type: chaintornado
+    name: Chain Tornado
+    description: Throw a tornado of chains that rolls after the nearest enemy and pulls people in. Whoever reaches it is spun up, cut and launched. A double jump breaks free.
+    cooldown: 85.0
+    active_duration: 7.0         # FILL - seconds the tornado lasts
+    roll_speed: 0.24             # FILL - blocks per tick; sprinting is about 0.28
+    turn_deg_per_tick: 4.0       # FILL - how fast it turns toward the nearest enemy; 0 = a straight line
+    radius: 2.2                  # FILL - whoever is this close to the middle is caught
+    height: 6.0                  # FILL
+    pull_radius: 6.5             # FILL
+    pull_strength: 0.3           # FILL - blocks per tick toward the middle
+    spin_speed: 0.45             # FILL - how fast a caught enemy circles, blocks per tick
+    lift_speed: 0.2              # FILL - how fast a caught enemy rises, blocks per tick
+    damage: 2.0                  # FILL - per cut
+    damage_interval: 0.5         # FILL - seconds between cuts
+    hold_time: 1.5               # FILL - seconds until a caught enemy is launched
+    escape_time: 1.5             # FILL - seconds it ignores someone after they double jump or are launched
+    knockback: 2.8               # FILL - the launch
+    launch:
+      damage: 6.0                # FILL
+      vertical_knockback: 0.7    # FILL
+    loop_sound_interval: 12      # ticks
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.wither.spawn
+          volume: 2.5
+          pitch: 1.2
+        - sound: block.chain.break
+          volume: 2.5
+          pitch: 0.6
+        scope: GLOBAL
+      loop_sound:
+        sounds:
+        - sound: entity.breeze.idle_ground
+          volume: 1.6
+          pitch: 0.6
+        - sound: block.chain.step
+          volume: 1.6
+          pitch: 0.6
+      hit_sound:
+        sound: item.trident.hit
+        pitch: 1.1
+      launch_sound:
+        sounds:
+        - sound: entity.player.attack.knockback
+          volume: 1.4
+          pitch: 0.7
+        - sound: block.chain.break
+          volume: 1.6
+          pitch: 0.8
+      chain_display:             # placeholder look: vanilla chain blocks wound into a funnel
+        block: IRON_CHAIN
+        thickness: 1.6
+        strands: 3
+        links_per_strand: 9
+        turns: 0.75              # how far round the funnel each strand winds on its way up
+        spin_deg_per_tick: 24.0
+      funnel_visual:
+        type: PARTICLE
+        particles:
+        - particle: CRIT
+          count: 8
+          spread: 1.5
+        - particle: SMALL_GUST
+          count: 3
+          spread: 1.3
+      end_visual:
+        type: PARTICLE
+        particle: EXPLOSION
+        count: 4
+        spread: 1.5

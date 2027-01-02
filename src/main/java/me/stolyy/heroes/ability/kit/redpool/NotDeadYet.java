@@ -185,6 +185,11 @@ public class NotDeadYet extends ActiveAbility {
         return headless ? armsBack : 2;
     }
 
+    /** Arms he has right now: 2 unless he is a head. */
+    static int arms(Hero hero) {
+        return of(hero).map(NotDeadYet::armsBack).orElse(2);
+    }
+
     // ------------------------------------------------------------------ windup fuse
 
     @Override

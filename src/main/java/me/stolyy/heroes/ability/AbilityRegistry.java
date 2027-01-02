@@ -102,9 +102,12 @@ public final class AbilityRegistry {
 
         // --- Flush ---
         HeroBuilder.registerAbility("lightningblitz", LightningBlitz::new);
+        HeroBuilder.registerAbility("lightningdash", LightningDash::new);
         HeroBuilder.registerAbility("flurry", Flurry::new);
         HeroBuilder.registerAbility("afterimageult", AfterimageUlt::new);
+        HeroBuilder.registerAbility("lightningstorm", LightningStorm::new);
         HeroBuilder.registerAbility("speedster", SpeedsterPassive::new);
+        HeroBuilder.registerAbility("speedforce", SpeedForce::new);
 
         // --- Gravy Jones ---
         HeroBuilder.registerAbility("cannon", Cannon::new);
@@ -142,6 +145,7 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("chainblitz", ChainBlitz::new);
         HeroBuilder.registerAbility("chainrev", ChainRev::new);
         HeroBuilder.registerAbility("chainslash", ChainSlash::new);
+        HeroBuilder.registerAbility("chaintornado", ChainTornado::new);
         HeroBuilder.registerAbility("chainsawmode", ChainsawMode::new);
         HeroBuilder.registerAbility("chainhook", ChainHook::new);
 
@@ -168,6 +172,11 @@ public final class AbilityRegistry {
         HeroBuilder.registerAbility("redpoolult", RedpoolUlt::new);
         HeroBuilder.registerAbility("twindeagles", TwinDeagles::new);
         HeroBuilder.registerAbility("katanadash", KatanaDash::new);
+        HeroBuilder.registerAbility("skewer", Skewer::new);
+        HeroBuilder.registerAbility("backstab", Backstab::new);
+        HeroBuilder.registerAbility("arcslash", ArcSlash::new);
+        HeroBuilder.registerAbility("finaldraw", FinalDraw::new);
+        HeroBuilder.registerAbility("swordthrow", SwordThrow::new);
         HeroBuilder.registerAbility("chimichanga", Chimichanga::new);
         HeroBuilder.registerAbility("throughmyself", ThroughMyself::new);
         HeroBuilder.registerAbility("notdeadyet", NotDeadYet::new);

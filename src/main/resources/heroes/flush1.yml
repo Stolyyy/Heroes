@@ -1,0 +1,296 @@
+name: Flush1
+admin-only: true   # test variant of flush (#299): Lightning Dash instead of Lightning Blitz
+
+hurt_sound:
+  sound: entity.player.hurt
+  scope: PLAYER
+  cooldown: 0.5
+  min_damage: 0
+  chance: 1.0
+
+stats:
+  type: MELEE
+  weight: 2.5
+  speed: 0.21
+
+combat:
+  jab_damage: 5.0
+
+# The bar is his Speed Force: the speedforce passive fills and drains it.
+energy:
+  starting_energy: 0
+  max_energy: 100
+  energy_per_tick: 0
+  can_increase_energy: true
+
+abilities:
+  primary:
+    type: lightningdash
+    name: Lightning Dash
+    description: Dash extremely fast in a straight line, hitting everyone on the way. It always goes the full distance.
+    cooldown: 1.0 # FILL - with an empty Speed Force bar
+    windup: 0.0 # FILL - seconds crouching; the aim locks as it starts; 0 = no crouch
+    speed: 4.5 # FILL - blocks per tick
+    duration: 2 # FILL - ticks (speed x duration = about 9 blocks)
+    exit_velocity_factor: 0.1 # FILL - share of the dash speed kept at the end
+    hitbox_grace_ticks: 1
+    damage: 5.0 # FILL
+    knockback: 1.0 # FILL - light, along the dash
+    vertical_knockback: 0.2 # FILL
+    radius: 1.35 # FILL - how far either side of the dash line it hits
+    visuals:
+      windup_sound:
+        sound: block.beacon.power_select
+        volume: 0.7
+        pitch: 2.0
+      activation_sound:
+        sounds:
+        - sound: entity.breeze.wind_burst
+          pitch: 1.4
+        - sound: entity.lightning_bolt.thunder
+          volume: 0.4
+          pitch: 1.8
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.strong
+        - sound: entity.lightning_bolt.impact
+          volume: 0.6
+          pitch: 1.5
+      trail_spacing: 1
+      trail_visual:
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 20
+          spread: 0.6
+        - particle: DUST
+          color: "#3C8CFF"
+          size: 1.2
+          count: 12
+          spread: 0.5
+
+  secondary:
+    type: flurry
+    name: Speed Flurry
+    description: Unleash a rapid flurry of afterimage punches with a burst of move speed, ending in a launching finisher punch. You take half knockback until it lands.
+    cooldown: 3.5 # FILL - with an empty Speed Force bar
+    punches: 8 # FILL
+    barrage_duration: 1.3 # FILL
+    damage: 1.8
+    knockback: 0.1 # FILL - per punch, low so they stay in reach until the finisher
+    range: 8.0 # FILL
+    cone_radius: 2.5 # FILL
+    self_speed_multiplier: 1.22 # FILL — small speed boost during flurry to capitalize on jabs
+    step_impulse: 0.55 # FILL — small forward lunge on cast
+    knockback_taken_mult: 0.25 # FILL - knockback he takes from the first punch until the finisher
+    punch_scale: 0.85
+    punch_display_ticks: 3
+    finisher_range: 9.0 # FILL - blocks
+    finisher_near_radius: 2.0 # FILL - how far to the side it reaches right in front of him
+    finisher_far_radius: 4.0 # FILL - and at the end of its range
+    finisher_damage: 5.5
+    finisher_knockback: 3.4
+    finisher_vertical_knockback: 0.55
+    finisher_scale: 1.65
+    visuals:
+      punch_sound:
+        sound: entity.player.attack.sweep
+        pitch: 1.8
+        volume: 0.6
+      hit_sound:
+        sound: entity.player.attack.crit
+      finisher_sound:
+        sounds:
+        - sound: entity.warden.sonic_boom
+          pitch: 1.6
+          volume: 0.8
+        - sound: entity.lightning_bolt.impact
+          pitch: 1.2
+      punch_model:
+        hero: flush
+        texture: punch
+
+  smash:
+    type: lightningstorm
+    name: Lightning Storm
+    description: For 8 seconds your energy stays empty, you move and jab faster and take less knockback. Every dash and Speed Flurry leaves a line of lightning for 2 seconds. Enemies who touch it get shocked, and your afterimage appears to punch them.
+    cooldown: 90.0 # FILL
+    active_duration: 8.0 # FILL - seconds
+    modifiers:
+    - target: SPEED
+      mult: 1.1 # FILL - on top of Speedster
+    - target: JAB_COOLDOWN
+      mult: 0.9 # FILL - on top of Speedster
+    - target: KNOCKBACK_TAKEN
+      mult: 0.6 # FILL - on top of Speed Flurry's own
+    line:
+      seconds: 2.0 # FILL - how long it stays
+      arm_time: 0.3 # FILL - before it can shock anyone, so a dash and its own line don't hit at once
+      radius: 0.9 # FILL
+      damage: 1.5 # FILL - each line catches the same enemy once
+      flurry_length: 8.0 # FILL - blocks ahead of him, for Speed Flurry's line
+      victim_grace: 0.6 # FILL - seconds before another line can catch the same enemy
+    strike: # the afterimage
+      delay: 0.3 # FILL - seconds after it appears
+      reach: 3.5 # FILL - blocks; they can get away from it
+      damage: 3.5 # FILL
+      knockback: 1.6 # FILL
+      vertical_knockback: 0.3 # FILL
+    visuals:
+      activation_sound:
+        sounds:
+        - sound: entity.lightning_bolt.thunder
+          pitch: 1.7
+          volume: 2.2
+        - sound: block.beacon.activate
+          pitch: 2.0
+        scope: GLOBAL
+      line_interval_ticks: 2
+      bolt: # the lightning itself, also the bolt from the sky on whoever touches it
+        block: OCHRE_FROGLIGHT # FILL
+        thickness: 0.14 # FILL - blocks
+        arming_thickness: 0.04 # FILL - before it can shock anyone
+      line_visual: # at each point of the line, which jitters
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 1
+          spread: 0.05
+        - particle: DUST
+          color: "255,215,40"
+          size: 1.1
+          count: 1
+          spread: 0.05
+      touch_sound:
+        sounds:
+        - sound: entity.lightning_bolt.impact
+          volume: 0.7
+          pitch: 1.7
+        - sound: entity.experience_orb.pickup
+          scope: PLAYER
+      strike_sound:
+        sounds:
+        - sound: entity.player.attack.strong
+          pitch: 1.2
+        - sound: entity.breeze.wind_burst
+          volume: 0.7
+          pitch: 1.8
+      strike_visual:
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 18
+          spread: 0.3
+          extra: 0.3
+        - particle: CRIT
+          count: 10
+          spread: 0.3
+          extra: 0.3
+      aura_interval: 6
+      aura_visual:
+        type: PARTICLE
+        particles:
+        - particle: ELECTRIC_SPARK
+          count: 4
+          spread: 0.35
+          extra: 0.08
+        - particle: DUST
+          color: "255,215,40"
+          size: 1.0
+          count: 2
+          spread: 0.3
+
+  passives:
+  - type: speedforce
+    name: Speed Force
+    description: Dashing and Speed Flurry charge up your energy, which drains all the time. The more you have, the longer both take to recharge - up to three times as long with a full bar. Your ultimate charges none.
+    primary_gain: 20.0 # FILL - out of 100
+    secondary_gain: 30.0 # FILL
+    drain_per_second: 10.0 # FILL
+    max_cooldown_mult: 3.0 # FILL - with a full bar; half a bar is 2x
+  - type: speedster
+    name: Speedster
+    description: Permanently move faster and land quicker jabs than standard heroes.
+    speed_multiplier: 1.15       # FILL — passive movement speed multiplier
+    jab_cooldown_multiplier: 0.8 # FILL — 20% faster jabs
+
+skins:
+  default:
+    head: # the pack only has models under Flush's own name
+      hero: flush
+    hand:
+      hero: flush
+      skin: default
+    armor:
+      chest: 190,20,20
+      legs: 190,20,20
+      boots: 230,190,30
+  masterskin:
+    name: "Reverse-Flush"
+    head: # the pack only has models under Flush's own name
+      hero: flush
+    hand:
+      hero: flush
+      skin: masterskin
+    armor:
+      chest: 239,107,0
+      legs: 239,107,0
+      boots: 247,14,14
+
+  zoomer:
+    name: "Zoomer"
+    rarity: rare
+    head: # the pack only has models under Flush's own name
+      hero: flush
+    hand:
+      hero: flush
+      skin: zoomer
+    armor:
+      chest: 24,24,26
+      legs: 24,24,26
+      boots: 24,24,26
+  black_flush:
+    name: "Black Flush"
+    rarity: legendary
+    lore: "Wherever the Black Flush appears, a speedster falls soon after. It is not evil. It is the Speed Force collecting what it is owed, wearing the face of everyone it already took."
+    head: # the pack only has models under Flush's own name
+      hero: flush
+    hand:
+      hero: flush
+      skin: black_flush
+    armor:
+      chest: 20,20,22
+      legs: 20,20,22
+      boots: 20,20,22
+unlock:
+  default-unlocked: false
+  token-cost: 1
+  smash-level-requirement: 0
+
+bot:
+  strategy_type: AGGRESSIVE
+ai:
+  min_target_duration: 40
+  switch_threshold: 3.0
+  search_radius: 100
+  speed_modifier: 1.3
+  input_delay: 2
+movement:
+  actions:
+  - action: primary
+    priority: 1
+    delay_after_ticks: 12
+  - action: jump
+    priority: 2
+    delay_after_ticks: 8
+strategy:
+  preferred_distance: 3.0
+  chase_range: 30
+  can_double_jump: true
+  far_distance: 15
+  ult_min_target_hp_percent: 0.25
+  ult_min_self_hp_percent: 0.30
+  ability_ranges:
+    primary: 13.0
+    secondary: 4.5
+    smash: 14.0

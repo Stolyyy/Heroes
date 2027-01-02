@@ -26,7 +26,7 @@ import java.util.Set;
  * Through Oneself (SECONDARY katanas form). Stabs a katana through Redpool's own gut and out his
  * back, costing {@code self_damage} (never below 1 HP) to deal heavy damage and knockback to
  * enemies behind him. If any hit connects, his healing factor restores {@code heal} HP over
- * {@code heal_time} seconds.
+ * {@code heal_time} seconds ({@code heal: 0} = no healing).
  */
 public class ThroughMyself extends BaseAbility {
     private final double range;
@@ -85,12 +85,12 @@ public class ThroughMyself extends BaseAbility {
 
         Location tip = gut.clone().add(back.clone().multiply(1.1));
         w.spawnParticle(Particle.DUST, tip, 22, 0.2, 0.25, 0.2, 0, RedpoolVfx.BLOOD_DARK);
-        RedpoolPrimary.of(hero).ifPresent(primary -> ItemDisplayBuilder.create(gut.clone().add(back.clone().multiply(0.4)))
-                .item(primary.katanaItem(hero))
+        ItemDisplayBuilder.create(gut.clone().add(back.clone().multiply(0.4)))
+                .item(RedpoolVfx.katanaItem(hero))
                 .scale(1.1f)
                 .oriented(back, 0)
                 .lifetime(10)
-                .spawn());
+                .spawn();
 
         Set<LivingEntity> victims = new HashSet<>();
         double effectiveRange = PracticeManager.clampPracticeRange(hero, gut, back, range);

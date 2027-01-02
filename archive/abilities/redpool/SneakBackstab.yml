@@ -1,0 +1,90 @@
+# Redpool3's passives (Will, 2027-01-01): Skewer on Q that only goes forward, and the stab behind him on sneak with the same cooldown.
+# His Sword Throw was on 2. Both ability types are still registered.
+  passives:
+  - type: skewer
+    name: Skewer
+    description: Thrust a katana straight ahead, further than you can jab. It shares its cooldown with Backstab.
+    activation: DROP # Q
+    cooldown: 4.5 # FILL - shared
+    sneak_stabs_behind: false # the stab behind him is on sneak instead, see backstab below
+    front:
+      range: 8.0 # FILL - blocks
+      radius: 1.2 # FILL - how far off its line it reaches
+      damage: 7.5 # FILL
+      knockback: 2.6 # FILL
+      vertical_knockback: 0.3 # FILL
+      stab_sound:
+        sounds:
+        - sound: item.trident.throw
+          pitch: 1.5
+        - sound: entity.player.attack.sweep
+          pitch: 1.6
+          volume: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+        - sound: item.trident.hit
+          pitch: 1.5
+      hit_visual:
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 1
+        - particle: CRIT
+          count: 14
+          spread: 0.3
+          extra: 0.4
+        - particle: DUST
+          color: "#5F0408"
+          size: 1.6
+          count: 14
+          spread: 0.3
+    behind: # Backstab
+      range: 6.5 # FILL
+      radius: 1.9 # FILL
+      damage: 9.0 # FILL
+      knockback: 3.2 # FILL
+      vertical_knockback: 0.6 # FILL
+      self_damage: 2.0 # never takes him below 1 HP
+      stab_sound:
+        sounds:
+        - sound: item.trident.hit
+          pitch: 0.8
+        - sound: entity.slime.squish
+          pitch: 0.6
+      hit_sound:
+        sounds:
+        - sound: entity.player.attack.crit
+          volume: 1.4
+        - sound: item.trident.hit
+          pitch: 1.3
+        - sound: entity.warden.attack_impact
+          pitch: 1.2
+        - sound: entity.slime.squish
+          volume: 1.4
+          pitch: 0.5
+      hit_visual: # on top of the blood that sprays out behind them
+        type: PARTICLE
+        particles:
+        - particle: SWEEP_ATTACK
+          count: 4
+          spread: 0.5
+        - particle: DAMAGE_INDICATOR
+          count: 8
+          spread: 0.3
+          extra: 0.3
+        - particle: BLOCK
+          material: REDSTONE_BLOCK
+          count: 35
+          spread: 0.3
+          extra: 0.2
+        - particle: DUST
+          color: "#96080C"
+          size: 2.0
+          count: 25
+          spread: 0.4
+  - type: backstab # shares the Skewer's cooldown; its numbers are under behind: there
+    name: Backstab
+    description: Sneak to stab through yourself. It only reaches enemies behind you and costs 2 HP, but hits harder than Skewer. They share one cooldown. Sneaking against a wall in the air still grabs the wall.
+    activation: SNEAK
+

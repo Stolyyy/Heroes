@@ -334,7 +334,7 @@ abilities:
   passives:
   - type: deckcannon
     name: Deck Cannon
-    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. When the time runs out it fires by itself. Sneak again to get off. Firing it or getting off in the air gives you a jump back if you have none left. One hard hit or a few weak ones knock you off.
+    description: Sneak to build a cannon and man it for a few seconds, even in the air. Right-click fires one powerful shot, or press 2 to launch yourself out of it. When the time runs out it fires by itself. Sneak again to get off. Firing it or getting off in the air gives you a jump back if you have none left. Taking enough hits knocks you off.
     activation: SNEAK
     cooldown: 11.0         # FILL - seconds, starts when he leaves the cannon after a shot or a launch
     cooldown_starts: RESOLVE # required
@@ -353,7 +353,7 @@ abilities:
     mounted_status:        # on the cannon: held in place, weak hits don't move him
       preset: pin
       break_on_knockback: true
-      break_knockback_min: 1.25 # FILL - knocked off once the hits he takes add up to this launch speed (blocks per tick): about three jabs, or one hit with 4.5 knockback at full health
+      break_knockback_min: 3.75 # FILL - knocked off once the hits he takes add up to this launch speed (blocks per tick): three times what it takes while he builds
       break_knockback_adds_up: true # false = one single hit has to reach it
     launch:
       speed: 2.4           # FILL - blocks per tick along his aim

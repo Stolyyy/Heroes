@@ -130,7 +130,7 @@ abilities:
   primary:
     type: bloo
     name: Bloo
-    description: Launch a guided orb that drags enemies in. Click again to speed it up, or to take back control of it. Sneak to bring it back to you.
+    description: Launch a guided orb that drags enemies in. Click again to speed it up, or to take back control of it.
     shared_block: orbs
     damage: 3.0            # FILL - per hit
     knockback: 0.0         # the pull does the moving
@@ -178,7 +178,7 @@ abilities:
   secondary:
     type: radd
     name: Radd
-    description: Launch a guided orb that blasts enemies away. Press again to speed it up, or to take back control of it. Sneak to bring it back to you.
+    description: Launch a guided orb that blasts enemies away. Press again to speed it up, or to take back control of it.
     shared_block: orbs
     damage: 6.0            # FILL
     knockback: 3.0         # FILL
@@ -307,8 +307,8 @@ abilities:
           count: 10
           spread: 0.4
   - type: satorelease
-    name: Unlink
-    description: Stop the orb you are steering in place. Press its key again to take it back.
+    name: Orb Control # the menu explains all three controls here
+    description: "For the orb you are steering - Sneak: bring it back to you. Q: stop it in place, and press its own key again to take it back. F: slow it, or speed it back up, which also keeps it out a little longer (not a Blurple)."
     activation: DROP
     release_speed_mult: 0.0 # FILL — 0.0 parks the orb in place; 1.0 coasts at full speed
     visuals:
@@ -320,6 +320,7 @@ abilities:
   - type: satobrake
     name: Brake
     description: Slow the orb you are steering, or speed it back up. Each press keeps it out a little longer, except a Blurple.
+    listed: false # no card of its own in the hero menu; Orb Control explains it
     activation: SWAP # F
 
 skins:

@@ -83,6 +83,13 @@ public class HeroBuilder {
         return buildHero(config, skinId, null);
     }
 
+    /** Throws with the reason when {@code config} can't be built whole. {@link #buildHero} only leaves a broken ability out. */
+    public static void requireBuildable(ConfigurationSection config) {
+        List<String> errors = new ArrayList<>();
+        buildHero(config, "default", errors);
+        if (!errors.isEmpty()) throw new IllegalStateException(String.join("; ", errors));
+    }
+
     private static Hero buildHero(ConfigurationSection config, String skinId, List<String> abilityErrors) {
         String name = Configs.requireString(config, "name");
 

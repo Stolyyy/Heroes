@@ -241,7 +241,7 @@ abilities:
     fly_speed: 3.0 # FILL - blocks per tick at full speed
     ease_in: 0.1 # FILL - seconds to get up to that speed
     ease_out: 0.15 # FILL - seconds to slow down before he arrives
-    max_flight: 32.0 # FILL - blocks
+    max_flight: 20.0 # FILL - blocks; the most one pull moves him, kept equal to range. Knocked further away, he stops short of the katana
     stop_before: 1.5 # FILL - blocks short of an enemy he stops
     arrival_hop: 0.35 # FILL - upward speed when he gets there
     arrival_carry: 0.45 # FILL - blocks per tick he keeps going the way he flew; 0 = he stops dead
